@@ -224,6 +224,7 @@ function formatUserContext(userData, bmiData) {
 Особые пожелания, травмы, ограничения: ${userData.additionalInfo || 'нет'}
 `.trim();
 }
+const MEDICAL_DISCLAIMER = '\n\n---\n⚠️ **Важно:** Вся представленная информация носит исключительно ознакомительный и рекомендательный характер и не является медицинской услугой, диагнозом или назначением лечения. Перед началом новой программы тренировок, изменением рациона или режима дня обязательно проконсультируйтесь с лечащим врачом.';
 
 // ==================== ЭНДПОИНТЫ AI-СПЕЦИАЛИСТОВ (КОНСИЛИУМЫ ИНСТИТУТОВ + ЛИМИТ 60 ДНЕЙ) ====================
 
@@ -246,7 +247,9 @@ app.post('/api/trainer', enforceTwoMonthLimit('trainer'), async (req, res) => {
 
         const userPrompt = `Проведите консилиум и составьте фундаментальный 8-недельный (на 2 месяца) клинико-тренировочный протокол:\n\n${formatUserContext(userData, bmiData)}\n\nСтруктура заключения консилиума:\n1. 🩺 Заключение врача спортивной медицины (оценка ИМТ, суставов, кардио-нагрузки, список исключённых движений и стоп-сигналы)\n2. 📐 Рекомендации биомеханика (техника разминки, контроль положения позвоночника/суставов, темп выполнения)\n3. 🏋️ Базовый протокол на 8 недель: 3 тренировки в неделю (упражнения, подходы × повторения, отдых между подходами)\n4. 📈 Протокол 8-недельной периодизации (точная схема прогрессии на недели 1–2, 3–5 и 6–8 без смены упражнений)\n5. ❤️ Кардио-протокол и целевая пульсовая зона (уд/мин)`;
 
-        const advice = await askAI(systemPrompt, userPrompt);
+               const rawAdvice = await askAI(systemPrompt, userPrompt);
+        const advice = rawAdvice + MEDICAL_DISCLAIMER;
+
         saveGeneratedPlan(req, advice);
         res.json({ success: true, advice, type: 'trainer', bmiData, cached: false, daysLeft: 60 });
     } catch (error) {
@@ -274,7 +277,9 @@ app.post('/api/diet', enforceTwoMonthLimit('diet'), async (req, res) => {
 
         const userPrompt = `Проведите консилиум и составьте фундаментальный 8-недельный (на 2 месяца) клинический рацион питания:\n\n${formatUserContext(userData, bmiData)}\n\nСтруктура заключения консилиума:\n1. 🧬 Биохимический расчёт (целевая калорийность, БЖУ в граммах, клетчатка, норма чистой воды в мл)\n2. 🩺 Заключение гастроэнтеролога и диетолога (продуктовая корзина из обычного магазина, правила кулинарной обработки и ограничения под профиль клиента)\n3. 🍽️ Конструктор дня с граммовками на 8 недель (завтрак, обед, ужин, перекус в сыром/сухом весе + равнозначные замены)\n4. 🔄 Протокол корректировки порций через 4 недели (правило 5-й недели по динамике веса)\n5. 💡 Клинические маркеры правильной адаптации (как понять, что рацион работает безопасно)`;
 
-        const advice = await askAI(systemPrompt, userPrompt);
+               const rawAdvice = await askAI(systemPrompt, userPrompt);
+        const advice = rawAdvice + MEDICAL_DISCLAIMER;
+
         saveGeneratedPlan(req, advice);
         res.json({ success: true, advice, type: 'diet', bmiData, cached: false, daysLeft: 60 });
     } catch (error) {
@@ -300,7 +305,9 @@ app.post('/api/energy', enforceTwoMonthLimit('energy'), async (req, res) => {
 
         const userPrompt = `Проведите консилиум и составьте фундаментальный 8-недельный (на 2 месяца) циркадный распорядок дня и протокол восстановления:\n\n${formatUserContext(userData, bmiData)}\n\nСтруктура заключения консилиума:\n1. 🧠 Нейроэндокринный и циркадный профиль клиента (оценка нагрузки, восстановления и рисков истощения)\n2. ⏰ Почасовой распорядок дня на 8 недель (от утреннего светового запуска до отхода ко сну)\n3. 🏋️ Синхронизация 3 тренировок в неделю и приёмов пищи с биоритмами (оптимальные окна нагрузки и питания)\n4. 🛌 Клинический протокол гигиены сна (вечерняя подготовка, температура, свет, цифровой детокс)\n5. 🔋 Протокол анти-выгорания (короткие техники перезагрузки ЦНС в течение дня на дистанции 60 дней)`;
 
-        const advice = await askAI(systemPrompt, userPrompt);
+                const rawAdvice = await askAI(systemPrompt, userPrompt);
+        const advice = rawAdvice + MEDICAL_DISCLAIMER;
+
         saveGeneratedPlan(req, advice);
         res.json({ success: true, advice, type: 'energy', bmiData, cached: false, daysLeft: 60 });
     } catch (error) {
@@ -329,4 +336,5 @@ app.listen(PORT, () => {
 });
 
 module.exports = app;
+
 
