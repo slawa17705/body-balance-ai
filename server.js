@@ -26,7 +26,7 @@ app.get('/health', (req, res) => {
 // ==================== AI НАСТРОЙКИ (PROXYAPI + DEEPSEEK) ====================
 
 const AI_ENDPOINT = "https:" + "//" + "api." + "proxyapi.ru" + "/v1/chat/completions";
-const AI_MODEL = "deepseek/deepseek-v3.2";
+const AI_MODEL =  "gpt-4o-mini";
 
 function getAiKey() {
     return process.env.PROXY_API_KEY || process.env.OPENROUTER_API_KEY || "";
@@ -307,5 +307,6 @@ app.listen(PORT, () => {
 });
 
 module.exports = app;
+
 
 
