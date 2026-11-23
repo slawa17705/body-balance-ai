@@ -67,7 +67,7 @@ async function askDeepSeek(systemPrompt, userPrompt) {
         }
     );
 
-    return response.data.choices.message.content;
+    return response.data.choices[0].message.content;
 }
 
 // ==================== SUPABASE КЭШ (БЕЗОПАСНАЯ ИНИЦИАЛИЗАЦИЯ) ====================
@@ -307,3 +307,4 @@ app.listen(PORT, () => {
 });
 
 module.exports = app;
+
