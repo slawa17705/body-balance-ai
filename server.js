@@ -52,10 +52,12 @@ function getClientFingerprint(req) {
     const rawIp = req.ip || req.headers['x-forwarded-for'] || 'unknown';
     const cleanIp = String(rawIp).split(',')[0].trim();
 
-    // Строгая привязка к IP-адресу (защита от обхода через Инкогнито и смену браузера)
-    const keySource = `ip_${cleanIp}`;
+        // Привязка к IP + отпечатку устройства/браузера (разделяет семью на одном Wi-Fi, но блокирует Инкогнито)
+    const userAgent = req.headers['user-agent'] || 'unknown';
+    const keySource = `ip_${cleanIp}_ua_${userAgent}`;
     return crypto.createHash('sha256').update(keySource).digest('hex').slice(0, 24);
 }
+
 
 
 // ==================== AI НАСТРОЙКИ (PROXYAPI) ====================
