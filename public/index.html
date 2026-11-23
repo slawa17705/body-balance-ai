@@ -474,9 +474,19 @@ async function runLockedRequest(url, title, key) {
     }
 }
 
-trainerBtn.addEventListener('click', () => runLockedRequest('/api/trainer', '🎯 Персональная программа тренировок', 'trainer'));
-dietBtn.addEventListener('click', () => runLockedRequest('/api/diet', '🥗 Сбалансированное питание', 'diet'));
-energyBtn.addEventListener('click', () => runLockedRequest('/api/energy', '⚡ Сбалансированный распорядок дня', 'energy'));
+trainerBtn.addEventListener('click', () => {
+    if (window.ym) ym(114627185, 'reachGoal', 'click_trainer');
+    runLockedRequest('/api/trainer', '🎯 Персональная программа тренировок', 'trainer');
+});
+dietBtn.addEventListener('click', () => {
+    if (window.ym) ym(114627185, 'reachGoal', 'click_diet');
+    runLockedRequest('/api/diet', '🥗 Сбалансированное питание', 'diet');
+});
+energyBtn.addEventListener('click', () => {
+    if (window.ym) ym(114627185, 'reachGoal', 'click_energy');
+    runLockedRequest('/api/energy', '⚡ Сбалансированный распорядок дня', 'energy');
+});
+
 
 
             modalCloseBtn.addEventListener('click', closeResultModal);
@@ -607,5 +617,6 @@ energyBtn.addEventListener('click', () => runLockedRequest('/api/energy', '⚡ �
 </body>
 
 </html>
+
 
 
