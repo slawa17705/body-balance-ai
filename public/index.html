@@ -404,17 +404,56 @@
                 }
             }
 
-            trainerBtn.addEventListener('click', () => {
-                handleSpecialistRequest('/api/trainer', '🎯 Персональная программа тренировок');
-            });
+const LOCK_MS = 60 * 24 * 60 * 60 * 1000;
 
-            dietBtn.addEventListener('click', () => {
-                handleSpecialistRequest('/api/diet', '🥗 Сбалансированное питание');
-            });
+function getClientKey() {
+    let id = localStorage.getItem('bt_uid');
+    if (!id) {
+        id = 'u_' + Date.now() + '_' + Math.random().toString(36).slice(2, 9);
+        localStorage.setItem('bt_uid', id);
+    }
+    return id;
+}
 
-            energyBtn.addEventListener('click', () => {
-                handleSpecialistRequest('/api/energy', '⚡ Сбалансированный распорядок дня');
-            });
+async function runLockedRequest(url, title, key) {
+    const saved = localStorage.getItem('bt_res_' + key);
+    if (saved) {
+        try {
+            const parsed = JSON.parse(saved);
+            if (parsed.text && (Date.now() - parsed.time) < LOCK_MS) {
+                const days = Math.ceil((LOCK_MS - (Date.now() - parsed.time)) / 86400000);
+                openResultModal(title + ' (активен ещё ' + days + ' дн.)', parsed.text);
+                return;
+            }
+        } catch (e) {}
+    }
+
+    const userData = getFormData();
+    const err = validateForm(userData);
+    if (err) { showToast(err, true); return; }
+
+    setLoadingState(true, 'AI составляет персональный план...');
+    try {
+        const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ userData, deviceId: getClientKey() })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || 'Ошибка сервера');
+        localStorage.setItem('bt_res_' + key, JSON.stringify({ text: data.advice, time: Date.now() }));
+        openResultModal(title + ' (доступен 60 дн.)', data.advice);
+    } catch (e) {
+        showToast(e.message, true);
+    } finally {
+        setLoadingState(false);
+    }
+}
+
+trainerBtn.addEventListener('click', () => runLockedRequest('/api/trainer', '🎯 Персональная программа тренировок', 'trainer'));
+dietBtn.addEventListener('click', () => runLockedRequest('/api/diet', '🥗 Сбалансированное питание', 'diet'));
+energyBtn.addEventListener('click', () => runLockedRequest('/api/energy', '⚡ Сбалансированный распорядок дня', 'energy'));
+
 
             modalCloseBtn.addEventListener('click', closeResultModal);
             modalCloseFooterBtn.addEventListener('click', closeResultModal);
@@ -544,3 +583,4 @@
 </body>
 
 </html>
+
