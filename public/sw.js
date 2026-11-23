@@ -1,5 +1,5 @@
 // ==================== НАСТРОЙКИ КЭШИРОВАНИЯ ====================
-const CACHE_NAME = 'fitness-ai-v2';
+const CACHE_NAME = 'fitness-ai-v3';
 const STATIC_CACHE_URLS = [
     '/',
     '/index.html',
@@ -71,25 +71,23 @@ self.addEventListener('fetch', event => {
     event.respondWith(handleOtherRequest(event));
 });
 
-// Для статических файлов: Кэш -> Сеть
 async function handleStaticRequest(event) {
     const cache = await caches.open(CACHE_NAME);
-    const cachedResponse = await cache.match(event.request);
-    
-    if (cachedResponse) {
-        return cachedResponse;
-    }
-    
     try {
         const networkResponse = await fetch(event.request);
+        if (networkResponse && networkResponse.ok) {
+            cache.put(event.request, networkResponse.clone());
+        }
         return networkResponse;
     } catch (error) {
-        return new Response('Оффлайн режим', {
+        const cachedResponse = await cache.match(event.request);
+        return cachedResponse || new Response('Оффлайн режим', {
             status: 503,
             headers: { 'Content-Type': 'text/plain' }
         });
     }
 }
+
 
 // Для других GET-запросов: Сеть -> Кэш
 async function handleOtherRequest(event) {
