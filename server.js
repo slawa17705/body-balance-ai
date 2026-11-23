@@ -63,7 +63,7 @@ async function askDeepSeek(systemPrompt, userPrompt) {
                 'Authorization': `Bearer ${apiKey}`,
                 'Content-Type': 'application/json'
             },
-            timeout: 45000
+            timeout: 12000
         }
     );
 
@@ -307,4 +307,5 @@ app.listen(PORT, () => {
 });
 
 module.exports = app;
+
 
