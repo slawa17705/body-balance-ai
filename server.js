@@ -55,7 +55,7 @@ async function askDeepSeek(systemPrompt, userPrompt) {
                 { role: 'system', content: systemPrompt },
                 { role: 'user', content: userPrompt }
             ],
-            max_tokens: 4000,
+            max_tokens: 2500,
             temperature: 0.7
         },
         {
@@ -63,7 +63,7 @@ async function askDeepSeek(systemPrompt, userPrompt) {
                 'Authorization': `Bearer ${apiKey}`,
                 'Content-Type': 'application/json'
             },
-            timeout: 12000
+            timeout: 90000
         }
     );
 
@@ -307,6 +307,7 @@ app.listen(PORT, () => {
 });
 
 module.exports = app;
+
 
 
 
