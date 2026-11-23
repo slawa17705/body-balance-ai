@@ -10,6 +10,14 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.set('trust proxy', true);
+app.use((req, res, next) => {
+    if (req.headers.host && req.headers.host.startsWith('www.')) {
+        const cleanHost = req.headers.host.slice(4);
+        return res.redirect(301, 'https://' + cleanHost + req.originalUrl);
+    }
+    next();
+});
+
 app.use(cors());
 app.use(express.json());
 app.use(express.static('public'));
@@ -336,5 +344,6 @@ app.listen(PORT, () => {
 });
 
 module.exports = app;
+
 
 
