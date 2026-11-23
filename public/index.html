@@ -25,12 +25,12 @@
         (function() {
             const link = document.createElement('link');
             link.rel = 'stylesheet';
-            link.href = 'https:' + '//' + 'cdnjs.cloudflare.com' + '/ajax/libs/font-awesome/6.4.0/css/all.min.css';
+            link.href = 'https:' + '//' + 'cdn' + 'js.cloudflare.com' + '/ajax/libs/font-awesome/6.4.0/css/all.min.css';
+
             document.head.appendChild(link);
         })();
     </script>
 </head>
-
 
 <body>
     <div class="container">
@@ -72,18 +72,18 @@
                 <div class="radio-group two-cols">
                     <label class="radio-option">
                         <input type="radio" name="test-gender" value="male" checked>
-                        <div class="radio-content">
+                        <span class="radio-content">
                             <span class="radio-icon">👨</span>
                             <span class="radio-title">Мужской</span>
-                        </div>
+                        </span>
                     </label>
 
                     <label class="radio-option">
                         <input type="radio" name="test-gender" value="female">
-                        <div class="radio-content">
+                        <span class="radio-content">
                             <span class="radio-icon">👩</span>
                             <span class="radio-title">Женский</span>
-                        </div>
+                        </span>
                     </label>
                 </div>
             </div>
@@ -94,29 +94,29 @@
                 <div class="radio-group">
                     <label class="radio-option" title="Офисная работа, меньше 5000 шагов в день, сидячий образ жизни">
                         <input type="radio" name="test-activity" value="low" checked>
-                        <div class="radio-content">
+                        <span class="radio-content">
                             <span class="radio-icon">🛋️</span>
                             <span class="radio-title">Низкая</span>
                             <span class="radio-desc">Сидячая работа, &lt; 5 тыс. шагов</span>
-                        </div>
+                        </span>
                     </label>
 
                     <label class="radio-option" title="2-3 тренировки в неделю, 5000-10000 шагов, активный отдых">
                         <input type="radio" name="test-activity" value="medium">
-                        <div class="radio-content">
+                        <span class="radio-content">
                             <span class="radio-icon">🚶</span>
                             <span class="radio-title">Средняя</span>
                             <span class="radio-desc">2–3 тренировки в неделю</span>
-                        </div>
+                        </span>
                     </label>
 
                     <label class="radio-option" title="4+ тренировок в неделю, физическая работа, больше 10000 шагов">
                         <input type="radio" name="test-activity" value="high">
-                        <div class="radio-content">
+                        <span class="radio-content">
                             <span class="radio-icon">🏋️</span>
                             <span class="radio-title">Высокая</span>
                             <span class="radio-desc">4+ тренировок, активный труд</span>
-                        </div>
+                        </span>
                     </label>
                 </div>
             </div>
@@ -163,7 +163,6 @@
             </div>
         </main>
     </div>
-
     <!-- Модальное окно результата -->
     <div class="modal" id="ai-result-modal" aria-hidden="true">
         <div class="modal-content">
@@ -187,6 +186,7 @@
             </div>
         </div>
     </div>
+
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const trainerBtn = document.getElementById('trainer-btn');
@@ -294,7 +294,7 @@
                             html += '</ul>';
                             inList = false;
                         }
-                        html += `<h3>${formatInline(headingMatch[1])}</h3>`;
+                        html += '<h3>' + formatInline(headingMatch[1]) + '</h3>';
                         continue;
                     }
 
@@ -304,7 +304,7 @@
                             html += '<ul>';
                             inList = true;
                         }
-                        html += `<li>${formatInline(listMatch[1])}</li>`;
+                        html += '<li>' + formatInline(listMatch[1]) + '</li>';
                         continue;
                     }
 
@@ -313,7 +313,7 @@
                         inList = false;
                     }
 
-                    html += `<p>${formatInline(line)}</p>`;
+                    html += '<p>' + formatInline(line) + '</p>';
                 }
 
                 if (inList) {
@@ -329,13 +329,13 @@
                 modalTitle.textContent = title;
                 modalBody.innerHTML = formatMarkdownToHTML(rawAdvice);
 
-                modal.classList.add('active');
+                modal.classList.add('open');
                 modal.setAttribute('aria-hidden', 'false');
                 document.body.style.overflow = 'hidden';
             }
 
             function closeResultModal() {
-                modal.classList.remove('active');
+                modal.classList.remove('open');
                 modal.setAttribute('aria-hidden', 'true');
                 document.body.style.overflow = '';
             }
@@ -426,7 +426,7 @@
             });
 
             document.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape' && modal.classList.contains('active')) {
+                if (e.key === 'Escape' && modal.classList.contains('open')) {
                     closeResultModal();
                 }
             });
@@ -544,4 +544,3 @@
 </body>
 
 </html>
-
