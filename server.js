@@ -1,5 +1,6 @@
 const express = require('express');
 const cors = require('cors');
+const axios = require('axios');
 const { createClient } = require('@supabase/supabase-js');
 require('dotenv').config();
 
@@ -9,6 +10,7 @@ const PORT = process.env.PORT || 3000;
 app.use(cors());
 app.use(express.json());
 app.use(express.static('public'));
+
 app.get('/', (req, res) => {
     res.sendFile(__dirname + '/public/index.html');
 });
@@ -21,12 +23,59 @@ app.get('/health', (req, res) => {
     res.send('OK');
 });
 
-// ==================== SUPABASE КЭШ ====================
+// ==================== AI НАСТРОЙКИ (PROXYAPI + DEEPSEEK) ====================
 
-const supabase = createClient(
-    process.env.SUPABASE_URL,
-    process.env.SUPABASE_ANON_KEY
-);
+const AI_ENDPOINT = "https:" + "//" + "api." + "proxyapi.ru" + "/v1/chat/completions";
+const AI_MODEL = "deepseek/deepseek-v3.2";
+
+function getAiKey() {
+    return process.env.PROXY_API_KEY || process.env.OPENROUTER_API_KEY || "";
+}
+
+app.get('/api/get-ai-key', (req, res) => {
+    res.json({
+        success: true,
+        useProxy: true,
+        configured: Boolean(getAiKey()),
+        model: AI_MODEL
+    });
+});
+
+async function askDeepSeek(systemPrompt, userPrompt) {
+    const apiKey = getAiKey();
+    if (!apiKey) {
+        throw new Error('API ключ PROXY_API_KEY не настроен на сервере');
+    }
+
+    const response = await axios.post(
+        AI_ENDPOINT,
+        {
+            model: AI_MODEL,
+            messages: [
+                { role: 'system', content: systemPrompt },
+                { role: 'user', content: userPrompt }
+            ],
+            max_tokens: 4000,
+            temperature: 0.7
+        },
+        {
+            headers: {
+                'Authorization': `Bearer ${apiKey}`,
+                'Content-Type': 'application/json'
+            },
+            timeout: 45000
+        }
+    );
+
+    return response.data.choices.message.content;
+}
+
+// ==================== SUPABASE КЭШ (БЕЗОПАСНАЯ ИНИЦИАЛИЗАЦИЯ) ====================
+
+const hasSupabase = Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_ANON_KEY);
+const supabase = hasSupabase
+    ? createClient(process.env.SUPABASE_URL, process.env.SUPABASE_ANON_KEY)
+    : null;
 
 function getUserId(req) {
     const userData = req.body.userData || {};
@@ -44,53 +93,54 @@ function getUserId(req) {
 }
 
 async function checkCache(req, res, next) {
+    if (!supabase) return next();
+
     try {
         const userId = getUserId(req);
         const path = req.path;
         const cacheKey = `${userId}_${path}`;
-        
-        // Ищем в Supabase
+
         const { data, error } = await supabase
             .from('user_cache')
             .select('*')
             .eq('user_key', cacheKey)
             .single();
-        
+
         if (data && !error) {
             const currentUserData = req.body.userData;
             const cachedUserData = data.user_data;
-            
+
             if (JSON.stringify(currentUserData) === JSON.stringify(cachedUserData)) {
                 console.log(`📦 Кэш для ${path} (из Supabase)`);
                 return res.json(data[`${path.replace('/api/', '')}_response`]);
             }
         }
-        
+
         req._cacheKey = cacheKey;
         req._userData = req.body.userData;
-        
+
         const originalJson = res.json;
         res.json = async function(data) {
-            if (data.success && data.advice) {
+            if (data.success && data.advice && !data.isFallback) {
                 const specialist = req.path.replace('/api/', '');
                 const updateData = {
                     user_key: req._cacheKey,
                     user_data: req._userData,
                     [`${specialist}_response`]: data
                 };
-                
+
                 await supabase
                     .from('user_cache')
                     .upsert(updateData, { onConflict: 'user_key' });
-                
+
                 data.cached = false;
             }
             return originalJson.call(this, data);
         };
-        
+
         next();
     } catch (error) {
-        console.error('Ошибка кэша:', error);
+        console.error('Ошибка кэша:', error.message);
         next();
     }
 }
@@ -109,277 +159,130 @@ function calculateBMIAndObesity(weight, height) {
     else { category = 'Ожирение III степени'; obesityDegree = 4; }
     return { bmi: bmi.toFixed(1), category, obesityDegree };
 }
+// ==================== РЕЗЕРВНЫЕ ФУНКЦИИ РЕКОМЕНДАЦИЙ (FALLBACK) ====================
 
-// ==================== ФУНКЦИИ РЕКОМЕНДАЦИЙ ====================
-
-function getTrainerAdvice(userData, bmiData) {
+function getFallbackTrainerAdvice(userData, bmiData) {
     const { name, age, weight, height, goal, activity, additionalInfo } = userData;
     const genderText = userData.gender === 'male' ? 'мужчина' : 'женщина';
-    
-    let intensity = 'средняя';
-    let cardioType = 'ходьба, велосипед';
-    let strengthApproach = '3 подхода по 10-12 повторений';
-    let contraindications = [];
-    
-    if (bmiData.obesityDegree >= 3) {
-        intensity = 'низкая';
-        cardioType = 'плавание, ходьба, эллиптический тренажёр';
-        strengthApproach = '2 подхода по 12-15 повторений, лёгкие веса';
-        contraindications.push('прыжки', 'бег', 'упражнения с осевой нагрузкой');
-    } else if (bmiData.obesityDegree === 2) {
-        intensity = 'низкая-средняя';
-        cardioType = 'ходьба в горку, велосипед, эллипс';
-        strengthApproach = '2-3 подхода по 10-12 повторений';
-        contraindications.push('прыжки', 'бег по твёрдому покрытию');
-    } else if (bmiData.obesityDegree === 1) {
-        intensity = 'средняя';
-        cardioType = 'интервальная ходьба, велосипед, лёгкий бег';
-        strengthApproach = '3 подхода по 10-12 повторений';
-    }
-    
-    if (age > 55) {
-        intensity = 'низкая';
-        contraindications.push('резкие движения', 'упражнения с большими весами');
-        cardioType = cardioType + ', плавание';
-    }
-    
-    let weeklyCardio = 0, weeklyStrength = 0;
-    if (goal === 'похудеть') {
-        weeklyCardio = 3; weeklyStrength = 2;
-        cardioType = cardioType + ' + HIIT 1-2 раза в неделю';
-    } else if (goal === 'набрать массу') {
-        weeklyCardio = 1; weeklyStrength = 4;
-        strengthApproach = '3-4 подхода по 6-10 повторений с весом 70-80% от максимума';
-    } else {
-        weeklyCardio = 2; weeklyStrength = 2;
-    }
-    
-    let workoutDuration = activity === 'низкая' ? 30 : (activity === 'высокая' ? 60 : 45);
-    if (activity === 'низкая') {
-        weeklyCardio = Math.max(2, weeklyCardio);
-        weeklyStrength = Math.max(1, weeklyStrength);
-    }
-    
-    let specialWarning = '';
-    if (additionalInfo && additionalInfo !== 'не указано') {
-        specialWarning = `\n⚠️ **С УЧЁТОМ ВАШИХ ОСОБЕННОСТЕЙ:** ${additionalInfo}\n`;
-        if (additionalInfo.toLowerCase().includes('колен') || additionalInfo.toLowerCase().includes('сустав')) {
-            contraindications.push('приседания со штангой', 'выпады с весом', 'прыжки');
-            cardioType = 'плавание, велосипед, эллипс';
-        }
-        if (additionalInfo.toLowerCase().includes('спин') || additionalInfo.toLowerCase().includes('позвоночник')) {
-            contraindications.push('становая тяга', 'скручивания с весом');
-        }
-        if (additionalInfo.toLowerCase().includes('сердц') || additionalInfo.toLowerCase().includes('давление')) {
-            intensity = 'низкая';
-            contraindications.push('интенсивные интервалы', 'задержка дыхания');
-        }
-    }
-    
-    let advice = `
-🏋️ **ПЕРСОНАЛЬНЫЕ РЕКОМЕНДАЦИИ ПО ТРЕНИРОВКАМ**
-
-**👤 ДЛЯ ВАС:** ${name}, ${age} лет, ${genderText}, вес ${weight} кг, рост ${height} см
-**🎯 ЦЕЛЬ:** ${goal === 'похудеть' ? 'снижение веса' : (goal === 'набрать массу' ? 'набор мышечной массы' : 'общее оздоровление')}
-**📊 ИМТ:** ${bmiData.bmi} (${bmiData.category})
-${specialWarning}
-
----
-
-**🎯 ОСНОВНЫЕ РЕКОМЕНДАЦИИ:**
-
-• **Интенсивность:** ${intensity}
-• **Частота:** ${weeklyStrength + weeklyCardio} раз в неделю (${weeklyStrength} силовых, ${weeklyCardio} кардио)
-• **Длительность:** ${workoutDuration} минут
-
----
-
-**🏋️ СИЛОВЫЕ ТРЕНИРОВКИ (${weeklyStrength} раза в неделю):**
-
-${strengthApproach}
-
-**Базовые упражнения:**
-• Приседания с собственным весом
-• Отжимания от пола/скамьи
-• Тяга верхнего блока или гантели
-• Жим гантелей лёжа
-• Планка 3×30-60 сек
-
----
-
-**🚴 КАРДИО-НАГРУЗКИ (${weeklyCardio} раза в неделю):**
-
-**Тип:** ${cardioType}
-**Пульс:** ${Math.round(120 - age/4)}-${Math.round(160 - age/4)} уд/мин
-
----
-
-**⚠️ ПРОТИВОПОКАЗАНИЯ:**
-${contraindications.length > 0 ? '• Избегайте: ' + contraindications.join(', ') : '• Соблюдайте стандартную технику безопасности'}
-• Обязательная разминка 10-15 минут
-• При болях — прекратить занятие
-
-⚠️ **ДИСКЛЕЙМЕР:** Рекомендации основаны на анализе методик мировых экспертов (Джо Вейдер, Майк Ментцер, Арнольд Шварценеггер, Табата Идзуми, Грег Глассман). Перед началом тренировок проконсультируйтесь с врачом.
-    `;
-    return advice;
+    return `🏋️ **ПЕРСОНАЛЬНЫЕ РЕКОМЕНДАЦИИ ПО ТРЕНИРОВКАМ (Резервный план)**\n\n` +
+        `**👤 ДЛЯ ВАС:** ${name}, ${age} лет, ${genderText}, вес ${weight} кг, рост ${height} см\n` +
+        `**📊 ИМТ:** ${bmiData.bmi} (${bmiData.category})\n` +
+        `**🎯 ЦЕЛЬ:** ${goal} | **Активность:** ${activity}\n` +
+        `${additionalInfo ? `⚠️ **Особенности:** ${additionalInfo}\n` : ''}\n` +
+        `• Разминка: 10–15 минут\n` +
+        `• Силовая работа: 2–3 раза в неделю (базовые упражнения с контролем техники)\n` +
+        `• Кардио: ходьба, велосипед или плавание 30–45 минут 2–3 раза в неделю\n` +
+        `• Заминка и растяжка: 10 минут`;
 }
 
-function getDietAdvice(userData, bmiData) {
-    const { name, age, weight, height, goal, activity, additionalInfo } = userData;
+function getFallbackDietAdvice(userData, bmiData) {
+    const { name, age, weight, height, goal, activity } = userData;
     const genderText = userData.gender === 'male' ? 'мужчина' : 'женщина';
-    
-    const bmr = genderText === 'мужчина' 
+    const bmr = userData.gender === 'male'
         ? 10 * weight + 6.25 * height - 5 * age + 5
         : 10 * weight + 6.25 * height - 5 * age - 161;
-    
-    let activityFactor = activity === 'низкая' ? 1.2 : (activity === 'высокая' ? 1.55 : 1.375);
-    let tdee = Math.round(bmr * activityFactor);
-    let calorieTarget = goal === 'похудеть' ? Math.round(tdee * 0.8) : (goal === 'набрать массу' ? Math.round(tdee * 1.1) : tdee);
-    
-    if (bmiData.obesityDegree >= 3) calorieTarget = Math.round(calorieTarget * 0.85);
-    else if (bmiData.obesityDegree === 2) calorieTarget = Math.round(calorieTarget * 0.9);
-    
-    const protein = Math.round(weight * (goal === 'набрать массу' ? 2 : 1.8));
-    const fat = Math.round(weight * 0.9);
-    const carbs = Math.round((calorieTarget - protein*4 - fat*9) / 4);
-    
-    let specialWarning = '';
-    let restrictions = '';
-    if (additionalInfo && additionalInfo !== 'не указано') {
-        specialWarning = `\n⚠️ **С УЧЁТОМ ВАШИХ ОСОБЕННОСТЕЙ:** ${additionalInfo}\n`;
-        if (additionalInfo.toLowerCase().includes('сахар') || additionalInfo.toLowerCase().includes('диабет')) {
-            restrictions = '• Исключить быстрые углеводы (сахар, сладости, белый хлеб)\n• Контролировать гликемический индекс';
-        }
-        if (additionalInfo.toLowerCase().includes('давление')) {
-            restrictions = '• Ограничить соль (до 3-5 г/день)\n• Исключить копчёности, консервы';
-        }
-    }
-    
-    let advice = `
-🍽️ **ПЕРСОНАЛЬНЫЕ РЕКОМЕНДАЦИИ ПО ПИТАНИЮ**
+    const factor = activity === 'low' ? 1.2 : (activity === 'high' ? 1.55 : 1.375);
+    const tdee = Math.round(bmr * factor);
+    const calories = goal === 'weight-loss' ? Math.round(tdee * 0.8) : (goal === 'muscle-gain' ? Math.round(tdee * 1.1) : tdee);
 
-**👤 ДЛЯ ВАС:** ${name}, ${age} лет, ${genderText}, вес ${weight} кг, рост ${height} см
-**🎯 ЦЕЛЬ:** ${goal === 'похудеть' ? 'снижение веса' : (goal === 'набрать массу' ? 'набор мышечной массы' : 'общее оздоровление')}
-**📊 ИМТ:** ${bmiData.bmi} (${bmiData.category})
-${specialWarning}
-
----
-
-**🍽️ ГЛАВНЫЙ ПРИНЦИП ПИТАНИЯ**
-
-*«Треть желудка — пища, треть — вода, треть — воздух»*
-
-**ПРАВИЛО ГОЛОДА:** Ешьте только когда действительно проголодались.
-
----
-
-**📊 РАСЧЁТ ПОТРЕБНОСТЕЙ:**
-
-• **Калорийность:** ${calorieTarget} ккал
-• **Белки:** ${protein} г
-• **Жиры:** ${fat} г
-• **Углеводы:** ${carbs} г
-• **Вода:** ${Math.round(weight*30)} мл
-
----
-
-**🍽️ РЕКОМЕНДУЕМЫЕ ПРОДУКТЫ:**
-
-**Белки:** куриная грудка, рыба, творог 5%, яйца
-**Углеводы:** гречка, овсянка, бурый рис
-**Жиры:** оливковое масло, орехи (20 г/день)
-**Овощи:** любые сезонные
-
----
-
-**📋 ПРИМЕРНОЕ МЕНЮ (${calorieTarget} ккал):**
-
-**Завтрак:** овсянка + 2 яйца (400 ккал)
-**Обед:** курица 150г + гречка 100г + салат (500 ккал)
-**Полдник:** творог 150г + яблоко (200 ккал)
-**Ужин:** рыба 150г + тушёные овощи (400 ккал)
-
-${restrictions ? `\n**⚠️ ОСОБЫЕ ОГРАНИЧЕНИЯ:**\n${restrictions}` : ''}
-
-⚠️ **ДИСКЛЕЙМЕР:** Рекомендации основаны на анализе методик мировых экспертов (Лайл Макдональд, Алан Арагон, Майкл Грегер, Уолтер Уиллетт, Маргарита Королева). Перед изменением питания проконсультируйтесь с врачом.
-    `;
-    return advice;
+    return `🍽️ **ПЕРСОНАЛЬНЫЕ РЕКОМЕНДАЦИИ ПО ПИТАНИЮ (Резервный план)**\n\n` +
+        `**👤 ДЛЯ ВАС:** ${name}, ${age} лет, ${genderText}, вес ${weight} кг, рост ${height} см\n` +
+        `**📊 ИМТ:** ${bmiData.bmi} (${bmiData.category})\n` +
+        `• Целевая калорийность: ~${calories} ккал/день\n` +
+        `• Белки: ${Math.round(weight * 1.8)} г | Жиры: ${Math.round(weight * 0.9)} г | Вода: ${Math.round(weight * 30)} мл`;
 }
 
-function getEnergyAdvice(userData, bmiData) {
-    const { name, age, weight, goal, additionalInfo } = userData;
-    const genderText = userData.gender === 'male' ? 'мужчина' : 'женщина';
-    
-    let wakeTime = '7:00', sleepTime = '23:00', peakHours = '10:00-13:00';
-    if (age < 30) { wakeTime = '8:30'; sleepTime = '0:30'; peakHours = '14:00-18:00'; }
-    else if (age > 55) { wakeTime = '6:00'; sleepTime = '22:00'; peakHours = '8:00-11:00'; }
-    
-    let specialWarning = '';
-    if (additionalInfo && additionalInfo !== 'не указано') {
-        specialWarning = `\n⚠️ **С УЧЁТОМ ВАШИХ ОСОБЕННОСТЕЙ:** ${additionalInfo}\n`;
-        if (additionalInfo.toLowerCase().includes('бессонниц')) {
-            specialWarning += '• Исключить кофеин после 14:00\n• Магний перед сном (после консультации с врачом)\n';
-        }
-    }
-    
-    let advice = `
-⚡ **ПЕРСОНАЛЬНЫЕ РЕКОМЕНДАЦИИ ПО ЭНЕРГИИ И ВОССТАНОВЛЕНИЮ**
-
-**👤 ДЛЯ ВАС:** ${name}, ${age} лет, ${genderText}, вес ${weight} кг
-**🎯 ЦЕЛЬ:** ${goal === 'похудеть' ? 'снижение веса' : (goal === 'набрать массу' ? 'набор мышечной массы' : 'общее оздоровление')}
-**📊 ИМТ:** ${bmiData.bmi} (${bmiData.category})
-${specialWarning}
-
----
-
-**⏰ ОПТИМАЛЬНЫЙ РАСПОРЯДОК ДНЯ:**
-
-• **Подъём:** ${wakeTime}
-• **Солнце:** +15 мин на улице
-• **Пик продуктивности:** ${peakHours}
-• **Обед:** 13:00-14:00
-• **Прогулка:** 15:00
-• **Ужин:** 18:00-19:00
-• **Отход ко сну:** ${sleepTime} (без экранов за 1-2 часа)
-
----
-
-**🧘 ТЕХНИКИ ВОССТАНОВЛЕНИЯ:**
-
-1. **Дыхание (утро):** 30 вдохов + задержка 1 мин
-2. **Медитация:** 10 мин
-3. **Холодный душ:** 30-60 сек
-4. **Прогулка:** 20-30 мин
-
-⚠️ **ДИСКЛЕЙМЕР:** Рекомендации основаны на анализе методик мировых экспертов (Мэттью Уокер, Эндрю Хуберман, Вим Хоф, Питер Аттиа, Савелий Кашницкий). При наличии хронических заболеваний проконсультируйтесь с врачом.
-    `;
-    return advice;
+function getFallbackEnergyAdvice(userData, bmiData) {
+    const { name, age, weight, goal } = userData;
+    return `⚡ **ПЕРСОНАЛЬНЫЕ РЕКОМЕНДАЦИИ ПО ЭНЕРГИИ И ВОССТАНОВЛЕНИЮ (Резервный план)**\n\n` +
+        `**👤 ДЛЯ ВАС:** ${name}, ${age} лет, вес ${weight} кг | **ИМТ:** ${bmiData.bmi} | **Цель:** ${goal}\n` +
+        `• Подъём в одно время (7:00–8:00), утренний свет 15 минут\n` +
+        `• Сон 7.5–8 часов, отказ от экранов за 1 час до сна\n` +
+        `• Дыхательная гимнастика и прогулка на свежем воздухе 30 минут в день`;
 }
 
-// ==================== ЭНДПОИНТЫ ====================
+// ==================== ФОРМИРОВАНИЕ ДАННЫХ ПОЛЬЗОВАТЕЛЯ ДЛЯ AI ====================
+
+function formatUserContext(userData, bmiData) {
+    const genderMap = { male: 'Мужской', female: 'Женский' };
+    const activityMap = { low: 'Низкая (сидячий образ жизни)', medium: 'Средняя (2–3 тренировки/нед)', high: 'Высокая (4+ тренировок/нед)' };
+    const goalMap = {
+        'weight-loss': 'Снижение веса (похудение)',
+        'muscle-gain': 'Набор мышечной массы',
+        'endurance': 'Кардио и выносливость',
+        'health': 'Общее оздоровление'
+    };
+
+    return `
+Имя: ${userData.name || 'Пользователь'}
+Возраст: ${userData.age} лет
+Пол: ${genderMap[userData.gender] || userData.gender}
+Вес: ${userData.weight} кг
+Рост: ${userData.height || 'не указан'} см
+Рассчитанный ИМТ: ${bmiData.bmi} (${bmiData.category})
+Уровень активности: ${activityMap[userData.activity] || userData.activity}
+Главная цель: ${goalMap[userData.goal] || userData.goal}
+Особые пожелания, травмы, ограничения: ${userData.additionalInfo || 'нет'}
+`.trim();
+}
+
+// ==================== ЭНДПОИНТЫ AI-СПЕЦИАЛИСТОВ ====================
 
 app.post('/api/trainer', checkCache, async (req, res) => {
-    const userData = req.body.userData;
+    const userData = req.body.userData || {};
     const bmiData = calculateBMIAndObesity(userData.weight, userData.height);
-    const advice = getTrainerAdvice(userData, bmiData);
-    res.json({ success: true, advice, type: 'trainer', bmiData });
+
+    try {
+        const systemPrompt = 'Ты профессиональный персональный фитнес-тренер и специалист по ЛФК/реабилитации с 15-летним опытом. Составляй безопасные, научно обоснованные и максимально конкретные программы тренировок на русском языке. Обязательно учитывай ИМТ, возраст, травмы и ограничения клиента.';
+        const userPrompt = `Составь персональную программу тренировок для клиента:\n\n${formatUserContext(userData, bmiData)}\n\nСтруктура ответа:\n1. 📊 Краткий анализ состояния и ИМТ\n2. ⚠️ Меры безопасности и противопоказания (с учётом травм/возраста)\n3. 📅 Недельный план тренировок (с конкретными упражнениями, подходами, повторениями и временем отдыха)\n4. 🚴 Рекомендации по кардио и пульсовым зонам\n5. 💡 Практические советы на первую неделю`;
+
+        const advice = await askDeepSeek(systemPrompt, userPrompt);
+        res.json({ success: true, advice, type: 'trainer', bmiData });
+    } catch (error) {
+        console.error('🔥 Ошибка /api/trainer:', error.response?.data || error.message);
+        const advice = getFallbackTrainerAdvice(userData, bmiData);
+        res.json({ success: true, advice, type: 'trainer', bmiData, isFallback: true });
+    }
 });
 
 app.post('/api/diet', checkCache, async (req, res) => {
-    const userData = req.body.userData;
+    const userData = req.body.userData || {};
     const bmiData = calculateBMIAndObesity(userData.weight, userData.height);
-    const advice = getDietAdvice(userData, bmiData);
-    res.json({ success: true, advice, type: 'diet', bmiData });
+
+    try {
+        const systemPrompt = 'Ты опытный врач-диетолог и нутрициолог. Составляй персональные, сбалансированные планы питания на русском языке с точным расчётом калорий, БЖУ и нормой воды. Обязательно учитывай ИМТ, цель, хронические заболевания и ограничения клиента.';
+        const userPrompt = `Составь персональный план питания для клиента:\n\n${formatUserContext(userData, bmiData)}\n\nСтруктура ответа:\n1. 📊 Расчёт суточной калорийности и БЖУ (белки, жиры, углеводы, вода)\n2. 🥗 Ключевые принципы питания под его цель и ограничения\n3. 🛒 Список рекомендуемых продуктов и продуктов, которые стоит ограничить\n4. 📋 Подробный примерный рацион на день (завтрак, обед, перекус, ужин с граммовками)\n5. 💡 Советы по соблюдению режима без срывов`;
+
+        const advice = await askDeepSeek(systemPrompt, userPrompt);
+        res.json({ success: true, advice, type: 'diet', bmiData });
+    } catch (error) {
+        console.error('🔥 Ошибка /api/diet:', error.response?.data || error.message);
+        const advice = getFallbackDietAdvice(userData, bmiData);
+        res.json({ success: true, advice, type: 'diet', bmiData, isFallback: true });
+    }
 });
 
 app.post('/api/energy', checkCache, async (req, res) => {
-    const userData = req.body.userData;
+    const userData = req.body.userData || {};
     const bmiData = calculateBMIAndObesity(userData.weight, userData.height);
-    const advice = getEnergyAdvice(userData, bmiData);
-    res.json({ success: true, advice, type: 'energy', bmiData });
+
+    try {
+        const systemPrompt = 'Ты эксперт по циркадным ритмам, нейробиологии сна, управлению энергией и восстановлению. Составляй практичные, научно обоснованные рекомендации по режиму дня и повышению жизненного тонуса на русском языке.';
+        const userPrompt = `Составь персональный распорядок дня и программу восстановления энергии для клиента:\n\n${formatUserContext(userData, bmiData)}\n\nСтруктура ответа:\n1. ⏰ Оптимальный почасовой распорядок дня (подъём, пики активности, приёмы пищи, время тренировок, отход ко сну)\n2. 🛌 Протокол качественного сна и вечернего расслабления\n3. 🧘 Техники восстановления и снятия стресса (дыхание, прогулки, микропаузы)\n4. ☀️ Утренние и дневные привычки для стабильной энергии без кофеиновых качелей`;
+
+        const advice = await askDeepSeek(systemPrompt, userPrompt);
+        res.json({ success: true, advice, type: 'energy', bmiData });
+    } catch (error) {
+        console.error('🔥 Ошибка /api/energy:', error.response?.data || error.message);
+        const advice = getFallbackEnergyAdvice(userData, bmiData);
+        res.json({ success: true, advice, type: 'energy', bmiData, isFallback: true });
+    }
 });
 
+// ==================== СЛУЖЕБНЫЕ ЭНДПОИНТЫ ====================
+
 app.post('/api/clean-cache', async (req, res) => {
+    if (!supabase) return res.json({ success: false, error: 'Supabase не подключён' });
     const { error } = await supabase.from('user_cache').delete().neq('user_key', '');
     if (error) {
         res.json({ success: false, error: error.message });
@@ -389,17 +292,18 @@ app.post('/api/clean-cache', async (req, res) => {
 });
 
 app.get('/api/cache-stats', async (req, res) => {
-    const { count, error } = await supabase.from('user_cache').select('*', { count: 'exact', head: true });
+    if (!supabase) return res.json({ total: 0, note: 'Supabase не подключён' });
+    const { count } = await supabase.from('user_cache').select('*', { count: 'exact', head: true });
     res.json({ total: count || 0 });
 });
 
 app.get('/api/test-endpoint', (req, res) => {
-    res.json({ status: 'ok', message: 'Endpoint works!', timestamp: new Date() });
+    res.json({ status: 'ok', message: 'Endpoint works!', model: AI_MODEL, timestamp: new Date() });
 });
 
 app.listen(PORT, () => {
     console.log(`🚀 Сервер запущен на http://localhost:${PORT}`);
-    console.log(`📋 Динамические рекомендации + Supabase кэш (вечный)`);
+    console.log(`🤖 AI интеграция (DeepSeek V3.2): ${getAiKey() ? 'активна' : 'требуется PROXY_API_KEY'}`);
 });
 
 module.exports = app;
