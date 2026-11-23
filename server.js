@@ -1,32 +1,58 @@
 const express = require('express');
 const cors = require('cors');
 const axios = require('axios');
-const { createClient } = require('@supabase/supabase-js');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
 require('dotenv').config();
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+app.set('trust proxy', true);
 app.use(cors());
 app.use(express.json());
 app.use(express.static('public'));
 
-app.get('/', (req, res) => {
-    res.sendFile(__dirname + '/public/index.html');
-});
+// ==================== ХРАНИЛИЩЕ КЭША НА 60 ДНЕЙ ====================
 
-app.get('/test', (req, res) => {
-    res.json({ message: 'Сервер работает!', timestamp: new Date() });
-});
+const TWO_MONTHS_MS = 60 * 24 * 60 * 60 * 1000; // 60 дней
+const CACHE_DIR = fs.existsSync('/data') ? '/data' : __dirname;
+const CACHE_FILE = path.join(CACHE_DIR, 'ai-cache.json');
 
-app.get('/health', (req, res) => {
-    res.send('OK');
-});
+function loadCache() {
+    try {
+        if (!fs.existsSync(CACHE_FILE)) return {};
+        const raw = fs.readFileSync(CACHE_FILE, 'utf8');
+        return JSON.parse(raw || '{}');
+    } catch (e) {
+        console.error('Ошибка чтения кэша:', e.message);
+        return {};
+    }
+}
 
-// ==================== AI НАСТРОЙКИ (PROXYAPI + DEEPSEEK) ====================
+function saveCache(cacheObj) {
+    try {
+        fs.writeFileSync(CACHE_FILE, JSON.stringify(cacheObj, null, 2), 'utf8');
+    } catch (e) {
+        console.error('Ошибка записи кэша:', e.message);
+    }
+}
+
+function getClientFingerprint(req) {
+    const deviceId = String(req.body?.deviceId || '').trim();
+    const rawIp = req.ip || req.headers['x-forwarded-for'] || 'unknown';
+    const cleanIp = String(rawIp).split(',')[0].trim();
+
+    // Привязка к уникальному ID устройства (если передан) и подсети/IP
+    const keySource = deviceId ? `dev_${deviceId}` : `ip_${cleanIp}`;
+    return crypto.createHash('sha256').update(keySource).digest('hex').slice(0, 24);
+}
+
+// ==================== AI НАСТРОЙКИ (PROXYAPI) ====================
 
 const AI_ENDPOINT = "https:" + "//" + "api." + "proxyapi.ru" + "/v1/chat/completions";
-const AI_MODEL =  "gpt-4o-mini";
+const AI_MODEL = "gpt-4o-mini";
 
 function getAiKey() {
     return process.env.PROXY_API_KEY || process.env.OPENROUTER_API_KEY || "";
@@ -37,11 +63,12 @@ app.get('/api/get-ai-key', (req, res) => {
         success: true,
         useProxy: true,
         configured: Boolean(getAiKey()),
-        model: AI_MODEL
+        model: AI_MODEL,
+        cacheLocation: CACHE_FILE
     });
 });
 
-async function askDeepSeek(systemPrompt, userPrompt) {
+async function askAI(systemPrompt, userPrompt) {
     const apiKey = getAiKey();
     if (!apiKey) {
         throw new Error('API ключ PROXY_API_KEY не настроен на сервере');
@@ -67,84 +94,58 @@ async function askDeepSeek(systemPrompt, userPrompt) {
         }
     );
 
-    return response.data.choices[0].message.content;
+    return response.data.choices.at(0).message.content;
 }
 
-// ==================== SUPABASE КЭШ (БЕЗОПАСНАЯ ИНИЦИАЛИЗАЦИЯ) ====================
+// ==================== MIDDLEWARE БЛОКИРОВКИ НА 60 ДНЕЙ ====================
 
-const hasSupabase = Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_ANON_KEY);
-const supabase = hasSupabase
-    ? createClient(process.env.SUPABASE_URL, process.env.SUPABASE_ANON_KEY)
-    : null;
+function enforceTwoMonthLimit(specialistType) {
+    return (req, res, next) => {
+        const cache = loadCache();
+        const clientKey = getClientFingerprint(req);
+        const now = Date.now();
 
-function getUserId(req) {
-    const userData = req.body.userData || {};
-    const userString = JSON.stringify({
-        name: userData.name,
-        age: userData.age,
-        weight: userData.weight,
-        height: userData.height,
-        goal: userData.goal,
-        activity: userData.activity,
-        additionalInfo: userData.additionalInfo
-    });
-    const hash = require('crypto').createHash('md5').update(userString).digest('hex').slice(0, 12);
-    return `user_${hash}`;
-}
-
-async function checkCache(req, res, next) {
-    if (!supabase) return next();
-
-    try {
-        const userId = getUserId(req);
-        const path = req.path;
-        const cacheKey = `${userId}_${path}`;
-
-        const { data, error } = await supabase
-            .from('user_cache')
-            .select('*')
-            .eq('user_key', cacheKey)
-            .single();
-
-        if (data && !error) {
-            const currentUserData = req.body.userData;
-            const cachedUserData = data.user_data;
-
-            if (JSON.stringify(currentUserData) === JSON.stringify(cachedUserData)) {
-                console.log(`📦 Кэш для ${path} (из Supabase)`);
-                return res.json(data[`${path.replace('/api/', '')}_response`]);
-            }
+        if (!cache[clientKey]) {
+            cache[clientKey] = { createdAt: now, plans: {} };
         }
 
-        req._cacheKey = cacheKey;
-        req._userData = req.body.userData;
+        const existingPlan = cache[clientKey].plans?.[specialistType];
 
-        const originalJson = res.json;
-        res.json = async function(data) {
-            if (data.success && data.advice && !data.isFallback) {
-                const specialist = req.path.replace('/api/', '');
-                const updateData = {
-                    user_key: req._cacheKey,
-                    user_data: req._userData,
-                    [`${specialist}_response`]: data
-                };
+        if (existingPlan && (now - existingPlan.timestamp) < TWO_MONTHS_MS) {
+            const daysLeft = Math.ceil((TWO_MONTHS_MS - (now - existingPlan.timestamp)) / (24 * 60 * 60 * 1000));
+            console.log(`🔒 Выдан сохранённый план (${specialistType}) для ${clientKey.slice(0, 8)}, осталось ${daysLeft} дн.`);
+            return res.json({
+                success: true,
+                advice: existingPlan.advice,
+                type: specialistType,
+                cached: true,
+                daysLeft
+            });
+        }
 
-                await supabase
-                    .from('user_cache')
-                    .upsert(updateData, { onConflict: 'user_key' });
-
-                data.cached = false;
-            }
-            return originalJson.call(this, data);
-        };
-
+        req._clientKey = clientKey;
+        req._specialistType = specialistType;
         next();
-    } catch (error) {
-        console.error('Ошибка кэша:', error.message);
-        next();
-    }
+    };
 }
 
+function saveGeneratedPlan(req, advice) {
+    if (!req._clientKey || !req._specialistType || !advice) return;
+    const cache = loadCache();
+    const now = Date.now();
+
+    if (!cache[req._clientKey]) {
+        cache[req._clientKey] = { createdAt: now, plans: {} };
+    }
+
+    cache[req._clientKey].plans[req._specialistType] = {
+        advice,
+        timestamp: now,
+        userData: req.body?.userData || {}
+    };
+
+    saveCache(cache);
+}
 function calculateBMIAndObesity(weight, height) {
     if (!weight || !height) return { bmi: '0.0', category: 'Не определено', obesityDegree: 0 };
     const heightM = height / 100;
@@ -159,7 +160,6 @@ function calculateBMIAndObesity(weight, height) {
     else { category = 'Ожирение III степени'; obesityDegree = 4; }
     return { bmi: bmi.toFixed(1), category, obesityDegree };
 }
-// ==================== РЕЗЕРВНЫЕ ФУНКЦИИ РЕКОМЕНДАЦИЙ (FALLBACK) ====================
 
 function getFallbackTrainerAdvice(userData, bmiData) {
     const { name, age, weight, height, goal, activity, additionalInfo } = userData;
@@ -201,8 +201,6 @@ function getFallbackEnergyAdvice(userData, bmiData) {
         `• Дыхательная гимнастика и прогулка на свежем воздухе 30 минут в день`;
 }
 
-// ==================== ФОРМИРОВАНИЕ ДАННЫХ ПОЛЬЗОВАТЕЛЯ ДЛЯ AI ====================
-
 function formatUserContext(userData, bmiData) {
     const genderMap = { male: 'Мужской', female: 'Женский' };
     const activityMap = { low: 'Низкая (сидячий образ жизни)', medium: 'Средняя (2–3 тренировки/нед)', high: 'Высокая (4+ тренировок/нед)' };
@@ -226,18 +224,19 @@ function formatUserContext(userData, bmiData) {
 `.trim();
 }
 
-// ==================== ЭНДПОИНТЫ AI-СПЕЦИАЛИСТОВ ====================
+// ==================== ЭНДПОИНТЫ AI-СПЕЦИАЛИСТОВ (С ЛИМИТОМ 60 ДНЕЙ) ====================
 
-app.post('/api/trainer', checkCache, async (req, res) => {
+app.post('/api/trainer', enforceTwoMonthLimit('trainer'), async (req, res) => {
     const userData = req.body.userData || {};
     const bmiData = calculateBMIAndObesity(userData.weight, userData.height);
 
     try {
-        const systemPrompt = 'Ты профессиональный персональный фитнес-тренер и специалист по ЛФК/реабилитации с 15-летним опытом. Составляй безопасные, научно обоснованные и максимально конкретные программы тренировок на русском языке. Обязательно учитывай ИМТ, возраст, травмы и ограничения клиента.';
-        const userPrompt = `Составь персональную программу тренировок для клиента:\n\n${formatUserContext(userData, bmiData)}\n\nСтруктура ответа:\n1. 📊 Краткий анализ состояния и ИМТ\n2. ⚠️ Меры безопасности и противопоказания (с учётом травм/возраста)\n3. 📅 Недельный план тренировок (с конкретными упражнениями, подходами, повторениями и временем отдыха)\n4. 🚴 Рекомендации по кардио и пульсовым зонам\n5. 💡 Практические советы на первую неделю`;
+        const systemPrompt = 'Ты профессиональный персональный фитнес-тренер и специалист по ЛФК/реабилитации с 15-летним опытом. Отвечай чётко, структурированно и по делу, без лишней воды. Обязательно учитывай ИМТ, возраст, травмы и ограничения клиента.';
+        const userPrompt = `Составь персональную программу тренировок для клиента:\n\n${formatUserContext(userData, bmiData)}\n\nСтруктура ответа:\n1. 📊 Краткий анализ состояния и ИМТ\n2. ⚠️ Меры безопасности и противопоказания (с учётом травм/возраста)\n3. 📅 Недельный план тренировок (упражнения, подходы, повторения, отдых)\n4. 🚴 Рекомендации по кардио и пульсовым зонам\n5. 💡 Практические советы на первую неделю`;
 
-        const advice = await askDeepSeek(systemPrompt, userPrompt);
-        res.json({ success: true, advice, type: 'trainer', bmiData });
+        const advice = await askAI(systemPrompt, userPrompt);
+        saveGeneratedPlan(req, advice);
+        res.json({ success: true, advice, type: 'trainer', bmiData, cached: false, daysLeft: 60 });
     } catch (error) {
         console.error('🔥 Ошибка /api/trainer:', error.response?.data || error.message);
         const advice = getFallbackTrainerAdvice(userData, bmiData);
@@ -245,16 +244,17 @@ app.post('/api/trainer', checkCache, async (req, res) => {
     }
 });
 
-app.post('/api/diet', checkCache, async (req, res) => {
+app.post('/api/diet', enforceTwoMonthLimit('diet'), async (req, res) => {
     const userData = req.body.userData || {};
     const bmiData = calculateBMIAndObesity(userData.weight, userData.height);
 
     try {
-        const systemPrompt = 'Ты опытный врач-диетолог и нутрициолог. Составляй персональные, сбалансированные планы питания на русском языке с точным расчётом калорий, БЖУ и нормой воды. Обязательно учитывай ИМТ, цель, хронические заболевания и ограничения клиента.';
+        const systemPrompt = 'Ты опытный врач-диетолог и нутрициолог. Отвечай чётко, структурированно и по делу, без лишней воды. Составляй персональные планы питания на русском языке с расчётом калорий, БЖУ и воды, учитывая ИМТ, цель и ограничения.';
         const userPrompt = `Составь персональный план питания для клиента:\n\n${formatUserContext(userData, bmiData)}\n\nСтруктура ответа:\n1. 📊 Расчёт суточной калорийности и БЖУ (белки, жиры, углеводы, вода)\n2. 🥗 Ключевые принципы питания под его цель и ограничения\n3. 🛒 Список рекомендуемых продуктов и продуктов, которые стоит ограничить\n4. 📋 Подробный примерный рацион на день (завтрак, обед, перекус, ужин с граммовками)\n5. 💡 Советы по соблюдению режима без срывов`;
 
-        const advice = await askDeepSeek(systemPrompt, userPrompt);
-        res.json({ success: true, advice, type: 'diet', bmiData });
+        const advice = await askAI(systemPrompt, userPrompt);
+        saveGeneratedPlan(req, advice);
+        res.json({ success: true, advice, type: 'diet', bmiData, cached: false, daysLeft: 60 });
     } catch (error) {
         console.error('🔥 Ошибка /api/diet:', error.response?.data || error.message);
         const advice = getFallbackDietAdvice(userData, bmiData);
@@ -262,16 +262,17 @@ app.post('/api/diet', checkCache, async (req, res) => {
     }
 });
 
-app.post('/api/energy', checkCache, async (req, res) => {
+app.post('/api/energy', enforceTwoMonthLimit('energy'), async (req, res) => {
     const userData = req.body.userData || {};
     const bmiData = calculateBMIAndObesity(userData.weight, userData.height);
 
     try {
-        const systemPrompt = 'Ты эксперт по циркадным ритмам, нейробиологии сна, управлению энергией и восстановлению. Составляй практичные, научно обоснованные рекомендации по режиму дня и повышению жизненного тонуса на русском языке.';
-        const userPrompt = `Составь персональный распорядок дня и программу восстановления энергии для клиента:\n\n${formatUserContext(userData, bmiData)}\n\nСтруктура ответа:\n1. ⏰ Оптимальный почасовой распорядок дня (подъём, пики активности, приёмы пищи, время тренировок, отход ко сну)\n2. 🛌 Протокол качественного сна и вечернего расслабления\n3. 🧘 Техники восстановления и снятия стресса (дыхание, прогулки, микропаузы)\n4. ☀️ Утренние и дневные привычки для стабильной энергии без кофеиновых качелей`;
+        const systemPrompt = 'Ты эксперт по циркадным ритмам, нейробиологии сна, управлению энергией и восстановлению. Отвечай чётко, структурированно и по делу, без лишней воды.';
+        const userPrompt = `Составь персональный распорядок дня и программу восстановления энергии для клиента:\n\n${formatUserContext(userData, bmiData)}\n\nСтруктура ответа:\n1. ⏰ Оптимальный почасовой распорядок дня (подъём, пики активности, приёмы пищи, время тренировок, отход ко сну)\n2. 🛌 Протокол качественного сна и вечернего расслабления\n3. 🧘 Техники восстановления и снятия стресса\n4. ☀️ Утренние и дневные привычки для стабильной энергии`;
 
-        const advice = await askDeepSeek(systemPrompt, userPrompt);
-        res.json({ success: true, advice, type: 'energy', bmiData });
+        const advice = await askAI(systemPrompt, userPrompt);
+        saveGeneratedPlan(req, advice);
+        res.json({ success: true, advice, type: 'energy', bmiData, cached: false, daysLeft: 60 });
     } catch (error) {
         console.error('🔥 Ошибка /api/energy:', error.response?.data || error.message);
         const advice = getFallbackEnergyAdvice(userData, bmiData);
@@ -279,35 +280,22 @@ app.post('/api/energy', checkCache, async (req, res) => {
     }
 });
 
-// ==================== СЛУЖЕБНЫЕ ЭНДПОИНТЫ ====================
-
-app.post('/api/clean-cache', async (req, res) => {
-    if (!supabase) return res.json({ success: false, error: 'Supabase не подключён' });
-    const { error } = await supabase.from('user_cache').delete().neq('user_key', '');
-    if (error) {
-        res.json({ success: false, error: error.message });
-    } else {
-        res.json({ success: true, message: 'Кэш очищен' });
-    }
+app.get('/api/cache-stats', (req, res) => {
+    const cache = loadCache();
+    res.json({ totalUsers: Object.keys(cache).length, storage: CACHE_FILE });
 });
 
-app.get('/api/cache-stats', async (req, res) => {
-    if (!supabase) return res.json({ total: 0, note: 'Supabase не подключён' });
-    const { count } = await supabase.from('user_cache').select('*', { count: 'exact', head: true });
-    res.json({ total: count || 0 });
+app.get('/', (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
-app.get('/api/test-endpoint', (req, res) => {
-    res.json({ status: 'ok', message: 'Endpoint works!', model: AI_MODEL, timestamp: new Date() });
+app.get('/health', (req, res) => {
+    res.send('OK');
 });
 
 app.listen(PORT, () => {
     console.log(`🚀 Сервер запущен на http://localhost:${PORT}`);
-    console.log(`🤖 AI интеграция (DeepSeek V3.2): ${getAiKey() ? 'активна' : 'требуется PROXY_API_KEY'}`);
+    console.log(`🤖 AI модель: ${AI_MODEL} | Кэш (60 дней): ${CACHE_FILE}`);
 });
 
 module.exports = app;
-
-
-
-
