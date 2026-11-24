@@ -270,11 +270,23 @@
         <!-- 1. Язык -->
         <div class="drawer-card">
             <h4 id="lbl-lang">🌐 Язык / Language</h4>
-            <div class="lang-row">
-                <button type="button" class="lang-btn active" id="lang-ru">RU</button>
-                <button type="button" class="lang-btn" id="lang-en">EN</button>
-            </div>
+            <select id="lang-select" style="width:100%;padding:8px;border-radius:8px;background:#1e293b;color:#f8fafc;border:1px solid rgba(148,163,184,0.25);font-size:13px;">
+                <option value="ru">🇷🇺 Русский (RU)</option>
+                <option value="en">🇬🇧 English (EN)</option>
+                <option value="es">🇪🇸 Español (ES)</option>
+                <option value="de">🇩🇪 Deutsch (DE)</option>
+                <option value="fr">🇫🇷 Français (FR)</option>
+                <option value="it">🇮🇹 Italiano (IT)</option>
+                <option value="pt">🇵🇹 Português (PT)</option>
+                <option value="tr">🇹🇷 Türkçe (TR)</option>
+                <option value="ar">🇸🇦 العربية (AR)</option>
+                <option value="zh">🇨🇳 中文 (ZH)</option>
+                <option value="hi">🇮🇳 हिन्दी (HI)</option>
+                <option value="kk">🇰🇿 Қазақша (KK)</option>
+                <option value="uz">🇺🇿 Oʻzbekcha (UZ)</option>
+            </select>
         </div>
+
 
         <!-- 2. Мои программы (Архив) -->
         <div class="drawer-card">
@@ -644,9 +656,7 @@
                 document.body.appendChild(toast);
                 setTimeout(() => toast.remove(), 3500);
             }
-            // ==================== 1. ПЕРЕКЛЮЧЕНИЕ ЯЗЫКА (RU / EN) ====================
-            const langRuBtn = document.getElementById('lang-ru');
-            const langEnBtn = document.getElementById('lang-en');
+          
 
             // ==================== 1. ПЕРЕКЛЮЧЕНИЕ ЯЗЫКА ====================
             const langSelect = document.getElementById('lang-select');
@@ -682,8 +692,7 @@
             }
 
 
-            langRuBtn.addEventListener('click', () => applyLanguage('ru'));
-            langEnBtn.addEventListener('click', () => applyLanguage('en'));
+     
 
             // ==================== 2. АРХИВ ПРОГРАММ (.TXT С UTF-8 BOM + ПЕЧАТЬ) ====================
             function downloadPlanTxt(title, rawText) {
