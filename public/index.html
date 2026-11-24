@@ -614,18 +614,19 @@
                         if (inList) { html += '</ul>'; inList = false; }
                         continue;
                     }
-                    const hMatch = line.match(/^#{1,4}\s+(.+)$/);
+                               const hMatch = line.match(/^#{1,4}\s+(.+)$/);
                     if (hMatch) {
                         if (inList) { html += '</ul>'; inList = false; }
-                        html += '<h3>' + formatInline(hMatch[1]) + '</h3>';
+                        html += '<h3>' + formatInline(hMatch.at(1)) + '</h3>';
                         continue;
                     }
                     const lMatch = line.match(/^[\*\-]\s+(.+)$/);
                     if (lMatch) {
                         if (!inList) { html += '<ul>'; inList = true; }
-                        html += '<li>' + formatInline(lMatch[1]) + '</li>';
+                        html += '<li>' + formatInline(lMatch.at(1)) + '</li>';
                         continue;
                     }
+
                     if (inList) { html += '</ul>'; inList = false; }
                     html += '<p>' + formatInline(line) + '</p>';
                 }
@@ -1001,11 +1002,17 @@
                     const data = await res.json();
                     if (!res.ok || !data.success) throw new Error(data.error || 'Error');
 
-                    input.value = '';
+                                    input.value = '';
                     const saved = JSON.parse(localStorage.getItem('bt_res_' + currentSpecialist) || '{}');
+                    if (!saved.text) {
+                        saved.text = modalBody.innerText;
+                        saved.time = Date.now();
+                    }
                     saved.chatHistory = data.chatHistory || [];
                     localStorage.setItem('bt_res_' + currentSpecialist, JSON.stringify(saved));
+                    renderArchive();
                     renderFollowups(saved.chatHistory);
+
                 } catch (e) {
                     showToast(e.message, true);
                 } finally {
