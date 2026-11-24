@@ -353,6 +353,128 @@ app.post('/api/energy', enforceTwoMonthLimit('energy'), async (req, res) => {
         res.json({ success: true, advice, type: 'energy', bmiData, isFallback: true, chatHistory: [] });
     }
 });
+const FIVE_DAYS_MS = 5 * 24 * 60 * 60 * 1000;
+const MAX_FOLLOWUPS = 3;
+
+app.post('/api/' + 'followup', async (req, res) => {
+
+    const { specialistType, question, userData } = req.body || {};
+    const lang = userData?.lang === 'en' ? 'en' : 'ru';
+
+    if (!specialistType || !question || !String(question).trim()) {
+        return res.status(400).json({
+            success: false,
+            error: lang === 'en' ? 'Question cannot be empty.' : 'Вопрос не может быть пустым.'
+        });
+    }
+
+    const cache = loadCache();
+    const clientKey = getClientFingerprint(req);
+    const plan = cache[clientKey]?.plans?.[specialistType];
+
+    if (!plan) {
+        return res.status(404).json({
+            success: false,
+            error: lang === 'en' ? 'Generate a plan first.' : 'Сначала сформируйте основной план.'
+        });
+    }
+
+    if (!Array.isArray(plan.chatHistory)) {
+        plan.chatHistory = [];
+    }
+
+    if (plan.chatHistory.length >= MAX_FOLLOWUPS) {
+        return res.status(429).json({
+            success: false,
+            error: lang === 'en' ? 'Limit of 3 follow-up questions reached.' : 'Лимит из 3 уточняющих вопросов исчерпан.',
+            remaining: 0,
+            chatHistory: plan.chatHistory
+        });
+    }
+
+    try {
+        const cleanQuestion = String(question).trim().slice(0, 400);
+        const systemPrompt = [
+            getLangInstruction(lang),
+            ANTI_FLUFF_RULES,
+            'Ответь на уточняющий вопрос по выданному 8-недельному плану максимально кратко и точно (строго 3–5 предложений без воды и вступлений).'
+        ].join('\n');
+
+        const userPrompt = `Контекст выданного плана (фрагмент):\n${plan.advice.slice(0, 2200)}\n\nВопрос пользователя: ${cleanQuestion}`;
+        const answer = await askAI(systemPrompt, userPrompt, 450);
+
+        plan.chatHistory.push({
+            q: cleanQuestion,
+            a: answer,
+            timestamp: Date.now()
+        });
+        saveCache(cache);
+
+        res.json({
+            success: true,
+            answer,
+            remaining: MAX_FOLLOWUPS - plan.chatHistory.length,
+            chatHistory: plan.chatHistory
+        });
+    } catch (error) {
+        console.error('🔥 Ошибка /api/followup:', error.response?.data || error.message);
+        res.status(500).json({
+            success: false,
+            error: lang === 'en' ? 'Failed to get an answer.' : 'Не удалось получить ответ от ИИ.'
+        });
+    }
+});
+
+app.post('/api/checkin-review', async (req, res) => {
+    const { summary, userData } = req.body || {};
+    const lang = userData?.lang === 'en' ? 'en' : 'ru';
+    const cache = loadCache();
+    const clientKey = getClientFingerprint(req);
+    const now = Date.now();
+
+    if (!cache[clientKey]) {
+        cache[clientKey] = { createdAt: now, plans: {} };
+    }
+
+    const lastReview = cache[clientKey].lastCheckinReview;
+    if (lastReview && (now - lastReview.timestamp) < FIVE_DAYS_MS) {
+        const daysLeft = Math.ceil((FIVE_DAYS_MS - (now - lastReview.timestamp)) / (24 * 60 * 60 * 1000));
+        return res.json({
+            success: true,
+            review: lastReview.text,
+            cached: true,
+            daysLeft
+        });
+    }
+
+    try {
+        const bmiData = calculateBMIAndObesity(userData?.weight, userData?.height);
+        const systemPrompt = [
+            getLangInstruction(lang),
+            ANTI_FLUFF_RULES,
+            'Проанализируй дисциплину выполнения плана за 5 дней (фитнес, питание, сон) и дай лаконичное резюме с конкретным фокусом на следующие 5 дней (до 6–8 предложений).'
+        ].join('\n');
+
+        const userPrompt = `Профиль:\n${formatUserContext(userData || {}, bmiData)}\n\nОтчёт за 5 дней:\n${String(summary || '').slice(0, 1200)}`;
+        const review = await askAI(systemPrompt, userPrompt, 500);
+
+        cache[clientKey].lastCheckinReview = { text: review, timestamp: now };
+        saveCache(cache);
+
+        res.json({
+            success: true,
+            review,
+            cached: false,
+            daysLeft: 5
+        });
+    } catch (error) {
+        console.error('🔥 Ошибка /api/checkin-review:', error.response?.data || error.message);
+        res.status(500).json({
+            success: false,
+            error: lang === 'en' ? 'Failed to generate review.' : 'Не удалось сформировать резюме.'
+        });
+    }
+});
 
 
 app.get('/api/cache-stats', (req, res) => {
