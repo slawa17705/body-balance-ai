@@ -648,13 +648,15 @@
             const langRuBtn = document.getElementById('lang-ru');
             const langEnBtn = document.getElementById('lang-en');
 
-            function applyLanguage(lang) {
-                currentLang = lang === 'en' ? 'en' : 'ru';
-                localStorage.setItem('bt_lang', currentLang);
-                langRuBtn.classList.toggle('active', currentLang === 'ru');
-                langEnBtn.classList.toggle('active', currentLang === 'en');
+            // ==================== 1. ПЕРЕКЛЮЧЕНИЕ ЯЗЫКА ====================
+            const langSelect = document.getElementById('lang-select');
 
-                const t = I18N[currentLang];
+            function applyLanguage(lang) {
+                currentLang = lang || 'ru';
+                localStorage.setItem('bt_lang', currentLang);
+                if (langSelect) langSelect.value = currentLang;
+
+                const t = I18N[currentLang] || I18N.en;
                 document.getElementById('drawer-title').textContent = t.drawerTitle;
                 document.getElementById('lbl-lang').textContent = t.lblLang;
                 document.getElementById('lbl-archive').textContent = t.lblArchive;
@@ -674,6 +676,11 @@
                 renderArchive();
                 renderCheckinGrid();
             }
+
+            if (langSelect) {
+                langSelect.addEventListener('change', () => applyLanguage(langSelect.value));
+            }
+
 
             langRuBtn.addEventListener('click', () => applyLanguage('ru'));
             langEnBtn.addEventListener('click', () => applyLanguage('en'));
@@ -720,7 +727,7 @@
 
             function renderArchive() {
                 const box = document.getElementById('archive-list');
-                const t = I18N[currentLang];
+                const t = I18N[currentLang] || I18N.en;
                 const keys = ['trainer', 'diet', 'energy'];
                 let html = '';
 
@@ -765,7 +772,7 @@
 
             function renderCheckinGrid() {
                 const grid = document.getElementById('checkin-grid');
-                const t = I18N[currentLang];
+                const t = I18N[currentLang] || I18N.en;
                 const state = getCheckinState();
                 let html = `<div></div><div>${t.cols.at(0)}</div><div>${t.cols.at(1)}</div><div>${t.cols.at(2)}</div>`;
 
@@ -788,7 +795,7 @@
 
             document.getElementById('checkin-review-btn').addEventListener('click', async () => {
                 const state = getCheckinState();
-                const t = I18N[currentLang];
+                const t = I18N[currentLang] || I18N.en;
                 const lines = [];
                 for (let d = 1; d <= 5; d++) {
                     const m0 = `${t.cols.at(0)}: ${state[`d${d}_c0`] ? 'OK' : '-'}`;
@@ -1022,7 +1029,7 @@
             });
 
             async function runLockedRequest(url, key) {
-                const t = I18N[currentLang];
+                const t = I18N[currentLang] || I18N.en;
                 const title = t.planNames[key];
                 const saved = localStorage.getItem('bt_res_' + key);
 
