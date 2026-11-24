@@ -383,7 +383,7 @@ app.post('/api/' + 'followup', async (req, res) => {
     if (!specialistType || !question || !String(question).trim()) {
         return res.status(400).json({
             success: false,
-            error: !== 'ru' ? 'Question cannot be empty.' : 'Вопрос не может быть пустым.'
+            error: lang !== 'ru' ? 'Question cannot be empty.' : 'Вопрос не может быть пустым.'
         });
     }
 
@@ -394,7 +394,7 @@ app.post('/api/' + 'followup', async (req, res) => {
     if (!plan) {
         return res.status(404).json({
             success: false,
-            error: !== 'ru' ? 'Generate a plan first.' : 'Сначала сформируйте основной план.'
+            error: lang !== 'ru' ? 'Generate a plan first.' : 'Сначала сформируйте основной план.'
         });
     }
 
@@ -405,7 +405,7 @@ app.post('/api/' + 'followup', async (req, res) => {
     if (plan.chatHistory.length >= MAX_FOLLOWUPS) {
         return res.status(429).json({
             success: false,
-            error: !== 'ru' ? 'Limit of 3 follow-up questions reached.' : 'Лимит из 3 уточняющих вопросов исчерпан.',
+            error: lang !== 'ru' ? 'Limit of 3 follow-up questions reached.' : 'Лимит из 3 уточняющих вопросов исчерпан.',
             remaining: 0,
             chatHistory: plan.chatHistory
         });
@@ -439,7 +439,7 @@ app.post('/api/' + 'followup', async (req, res) => {
         console.error('🔥 Ошибка /api/followup:', error.response?.data || error.message);
         res.status(500).json({
             success: false,
-            error: !== 'ru' ? 'Failed to get an answer.' : 'Не удалось получить ответ от ИИ.'
+            error: lang !== 'ru' ? 'Failed to get an answer.' : 'Не удалось получить ответ от ИИ.'
         });
     }
 });
@@ -490,7 +490,7 @@ app.post('/api/checkin-review', async (req, res) => {
         console.error('🔥 Ошибка /api/checkin-review:', error.response?.data || error.message);
         res.status(500).json({
             success: false,
-            error: !== 'ru' ? 'Failed to generate review.' : 'Не удалось сформировать резюме.'
+            error: lang !== 'ru' ? 'Failed to generate review.' : 'Не удалось сформировать резюме.'
         });
     }
 });
