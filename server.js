@@ -79,7 +79,7 @@ app.get('/api/get-ai-key', (req, res) => {
     });
 });
 
-async function askAI(systemPrompt, userPrompt) {
+async function askAI(systemPrompt, userPrompt, maxTokens = 2500) {
     const apiKey = getAiKey();
     if (!apiKey) {
         throw new Error('API ключ PROXY_API_KEY не настроен на сервере');
@@ -93,7 +93,7 @@ async function askAI(systemPrompt, userPrompt) {
                 { role: 'system', content: systemPrompt },
                 { role: 'user', content: userPrompt }
             ],
-            max_tokens: 2500,
+            max_tokens: maxTokens,
             temperature: 0.7
         },
         {
@@ -124,13 +124,13 @@ function enforceTwoMonthLimit(specialistType) {
 
         if (existingPlan && (now - existingPlan.timestamp) < TWO_MONTHS_MS) {
             const daysLeft = Math.ceil((TWO_MONTHS_MS - (now - existingPlan.timestamp)) / (24 * 60 * 60 * 1000));
-            console.log(`🔒 Выдан сохранённый план (${specialistType}) для ${clientKey.slice(0, 8)}, осталось ${daysLeft} дн.`);
             return res.json({
                 success: true,
                 advice: existingPlan.advice,
                 type: specialistType,
                 cached: true,
-                daysLeft
+                daysLeft,
+                chatHistory: existingPlan.chatHistory || []
             });
         }
 
@@ -152,11 +152,13 @@ function saveGeneratedPlan(req, advice) {
     cache[req._clientKey].plans[req._specialistType] = {
         advice,
         timestamp: now,
-        userData: req.body?.userData || {}
+        userData: req.body?.userData || {},
+        chatHistory: []
     };
 
     saveCache(cache);
 }
+
 function calculateBMIAndObesity(weight, height) {
     if (!weight || !height) return { bmi: '0.0', category: 'Не определено', obesityDegree: 0 };
     const heightM = height / 100;
