@@ -1114,6 +1114,15 @@
             document.getElementById('checkin-review-btn').addEventListener('click', async () => {
                 const state = getCheckinState();
                 const t = I18N[currentLang] || I18N.en;
+                const hasPlan = ['trainer', 'diet', 'energy'].some((k) => Boolean(localStorage.getItem('bt_res_' + k)));
+                const userData = getFormData();
+                if (!hasPlan || validateForm(userData)) {
+                    showToast(currentLang === 'ru'
+                        ? 'Сначала заполните анкету и получите хотя бы одну рекомендацию.'
+                        : 'Please fill out the form and get at least one recommendation first.', true);
+                    return;
+                }
+
                 const lines = [];
                 for (let d = 1; d <= 5; d++) {
                     const m0 = `${t.cols.at(0)}: ${state[`d${d}_c0`] ? 'OK' : '-'}`;
@@ -1126,7 +1135,6 @@
                 out.textContent = '...';
 
                 try {
-                    const userData = getFormData();
                     const res = await fetch('/api/' + 'checkin-review', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
@@ -1139,6 +1147,7 @@
                     out.textContent = e.message;
                 }
             });
+
             // ==================== 4. НАПОМИНАНИЯ + .ICS КАЛЕНДАРЬ ====================
             const remTimeInput = document.getElementById('reminder-time');
             const remToggle = document.getElementById('reminder-toggle');
