@@ -535,19 +535,6 @@
 
             <div class="modal-body" id="modal-body"></div>
 
-            <!-- Блок 3 уточняющих вопросов -->
-            <div class="followup-box" id="followup-box">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                    <strong id="lbl-followup-title" style="font-size: 13px; color: #38bdf8;">❓ Уточняющие вопросы по плану</strong>
-                    <span id="followup-counter" style="font-size: 12px; color: #94a3b8;">Осталось: 3 из 3</span>
-                </div>
-                <div id="followup-history"></div>
-                <div class="followup-form" id="followup-form-row">
-                    <input type="text" id="followup-input" maxlength="400" placeholder="Задайте краткий вопрос по плану...">
-                    <button type="button" id="followup-send-btn">Спросить</button>
-                </div>
-            </div>
-
             <div class="modal-footer">
                 <button type="button" class="modal-btn btn-close" id="modal-close-footer-btn">
                     Закрыть
@@ -555,6 +542,32 @@
             </div>
         </div>
     </div>
+
+    <!-- Всплывающее окно ежедневного диалога с наставником -->
+    <div class="modal" id="daily-mentor-modal" aria-hidden="true">
+        <div class="modal-content" style="max-width: 480px;">
+            <div class="modal-header">
+                <h3 id="daily-mentor-title">День 1 позади! Как ты?</h3>
+                <button type="button" class="modal-close" id="daily-mentor-close" aria-label="Закрыть">&times;</button>
+            </div>
+            <div class="modal-body" style="padding-bottom: 8px;">
+                <p id="daily-mentor-desc" style="font-size: 14px; line-height: 1.5; color: #cbd5e1; margin-bottom: 12px;">
+                    Привет! Отличная работа сегодня. Расскажи честно, как прошло занятие и как самочувствие? Нагрузка зашла нормально, хочется пожёстче или, наоборот, сегодня было тяжеловато и стоит чуть сбавить обороты? Напиши пару слов или задай любой вопрос — подстроим план под тебя.
+                </p>
+                <textarea id="daily-mentor-input" rows="3" maxlength="800" placeholder="Например: сегодня всё зашло легко, хочется добавить нагрузки / или наоборот: устал, спина ноет..." style="width: 100%; padding: 10px; border-radius: 10px; border: 1px solid rgba(148,163,184,0.3); background: #0f172a; color: #f8fafc; font-size: 14px; resize: vertical;"></textarea>
+                <div id="daily-mentor-reply" style="display: none; margin-top: 12px; padding: 12px; border-radius: 10px; background: rgba(14, 165, 233, 0.12); border: 1px solid rgba(56, 189, 248, 0.35); font-size: 14px; line-height: 1.55;"></div>
+            </div>
+            <div class="modal-footer" style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <button type="button" class="modal-btn" id="daily-mentor-send" style="flex: 1; background: #0284c7; color: #fff;">
+                    Отправить наставнику
+                </button>
+                <button type="button" class="modal-btn btn-close" id="daily-mentor-skip" style="flex: 1;">
+                    Всё супер, идём дальше
+                </button>
+            </div>
+        </div>
+    </div>
+
 
     <script>
         document.addEventListener('DOMContentLoaded', () => {
@@ -1022,14 +1035,12 @@
                 document.getElementById('lbl-feedback').textContent = t.lblFeedback;
                 document.getElementById('lbl-wa').textContent = t.lblWa;
                 document.getElementById('lbl-install').textContent = t.lblInstall;
-                document.getElementById('lbl-followup-title').textContent = t.lblFollowup;
-                document.getElementById('followup-input').placeholder = t.askPlaceholder;
-                document.getElementById('followup-send-btn').textContent = t.askBtn;
                 document.getElementById('modal-close-footer-btn').textContent = t.closeBtn;
 
                 renderArchive();
                 renderCheckinGrid();
             }
+
 
             if (langSelect) {
                 langSelect.addEventListener('change', () => applyLanguage(langSelect.value));
@@ -1118,8 +1129,91 @@
                 });
             }
 
-            // ==================== 3. КАЛЕНДАРЬ АКТИВНОСТИ (5 ДНЕЙ) ====================
+                 // ==================== 3. КАЛЕНДАРЬ АКТИВНОСТИ (5 ДНЕЙ) + НАСТАВНИК ====================
             const DAY_MS = 24 * 60 * 60 * 1000;
+            let currentMentorDay = 1;
+
+            const mentorModal = document.getElementById('daily-mentor-modal');
+            const mentorTitle = document.getElementById('daily-mentor-title');
+            const mentorDesc = document.getElementById('daily-mentor-desc');
+            const mentorInput = document.getElementById('daily-mentor-input');
+            const mentorReply = document.getElementById('daily-mentor-reply');
+            const mentorSendBtn = document.getElementById('daily-mentor-send');
+            const mentorSkipBtn = document.getElementById('daily-mentor-skip');
+
+            function closeDailyMentorModal() {
+                mentorModal.classList.remove('open');
+                mentorModal.setAttribute('aria-hidden', 'true');
+                document.body.style.overflow = '';
+            }
+
+            function openDailyMentorModal(dayNum) {
+                const userData = getFormData();
+                if (validateForm(userData)) return;
+
+                currentMentorDay = dayNum;
+                const isRu = currentLang === 'ru';
+                mentorTitle.textContent = isRu ? `День ${dayNum} позади! Как ты?` : `Day ${dayNum} done! How are you feeling?`;
+                mentorDesc.textContent = isRu
+                    ? 'Привет! Отличная работа сегодня. Расскажи честно, как прошло занятие и как самочувствие? Нагрузка зашла нормально, хочется пожёстче или, наоборот, сегодня было тяжеловато и стоит чуть сбавить обороты? Напиши пару слов или задай любой вопрос — подстроим план под тебя.'
+                    : 'Hey! Great job today. Tell me honestly how the session went and how you feel. Was the load right, too easy, or a bit too heavy so we should ease up tomorrow? Write a few words or ask any question — we will adjust the plan for you.';
+                mentorInput.placeholder = isRu
+                    ? 'Например: сегодня всё зашло легко, хочется добавить нагрузки / или наоборот: устал, спина ноет...'
+                    : 'For example: felt too easy today, ready for more / or: tired, lower back feels tight...';
+                mentorInput.value = '';
+                mentorReply.style.display = 'none';
+                mentorReply.innerHTML = '';
+                mentorSendBtn.textContent = isRu ? 'Отправить наставнику' : 'Send to mentor';
+                mentorSkipBtn.textContent = isRu ? 'Всё супер, идём дальше' : 'All great, keep going';
+                mentorSendBtn.disabled = false;
+
+                toggleDrawer(false);
+                mentorModal.classList.add('open');
+                mentorModal.setAttribute('aria-hidden', 'false');
+                document.body.style.overflow = 'hidden';
+            }
+
+            document.getElementById('daily-mentor-close').addEventListener('click', closeDailyMentorModal);
+            mentorSkipBtn.addEventListener('click', closeDailyMentorModal);
+            mentorModal.addEventListener('click', (e) => { if (e.target === mentorModal) closeDailyMentorModal(); });
+
+            mentorSendBtn.addEventListener('click', async () => {
+                const text = mentorInput.value.trim();
+                if (!text) {
+                    showToast(currentLang === 'ru' ? 'Напишите пару слов о сегодняшнем дне.' : 'Write a few words about today.', true);
+                    return;
+                }
+
+                mentorSendBtn.disabled = true;
+                mentorReply.style.display = 'block';
+                mentorReply.textContent = '...';
+
+                try {
+                    const res = await fetch('/api/daily-feedback', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            dayNumber: currentMentorDay,
+                            message: text,
+                            userData: getFormData()
+                        })
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.success) throw new Error(data.error || 'Error');
+
+                    mentorReply.innerHTML = formatMarkdownToHTML(data.reply);
+                    mentorInput.value = '';
+                } catch (e) {
+                    mentorReply.textContent = e.message;
+                } finally {
+                    mentorSendBtn.disabled = false;
+                }
+            });
+
+            function getPromptedDays() {
+                try { return JSON.parse(localStorage.getItem('bt_daily_prompted') || '{}'); } catch (e) { return {}; }
+            }
+
 
             function getCheckinState() {
                 try { return JSON.parse(localStorage.getItem('bt_checkin_5d') || '{}'); } catch (e) { return {}; }
@@ -1136,7 +1230,7 @@
                 return Math.min(5, Math.max(1, diffDays));
             }
 
-            function renderCheckinGrid() {
+             function renderCheckinGrid() {
                 const grid = document.getElementById('checkin-grid');
                 const t = I18N[currentLang] || I18N.en;
                 const state = getCheckinState();
@@ -1154,7 +1248,7 @@
                     html += `<div style="text-align:left;color:#cbd5e1;${rowOpacity}">${t.dayLabel} ${d}</div>`;
                     for (let c = 0; c < 3; c++) {
                         const id = `d${d}_c${c}`;
-                        html += `<div style="${rowOpacity}"><input type="checkbox" data-cid="${id}" ${state[id] ? 'checked' : ''} ${locked ? 'disabled' : ''}></div>`;
+                        html += `<div style="${rowOpacity}"><input type="checkbox" data-day="${d}" data-cid="${id}" ${state[id] ? 'checked' : ''} ${locked ? 'disabled' : ''}></div>`;
                     }
                 }
                 grid.innerHTML = html;
@@ -1163,9 +1257,18 @@
                         const s = getCheckinState();
                         s[cb.dataset.cid] = cb.checked;
                         localStorage.setItem('bt_checkin_5d', JSON.stringify(s));
+
+                        const dayNum = Number(cb.dataset.day);
+                        const prompted = getPromptedDays();
+                        if (cb.checked && !prompted[`day_${dayNum}`]) {
+                            prompted[`day_${dayNum}`] = true;
+                            localStorage.setItem('bt_daily_prompted', JSON.stringify(prompted));
+                            openDailyMentorModal(dayNum);
+                        }
                     });
                 });
             }
+
 
             document.getElementById('checkin-review-btn').addEventListener('click', async () => {
                 const state = getCheckinState();
@@ -1206,11 +1309,13 @@
                     const data = await res.json();
                     if (!res.ok || !data.success) throw new Error(data.error || 'Error');
                     out.innerHTML = formatMarkdownToHTML(data.review);
-                    if (!data.cached) {
+                                   if (!data.cached) {
                         localStorage.removeItem('bt_checkin_5d');
+                        localStorage.removeItem('bt_daily_prompted');
                         localStorage.setItem('bt_checkin_start', String(Date.now()));
                         renderCheckinGrid();
                     }
+
                 } catch (e) {
                     out.textContent = e.message;
                 }
@@ -1311,7 +1416,7 @@
             });
 
     
-            // ==================== 6. ФОРМА, МОДАЛКА И 3 УТОЧНЯЮЩИХ ВОПРОСА ====================
+                    // ==================== 6. ФОРМА И МОДАЛКА РЕЗУЛЬТАТА ====================
             const trainerBtn = document.getElementById('trainer-btn');
             const dietBtn = document.getElementById('diet-btn');
             const energyBtn = document.getElementById('energy-btn');
@@ -1346,30 +1451,9 @@
                 return null;
             }
 
-            function renderFollowups(history = []) {
-                const list = document.getElementById('followup-history');
-                const counter = document.getElementById('followup-counter');
-                const sendBtn = document.getElementById('followup-send-btn');
-                const input = document.getElementById('followup-input');
-                const left = Math.max(0, 3 - history.length);
-
-                counter.textContent = currentLang === 'en' ? `Left: ${left} of 3` : `Осталось: ${left} из 3`;
-                sendBtn.disabled = left === 0;
-                input.disabled = left === 0;
-
-                list.innerHTML = history.map((item) => `
-                    <div class="followup-item">
-                        <div style="color:#38bdf8;font-weight:600;">Q: ${escapeHTML(item.q)}</div>
-                        <div style="margin-top:4px;">${formatMarkdownToHTML(item.a)}</div>
-                    </div>
-                `).join('');
-            }
-
-            function openResultModal(title, rawAdvice, specialistKey, chatHistory = []) {
-                currentSpecialist = specialistKey;
+            function openResultModal(title, rawAdvice) {
                 modalTitle.textContent = title;
                 modalBody.innerHTML = formatMarkdownToHTML(rawAdvice);
-                renderFollowups(chatHistory);
                 modal.classList.add('open');
                 modal.setAttribute('aria-hidden', 'false');
                 document.body.style.overflow = 'hidden';
@@ -1385,46 +1469,6 @@
             document.getElementById('modal-close-footer-btn').addEventListener('click', closeResultModal);
             modal.addEventListener('click', (e) => { if (e.target === modal) closeResultModal(); });
 
-            document.getElementById('followup-send-btn').addEventListener('click', async () => {
-                const input = document.getElementById('followup-input');
-                const sendBtn = document.getElementById('followup-send-btn');
-                const question = input.value.trim();
-                if (!question || !currentSpecialist) return;
-
-                sendBtn.disabled = true;
-                try {
-                    const res = await fetch('/api/' + 'followup', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            specialistType: currentSpecialist,
-                            question,
-                            userData: getFormData()
-                        })
-                    });
-                    const data = await res.json();
-                    if (!res.ok || !data.success) throw new Error(data.error || 'Error');
-
-                                    input.value = '';
-                    const saved = JSON.parse(localStorage.getItem('bt_res_' + currentSpecialist) || '{}');
-                    if (!saved.text) {
-                        saved.text = modalBody.innerText;
-                        saved.time = Date.now();
-                    }
-                    saved.chatHistory = data.chatHistory || [];
-                    localStorage.setItem('bt_res_' + currentSpecialist, JSON.stringify(saved));
-                    renderArchive();
-                    renderCheckinGrid();
-                    renderFollowups(saved.chatHistory);
-
-                } catch (e) {
-                    showToast(e.message, true);
-                } finally {
-                    const saved = JSON.parse(localStorage.getItem('bt_res_' + currentSpecialist) || '{}');
-                    sendBtn.disabled = (saved.chatHistory || []).length >= 3;
-                }
-            });
-
             async function runLockedRequest(url, key) {
                 const t = I18N[currentLang] || I18N.en;
                 const title = t.planNames[key];
@@ -1435,7 +1479,7 @@
                         const parsed = JSON.parse(saved);
                         if (parsed.text && parsed.version === 2 && (Date.now() - parsed.time) < LOCK_MS) {
                             const days = Math.ceil((LOCK_MS - (Date.now() - parsed.time)) / 86400000);
-                            openResultModal(`${title} (${days} d)`, parsed.text, key, parsed.chatHistory || []);
+                            openResultModal(`${title} (${days} d)`, parsed.text);
                             return;
                         }
                     } catch (e) {}
@@ -1458,11 +1502,11 @@
                     const data = await res.json();
                     if (!res.ok || !data.success) throw new Error(data.error || 'Server error');
 
-                    const record = { text: data.advice, time: Date.now(), version: 2, chatHistory: data.chatHistory || [] };
+                    const record = { text: data.advice, time: Date.now(), version: 2 };
                     localStorage.setItem('bt_res_' + key, JSON.stringify(record));
                     renderArchive();
                     renderCheckinGrid();
-                    openResultModal(title, data.advice, key, record.chatHistory);
+                    openResultModal(title, data.advice);
                 } catch (e) {
                     showToast(e.message, true);
                 } finally {
@@ -1470,7 +1514,6 @@
                     loader.classList.remove('active');
                 }
             }
-
 
             trainerBtn.addEventListener('click', () => {
                 if (window.ym) ym(114627185, 'reachGoal', 'click_trainer');
@@ -1493,6 +1536,7 @@
                 });
             }
         });
+
     </script>
 </body>
 
