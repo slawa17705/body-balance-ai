@@ -1,8 +1,0 @@
-[{
-  "relation": ["delegate_permission/common.handle_all_urls"],
-  "target": {
-    "namespace": "android_app",
-    "package_name": "ru.balans_tela.twa",
-    "sha256_cert_fingerprints": ["8F:3A:DE:81:6F:A5:A2:69:1C:B0:66:90:56:27:25:F4:8B:96:43:5A:A8:14:D2:2C:EC:1E:8F:F1:42:7D:1E:D3"]
-  }
-}]
