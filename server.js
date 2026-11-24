@@ -243,12 +243,30 @@ function getDisclaimer(lang = 'ru') {
     return '\n\n---\n⚠️ **Важно:** Вся представленная информация носит исключительно ознакомительный и рекомендательный характер и не является медицинской услугой, диагнозом или назначением лечения. Перед началом новой программы тренировок, изменением рациона или режима дня обязательно проконсультируйтесь с лечащим врачом.';
 }
 
+const LANG_NAMES = {
+    ru: 'Russian',
+    en: 'English',
+    es: 'Spanish',
+    de: 'German',
+    fr: 'French',
+    it: 'Italian',
+    pt: 'Portuguese',
+    tr: 'Turkish',
+    ar: 'Arabic',
+    zh: 'Chinese (Simplified)',
+    hi: 'Hindi',
+    kk: 'Kazakh',
+    uz: 'Uzbek'
+};
+
 function getLangInstruction(lang = 'ru') {
-    if (lang === 'en') {
-        return 'LANGUAGE: Respond strictly in English. Use clear, concise, practical language.';
+    const langName = LANG_NAMES[lang] || lang || 'Russian';
+    if (lang === 'ru') {
+        return 'ЯЗЫК ОТВЕТА: Отвечай строго на русском языке. Пиши чётко, лаконично и по делу.';
     }
-    return 'ЯЗЫК ОТВЕТА: Отвечай строго на русском языке. Пиши чётко, лаконично и по делу.';
+    return `LANGUAGE: Respond strictly in ${langName}. Translate all headings, sections, and recommendations into ${langName}. Use clear, concise, practical language.`;
 }
+
 
 const ANTI_FLUFF_RULES = [
     'ФОРМАТ ВЫВОДА (СТРОГО):',
