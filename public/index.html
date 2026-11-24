@@ -63,11 +63,272 @@
         });
     </script>
     <!-- /Yandex.Metrika counter -->
-</head>
+<style>
+    .burger-btn {
+        position: fixed;
+        top: 14px;
+        left: 14px;
+        z-index: 10020;
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        background: rgba(15, 23, 42, 0.9);
+        color: #f8fafc;
+        font-size: 20px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+    .drawer-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(2, 6, 23, 0.65);
+        z-index: 10030;
+        display: none;
+    }
+    .drawer-backdrop.open { display: block; }
+    .side-drawer {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: 310px;
+        max-width: 86vw;
+        background: #0f172a;
+        border-right: 1px solid rgba(148, 163, 184, 0.2);
+        z-index: 10040;
+        transform: translateX(-100%);
+        transition: transform 0.25s ease;
+        display: flex;
+        flex-direction: column;
+        padding: 16px;
+        overflow-y: auto;
+        color: #f1f5f9;
+    }
+    .side-drawer.open { transform: translateX(0); }
+    .drawer-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 12px;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+        margin-bottom: 14px;
+    }
+    .drawer-close {
+        background: none;
+        border: none;
+        color: #94a3b8;
+        font-size: 26px;
+        cursor: pointer;
+    }
+    .drawer-card {
+        background: rgba(30, 41, 59, 0.7);
+        border: 1px solid rgba(148, 163, 184, 0.15);
+        border-radius: 12px;
+        padding: 12px;
+        margin-bottom: 12px;
+    }
+    .drawer-card h4 {
+        margin: 0 0 8px 0;
+        font-size: 14px;
+        color: #38bdf8;
+    }
+    .drawer-btn {
+        width: 100%;
+        padding: 9px 12px;
+        border-radius: 8px;
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        background: #1e293b;
+        color: #f8fafc;
+        font-size: 13px;
+        cursor: pointer;
+        margin-top: 6px;
+        text-align: left;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+    .drawer-btn:hover { background: #334155; }
+    .lang-row { display: flex; gap: 8px; }
+    .lang-btn {
+        flex: 1;
+        padding: 7px;
+        border-radius: 8px;
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        background: #1e293b;
+        color: #cbd5e1;
+        cursor: pointer;
+        font-weight: 600;
+    }
+    .lang-btn.active {
+        background: #0284c7;
+        color: #fff;
+        border-color: #38bdf8;
+    }
+    .checkin-grid {
+        display: grid;
+        grid-template-columns: 54px repeat(3, 1fr);
+        gap: 6px;
+        align-items: center;
+        font-size: 12px;
+        text-align: center;
+    }
+    .checkin-grid input[type="checkbox"] {
+        width: 18px;
+        height: 18px;
+        accent-color: #10b981;
+        cursor: pointer;
+    }
+    .review-box {
+        margin-top: 8px;
+        font-size: 12px;
+        line-height: 1.5;
+        background: rgba(15, 23, 42, 0.8);
+        padding: 8px;
+        border-radius: 8px;
+        display: none;
+    }
+    .install-bar {
+        margin-top: auto;
+        padding-top: 12px;
+        border-top: 1px solid rgba(148, 163, 184, 0.15);
+    }
+    .install-icons {
+        display: flex;
+        gap: 8px;
+        margin-top: 8px;
+    }
+    .install-icon-btn {
+        flex: 1;
+        padding: 8px 4px;
+        border-radius: 8px;
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        background: #1e293b;
+        color: #f8fafc;
+        font-size: 12px;
+        cursor: pointer;
+        text-align: center;
+    }
+    .followup-box {
+        margin-top: 18px;
+        padding-top: 14px;
+        border-top: 1px solid rgba(148, 163, 184, 0.2);
+    }
+    .followup-item {
+        background: rgba(30, 41, 59, 0.65);
+        border-radius: 8px;
+        padding: 8px 10px;
+        margin-bottom: 8px;
+        font-size: 13px;
+    }
+    .followup-form {
+        display: flex;
+        gap: 8px;
+        margin-top: 8px;
+    }
+    .followup-form input {
+        flex: 1;
+        padding: 9px 10px;
+        border-radius: 8px;
+        border: 1px solid rgba(148, 163, 184, 0.3);
+        background: #0f172a;
+        color: #f8fafc;
+        font-size: 13px;
+    }
+    .followup-form button {
+        padding: 9px 14px;
+        border-radius: 8px;
+        border: none;
+        background: #0284c7;
+        color: #fff;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    .followup-form button:disabled { opacity: 0.5; cursor: not-allowed; }
+</style>
+
 
 </head>
 
 <body>
+    <!-- Кнопка бургер-меню -->
+    <button type="button" class="burger-btn" id="burger-btn" aria-label="Меню">
+        <i class="fas fa-bars"></i>
+    </button>
+
+    <!-- Затемнение и выдвижная шторка -->
+    <div class="drawer-backdrop" id="drawer-backdrop"></div>
+    <aside class="side-drawer" id="side-drawer" aria-hidden="true">
+        <div class="drawer-header">
+            <strong id="drawer-title">Меню «Баланс тела»</strong>
+            <button type="button" class="drawer-close" id="drawer-close">&times;</button>
+        </div>
+
+        <!-- 1. Язык -->
+        <div class="drawer-card">
+            <h4 id="lbl-lang">🌐 Язык / Language</h4>
+            <div class="lang-row">
+                <button type="button" class="lang-btn active" id="lang-ru">RU</button>
+                <button type="button" class="lang-btn" id="lang-en">EN</button>
+            </div>
+        </div>
+
+        <!-- 2. Мои программы (Архив) -->
+        <div class="drawer-card">
+            <h4 id="lbl-archive">📂 Мои программы (60 дней)</h4>
+            <div id="archive-list" style="font-size: 12px; color: #94a3b8;">Пока нет сохранённых планов</div>
+        </div>
+
+        <!-- 3. Календарь активности (5 дней) -->
+        <div class="drawer-card">
+            <h4 id="lbl-checkin">📅 Календарь активности (5 дней)</h4>
+            <div class="checkin-grid" id="checkin-grid"></div>
+            <button type="button" class="drawer-btn" id="checkin-review-btn" style="margin-top: 10px; justify-content: center; background: #0284c7; border-color: #38bdf8;">
+                <span id="lbl-review-btn">📊 Резюме ИИ по итогам 5 дней</span>
+            </button>
+            <div class="review-box" id="checkin-review-output"></div>
+        </div>
+
+        <!-- 4. Напоминание о занятиях -->
+        <div class="drawer-card">
+            <h4 id="lbl-reminder">⏰ Напоминание о тренировках</h4>
+            <div style="display: flex; gap: 8px; align-items: center;">
+                <input type="time" id="reminder-time" value="18:00" style="padding: 6px; border-radius: 6px; background: #0f172a; color: #fff; border: 1px solid #334155;">
+                <label style="font-size: 12px; display: flex; align-items: center; gap: 5px; cursor: pointer;">
+                    <input type="checkbox" id="reminder-toggle">
+                    <span id="lbl-reminder-on">Вкл</span>
+                </label>
+            </div>
+            <button type="button" class="drawer-btn" id="download-ics-btn">
+                <span id="lbl-ics">📆 Скачать в календарь (.ics)</span>
+                <i class="fas fa-calendar-plus"></i>
+            </button>
+        </div>
+
+        <!-- 5. Обратная связь (WhatsApp) -->
+        <div class="drawer-card">
+            <h4 id="lbl-feedback">💬 Обратная связь</h4>
+            <button type="button" class="drawer-btn" id="whatsapp-btn" style="background: #15803d; border-color: #22c55e;">
+                <span id="lbl-wa">Написать пожелания в WhatsApp</span>
+                <i class="fab fa-whatsapp"></i>
+            </button>
+        </div>
+
+        <!-- 6. Нижняя панель установки -->
+        <div class="install-bar">
+            <div style="font-size: 12px; color: #94a3b8;" id="lbl-install">📲 Установить приложение:</div>
+            <div class="install-icons">
+                <button type="button" class="install-icon-btn" id="install-android">🤖 Android</button>
+                <button type="button" class="install-icon-btn" id="install-ios">🍏 iOS</button>
+                <button type="button" class="install-icon-btn" id="install-win">🪟 Windows</button>
+            </div>
+        </div>
+    </aside>
+
+    
     <div class="container">
         <header class="app-header">
             <h1>🎯 Баланс тела</h1>
@@ -227,13 +488,20 @@
 
             <div class="modal-body" id="modal-body"></div>
 
+            <!-- Блок 3 уточняющих вопросов -->
+            <div class="followup-box" id="followup-box">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <strong id="lbl-followup-title" style="font-size: 13px; color: #38bdf8;">❓ Уточняющие вопросы по плану</strong>
+                    <span id="followup-counter" style="font-size: 12px; color: #94a3b8;">Осталось: 3 из 3</span>
+                </div>
+                <div id="followup-history"></div>
+                <div class="followup-form" id="followup-form-row">
+                    <input type="text" id="followup-input" maxlength="400" placeholder="Задайте краткий вопрос по плану...">
+                    <button type="button" id="followup-send-btn">Спросить</button>
+                </div>
+            </div>
+
             <div class="modal-footer">
-                <button type="button" class="modal-btn btn-save" id="modal-save-btn">
-                    <i class="fas fa-download"></i> Сохранить в .txt
-                </button>
-                <button type="button" class="modal-btn btn-print" id="modal-print-btn">
-                    <i class="fas fa-print"></i> Печать
-                </button>
                 <button type="button" class="modal-btn btn-close" id="modal-close-footer-btn">
                     Закрыть
                 </button>
@@ -243,75 +511,88 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-            const trainerBtn = document.getElementById('trainer-btn');
-            const dietBtn = document.getElementById('diet-btn');
-            const energyBtn = document.getElementById('energy-btn');
-            const aiButtons = [trainerBtn, dietBtn, energyBtn];
+            const LOCK_MS = 60 * 24 * 60 * 60 * 1000;
+            const WA_PHONE = '79773379393';
+            let currentLang = localStorage.getItem('bt_lang') || 'ru';
+            let currentSpecialist = '';
+            let deferredPrompt = null;
 
-            const loader = document.getElementById('ai-loader');
-            const loaderText = document.getElementById('loader-text');
-
-            const modal = document.getElementById('ai-result-modal');
-            const modalTitle = document.getElementById('modal-title');
-            const modalBody = document.getElementById('modal-body');
-            const modalCloseBtn = document.getElementById('modal-close-btn');
-            const modalCloseFooterBtn = document.getElementById('modal-close-footer-btn');
-            const modalSaveBtn = document.getElementById('modal-save-btn');
-            const modalPrintBtn = document.getElementById('modal-print-btn');
-
-            let currentRawAdvice = '';
-            let currentAdviceTitle = '';
-
-            function getFormData() {
-                const genderEl = document.querySelector('input[name="test-gender"]:checked');
-                const activityEl = document.querySelector('input[name="test-activity"]:checked');
-
-                return {
-                    name: document.getElementById('test-name').value.trim(),
-                    age: parseInt(document.getElementById('test-age').value, 10) || 0,
-                    gender: genderEl ? genderEl.value : 'male',
-                    weight: parseFloat(document.getElementById('test-weight').value) || 0,
-                    height: parseInt(document.getElementById('test-height').value, 10) || 0,
-                    activity: activityEl ? activityEl.value : 'low',
-                    goal: document.getElementById('test-goal').value,
-                    additionalInfo: document.getElementById('test-info').value.trim()
-                };
-            }
-
-            function validateForm(data) {
-                if (!data.name || data.name.length < 2) {
-                    return 'Введите ваше имя (минимум 2 символа).';
-                }
-                if (!data.age || data.age < 10 || data.age > 100) {
-                    return 'Введите корректный возраст (от 10 до 100 лет).';
-                }
-                if (!data.weight || data.weight < 30 || data.weight > 250) {
-                    return 'Введите корректный вес (от 30 до 250 кг).';
-                }
-                if (!data.height || data.height < 100 || data.height > 250) {
-                    return 'Введите корректный рост (от 100 до 250 см).';
-                }
-                return null;
-            }
-
-            function setLoadingState(isLoading, message = 'AI составляет персональный план...') {
-                aiButtons.forEach(btn => {
-                    if (btn) btn.disabled = isLoading;
-                });
-
-                if (loader) {
-                    if (isLoading) {
-                        if (loaderText) loaderText.textContent = message;
-                        loader.classList.add('active');
-                        loader.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-                    } else {
-                        loader.classList.remove('active');
+            const I18N = {
+                ru: {
+                    drawerTitle: 'Меню «Баланс тела»',
+                    lblLang: '🌐 Язык / Language',
+                    lblArchive: '📂 Мои программы (60 дней)',
+                    emptyArchive: 'Пока нет сохранённых планов',
+                    lblCheckin: '📅 Календарь активности (5 дней)',
+                    lblReviewBtn: '📊 Резюме ИИ по итогам 5 дней',
+                    lblReminder: '⏰ Напоминание о тренировках',
+                    lblReminderOn: 'Вкл',
+                    lblIcs: '📆 Скачать в календарь (.ics)',
+                    lblFeedback: '💬 Обратная связь',
+                    lblWa: 'Написать пожелания в WhatsApp',
+                    lblInstall: '📲 Установить приложение:',
+                    lblFollowup: '❓ Уточняющие вопросы по плану',
+                    askPlaceholder: 'Задайте краткий вопрос по плану...',
+                    askBtn: 'Спросить',
+                    closeBtn: 'Закрыть',
+                    loading: 'AI составляет персональный план...',
+                    dayLabel: 'День',
+                    cols: ['Фит', 'Пит', 'Сон'],
+                    openBtn: 'Открыть',
+                    printBtn: 'Печать',
+                    planNames: {
+                        trainer: '🏋️ Программа тренировок',
+                        diet: '🥗 Сбалансированное питание',
+                        energy: '⚡ Распорядок дня'
+                    }
+                },
+                en: {
+                    drawerTitle: 'Body Balance Menu',
+                    lblLang: '🌐 Language / Язык',
+                    lblArchive: '📂 My Programs (60 days)',
+                    emptyArchive: 'No saved plans yet',
+                    lblCheckin: '📅 Activity Calendar (5 days)',
+                    lblReviewBtn: '📊 AI 5-Day Summary',
+                    lblReminder: '⏰ Workout Reminder',
+                    lblReminderOn: 'On',
+                    lblIcs: '📆 Add to Calendar (.ics)',
+                    lblFeedback: '💬 Feedback',
+                    lblWa: 'Send feedback on WhatsApp',
+                    lblInstall: '📲 Install App:',
+                    lblFollowup: '❓ Follow-up questions',
+                    askPlaceholder: 'Ask a brief question about your plan...',
+                    askBtn: 'Ask',
+                    closeBtn: 'Close',
+                    loading: 'AI is building your personal plan...',
+                    dayLabel: 'Day',
+                    cols: ['Fit', 'Diet', 'Rest'],
+                    openBtn: 'Open',
+                    printBtn: 'Print',
+                    planNames: {
+                        trainer: '🏋️ Workout Program',
+                        diet: '🥗 Balanced Diet',
+                        energy: '⚡ Daily Routine'
                     }
                 }
+            };
+
+            const burgerBtn = document.getElementById('burger-btn');
+            const sideDrawer = document.getElementById('side-drawer');
+            const drawerBackdrop = document.getElementById('drawer-backdrop');
+            const drawerClose = document.getElementById('drawer-close');
+
+            function toggleDrawer(open) {
+                sideDrawer.classList.toggle('open', open);
+                drawerBackdrop.classList.toggle('open', open);
+                sideDrawer.setAttribute('aria-hidden', String(!open));
             }
 
+            burgerBtn.addEventListener('click', () => toggleDrawer(true));
+            drawerClose.addEventListener('click', () => toggleDrawer(false));
+            drawerBackdrop.addEventListener('click', () => toggleDrawer(false));
+
             function escapeHTML(str) {
-                return str
+                return String(str)
                     .replace(/&/g, '&amp;')
                     .replace(/</g, '&lt;')
                     .replace(/>/g, '&gt;')
@@ -320,69 +601,371 @@
             }
 
             function formatMarkdownToHTML(markdownText) {
-                if (!markdownText) return '<p>Ответ пуст.</p>';
-
+                if (!markdownText) return '<p>—</p>';
                 const safeText = escapeHTML(markdownText.replace(/\r\n/g, '\n'));
                 const lines = safeText.split('\n');
                 let html = '';
                 let inList = false;
-
-                const formatInline = (text) => {
-                    return text.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-                };
+                const formatInline = (t) => t.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
 
                 for (let i = 0; i < lines.length; i++) {
                     const line = lines[i].trim();
-
                     if (!line) {
-                        if (inList) {
-                            html += '</ul>';
-                            inList = false;
-                        }
+                        if (inList) { html += '</ul>'; inList = false; }
                         continue;
                     }
-
-                    const headingMatch = line.match(/^#{1,4}\s+(.+)$/);
-                    if (headingMatch) {
-                        if (inList) {
-                            html += '</ul>';
-                            inList = false;
-                        }
-                        html += '<h3>' + formatInline(headingMatch[1]) + '</h3>';
+                    const hMatch = line.match(/^#{1,4}\s+(.+)$/);
+                    if (hMatch) {
+                        if (inList) { html += '</ul>'; inList = false; }
+                        html += '<h3>' + formatInline(hMatch[1]) + '</h3>';
                         continue;
                     }
-
-                    const listMatch = line.match(/^[\*\-]\s+(.+)$/);
-                    if (listMatch) {
-                        if (!inList) {
-                            html += '<ul>';
-                            inList = true;
-                        }
-                        html += '<li>' + formatInline(listMatch[1]) + '</li>';
+                    const lMatch = line.match(/^[\*\-]\s+(.+)$/);
+                    if (lMatch) {
+                        if (!inList) { html += '<ul>'; inList = true; }
+                        html += '<li>' + formatInline(lMatch[1]) + '</li>';
                         continue;
                     }
-
-                    if (inList) {
-                        html += '</ul>';
-                        inList = false;
-                    }
-
+                    if (inList) { html += '</ul>'; inList = false; }
                     html += '<p>' + formatInline(line) + '</p>';
                 }
-
-                if (inList) {
-                    html += '</ul>';
-                }
-
+                if (inList) html += '</ul>';
                 return html;
             }
-            function openResultModal(title, rawAdvice) {
-                currentAdviceTitle = title;
-                currentRawAdvice = rawAdvice;
 
+            function showToast(message, isError = false) {
+                const existing = document.getElementById('app-toast');
+                if (existing) existing.remove();
+                const toast = document.createElement('div');
+                toast.id = 'app-toast';
+                toast.textContent = message;
+                toast.style.cssText = `position:fixed;bottom:24px;right:24px;background:${isError ? '#ef4444' : '#10b981'};color:#fff;padding:12px 18px;border-radius:10px;font-size:14px;font-weight:600;box-shadow:0 10px 25px rgba(0,0,0,.35);z-index:10060;max-width:90vw;`;
+                document.body.appendChild(toast);
+                setTimeout(() => toast.remove(), 3500);
+            }
+            // ==================== 1. ПЕРЕКЛЮЧЕНИЕ ЯЗЫКА (RU / EN) ====================
+            const langRuBtn = document.getElementById('lang-ru');
+            const langEnBtn = document.getElementById('lang-en');
+
+            function applyLanguage(lang) {
+                currentLang = lang === 'en' ? 'en' : 'ru';
+                localStorage.setItem('bt_lang', currentLang);
+                langRuBtn.classList.toggle('active', currentLang === 'ru');
+                langEnBtn.classList.toggle('active', currentLang === 'en');
+
+                const t = I18N[currentLang];
+                document.getElementById('drawer-title').textContent = t.drawerTitle;
+                document.getElementById('lbl-lang').textContent = t.lblLang;
+                document.getElementById('lbl-archive').textContent = t.lblArchive;
+                document.getElementById('lbl-checkin').textContent = t.lblCheckin;
+                document.getElementById('lbl-review-btn').textContent = t.lblReviewBtn;
+                document.getElementById('lbl-reminder').textContent = t.lblReminder;
+                document.getElementById('lbl-reminder-on').textContent = t.lblReminderOn;
+                document.getElementById('lbl-ics').textContent = t.lblIcs;
+                document.getElementById('lbl-feedback').textContent = t.lblFeedback;
+                document.getElementById('lbl-wa').textContent = t.lblWa;
+                document.getElementById('lbl-install').textContent = t.lblInstall;
+                document.getElementById('lbl-followup-title').textContent = t.lblFollowup;
+                document.getElementById('followup-input').placeholder = t.askPlaceholder;
+                document.getElementById('followup-send-btn').textContent = t.askBtn;
+                document.getElementById('modal-close-footer-btn').textContent = t.closeBtn;
+
+                renderArchive();
+                renderCheckinGrid();
+            }
+
+            langRuBtn.addEventListener('click', () => applyLanguage('ru'));
+            langEnBtn.addEventListener('click', () => applyLanguage('en'));
+
+            // ==================== 2. АРХИВ ПРОГРАММ (.TXT С UTF-8 BOM + ПЕЧАТЬ) ====================
+            function downloadPlanTxt(title, rawText) {
+                const userName = document.getElementById('test-name').value.trim() || 'User';
+                const clean = rawText.replace(/\*\*/g, '').replace(/^#{1,4}\s+/gm, '');
+                const content = '\uFEFF' + [
+                    '========================================',
+                    title.toUpperCase(),
+                    '========================================',
+                    '',
+                    clean,
+                    '',
+                    '----------------------------------------',
+                    `Дата / Date: ${new Date().toLocaleString()}`,
+                    `Имя / Name: ${userName}`,
+                    'Баланс тела AI',
+                    '----------------------------------------'
+                ].join('\n');
+
+                const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `Balans_Tela_${Date.now()}.txt`;
+                document.body.appendChild(a);
+                a.click();
+                setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 100);
+            }
+
+            function printPlan(title, rawText) {
+                const win = window.open('', '_blank');
+                if (!win) { showToast('Разрешите всплывающие окна', true); return; }
+                const userName = escapeHTML(document.getElementById('test-name').value.trim() || 'User');
+                const docHtml = '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>' + escapeHTML(title) +
+                    '</title><style>body{font-family:Arial,sans-serif;padding:24px;line-height:1.6;color:#1e293b;max-width:800px;margin:auto}h1{color:#0284c7;font-size:20px}h3{margin-top:18px}</style></head><body><h1>' +
+                    escapeHTML(title) + '</h1><div>' + userName + ' &bull; ' + new Date().toLocaleDateString() +
+                    '</div><hr>' + formatMarkdownToHTML(rawText) + '<' + 'script>window.onload=function(){setTimeout(function(){window.print()},300)}<' + '/script></body></html>';
+                win.document.write(docHtml);
+                win.document.close();
+            }
+
+            function renderArchive() {
+                const box = document.getElementById('archive-list');
+                const t = I18N[currentLang];
+                const keys = ['trainer', 'diet', 'energy'];
+                let html = '';
+
+                keys.forEach((k) => {
+                    const raw = localStorage.getItem('bt_res_' + k);
+                    if (!raw) return;
+                    try {
+                        const parsed = JSON.parse(raw);
+                        if (parsed.text && (Date.now() - parsed.time) < LOCK_MS) {
+                            const days = Math.ceil((LOCK_MS - (Date.now() - parsed.time)) / 86400000);
+                            html += `<div style="background:#0f172a;padding:8px;border-radius:8px;margin-top:6px;border:1px solid #334155;">
+                                <div style="color:#f8fafc;font-weight:600;margin-bottom:6px;">${t.planNames[k]} (${days} d)</div>
+                                <div style="display:flex;gap:4px;">
+                                    <button type="button" data-act="open" data-k="${k}" class="install-icon-btn">${t.openBtn}</button>
+                                    <button type="button" data-act="txt" data-k="${k}" class="install-icon-btn">.TXT</button>
+                                    <button type="button" data-act="print" data-k="${k}" class="install-icon-btn">${t.printBtn}</button>
+                                </div>
+                            </div>`;
+                        }
+                    } catch (e) {}
+                });
+
+                box.innerHTML = html || t.emptyArchive;
+                box.querySelectorAll('button[data-act]').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        const k = btn.dataset.k;
+                        const act = btn.dataset.act;
+                        const parsed = JSON.parse(localStorage.getItem('bt_res_' + k) || '{}');
+                        if (!parsed.text) return;
+                        toggleDrawer(false);
+                        if (act === 'open') openResultModal(t.planNames[k], parsed.text, k, parsed.chatHistory || []);
+                        if (act === 'txt') downloadPlanTxt(t.planNames[k], parsed.text);
+                        if (act === 'print') printPlan(t.planNames[k], parsed.text);
+                    });
+                });
+            }
+
+            // ==================== 3. КАЛЕНДАРЬ АКТИВНОСТИ (5 ДНЕЙ) ====================
+            function getCheckinState() {
+                try { return JSON.parse(localStorage.getItem('bt_checkin_5d') || '{}'); } catch (e) { return {}; }
+            }
+
+            function renderCheckinGrid() {
+                const grid = document.getElementById('checkin-grid');
+                const t = I18N[currentLang];
+                const state = getCheckinState();
+                let html = `<div></div><div>${t.cols.at(0)}</div><div>${t.cols.at(1)}</div><div>${t.cols.at(2)}</div>`;
+
+                for (let d = 1; d <= 5; d++) {
+                    html += `<div style="text-align:left;color:#cbd5e1;">${t.dayLabel} ${d}</div>`;
+                    for (let c = 0; c < 3; c++) {
+                        const id = `d${d}_c${c}`;
+                        html += `<div><input type="checkbox" data-cid="${id}" ${state[id] ? 'checked' : ''}></div>`;
+                    }
+                }
+                grid.innerHTML = html;
+                grid.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
+                    cb.addEventListener('change', () => {
+                        const s = getCheckinState();
+                        s[cb.dataset.cid] = cb.checked;
+                        localStorage.setItem('bt_checkin_5d', JSON.stringify(s));
+                    });
+                });
+            }
+
+            document.getElementById('checkin-review-btn').addEventListener('click', async () => {
+                const state = getCheckinState();
+                const t = I18N[currentLang];
+                const lines = [];
+                for (let d = 1; d <= 5; d++) {
+                    const m0 = `${t.cols.at(0)}: ${state[`d${d}_c0`] ? 'OK' : '-'}`;
+                    const m1 = `${t.cols.at(1)}: ${state[`d${d}_c1`] ? 'OK' : '-'}`;
+                    const m2 = `${t.cols.at(2)}: ${state[`d${d}_c2`] ? 'OK' : '-'}`;
+                    lines.push(`${t.dayLabel} ${d}: ${m0}, ${m1}, ${m2}`);
+                }
+                const out = document.getElementById('checkin-review-output');
+                out.style.display = 'block';
+                out.textContent = '...';
+
+                try {
+                    const userData = getFormData();
+                    const res = await fetch('/api/' + 'checkin-review', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ summary: lines.join('\n'), userData })
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.success) throw new Error(data.error || 'Error');
+                    out.innerHTML = formatMarkdownToHTML(data.review);
+                } catch (e) {
+                    out.textContent = e.message;
+                }
+            });
+            // ==================== 4. НАПОМИНАНИЯ + .ICS КАЛЕНДАРЬ ====================
+            const remTimeInput = document.getElementById('reminder-time');
+            const remToggle = document.getElementById('reminder-toggle');
+            remTimeInput.value = localStorage.getItem('bt_rem_time') || '18:00';
+            remToggle.checked = localStorage.getItem('bt_rem_on') === '1';
+
+            remTimeInput.addEventListener('change', () => localStorage.setItem('bt_rem_time', remTimeInput.value));
+            remToggle.addEventListener('change', async () => {
+                if (remToggle.checked && 'Notification' in window && Notification.permission !== 'granted') {
+                    await Notification.requestPermission();
+                }
+                localStorage.setItem('bt_rem_on', remToggle.checked ? '1' : '0');
+                showToast(remToggle.checked ? '⏰ Напоминание включено' : 'Напоминание выключено');
+            });
+
+            setInterval(() => {
+                if (localStorage.getItem('bt_rem_on') !== '1') return;
+                const now = new Date();
+                const hhmm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+                const todayKey = now.toDateString() + '_' + hhmm;
+                if (hhmm === (localStorage.getItem('bt_rem_time') || '18:00') && localStorage.getItem('bt_rem_last') !== todayKey) {
+                    localStorage.setItem('bt_rem_last', todayKey);
+                    if ('Notification' in window && Notification.permission === 'granted') {
+                        new Notification('Баланс тела', { body: 'Время тренировки и контроля режима!' });
+                    } else {
+                        showToast('⏰ Время тренировки и контроля режима!');
+                    }
+                }
+            }, 30000);
+
+            document.getElementById('download-ics-btn').addEventListener('click', () => {
+                const parts = (remTimeInput.value || '18:00').split(':');
+                const hh = parts.at(0) || '18';
+                const mm = parts.at(1) || '00';
+                const d = new Date();
+                const pad = (n) => String(n).padStart(2, '0');
+                const dtStart = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(hh)}${pad(mm)}00`;
+                const ics = [
+                    'BEGIN:VCALENDAR',
+                    'VERSION:2.0',
+                    'PRODID:-//Balans Tela//RU',
+                    'BEGIN:VEVENT',
+                    `DTSTART:${dtStart}`,
+                    'DURATION:PT45M',
+                    'RRULE:FREQ=WEEKLY;BYDAY=MO,WE,FR;COUNT=24',
+                    'SUMMARY:Баланс тела — Тренировка',
+                    'END:VEVENT',
+                    'END:VCALENDAR'
+                ].join('\r\n');
+
+                const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'balans-tela-workout.ics';
+                document.body.appendChild(a);
+                a.click();
+                setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 100);
+            });
+
+            // ==================== 5. WHATSAPP + УСТАНОВКА (ANDROID / IOS / WINDOWS) ====================
+            document.getElementById('whatsapp-btn').addEventListener('click', () => {
+                const msg = encodeURIComponent('Здравствуйте! Пожелание по приложению «Баланс тела»: ');
+                window.open('https:' + '//' + 'wa.me/' + WA_PHONE + '?text=' + msg, '_blank');
+            });
+
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                deferredPrompt = e;
+            });
+
+            document.getElementById('install-android').addEventListener('click', () => {
+                window.open('/balans-tela.apk', '_blank');
+            });
+
+            document.getElementById('install-ios').addEventListener('click', () => {
+                showToast(currentLang === 'en'
+                    ? 'In Safari tap Share -> Add to Home Screen'
+                    : 'В Safari нажмите «Поделиться» -> «На экран Домой»');
+            });
+
+            document.getElementById('install-win').addEventListener('click', async () => {
+                if (deferredPrompt) {
+                    deferredPrompt.prompt();
+                    await deferredPrompt.userChoice;
+                    deferredPrompt = null;
+                } else {
+                    showToast(currentLang === 'en'
+                        ? 'Click the Install icon in your browser address bar'
+                        : 'Нажмите значок установки в адресной строке браузера');
+                }
+            });
+
+    
+            // ==================== 6. ФОРМА, МОДАЛКА И 3 УТОЧНЯЮЩИХ ВОПРОСА ====================
+            const trainerBtn = document.getElementById('trainer-btn');
+            const dietBtn = document.getElementById('diet-btn');
+            const energyBtn = document.getElementById('energy-btn');
+            const aiButtons = [trainerBtn, dietBtn, energyBtn];
+            const loader = document.getElementById('ai-loader');
+            const loaderText = document.getElementById('loader-text');
+            const modal = document.getElementById('ai-result-modal');
+            const modalTitle = document.getElementById('modal-title');
+            const modalBody = document.getElementById('modal-body');
+
+            function getFormData() {
+                const genderEl = document.querySelector('input[name="test-gender"]:checked');
+                const activityEl = document.querySelector('input[name="test-activity"]:checked');
+                return {
+                    name: document.getElementById('test-name').value.trim(),
+                    age: parseInt(document.getElementById('test-age').value, 10) || 0,
+                    gender: genderEl ? genderEl.value : 'male',
+                    weight: parseFloat(document.getElementById('test-weight').value) || 0,
+                    height: parseInt(document.getElementById('test-height').value, 10) || 0,
+                    activity: activityEl ? activityEl.value : 'low',
+                    goal: document.getElementById('test-goal').value,
+                    additionalInfo: document.getElementById('test-info').value.trim(),
+                    lang: currentLang
+                };
+            }
+
+            function validateForm(data) {
+                if (!data.name || data.name.length < 2) return currentLang === 'en' ? 'Enter your name.' : 'Введите ваше имя (минимум 2 символа).';
+                if (!data.age || data.age < 10 || data.age > 100) return currentLang === 'en' ? 'Enter valid age (10-100).' : 'Введите корректный возраст (от 10 до 100 лет).';
+                if (!data.weight || data.weight < 30 || data.weight > 250) return currentLang === 'en' ? 'Enter valid weight (30-250 kg).' : 'Введите корректный вес (от 30 до 250 кг).';
+                if (!data.height || data.height < 100 || data.height > 250) return currentLang === 'en' ? 'Enter valid height (100-250 cm).' : 'Введите корректный рост (от 100 до 250 см).';
+                return null;
+            }
+
+            function renderFollowups(history = []) {
+                const list = document.getElementById('followup-history');
+                const counter = document.getElementById('followup-counter');
+                const sendBtn = document.getElementById('followup-send-btn');
+                const input = document.getElementById('followup-input');
+                const left = Math.max(0, 3 - history.length);
+
+                counter.textContent = currentLang === 'en' ? `Left: ${left} of 3` : `Осталось: ${left} из 3`;
+                sendBtn.disabled = left === 0;
+                input.disabled = left === 0;
+
+                list.innerHTML = history.map((item) => `
+                    <div class="followup-item">
+                        <div style="color:#38bdf8;font-weight:600;">Q: ${escapeHTML(item.q)}</div>
+                        <div style="margin-top:4px;">${formatMarkdownToHTML(item.a)}</div>
+                    </div>
+                `).join('');
+            }
+
+            function openResultModal(title, rawAdvice, specialistKey, chatHistory = []) {
+                currentSpecialist = specialistKey;
                 modalTitle.textContent = title;
                 modalBody.innerHTML = formatMarkdownToHTML(rawAdvice);
-
+                renderFollowups(chatHistory);
                 modal.classList.add('open');
                 modal.setAttribute('aria-hidden', 'false');
                 document.body.style.overflow = 'hidden';
@@ -394,252 +977,106 @@
                 document.body.style.overflow = '';
             }
 
-            function showToast(message, isError = false) {
-                const existing = document.getElementById('app-toast');
-                if (existing) existing.remove();
+            document.getElementById('modal-close-btn').addEventListener('click', closeResultModal);
+            document.getElementById('modal-close-footer-btn').addEventListener('click', closeResultModal);
+            modal.addEventListener('click', (e) => { if (e.target === modal) closeResultModal(); });
 
-                const toast = document.createElement('div');
-                toast.id = 'app-toast';
-                toast.textContent = message;
-                toast.style.cssText = `
-                    position: fixed;
-                    bottom: 24px;
-                    right: 24px;
-                    background: ${isError ? '#ef4444' : '#10b981'};
-                    color: #ffffff;
-                    padding: 12px 20px;
-                    border-radius: 10px;
-                    font-size: 14px;
-                    font-weight: 600;
-                    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
-                    z-index: 10050;
-                    max-width: 90vw;
-                `;
-                document.body.appendChild(toast);
+            document.getElementById('followup-send-btn').addEventListener('click', async () => {
+                const input = document.getElementById('followup-input');
+                const sendBtn = document.getElementById('followup-send-btn');
+                const question = input.value.trim();
+                if (!question || !currentSpecialist) return;
 
-                setTimeout(() => {
-                    toast.remove();
-                }, 3500);
-            }
+                sendBtn.disabled = true;
+                try {
+                    const res = await fetch('/api/' + 'followup', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            specialistType: currentSpecialist,
+                            question,
+                            userData: getFormData()
+                        })
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.success) throw new Error(data.error || 'Error');
 
-            async function handleSpecialistRequest(endpoint, modalHeading) {
-                const userData = getFormData();
-                const validationError = validateForm(userData);
+                    input.value = '';
+                    const saved = JSON.parse(localStorage.getItem('bt_res_' + currentSpecialist) || '{}');
+                    saved.chatHistory = data.chatHistory || [];
+                    localStorage.setItem('bt_res_' + currentSpecialist, JSON.stringify(saved));
+                    renderFollowups(saved.chatHistory);
+                } catch (e) {
+                    showToast(e.message, true);
+                } finally {
+                    const saved = JSON.parse(localStorage.getItem('bt_res_' + currentSpecialist) || '{}');
+                    sendBtn.disabled = (saved.chatHistory || []).length >= 3;
+                }
+            });
 
-                if (validationError) {
-                    showToast(validationError, true);
-                    return;
+            async function runLockedRequest(url, key) {
+                const t = I18N[currentLang];
+                const title = t.planNames[key];
+                const saved = localStorage.getItem('bt_res_' + key);
+
+                if (saved) {
+                    try {
+                        const parsed = JSON.parse(saved);
+                        if (parsed.text && (Date.now() - parsed.time) < LOCK_MS) {
+                            const days = Math.ceil((LOCK_MS - (Date.now() - parsed.time)) / 86400000);
+                            openResultModal(`${title} (${days} d)`, parsed.text, key, parsed.chatHistory || []);
+                            return;
+                        }
+                    } catch (e) {}
                 }
 
-                setLoadingState(true, 'AI составляет персональный план...');
+                const userData = getFormData();
+                const err = validateForm(userData);
+                if (err) { showToast(err, true); return; }
+
+                aiButtons.forEach((b) => { if (b) b.disabled = true; });
+                if (loaderText) loaderText.textContent = t.loading;
+                loader.classList.add('active');
 
                 try {
-                    const response = await fetch(endpoint, {
+                    const res = await fetch(url, {
                         method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Accept': 'application/json'
-                        },
+                        headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ userData })
                     });
+                    const data = await res.json();
+                    if (!res.ok || !data.success) throw new Error(data.error || 'Server error');
 
-                    const data = await response.json().catch(() => ({}));
-
-                    if (!response.ok || !data.success) {
-                        throw new Error(data.error || `Ошибка сервера (${response.status})`);
-                    }
-
-                    openResultModal(modalHeading, data.advice);
-                } catch (err) {
-                    console.error('Ошибка AI-запроса:', err);
-                    showToast(`Не удалось получить ответ: ${err.message}`, true);
+                    const record = { text: data.advice, time: Date.now(), chatHistory: data.chatHistory || [] };
+                    localStorage.setItem('bt_res_' + key, JSON.stringify(record));
+                    renderArchive();
+                    openResultModal(title, data.advice, key, record.chatHistory);
+                } catch (e) {
+                    showToast(e.message, true);
                 } finally {
-                    setLoadingState(false);
+                    aiButtons.forEach((b) => { if (b) b.disabled = false; });
+                    loader.classList.remove('active');
                 }
             }
 
-const LOCK_MS = 60 * 24 * 60 * 60 * 1000;
-
-function getClientKey() {
-    let id = localStorage.getItem('bt_uid');
-    if (!id) {
-        id = 'u_' + Date.now() + '_' + Math.random().toString(36).slice(2, 9);
-        localStorage.setItem('bt_uid', id);
-    }
-    return id;
-}
-
-async function runLockedRequest(url, title, key) {
-    const saved = localStorage.getItem('bt_res_' + key);
-    if (saved) {
-        try {
-            const parsed = JSON.parse(saved);
-            if (parsed.text && (Date.now() - parsed.time) < LOCK_MS) {
-                const days = Math.ceil((LOCK_MS - (Date.now() - parsed.time)) / 86400000);
-                openResultModal(title + ' (активен ещё ' + days + ' дн.)', parsed.text);
-                return;
-            }
-        } catch (e) {}
-    }
-
-    const userData = getFormData();
-    const err = validateForm(userData);
-    if (err) { showToast(err, true); return; }
-
-    setLoadingState(true, 'AI составляет персональный план...');
-    try {
-        const res = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ userData, deviceId: getClientKey() })
-        });
-        const data = await res.json();
-        if (!res.ok || !data.success) throw new Error(data.error || 'Ошибка сервера');
-        localStorage.setItem('bt_res_' + key, JSON.stringify({ text: data.advice, time: Date.now() }));
-        openResultModal(title + ' (доступен 60 дн.)', data.advice);
-    } catch (e) {
-        showToast(e.message, true);
-    } finally {
-        setLoadingState(false);
-    }
-}
-
-trainerBtn.addEventListener('click', () => {
-    if (window.ym) ym(114627185, 'reachGoal', 'click_trainer');
-    runLockedRequest('/api/trainer', '🎯 Персональная программа тренировок', 'trainer');
-});
-dietBtn.addEventListener('click', () => {
-    if (window.ym) ym(114627185, 'reachGoal', 'click_diet');
-    runLockedRequest('/api/diet', '🥗 Сбалансированное питание', 'diet');
-});
-energyBtn.addEventListener('click', () => {
-    if (window.ym) ym(114627185, 'reachGoal', 'click_energy');
-    runLockedRequest('/api/energy', '⚡ Сбалансированный распорядок дня', 'energy');
-});
-
-
-
-            modalCloseBtn.addEventListener('click', closeResultModal);
-            modalCloseFooterBtn.addEventListener('click', closeResultModal);
-
-            modal.addEventListener('click', (e) => {
-                if (e.target === modal) {
-                    closeResultModal();
-                }
+            trainerBtn.addEventListener('click', () => {
+                if (window.ym) ym(114627185, 'reachGoal', 'click_trainer');
+                runLockedRequest('/api/' + 'trainer', 'trainer');
+            });
+            dietBtn.addEventListener('click', () => {
+                if (window.ym) ym(114627185, 'reachGoal', 'click_diet');
+                runLockedRequest('/api/' + 'diet', 'diet');
+            });
+            energyBtn.addEventListener('click', () => {
+                if (window.ym) ym(114627185, 'reachGoal', 'click_energy');
+                runLockedRequest('/api/' + 'energy', 'energy');
             });
 
-            document.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape' && modal.classList.contains('open')) {
-                    closeResultModal();
-                }
-            });
-
-            modalSaveBtn.addEventListener('click', () => {
-                if (!currentRawAdvice) return;
-
-                try {
-                    const userName = document.getElementById('test-name').value.trim() || 'Пользователь';
-                    const cleanText = currentRawAdvice.replace(/\*\*/g, '').replace(/^#{1,4}\s+/gm, '');
-
-                    const fileContent = [
-                        '========================================',
-                        currentAdviceTitle.toUpperCase(),
-                        '========================================',
-                        '',
-                        cleanText,
-                        '',
-                        '----------------------------------------',
-                        `Дата: ${new Date().toLocaleString('ru-RU')}`,
-                        `Имя: ${userName}`,
-                        'Приложение: Баланс тела AI',
-                        '----------------------------------------'
-                    ].join('\n');
-
-                    const blob = new Blob([fileContent], { type: 'text/plain;charset=utf-8' });
-                    const url = URL.createObjectURL(blob);
-                    const link = document.createElement('a');
-                    const safeFileName = currentAdviceTitle.replace(/[^a-zа-яё0-9]/gi, '_');
-
-                    link.href = url;
-                    link.download = `Баланс_тела_${safeFileName}_${Date.now()}.txt`;
-                    document.body.appendChild(link);
-                    link.click();
-
-                    setTimeout(() => {
-                        document.body.removeChild(link);
-                        URL.revokeObjectURL(url);
-                    }, 100);
-
-                    showToast('✅ Файл сохранен');
-                } catch (err) {
-                    console.error('Ошибка при сохранении файла:', err);
-                    showToast('❌ Ошибка при сохранении файла', true);
-                }
-            });
-
-            modalPrintBtn.addEventListener('click', () => {
-                if (!modalBody.innerHTML) return;
-
-                const printWindow = window.open('', '_blank');
-                if (!printWindow) {
-                    showToast('Разрешите всплывающие окна для печати', true);
-                    return;
-                }
-
-                const userName = escapeHTML(document.getElementById('test-name').value.trim() || 'Пользователь');
-                const safeTitle = escapeHTML(currentAdviceTitle);
-
-                printWindow.document.write(`
-                    <!DOCTYPE html>
-                    <html lang="ru">
-                    <head>
-                        <meta charset="UTF-8">
-                        <title>${safeTitle}</title>
-                        <style>
-                            body {
-                                font-family: 'Segoe UI', Arial, sans-serif;
-                                color: #1e293b;
-                                padding: 30px;
-                                line-height: 1.6;
-                                max-width: 800px;
-                                margin: 0 auto;
-                            }
-                            .header {
-                                border-bottom: 2px solid #6366f1;
-                                padding-bottom: 15px;
-                                margin-bottom: 25px;
-                            }
-                            h1 { color: #4f46e5; font-size: 22px; margin: 0 0 8px 0; }
-                            .meta { color: #64748b; font-size: 13px; }
-                            h3 { color: #1e293b; margin-top: 20px; margin-bottom: 8px; }
-                            p { margin: 8px 0; }
-                            ul { margin: 8px 0 12px 20px; }
-                            li { margin-bottom: 5px; }
-                            @media print { body { padding: 0; } }
-                        </style>
-                    </head>
-                    <body>
-                        <div class="header">
-                            <h1>${safeTitle}</h1>
-                            <div class="meta">Для: ${userName} &bull; Создано: ${new Date().toLocaleString('ru-RU')}</div>
-                        </div>
-                        <div class="content">${modalBody.innerHTML}</div>
-                        <script>
-                            window.onload = function() {
-                                setTimeout(function() { window.print(); }, 300);
-                            };
-                        <\/script>
-                    </body>
-                    </html>
-                `);
-                printWindow.document.close();
-            });
+            applyLanguage(currentLang);
 
             if ('serviceWorker' in navigator) {
                 window.addEventListener('load', () => {
-                    navigator.serviceWorker.register('/sw.js')
-                        .then(reg => console.log('Service Worker зарегистрирован:', reg.scope))
-                        .catch(err => console.warn('Ошибка регистрации Service Worker:', err));
+                    navigator.serviceWorker.register('/sw.js').catch(() => {});
                 });
             }
         });
@@ -647,6 +1084,7 @@ energyBtn.addEventListener('click', () => {
 </body>
 
 </html>
+
 
 
 
