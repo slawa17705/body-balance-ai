@@ -451,6 +451,17 @@ app.post('/api/checkin-review', async (req, res) => {
     const clientKey = getClientFingerprint(req);
     const now = Date.now();
 
+    const hasPlans = cache[clientKey]?.plans && Object.keys(cache[clientKey].plans).length > 0;
+    if (!hasPlans || !userData?.name || !userData?.weight || !userData?.height) {
+        return res.status(400).json({
+            success: false,
+            error: lang !== 'ru'
+                ? 'Please fill out the form and get at least one recommendation first.'
+                : 'Сначала заполните анкету и получите хотя бы одну рекомендацию.'
+        });
+    }
+
+
     if (!cache[clientKey]) {
         cache[clientKey] = { createdAt: now, plans: {} };
     }
