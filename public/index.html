@@ -1084,25 +1084,46 @@
             }
 
             // ==================== 3. КАЛЕНДАРЬ АКТИВНОСТИ (5 ДНЕЙ) ====================
+            const DAY_MS = 24 * 60 * 60 * 1000;
+
             function getCheckinState() {
                 try { return JSON.parse(localStorage.getItem('bt_checkin_5d') || '{}'); } catch (e) { return {}; }
+            }
+
+            function getUnlockedDayCount() {
+                const start = Number(localStorage.getItem('bt_checkin_start') || 0);
+                if (!start) return 0;
+                const startDay = new Date(start);
+                startDay.setHours(0, 0, 0, 0);
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                const diffDays = Math.floor((today - startDay) / DAY_MS) + 1;
+                return Math.min(5, Math.max(1, diffDays));
             }
 
             function renderCheckinGrid() {
                 const grid = document.getElementById('checkin-grid');
                 const t = I18N[currentLang] || I18N.en;
                 const state = getCheckinState();
+                const hasPlan = ['trainer', 'diet', 'energy'].some((k) => Boolean(localStorage.getItem('bt_res_' + k)));
+                if (hasPlan && !localStorage.getItem('bt_checkin_start')) {
+                    localStorage.setItem('bt_checkin_start', String(Date.now()));
+                }
+                const unlockedDays = hasPlan ? getUnlockedDayCount() : 0;
+
                 let html = `<div></div><div>${t.cols.at(0)}</div><div>${t.cols.at(1)}</div><div>${t.cols.at(2)}</div>`;
 
                 for (let d = 1; d <= 5; d++) {
-                    html += `<div style="text-align:left;color:#cbd5e1;">${t.dayLabel} ${d}</div>`;
+                    const locked = d > unlockedDays;
+                    const rowOpacity = locked ? 'opacity:0.38;' : '';
+                    html += `<div style="text-align:left;color:#cbd5e1;${rowOpacity}">${t.dayLabel} ${d}</div>`;
                     for (let c = 0; c < 3; c++) {
                         const id = `d${d}_c${c}`;
-                        html += `<div><input type="checkbox" data-cid="${id}" ${state[id] ? 'checked' : ''}></div>`;
+                        html += `<div style="${rowOpacity}"><input type="checkbox" data-cid="${id}" ${state[id] ? 'checked' : ''} ${locked ? 'disabled' : ''}></div>`;
                     }
                 }
                 grid.innerHTML = html;
-                grid.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
+                grid.querySelectorAll('input[type="checkbox"]:not(:disabled)').forEach((cb) => {
                     cb.addEventListener('change', () => {
                         const s = getCheckinState();
                         s[cb.dataset.cid] = cb.checked;
@@ -1120,6 +1141,13 @@
                     showToast(currentLang === 'ru'
                         ? 'Сначала заполните анкету и получите хотя бы одну рекомендацию.'
                         : 'Please fill out the form and get at least one recommendation first.', true);
+                    return;
+                }
+
+                if (getUnlockedDayCount() < 5) {
+                    showToast(currentLang === 'ru'
+                        ? `Резюме откроется на 5-й день программы (сейчас день ${getUnlockedDayCount()} из 5).`
+                        : `Summary unlocks on Day 5 (currently Day ${getUnlockedDayCount()} of 5).`, true);
                     return;
                 }
 
@@ -1143,10 +1171,16 @@
                     const data = await res.json();
                     if (!res.ok || !data.success) throw new Error(data.error || 'Error');
                     out.innerHTML = formatMarkdownToHTML(data.review);
+                    if (!data.cached) {
+                        localStorage.removeItem('bt_checkin_5d');
+                        localStorage.setItem('bt_checkin_start', String(Date.now()));
+                        renderCheckinGrid();
+                    }
                 } catch (e) {
                     out.textContent = e.message;
                 }
             });
+
 
             // ==================== 4. НАПОМИНАНИЯ + .ICS КАЛЕНДАРЬ ====================
             const remTimeInput = document.getElementById('reminder-time');
@@ -1345,6 +1379,7 @@
                     saved.chatHistory = data.chatHistory || [];
                     localStorage.setItem('bt_res_' + currentSpecialist, JSON.stringify(saved));
                     renderArchive();
+                    renderCheckinGrid();
                     renderFollowups(saved.chatHistory);
 
                 } catch (e) {
@@ -1391,6 +1426,7 @@
                     const record = { text: data.advice, time: Date.now(), chatHistory: data.chatHistory || [] };
                     localStorage.setItem('bt_res_' + key, JSON.stringify(record));
                     renderArchive();
+                    renderCheckinGrid();
                     openResultModal(title, data.advice, key, record.chatHistory);
                 } catch (e) {
                     showToast(e.message, true);
