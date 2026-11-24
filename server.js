@@ -109,6 +109,7 @@ async function askAI(systemPrompt, userPrompt, maxTokens = 2500) {
 }
 
 // ==================== MIDDLEWARE БЛОКИРОВКИ НА 60 ДНЕЙ ====================
+const PLAN_VERSION = 2;
 
 function enforceTwoMonthLimit(specialistType) {
     return (req, res, next) => {
@@ -122,7 +123,7 @@ function enforceTwoMonthLimit(specialistType) {
 
         const existingPlan = cache[clientKey].plans?.[specialistType];
 
-        if (existingPlan && (now - existingPlan.timestamp) < TWO_MONTHS_MS) {
+        if (existingPlan && existingPlan.version === PLAN_VERSION && (now - existingPlan.timestamp) < TWO_MONTHS_MS) {
             const daysLeft = Math.ceil((TWO_MONTHS_MS - (now - existingPlan.timestamp)) / (24 * 60 * 60 * 1000));
             return res.json({
                 success: true,
@@ -152,12 +153,14 @@ function saveGeneratedPlan(req, advice) {
     cache[req._clientKey].plans[req._specialistType] = {
         advice,
         timestamp: now,
+        version: PLAN_VERSION,
         userData: req.body?.userData || {},
         chatHistory: []
     };
 
     saveCache(cache);
 }
+
 
 function calculateBMIAndObesity(weight, height) {
     if (!weight || !height) return { bmi: '0.0', category: 'Не определено', obesityDegree: 0 };
