@@ -377,76 +377,105 @@ app.post('/api/energy', enforceTwoMonthLimit('energy'), async (req, res) => {
     }
 });
 const FIVE_DAYS_MS = 5 * 24 * 60 * 60 * 1000;
-const MAX_FOLLOWUPS = 3;
+const MAX_DAILY_FEEDBACKS = 5;
 
-app.post('/api/' + 'followup', async (req, res) => {
-
-    const { specialistType, question, userData } = req.body || {};
+app.post('/api/daily-feedback', async (req, res) => {
+    const { dayNumber, message, userData } = req.body || {};
     const lang = String(userData?.lang || 'ru').toLowerCase();
+    const day = Math.min(5, Math.max(1, parseInt(dayNumber, 10) || 1));
 
-    if (!specialistType || !question || !String(question).trim()) {
+    if (!message || !String(message).trim()) {
         return res.status(400).json({
             success: false,
-            error: lang !== 'ru' ? 'Question cannot be empty.' : 'Вопрос не может быть пустым.'
+            error: lang !== 'ru' ? 'Please write a few words about your day.' : 'Напишите пару слов о том, как прошёл день.'
         });
     }
 
     const cache = loadCache();
     const clientKey = getClientFingerprint(req);
-    const plan = cache[clientKey]?.plans?.[specialistType];
+    const userEntry = cache[clientKey];
+    const plansObj = userEntry?.plans || {};
+    const planKeys = Object.keys(plansObj);
 
-    if (!plan) {
-        return res.status(404).json({
+    if (planKeys.length === 0 || !userData?.name || !userData?.weight || !userData?.height) {
+        return res.status(400).json({
             success: false,
-            error: lang !== 'ru' ? 'Generate a plan first.' : 'Сначала сформируйте основной план.'
+            error: lang !== 'ru'
+                ? 'Please fill out the form and get at least one recommendation first.'
+                : 'Сначала заполните анкету и получите хотя бы одну рекомендацию.'
         });
     }
 
-    if (!Array.isArray(plan.chatHistory)) {
-        plan.chatHistory = [];
+    if (!Array.isArray(userEntry.dailyFeedbacks)) {
+        userEntry.dailyFeedbacks = [];
     }
 
-    if (plan.chatHistory.length >= MAX_FOLLOWUPS) {
+    const todayStr = new Date().toISOString().slice(0, 10);
+    if (userEntry.dailyFeedbacks.some((item) => item.date === todayStr)) {
         return res.status(429).json({
             success: false,
-            error: lang !== 'ru' ? 'Limit of 3 follow-up questions reached.' : 'Лимит из 3 уточняющих вопросов исчерпан.',
-            remaining: 0,
-            chatHistory: plan.chatHistory
+            error: lang !== 'ru'
+                ? 'Today’s check-in has already been reviewed. Come back tomorrow!'
+                : 'Разбор за сегодня уже получен. Возвращайтесь завтра!'
+        });
+    }
+
+    if (userEntry.dailyFeedbacks.length >= MAX_DAILY_FEEDBACKS) {
+        return res.status(429).json({
+            success: false,
+            error: lang !== 'ru'
+                ? 'All 5 daily check-ins for this cycle are used.'
+                : 'Лимит из 5 ежедневных разборов за цикл исчерпан.'
         });
     }
 
     try {
-        const cleanQuestion = String(question).trim().slice(0, 400);
+        const cleanMessage = String(message).trim().slice(0, 800);
+        const bmiData = calculateBMIAndObesity(userData.weight, userData.height);
+        const plansContext = planKeys
+            .map((k) => `[${k.toUpperCase()}]:\n${String(plansObj[k].advice || '').slice(0, 1400)}`)
+            .join('\n\n');
+
         const systemPrompt = [
+            'Ты — заботливый, живой и внимательный персональный наставник по фитнесу, питанию и восстановлению.',
             getLangInstruction(lang),
             ANTI_FLUFF_RULES,
-            'Ответь на уточняющий вопрос по выданному 8-недельному плану максимально кратко и точно (строго 3–5 предложений без воды и вступлений).'
+            'ЗАДАЧА ЕЖЕДНЕВНОГО РАЗБОРА:',
+            '• Сравни самочувствие и отзыв пользователя за сегодняшний день с его текущим 8-недельным планом.',
+            '• Если пользователь жалуется, что нагрузка слишком лёгкая («детский сад», не устал, легко) — похвали и предложи конкретную точечную прогрессию на завтра (добавить подход, сократить паузы отдыха, усложнить вариацию или чуть скорректировать темп).',
+            '• Если пользователь пишет, что тяжело, нет сил, болят суставы/мышцы или голодно — прояви эмпатию, успокой и дай щадящую адаптацию на завтра (снизить объём, добавить восстановление/МФР, чуть скорректировать сложные углеводы), не ломая 8-недельный цикл.',
+            '• Если есть конкретный вопрос по плану — ответь точно и по делу.',
+            '• Пиши тепло, по-человечески, без канцелярита, 2–4 структурированных абзаца.'
         ].join('\n');
 
-        const userPrompt = `Контекст выданного плана (фрагмент):\n${plan.advice.slice(0, 2200)}\n\nВопрос пользователя: ${cleanQuestion}`;
-        const answer = await askAI(systemPrompt, userPrompt, 450);
+        const userPrompt = `Профиль клиента:\n${formatUserContext(userData, bmiData)}\n\nВыданные планы клиента:\n${plansContext}\n\nДень цикла: День ${day} из 5\nОтзыв и вопросы клиента за сегодня:\n${cleanMessage}`;
 
-        plan.chatHistory.push({
-            q: cleanQuestion,
-            a: answer,
+        const reply = await askAI(systemPrompt, userPrompt, 400);
+
+        userEntry.dailyFeedbacks.push({
+            day,
+            date: todayStr,
+            message: cleanMessage,
+            reply,
             timestamp: Date.now()
         });
         saveCache(cache);
 
         res.json({
             success: true,
-            answer,
-            remaining: MAX_FOLLOWUPS - plan.chatHistory.length,
-            chatHistory: plan.chatHistory
+            reply,
+            used: userEntry.dailyFeedbacks.length,
+            remaining: MAX_DAILY_FEEDBACKS - userEntry.dailyFeedbacks.length
         });
     } catch (error) {
-        console.error('🔥 Ошибка /api/followup:', error.response?.data || error.message);
+        console.error('🔥 Ошибка /api/daily-feedback:', error.response?.data || error.message);
         res.status(500).json({
             success: false,
-            error: lang !== 'ru' ? 'Failed to get an answer.' : 'Не удалось получить ответ от ИИ.'
+            error: lang !== 'ru' ? 'Failed to get mentor reply.' : 'Не удалось получить ответ наставника.'
         });
     }
 });
+
 
 app.post('/api/checkin-review', async (req, res) => {
     const { summary, userData } = req.body || {};
