@@ -48,15 +48,15 @@ function saveCache(cacheObj) {
 }
 
 function getClientFingerprint(req) {
-    const deviceId = String(req.body?.deviceId || '').trim();
     const rawIp = req.ip || req.headers['x-forwarded-for'] || 'unknown';
-    const cleanIp = String(rawIp).split(',')[0].trim();
-
-        // Привязка к IP + отпечатку устройства/браузера (разделяет семью на одном Wi-Fi, но блокирует Инкогнито)
+    const cleanIp = String(rawIp).split(',').shift().trim();
     const userAgent = req.headers['user-agent'] || 'unknown';
-    const keySource = `ip_${cleanIp}_ua_${userAgent}`;
+    const u = req.body?.userData || {};
+    const profileTag = `${u.gender || ''}_${u.age || ''}_${u.height || ''}`;
+    const keySource = `ip_${cleanIp}_ua_${userAgent}_p_${profileTag}`;
     return crypto.createHash('sha256').update(keySource).digest('hex').slice(0, 24);
 }
+
 
 
 
