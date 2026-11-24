@@ -1398,7 +1398,7 @@
                 if (saved) {
                     try {
                         const parsed = JSON.parse(saved);
-                        if (parsed.text && (Date.now() - parsed.time) < LOCK_MS) {
+                        if (parsed.text && parsed.version === 2 && (Date.now() - parsed.time) < LOCK_MS) {
                             const days = Math.ceil((LOCK_MS - (Date.now() - parsed.time)) / 86400000);
                             openResultModal(`${title} (${days} d)`, parsed.text, key, parsed.chatHistory || []);
                             return;
@@ -1423,7 +1423,7 @@
                     const data = await res.json();
                     if (!res.ok || !data.success) throw new Error(data.error || 'Server error');
 
-                    const record = { text: data.advice, time: Date.now(), chatHistory: data.chatHistory || [] };
+                    const record = { text: data.advice, time: Date.now(), version: 2, chatHistory: data.chatHistory || [] };
                     localStorage.setItem('bt_res_' + key, JSON.stringify(record));
                     renderArchive();
                     renderCheckinGrid();
@@ -1435,6 +1435,7 @@
                     loader.classList.remove('active');
                 }
             }
+
 
             trainerBtn.addEventListener('click', () => {
                 if (window.ym) ym(114627185, 'reachGoal', 'click_trainer');
