@@ -237,11 +237,12 @@ function formatUserContext(userData, bmiData) {
 `.trim();
 }
 function getDisclaimer(lang = 'ru') {
-    if (lang === 'en') {
+    if (lang !== 'ru') {
         return '\n\n---\n⚠️ **Important:** This information is for educational and reference purposes only and does not constitute medical advice, diagnosis, or treatment. Consult a physician before starting a new workout program, diet, or daily routine.';
     }
     return '\n\n---\n⚠️ **Важно:** Вся представленная информация носит исключительно ознакомительный и рекомендательный характер и не является медицинской услугой, диагнозом или назначением лечения. Перед началом новой программы тренировок, изменением рациона или режима дня обязательно проконсультируйтесь с лечащим врачом.';
 }
+
 
 const LANG_NAMES = {
     ru: 'Russian',
@@ -279,7 +280,7 @@ const ANTI_FLUFF_RULES = [
 
 app.post('/api/trainer', enforceTwoMonthLimit('trainer'), async (req, res) => {
     const userData = req.body.userData || {};
-    const lang = userData.lang === 'en' ? 'en' : 'ru';
+    const lang = String(userData?.lang || 'ru').toLowerCase();
     const bmiData = calculateBMIAndObesity(userData.weight, userData.height);
 
     try {
@@ -312,7 +313,7 @@ app.post('/api/trainer', enforceTwoMonthLimit('trainer'), async (req, res) => {
 
 app.post('/api/diet', enforceTwoMonthLimit('diet'), async (req, res) => {
     const userData = req.body.userData || {};
-    const lang = userData.lang === 'en' ? 'en' : 'ru';
+   const lang = String(userData?.lang || 'ru').toLowerCase();
     const bmiData = calculateBMIAndObesity(userData.weight, userData.height);
 
     try {
@@ -344,7 +345,7 @@ app.post('/api/diet', enforceTwoMonthLimit('diet'), async (req, res) => {
 
 app.post('/api/energy', enforceTwoMonthLimit('energy'), async (req, res) => {
     const userData = req.body.userData || {};
-    const lang = userData.lang === 'en' ? 'en' : 'ru';
+    const lang = String(userData?.lang || 'ru').toLowerCase();
     const bmiData = calculateBMIAndObesity(userData.weight, userData.height);
 
     try {
@@ -377,12 +378,12 @@ const MAX_FOLLOWUPS = 3;
 app.post('/api/' + 'followup', async (req, res) => {
 
     const { specialistType, question, userData } = req.body || {};
-    const lang = userData?.lang === 'en' ? 'en' : 'ru';
+    const lang = String(userData?.lang || 'ru').toLowerCase();
 
     if (!specialistType || !question || !String(question).trim()) {
         return res.status(400).json({
             success: false,
-            error: lang === 'en' ? 'Question cannot be empty.' : 'Вопрос не может быть пустым.'
+            error: !== 'ru' ? 'Question cannot be empty.' : 'Вопрос не может быть пустым.'
         });
     }
 
@@ -393,7 +394,7 @@ app.post('/api/' + 'followup', async (req, res) => {
     if (!plan) {
         return res.status(404).json({
             success: false,
-            error: lang === 'en' ? 'Generate a plan first.' : 'Сначала сформируйте основной план.'
+            error: !== 'ru' ? 'Generate a plan first.' : 'Сначала сформируйте основной план.'
         });
     }
 
@@ -404,7 +405,7 @@ app.post('/api/' + 'followup', async (req, res) => {
     if (plan.chatHistory.length >= MAX_FOLLOWUPS) {
         return res.status(429).json({
             success: false,
-            error: lang === 'en' ? 'Limit of 3 follow-up questions reached.' : 'Лимит из 3 уточняющих вопросов исчерпан.',
+            error: !== 'ru' ? 'Limit of 3 follow-up questions reached.' : 'Лимит из 3 уточняющих вопросов исчерпан.',
             remaining: 0,
             chatHistory: plan.chatHistory
         });
@@ -438,14 +439,14 @@ app.post('/api/' + 'followup', async (req, res) => {
         console.error('🔥 Ошибка /api/followup:', error.response?.data || error.message);
         res.status(500).json({
             success: false,
-            error: lang === 'en' ? 'Failed to get an answer.' : 'Не удалось получить ответ от ИИ.'
+            error: !== 'ru' ? 'Failed to get an answer.' : 'Не удалось получить ответ от ИИ.'
         });
     }
 });
 
 app.post('/api/checkin-review', async (req, res) => {
     const { summary, userData } = req.body || {};
-    const lang = userData?.lang === 'en' ? 'en' : 'ru';
+    const lang = String(userData?.lang || 'ru').toLowerCase();
     const cache = loadCache();
     const clientKey = getClientFingerprint(req);
     const now = Date.now();
@@ -489,7 +490,7 @@ app.post('/api/checkin-review', async (req, res) => {
         console.error('🔥 Ошибка /api/checkin-review:', error.response?.data || error.message);
         res.status(500).json({
             success: false,
-            error: lang === 'en' ? 'Failed to generate review.' : 'Не удалось сформировать резюме.'
+            error: !== 'ru' ? 'Failed to generate review.' : 'Не удалось сформировать резюме.'
         });
     }
 });
