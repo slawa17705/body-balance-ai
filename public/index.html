@@ -369,7 +369,7 @@
                 <!-- 6. База знаний / FAQ -->
         <div class="drawer-card">
            <h4 id="lbl-blog-title">❓ База знаний / FAQ</h4>
-            <a href="/blog/" class="drawer-btn" style="text-decoration: none; box-sizing: border-box;">
+            <a href="/blog/" id="blog-link" class="drawer-btn" style="text-decoration: none; box-sizing: border-box;">
                 <span id="lbl-blog-desc">Статьи о питании, весе и тренировках</span>
                 <i class="fas fa-book-open"></i>
             </a>
@@ -1086,12 +1086,15 @@
                 document.getElementById('lbl-wa').textContent = t.lblWa;
                 document.getElementById('lbl-blog-title').textContent = bt.title;
                 document.getElementById('lbl-blog-desc').textContent = bt.desc;
+                const blogLinkEl = document.getElementById('blog-link');
+                if (blogLinkEl) blogLinkEl.href = currentLang === 'ru' ? '/blog/' : '/en/blog/';
                 document.getElementById('lbl-install').textContent = t.lblInstall;
                 document.getElementById('modal-close-footer-btn').textContent = t.closeBtn;
 
                 renderArchive();
                 renderCheckinGrid();
             }
+
 
 
 
