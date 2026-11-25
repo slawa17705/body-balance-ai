@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://sitemaps.org"
-        xmlns:xhtml="http://w3.org">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
-    <loc>https://balans-tela.ru</loc>
+    <loc>https://balans-tela.ru/</loc>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
+
 
   <!-- Оглавление базы знаний (RU / EN) -->
   <url>
