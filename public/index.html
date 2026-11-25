@@ -584,8 +584,25 @@
         </div>
     </div>
 
+    <!-- Всплывающее окно инструкции установки на iOS -->
+    <div class="modal" id="ios-install-modal" aria-hidden="true">
+        <div class="modal-content" style="max-width: 440px;">
+            <div class="modal-header">
+                <h3 id="ios-modal-title">🍏 Установка на iPhone и iPad</h3>
+                <button type="button" class="modal-close" id="ios-modal-close" aria-label="Закрыть">&times;</button>
+            </div>
+            <div class="modal-body" id="ios-modal-body" style="font-size: 14px; line-height: 1.55; color: #cbd5e1;"></div>
+            <div class="modal-footer">
+                <button type="button" class="modal-btn" id="ios-modal-ok" style="width: 100%; background: #0284c7; color: #fff;">
+                    Понятно
+                </button>
+            </div>
+        </div>
+    </div>
+
 
     <script>
+
         document.addEventListener('DOMContentLoaded', () => {
             const LOCK_MS = 60 * 24 * 60 * 60 * 1000;
             const WA_PHONE = '79773379393';
@@ -1433,11 +1450,165 @@
                 window.open('/balans-tela.apk', '_blank');
             });
 
+            const IOS_GUIDE = {
+                ru: {
+                    title: '🍏 Установка на iPhone и iPad',
+                    ok: 'Понятно',
+                    steps: [
+                        ['🧭', 'Откройте сайт в браузере <b>Safari</b> (если вы открыли его из Telegram или WhatsApp, нажмите значок компаса в правом нижнем углу).'],
+                        ['⬆️', 'Нажмите кнопку <b>«Поделиться»</b> на нижней панели Safari (квадрат со стрелкой вверх).'],
+                        ['➕', 'Пролистайте список вниз и выберите <b>«На экран „Домой“»</b>.'],
+                        ['✅', 'Нажмите <b>«Добавить»</b> в правом верхнем углу — иконка «Баланс тела» появится на экране.']
+                    ]
+                },
+                en: {
+                    title: '🍏 Install on iPhone & iPad',
+                    ok: 'Got it',
+                    steps: [
+                        ['🧭', 'Open this website in <b>Safari</b> (if opened inside Telegram or WhatsApp, tap the compass icon at the bottom right).'],
+                        ['⬆️', 'Tap the <b>Share</b> button at the bottom of Safari (square with an upward arrow).'],
+                        ['➕', 'Scroll down the menu and tap <b>Add to Home Screen</b>.'],
+                        ['✅', 'Tap <b>Add</b> in the top right corner — the app icon will appear on your home screen.']
+                    ]
+                },
+                es: {
+                    title: '🍏 Instalar en iPhone y iPad',
+                    ok: 'Entendido',
+                    steps: [
+                        ['🧭', 'Abre este sitio en <b>Safari</b> (si lo abriste desde Telegram o WhatsApp, pulsa el icono de la brújula abajo a la derecha).'],
+                        ['⬆️', 'Pulsa el botón <b>Compartir</b> en la barra inferior (cuadrado con flecha hacia arriba).'],
+                        ['➕', 'Desliza hacia abajo y selecciona <b>Añadir a pantalla de inicio</b>.'],
+                        ['✅', 'Pulsa <b>Añadir</b> arriba a la derecha para instalar el icono.']
+                    ]
+                },
+                de: {
+                    title: '🍏 Auf iPhone & iPad installieren',
+                    ok: 'Verstanden',
+                    steps: [
+                        ['🧭', 'Öffnen Sie die Seite in <b>Safari</b> (in Telegram/WhatsApp unten rechts auf das Kompass-Symbol tippen).'],
+                        ['⬆️', 'Tippen Sie unten in Safari auf <b>Teilen</b> (Quadrat mit Pfeil nach oben).'],
+                        ['➕', 'Scrollen Sie nach unten und wählen Sie <b>Zum Home-Bildschirm</b>.'],
+                        ['✅', 'Tippen Sie oben rechts auf <b>Hinzufügen</b>.']
+                    ]
+                },
+                fr: {
+                    title: '🍏 Installer sur iPhone et iPad',
+                    ok: 'Compris',
+                    steps: [
+                        ['🧭', 'Ouvrez ce site dans <b>Safari</b> (depuis Telegram/WhatsApp, appuyez sur la boussole en bas à droite).'],
+                        ['⬆️', 'Appuyez sur le bouton <b>Partager</b> en bas de Safari (carré avec une flèche vers le haut).'],
+                        ['➕', 'Faites défiler vers le bas et choisissez <b>Sur l’écran d’accueil</b>.'],
+                        ['✅', 'Appuyez sur <b>Ajouter</b> en haut à droite.']
+                    ]
+                },
+                it: {
+                    title: '🍏 Installa su iPhone e iPad',
+                    ok: 'Ho capito',
+                    steps: [
+                        ['🧭', 'Apri questo sito in <b>Safari</b> (da Telegram/WhatsApp tocca l’icona della bussola in basso a destra).'],
+                        ['⬆️', 'Tocca il pulsante <b>Condividi</b> in basso (quadrato con freccia verso l’alto).'],
+                        ['➕', 'Scorri verso il basso e seleziona <b>Aggiungi alla schermata Home</b>.'],
+                        ['✅', 'Tocca <b>Aggiungi</b> in alto a destra.']
+                    ]
+                },
+                pt: {
+                    title: '🍏 Instalar no iPhone e iPad',
+                    ok: 'Entendi',
+                    steps: [
+                        ['🧭', 'Abra este site no <b>Safari</b> (no Telegram/WhatsApp, toque no ícone da bússola no canto inferior direito).'],
+                        ['⬆️', 'Toque no botão <b>Compartilhar</b> na barra inferior (quadrado com seta para cima).'],
+                        ['➕', 'Role para baixo e toque em <b>Adicionar à Tela de Início</b>.'],
+                        ['✅', 'Toque em <b>Adicionar</b> no canto superior direito.']
+                    ]
+                },
+                tr: {
+                    title: '🍏 iPhone ve iPad’e Yükle',
+                    ok: 'Anladım',
+                    steps: [
+                        ['🧭', 'Bu siteyi <b>Safari</b> tarayıcısında açın (Telegram/WhatsApp içindeyseniz sağ alttaki pusula simgesine dokunun).'],
+                        ['⬆️', 'Safari alt çubuğundaki <b>Paylaş</b> düğmesine dokunun (yukarı oklu kare).'],
+                        ['➕', 'Aşağı kaydırın ve <b>Ana Ekrana Ekle</b> seçeneğine dokunun.'],
+                        ['✅', 'Sağ üstteki <b>Ekle</b> düğmesine dokunun.']
+                    ]
+                },
+                ar: {
+                    title: '🍏 التثبيت على iPhone و iPad',
+                    ok: 'فهمت',
+                    steps: [
+                        ['🧭', 'افتح الموقع في متصفح <b>Safari</b> (إذا فتحته من تيليجرام أو واتساب، اضغط على أيقونة البوصلة أسفل اليمين).'],
+                        ['⬆️', 'اضغط على زر <b>مشاركة</b> في شريط Safari السفلي (مربع بسهم لأعلى).'],
+                        ['➕', 'مرر للأسفل واختر <b>إضافة إلى الشاشة الرئيسية</b>.'],
+                        ['✅', 'اضغط على <b>إضافة</b> في الزاوية العلوية.']
+                    ]
+                },
+                zh: {
+                    title: '🍏 在 iPhone 和 iPad 上安装',
+                    ok: '知道了',
+                    steps: [
+                        ['🧭', '请在 <b>Safari</b> 浏览器中打开本网站（若在微信或 Telegram 中打开，请点击右下角浏览器图标）。'],
+                        ['⬆️', '点击 Safari 底部工具栏的<b>分享</b>按钮（带向上箭头的方框）。'],
+                        ['➕', '向下滑动菜单并选择<b>添加到主屏幕</b>。'],
+                        ['✅', '点击右上角的<b>添加</b>，应用图标将出现在桌面。']
+                    ]
+                },
+                hi: {
+                    title: '🍏 iPhone और iPad पर इंस्टॉल करें',
+                    ok: 'समझ गया',
+                    steps: [
+                        ['🧭', 'इस वेबसाइट को <b>Safari</b> ब्राउज़र में खोलें (Telegram/WhatsApp में होने पर नीचे दाईं ओर कंपास आइकन दबाएं)।'],
+                        ['⬆️', 'Safari में नीचे <b>Share</b> बटन दबाएं (ऊपर तीर वाला चौकोर आइकन)।'],
+                        ['➕', 'नीचे स्क्रॉल करें और <b>Add to Home Screen</b> चुनें।'],
+                        ['✅', 'ऊपर दाईं ओर <b>Add</b> दबाएं।']
+                    ]
+                },
+                kk: {
+                    title: '🍏 iPhone және iPad құрылғысына орнату',
+                    ok: 'Түсінікті',
+                    steps: [
+                        ['🧭', 'Сайтты <b>Safari</b> браузерінде ашыңыз (Telegram не WhatsApp ішінде болсаңыз, төменгі оң жақтағы компас белгісін басыңыз).'],
+                        ['⬆️', 'Safari төменгі панеліндегі <b>«Бөлісу»</b> батырмасын басыңыз (жоғары қараған көрсеткісі бар шаршы).'],
+                        ['➕', 'Мәзірді төмен жылжытып, <b>«Басты экранға қосу»</b> тармағын таңдаңыз.'],
+                        ['✅', 'Жоғарғы оң жақтағы <b>«Қосу»</b> батырмасын басыңыз.']
+                    ]
+                },
+                uz: {
+                    title: '🍏 iPhone va iPad qurilmasiga o‘rnatish',
+                    ok: 'Tushunarli',
+                    steps: [
+                        ['🧭', 'Saytni <b>Safari</b> brauzerida oching (Telegram yoki WhatsApp ichida bo‘lsangiz, pastki o‘ng burchakdagi kompas belgisini bosing).'],
+                        ['⬆️', 'Safari pastki panelidagi <b>«Ulashish»</b> tugmasini bosing (yuqoriga qaragan strelkali kvadrat).'],
+                        ['➕', 'Menyuni pastga surib, <b>«Asosiy ekranga qo‘shish»</b> bandini tanlang.'],
+                        ['✅', 'Yuqori o‘ng burchakdagi <b>«Qo‘shish»</b> tugmasini bosing.']
+                    ]
+                }
+            };
+
+            const iosModal = document.getElementById('ios-install-modal');
+            function closeIosModal() {
+                iosModal.classList.remove('open');
+                iosModal.setAttribute('aria-hidden', 'true');
+                document.body.style.overflow = '';
+            }
+            document.getElementById('ios-modal-close').addEventListener('click', closeIosModal);
+            document.getElementById('ios-modal-ok').addEventListener('click', closeIosModal);
+            iosModal.addEventListener('click', (e) => { if (e.target === iosModal) closeIosModal(); });
+
             document.getElementById('install-ios').addEventListener('click', () => {
-                showToast(currentLang === 'en'
-                    ? 'In Safari tap Share -> Add to Home Screen'
-                    : 'В Safari нажмите «Поделиться» -> «На экран Домой»');
+                const g = IOS_GUIDE[currentLang] || IOS_GUIDE.en;
+                document.getElementById('ios-modal-title').textContent = g.title;
+                document.getElementById('ios-modal-ok').textContent = g.ok;
+                document.getElementById('ios-modal-body').innerHTML = g.steps.map((s, idx) =>
+                    `<div style="display:flex;gap:12px;align-items:flex-start;background:rgba(30,41,59,0.75);border:1px solid rgba(148,163,184,0.2);border-radius:10px;padding:10px 12px;margin-bottom:8px;">
+                        <div style="font-size:22px;line-height:1.2;flex-shrink:0;">${s[0]}</div>
+                        <div><strong style="color:#38bdf8;">${idx + 1}.</strong> ${s[1]}</div>
+                    </div>`
+                ).join('');
+                toggleDrawer(false);
+                iosModal.classList.add('open');
+                iosModal.setAttribute('aria-hidden', 'false');
+                document.body.style.overflow = 'hidden';
             });
+
 
             document.getElementById('install-win').addEventListener('click', async () => {
                 if (deferredPrompt) {
