@@ -3,10 +3,12 @@ const CACHE_NAME = 'fitness-ai-v4';
 const STATIC_CACHE_URLS = [
     '/',
     '/index.html',
+    '/style.css',
     '/manifest.json',
     '/favicon.ico',
     '/icon-512.png'
 ];
+
 
 // ==================== УСТАНОВКА ====================
 self.addEventListener('install', event => {
