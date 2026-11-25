@@ -513,20 +513,25 @@
             <!-- Цель (на всю ширину) -->
             <div class="form-group">
                 <label for="test-goal">Главная цель</label>
-                <select id="test-goal">
-                    <option value="weight-loss">🔥 Сбросить лишний вес</option>
-                    <option value="muscle-gain">💪 Набор мышечной массы</option>
-                    <option value="endurance">🏃 Кардио и выносливость</option>
-                    <option value="health">🌿 Оздоровление и тонус</option>
-                </select>
+                <div style="position: relative;">
+                    <select id="test-goal" style="width: 100%; padding-right: 40px !important; appearance: none !important; -webkit-appearance: none !important; cursor: pointer;">
+                        <option value="weight-loss">🔥 Сбросить лишний вес</option>
+                        <option value="muscle-gain">💪 Набор мышечной массы</option>
+                        <option value="endurance">🏃 Кардио и выносливость</option>
+                        <option value="health">🌿 Оздоровление и тонус</option>
+                    </select>
+                    <span style="position: absolute; right: 15px; top: 50%; transform: translateY(-50%); color: #38bdf8; font-size: 15px; pointer-events: none;">▼</span>
+                </div>
             </div>
 
-            <!-- Дополнительная информация / травмы (на всю ширину) -->
+            
+
+                        <!-- Дополнительная информация / травмы (на всю ширину) -->
             <div class="form-group">
                 <label for="test-info">Дополнительная информация / травмы</label>
-                <textarea id="test-info" rows="3" maxlength="700" placeholder="Укажите травмы, диагнозы из выписки врача, анализы с отклонениями или пожелания (до 700 символов)..."></textarea>
-
+                <textarea id="test-info" rows="4" maxlength="700" style="min-height: 108px !important; height: auto !important; line-height: 1.45 !important;" placeholder="Укажите травмы, диагнозы из выписки врача, анализы с отклонениями или пожелания (до 700 символов)..."></textarea>
             </div>
+
 
             <!-- Спиннер загрузки -->
             <div class="loader" id="ai-loader">
