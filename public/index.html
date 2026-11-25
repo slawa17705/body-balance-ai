@@ -21,9 +21,10 @@
     <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png">
     <link rel="apple-touch-icon" href="/icon-512.png">
 
-    <title>Баланс тела / balans-tela — персональный фитнес тренер,наставник, диета и программа чтобы сбросить вес онлайн на 8 недель</title>
-    
-<meta name="description" content="Баланс тела / balans-tela — персональный фитнес-тренер и ИИ-наставник: программа тренировок по системе Вейдера, диета, расчёт КБЖУ по ИМТ и режим дня на 8 недель для похудения и набора массы.">
+        <title>Баланс тела / balans-tela — персональный фитнес-тренер, наставник, диета и программа тренировок</title>
+
+<meta name="description" content="Баланс тела / balans-tela — персональный фитнес-тренер и наставник: программа тренировок, диета, расчёт КБЖУ по ИМТ и режим дня для похудения, кардио и набора мышечной массы с учётом травм.">
+
 
 
 
@@ -31,8 +32,9 @@
 <!-- Open Graph для красивого превью в WhatsApp и Telegram -->
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Баланс тела">
-    <meta property="og:title" content="Баланс тела — персональный фитнес, диета и режим на 8 недель">
-    <meta property="og:description" content="Бесплатный ИИ-консилиум: программа тренировок, расчёт КБЖУ и распорядок дня на 8 недель с учётом ИМТ и травм.">
+    <meta property="og:title" content="Баланс тела — персональный фитнес тренер, диета, режим, кардио и набор мышечной массы">
+    <meta property="og:description" content="Персональный тренер и наставник: программа тренировок, расчёт КБЖУ и распорядок дня с учётом вашего ИМТ, режима жизни и травм.">
+
     <meta property="og:url" content="https://balans-tela.ru/">
     <meta property="og:image" content="https://balans-tela.ru/icon-512.png">
 
@@ -524,10 +526,12 @@
         </main>
     </div>
     <section class="seo-guide" style="margin-top: 32px; padding: 20px; border-radius: 16px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); font-size: 14px; line-height: 1.6; color: #cbd5e1;">
-    <h2 style="font-size: 18px; color: #f8fafc; margin-bottom: 12px;">Как работает система «Баланс тела»: фитнес, диета и режим на 8 недель</h2>
-    <p style="margin-bottom: 12px;">
-        Чтобы безопасно <strong>сбросить вес</strong>, укрепить здоровье или набрать мышечную массу без срывов и вреда для суставов, организму нужен единый цикл адаптации — <strong>8 недель (60 дней)</strong>. Междисциплинарный ИИ-консилиум анализирует ваш возраст, рост, вес, индекс массы тела (ИМТ) и медицинские ограничения.
+       <h2 style="font-size: 18px; color: #f8fafc; margin-bottom: 12px;">Как работает система «Баланс тела»: фитнес, диета и режим дня</h2>
+       <p style="margin-bottom: 12px;">
+        Чтобы безопасно <strong>сбросить вес</strong>, укрепить здоровье или набрать мышечную массу без срывов и вреда для суставов, главное — приучить тело к дисциплине и выработать устойчивую привычку. Первые заметные изменения в объёмах и самочувствии появятся уже на старте, а регулярность закрепит результат на дистанции. Система анализирует ваш возраст, рост, вес, индекс массы тела (ИМТ), график жизни и медицинские ограничения.
     </p>
+
+
     <ul style="margin-bottom: 16px; padding-left: 20px;">
         <li><strong>Адаптивный фитнес и ЛФК:</strong> 3 сбалансированные тренировки в неделю без опасных осевых нагрузок с расчётом целевой пульсовой зоны.</li>
         <li><strong>Персональная диета и расчёт КБЖУ:</strong> точная норма калорий, белков, жиров, углеводов и воды из простых магазинных продуктов.</li>
@@ -1204,9 +1208,6 @@
             }
 
             function openDailyMentorModal(dayNum) {
-                const userData = getFormData();
-                if (validateForm(userData)) return;
-
                 currentMentorDay = dayNum;
                 const isRu = currentLang === 'ru';
                 mentorTitle.textContent = isRu ? `День ${dayNum} позади! Как ты?` : `Day ${dayNum} done! How are you feeling?`;
@@ -1251,9 +1252,14 @@
                         body: JSON.stringify({
                             dayNumber: currentMentorDay,
                             message: text,
-                            userData: getFormData()
+                            userData: (() => {
+                                const current = getFormData();
+                                if (!validateForm(current)) return current;
+                                return { name: 'Пользователь', age: 30, gender: 'male', weight: 75, height: 175, activity: 'medium', goal: 'health', lang: currentLang };
+                            })()
                         })
                     });
+
                     const data = await res.json();
                     if (!res.ok || !data.success) throw new Error(data.error || 'Error');
 
@@ -1315,14 +1321,15 @@
                         localStorage.setItem('bt_checkin_5d', JSON.stringify(s));
 
                         const dayNum = Number(cb.dataset.day);
-                        const prompted = getPromptedDays();
-                        if (cb.checked && !prompted[`day_${dayNum}`]) {
+                        if (cb.checked) {
+                            const prompted = getPromptedDays();
                             prompted[`day_${dayNum}`] = true;
                             localStorage.setItem('bt_daily_prompted', JSON.stringify(prompted));
                             openDailyMentorModal(dayNum);
                         }
                     });
                 });
+
             }
 
 
@@ -1748,6 +1755,42 @@
 
             applyLanguage(currentLang);
 
+            // ==================== ОДНОРАЗОВЫЙ СБРОС КЭША ПО ВЕРСИИ РЕЛИЗА ====================
+            const APP_RELEASE = '2026-11-25-v4';
+            const savedRelease = localStorage.getItem('bt_release_ver');
+            const hasOldData = ['bt_res_trainer', 'bt_res_diet', 'bt_res_energy', 'bt_checkin_start']
+                .some((k) => Boolean(localStorage.getItem(k)));
+
+            if (!savedRelease && !hasOldData) {
+                localStorage.setItem('bt_release_ver', APP_RELEASE);
+            } else if (savedRelease !== APP_RELEASE) {
+                const banner = document.createElement('div');
+                banner.style.cssText = 'position:fixed;top:16px;left:16px;right:16px;max-width:440px;margin:0 auto;background:#0f172a;border:1px solid #38bdf8;border-radius:14px;padding:14px 16px;box-shadow:0 12px 30px rgba(0,0,0,0.65);z-index:10070;color:#f8fafc;font-size:13px;line-height:1.45;display:flex;flex-direction:column;gap:10px;';
+                banner.innerHTML = `
+                    <div><strong>🚀 Доступно обновление «Баланс тела»</strong><br><span style="color:#cbd5e1;">Мы улучшили алгоритмы тренировок, питания и наставника. Нажмите кнопку ниже, чтобы обновить приложение и составить обновлённую программу.</span></div>
+                    <button type="button" id="force-reset-btn" style="padding:10px 14px;border-radius:10px;border:none;background:#0284c7;color:#fff;font-weight:700;font-size:14px;cursor:pointer;">🔄 Обновить страницу и сбросить старый кэш</button>
+                `;
+                document.body.appendChild(banner);
+
+                document.getElementById('force-reset-btn').addEventListener('click', async () => {
+                    ['bt_res_trainer', 'bt_res_diet', 'bt_res_energy', 'bt_checkin_5d', 'bt_checkin_start', 'bt_daily_prompted']
+                        .forEach((k) => localStorage.removeItem(k));
+                    localStorage.setItem('bt_release_ver', APP_RELEASE);
+                    if ('caches' in window) {
+                        try {
+                            const keys = await caches.keys();
+                            await Promise.all(keys.map((k) => caches.delete(k)));
+                        } catch (e) {}
+                    }
+                    if ('serviceWorker' in navigator) {
+                        try {
+                            const regs = await navigator.serviceWorker.getRegistrations();
+                            await Promise.all(regs.map((r) => r.unregister()));
+                        } catch (e) {}
+                    }
+                    window.location.reload();
+                });
+            }
 
             if ('serviceWorker' in navigator) {
                 window.addEventListener('load', () => {
