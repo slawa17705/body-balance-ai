@@ -1,8 +1,8 @@
 [{
-  "relation": ["delegate_permission/common.handle_all_urls"],
-  "target": {
-    "namespace": "android_app",
-    "package_name": "ru.balans_tela.twa",
-    "sha256_cert_fingerprints": ["8F:3A:DE:81:6F:A5:A2:69:1C:B0:66:90:56:27:25:F4:8B:96:43:5A:A8:14:D2:2C:EC:1E:8F:F1:42:7D:1E:D3"]
-  }
-}]
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "ru.balans_tela.twa",
+        "sha256_cert_fingerprints": ["FA:D7:BB:44:5C:F3:9A:D0:68:53:2F:A3:19:F0:55:0F:30:C0:80:B3:7F:A5:83:81:84:8B:75:DB:A2:8D:6C:DD"]
+      }
+    }]
