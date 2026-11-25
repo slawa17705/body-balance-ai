@@ -77,11 +77,14 @@ function loadCache() {
 
 function saveCache(cacheObj) {
     try {
-        fs.writeFileSync(CACHE_FILE, JSON.stringify(cacheObj, null, 2), 'utf8');
+        const tmpFile = CACHE_FILE + '.tmp';
+        fs.writeFileSync(tmpFile, JSON.stringify(cacheObj, null, 2), 'utf8');
+        fs.renameSync(tmpFile, CACHE_FILE);
     } catch (e) {
         console.error('Ошибка записи кэша:', e.message);
     }
 }
+
 
 function getClientFingerprint(req) {
     const rawIp = req.ip || req.headers['x-forwarded-for'] || 'unknown';
