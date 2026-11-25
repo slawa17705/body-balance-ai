@@ -367,16 +367,16 @@
 
                 <!-- 6. База знаний / FAQ -->
         <div class="drawer-card">
-            <h4>❓ База знаний / FAQ</h4>
+           <h4 id="lbl-blog-title">❓ База знаний / FAQ</h4>
             <a href="/blog/" class="drawer-btn" style="text-decoration: none; box-sizing: border-box;">
-                <span>Статьи о питании, весе и тренировках</span>
+                <span id="lbl-blog-desc">Статьи о питании, весе и тренировках</span>
                 <i class="fas fa-book-open"></i>
             </a>
         </div>
 
 
         <!-- 6. Нижняя панель установки -->
-        <div class="install-bar">
+         <div class="install-bar" id="install-bar">
             <div style="font-size: 12px; color: #94a3b8;" id="lbl-install">📲 Установить приложение:</div>
             <div class="install-icons">
                 <button type="button" class="install-icon-btn" id="install-android">🤖 Android</button>
@@ -1033,12 +1033,29 @@
             // ==================== 1. ПЕРЕКЛЮЧЕНИЕ ЯЗЫКА ====================
             const langSelect = document.getElementById('lang-select');
 
+            const BLOG_I18N = {
+                ru: { title: '❓ База знаний / FAQ', desc: 'Статьи о питании, весе и тренировках' },
+                en: { title: '❓ Knowledge Base / FAQ', desc: 'Articles on nutrition, weight & workouts' },
+                es: { title: '❓ Base de conocimientos / FAQ', desc: 'Artículos sobre nutrición, peso y entrenamiento' },
+                de: { title: '❓ Wissensdatenbank / FAQ', desc: 'Artikel über Ernährung, Gewicht & Training' },
+                fr: { title: '❓ Base de connaissances / FAQ', desc: 'Articles sur la nutrition, le poids et le sport' },
+                it: { title: '❓ Knowledge Base / FAQ', desc: 'Articoli su nutrizione, peso e allenamenti' },
+                pt: { title: '❓ Base de Conhecimento / FAQ', desc: 'Artigos sobre nutrição, peso e treinos' },
+                tr: { title: '❓ Bilgi Bankası / SSS', desc: 'Beslenme, kilo ve antrenman makaleleri' },
+                ar: { title: '❓ قاعدة المعرفة / الأسئلة الشائعة', desc: 'مقالات عن التغذية والوزن والتمارين' },
+                zh: { title: '❓ 知识库 / 常见问题', desc: '关于饮食、体重与训练的文章' },
+                hi: { title: '❓ ज्ञान आधार / FAQ', desc: 'पोषण, वजन और वर्कआउट पर लेख' },
+                kk: { title: '❓ Білім базасы / FAQ', desc: 'Тамақтану, салмақ және жаттығулар туралы мақалалар' },
+                uz: { title: '❓ Bilimlar bazasi / FAQ', desc: 'Ovqatlanish, vazn va mashg‘ulotlar haqida maqolalar' }
+            };
+
             function applyLanguage(lang) {
                 currentLang = lang || 'ru';
                 localStorage.setItem('bt_lang', currentLang);
                 if (langSelect) langSelect.value = currentLang;
 
                 const t = I18N[currentLang] || I18N.en;
+                const bt = BLOG_I18N[currentLang] || BLOG_I18N.en;
                 document.getElementById('drawer-title').textContent = t.drawerTitle;
                 document.getElementById('lbl-lang').textContent = t.lblLang;
                 document.getElementById('lbl-archive').textContent = t.lblArchive;
@@ -1049,12 +1066,15 @@
                 document.getElementById('lbl-ics').textContent = t.lblIcs;
                 document.getElementById('lbl-feedback').textContent = t.lblFeedback;
                 document.getElementById('lbl-wa').textContent = t.lblWa;
+                document.getElementById('lbl-blog-title').textContent = bt.title;
+                document.getElementById('lbl-blog-desc').textContent = bt.desc;
                 document.getElementById('lbl-install').textContent = t.lblInstall;
                 document.getElementById('modal-close-footer-btn').textContent = t.closeBtn;
 
                 renderArchive();
                 renderCheckinGrid();
             }
+
 
 
             if (langSelect) {
@@ -1492,7 +1512,7 @@
                 if (saved) {
                     try {
                         const parsed = JSON.parse(saved);
-                        if (parsed.text && parsed.version === 2 && (Date.now() - parsed.time) < LOCK_MS) {
+                        if (parsed.text && parsed.version === 3 && (Date.now() - parsed.time) < LOCK_MS) {
                             const days = Math.ceil((LOCK_MS - (Date.now() - parsed.time)) / 86400000);
                             openResultModal(`${title} (${days} d)`, parsed.text);
                             return;
@@ -1517,7 +1537,7 @@
                     const data = await res.json();
                     if (!res.ok || !data.success) throw new Error(data.error || 'Server error');
 
-                    const record = { text: data.advice, time: Date.now(), version: 2 };
+                    const record = { text: data.advice, time: Date.now(), version: 3 };
                     localStorage.setItem('bt_res_' + key, JSON.stringify(record));
                     renderArchive();
                     renderCheckinGrid();
@@ -1543,7 +1563,18 @@
                 runLockedRequest('/api/' + 'energy', 'energy');
             });
 
+                        const isStandaloneApp = window.matchMedia('(display-mode: standalone)').matches
+                || window.navigator.standalone === true
+                || document.referrer.includes('android-app://');
+            const installBarEl = document.getElementById('install-bar');
+            if (isStandaloneApp && installBarEl) {
+                installBarEl.style.display = 'none';
+            }
+
             applyLanguage(currentLang);
+
+            if ('serviceWorker' in navigator) {
+
 
             if ('serviceWorker' in navigator) {
                 window.addEventListener('load', () => {
