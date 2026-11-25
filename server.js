@@ -24,6 +24,13 @@ app.use(express.static('public', { dotfiles: 'allow' }));
 
 // Базовый Rate Limiter для защиты AI-бюджета от спама (макс. 12 запросов/мин на IP)
 const rateLimitMap = new Map();
+setInterval(() => {
+    const now = Date.now();
+    for (const [ip, record] of rateLimitMap.entries()) {
+        if (now - record.start > 60 * 1000) rateLimitMap.delete(ip);
+    }
+}, 10 * 60 * 1000).unref();
+
 app.use('/api/', (req, res, next) => {
     const rawIp = req.ip || req.headers['x-forwarded-for'] || 'unknown';
     const ip = String(rawIp).split(',').shift().trim();
@@ -103,8 +110,8 @@ app.get('/api/get-ai-key', (req, res) => {
         success: true,
         useProxy: true,
         configured: Boolean(getAiKey()),
-        model: AI_MODEL,
-        cacheLocation: CACHE_FILE
+        model: AI_MODEL
+       
     });
 });
 
@@ -184,7 +191,6 @@ function saveGeneratedPlan(req, advice) {
         advice,
         timestamp: now,
         version: PLAN_VERSION,
-        userData: req.body?.userData || {},
         chatHistory: []
     };
 
@@ -563,6 +569,7 @@ app.post('/api/checkin-review', async (req, res) => {
         const review = await askAI(systemPrompt, userPrompt, 500);
 
         cache[clientKey].lastCheckinReview = { text: review, timestamp: now };
+         cache[clientKey].dailyFeedbacks = [];
         saveCache(cache);
 
         res.json({
