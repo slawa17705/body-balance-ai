@@ -351,18 +351,15 @@
                 <option value="uz">🇺🇿 Oʻzbekcha (UZ)</option>
             </select>
         </div>
-        <!-- О проекте и возврат к анкете -->
-        <div class="drawer-card">
+        <!-- Возврат к анкете -->
+        <div class="drawer-card" id="nav-drawer-card" style="display: none;">
             <h4>✨ Навигация</h4>
-            <button type="button" class="drawer-btn" id="open-welcome-btn">
-                <span>ℹ️ О волшебном проекте</span>
-                <i class="fas fa-sparkles"></i>
-            </button>
-            <button type="button" class="drawer-btn" id="toggle-form-view-btn" style="display: none;">
+            <button type="button" class="drawer-btn" id="toggle-form-view-btn">
                 <span>🪶 Моя анкета параметров</span>
                 <i class="fas fa-edit"></i>
             </button>
         </div>
+
 
 
         <!-- 2. Мои программы (Архив) -->
@@ -2188,7 +2185,7 @@
                 }
 
                 localStorage.setItem(WELCOME_HIDE_KEY, '1');
-                let secLeft = 20;
+                let secLeft = 60;
                 closeBtn.textContent = `Закрыть и перейти к анкете (${secLeft} сек) →`;
 
                 welcomeAutoTimer = setInterval(() => {
