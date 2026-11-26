@@ -438,8 +438,9 @@
     <button type="button" class="burger-btn" id="burger-btn" aria-label="Меню">
         <i class="fas fa-bars"></i>
     </button>
-    <h2 style="margin: 0;">🪶 Анкета параметров</h2>
+    <h2 id="main-card-title" style="margin: 0;">🪶 Анкета параметров</h2>
 </div>
+
 
                  <!-- ЭКРАН АКТИВНОГО ДНЯ (открывается автоматически, когда программа уже создана) -->
             <div id="active-day-view" style="display: none;">
@@ -630,9 +631,9 @@
                         <span>Сбалансированный распорядок дня</span>
                     </button>
                 </div>
-            </form>
             </div>
         </main>
+
 
     <section class="seo-guide" style="margin-top: 24px; padding: 14px 18px; border-radius: 16px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); font-size: 14px; line-height: 1.6; color: #cbd5e1;">
     <details style="cursor: pointer;">
@@ -718,7 +719,7 @@
                 <button type="button" class="modal-close" id="ios-modal-close" aria-label="Закрыть">&times;</button>
             </div>
             <div class="modal-body" id="ios-modal-body" style="font-size: 14px; line-height: 1.55; color: #cbd5e1;"></div>
-            <div class="modal-footer">
+                       <div class="modal-footer">
                 <button type="button" class="modal-btn" id="ios-modal-ok" style="width: 100%; background: #0284c7; color: #fff;">
                     Понятно
                 </button>
@@ -726,8 +727,81 @@
         </div>
     </div>
 
+    <div class="modal" id="welcome-modal" aria-hidden="true" style="z-index: 10055;">
+        <div class="modal-content" style="max-width: 500px; background: linear-gradient(160deg, #0f172a 0%, #16243b 60%, #0f292e 100%); border: 1px solid rgba(56, 189, 248, 0.38); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);">
+            <div class="modal-header" style="border-bottom: 1px solid rgba(56, 189, 248, 0.18);">
+                <h3 style="font-size: 1.08rem; line-height: 1.35; color: #f8fafc;">
+                    Приветствую тебя, дорогой друг! Добро пожаловать в наш, без преувеличения, волшебный проект «Баланс тела» ✨
+                </h3>
+            </div>
+            <div class="modal-body" style="font-size: 14px; line-height: 1.6; color: #cbd5e1;">
+                <p>Мы создали этот проект с одной простой и честной мыслью: забота о здоровье, красивой форме и хорошем самочувствии не должна превращаться в каторгу, жёсткие запреты и постоянный стресс.</p>
+                <p>Здесь нет шаблонных программ из интернета и пустых обещаний «похудеть за три дня». <strong style="color: #38bdf8;">«Баланс тела»</strong> — это твой личный ритм, который бережно подстраивается под твою реальную жизнь, привычки, возраст и даже старые травмы:</p>
+                <ul style="padding-left: 18px; margin: 10px 0;">
+                    <li style="margin-bottom: 8px;"><strong style="color: #10b981;">Движение в радость:</strong> понятные тренировки, которые укрепляют тело, дают силу и берегут спину и суставы.</li>
+                    <li style="margin-bottom: 8px;"><strong style="color: #f59e0b;">Еда без срывов:</strong> вкусный и сбалансированный рацион из простых продуктов из ближайшего магазина (с готовым списком покупок под рукой).</li>
+                    <li style="margin-bottom: 8px;"><strong style="color: #a78bfa;">Энергия и спокойствие:</strong> здоровый распорядок дня и живая поддержка наставника, чтобы силы не заканчивались к вечеру.</li>
+                </ul>
+                <p style="margin-bottom: 0;">Впереди — удивительный путь длиной в <strong style="color: #fff;">60 дней</strong>, за который твоё тело мягко выйдет на новый уровень. Сделай первый шаг прямо сейчас — заполни короткую анкету, и мы соберём систему специально для тебя!</p>
+            </div>
+            <div class="modal-footer" style="flex-direction: column; align-items: stretch; gap: 10px; border-top: 1px solid rgba(56, 189, 248, 0.18);">
+                <label style="display: flex; align-items: center; gap: 10px; font-size: 13px; color: #e2e8f0; cursor: pointer; user-select: none;">
+                    <input type="checkbox" id="welcome-dont-show" style="width: 18px; height: 18px; accent-color: #10b981; cursor: pointer;">
+                    <span>Я ознакомился с проектом, больше не показывать при входе</span>
+                </label>
+                <button type="button" class="modal-btn" id="welcome-close-btn" disabled style="width: 100%; justify-content: center; background: #0284c7; opacity: 0.55; cursor: not-allowed;">
+                    Подождите 7 сек...
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="shopping-modal" aria-hidden="true">
+        <div class="modal-content" style="max-width: 480px;">
+            <div class="modal-header">
+                <h3>🛒 Список продуктов в магазин</h3>
+                <button type="button" class="modal-close" id="shopping-modal-close" aria-label="Закрыть">&times;</button>
+            </div>
+            <div class="modal-body" id="shopping-list-body" style="font-size: 14px; line-height: 1.5;"></div>
+            <div class="modal-footer">
+                <button type="button" class="modal-btn btn-close" id="shopping-modal-ok" style="width: 100%; justify-content: center;">Закрыть</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="vip-cert-modal" aria-hidden="true" style="z-index: 10050;">
+        <div class="modal-content" style="max-width: 480px; background: linear-gradient(155deg, #1e1b4b 0%, #0f172a 55%, #1e293b 100%); border: 2px solid #f59e0b; box-shadow: 0 20px 50px rgba(245, 158, 11, 0.25);">
+            <div class="modal-header" style="border-bottom: 1px solid rgba(245, 158, 11, 0.3);">
+                <h3 style="color: #fbbf24;">🏅 Персональный VIP-абонемент</h3>
+                <button type="button" class="modal-close" id="vip-cert-close" aria-label="Закрыть">&times;</button>
+            </div>
+            <div class="modal-body" style="font-size: 14px; line-height: 1.55; color: #f8fafc;">
+                <div style="text-align: center; padding: 12px; border-radius: 12px; background: rgba(245, 158, 11, 0.12); border: 1px dashed rgba(251, 191, 36, 0.5); margin-bottom: 14px;">
+                    <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #fbbf24;">Сертификат участника • 5 дней старта пройдено</div>
+                    <div id="vip-cert-username" style="font-size: 18px; font-weight: 800; margin-top: 4px; color: #fff;">Дорогой друг</div>
+                </div>
+                <p style="color: #cbd5e1;">Ты отлично прошёл первую 5-дневку! Чтобы не сбиться с ритма в следующие 55 дней и дойти до цели без плато, открываем доступ к персональному ведению:</p>
+                <ul style="padding-left: 18px; color: #e2e8f0;">
+                    <li style="margin-bottom: 6px;">💬 <strong>Живой чат с наставником</strong> (разбор самочувствия и мотивация).</li>
+                    <li style="margin-bottom: 6px;">📈 <strong>Прогрессивная шкала контроля</strong> и корректировка плана под отклик тела.</li>
+                    <li style="margin-bottom: 6px;">🥗 <strong>Умные напоминания по приёмам пищи</strong> и замена продуктов.</li>
+                    <li style="margin-bottom: 6px;">🏋️ <strong>Помощь с подбором залов</strong> в твоём городе.</li>
+                </ul>
+            </div>
+            <div class="modal-footer" style="flex-direction: column; gap: 8px; border-top: 1px solid rgba(245, 158, 11, 0.3);">
+                <button type="button" class="modal-btn" id="vip-cert-activate-btn" style="width: 100%; justify-content: center; background: linear-gradient(135deg, #d97706, #f59e0b); color: #0f172a; font-weight: 800;">
+                    ⭐ Подключить VIP-наставника
+                </button>
+                <button type="button" class="modal-btn btn-close" id="vip-cert-later-btn" style="width: 100%; justify-content: center;">
+                    Продолжить на базовом тарифе
+                </button>
+            </div>
+        </div>
+    </div>
 
     <script>
+
+
     
     // === Автоматическое резервное сохранение в IndexedDB (защита от очистки кэша) ===
 (function() {
@@ -2062,10 +2136,10 @@
             }
 
             function syncTodayCheckboxes() {
-                const dIdx = getTodayIndexInFive();
+                const dNum = getTodayIndexInFive() + 1;
                 for (let t = 0; t < 3; t++) {
                     const mainCb = document.getElementById(`today-cb-${t}`);
-                    const drawerCb = document.querySelector(`.checkin-cb[data-day="${dIdx}"][data-task="${t}"]`);
+                    const drawerCb = document.querySelector(`#checkin-grid input[data-cid="d${dNum}_c${t}"]`);
                     if (mainCb && drawerCb) {
                         mainCb.checked = drawerCb.checked;
                         mainCb.onchange = () => {
@@ -2075,6 +2149,7 @@
                     }
                 }
             }
+
 
             function refreshMainScreenMode() {
                 const plans = getSavedPlansMap();
@@ -2175,7 +2250,7 @@
             document.getElementById('shopping-modal-ok')?.addEventListener('click', () => document.getElementById('shopping-modal')?.classList.remove('open'));
             document.getElementById('share-story-btn')?.addEventListener('click', () => {
                 const dayNum = getCycleDayNumber();
-                const name = document.getElementById('name')?.value?.trim() || 'Участник системы';
+                const name = document.getElementById('test-name')?.value?.trim() || 'Участник системы';
                 const canvas = document.createElement('canvas');
                 canvas.width = 720;
                 canvas.height = 1080;
@@ -2281,7 +2356,7 @@
             document.getElementById('vip-cert-later-btn')?.addEventListener('click', () => document.getElementById('vip-cert-modal')?.classList.remove('open'));
             document.getElementById('vip-cert-activate-btn')?.addEventListener('click', () => {
                 document.getElementById('vip-cert-modal')?.classList.remove('open');
-                const name = document.getElementById('name')?.value?.trim() || 'Участник';
+                const name = document.getElementById('test-name')?.value?.trim() || 'Участник';
                 const text = encodeURIComponent(`Здравствуйте! Хочу активировать персональный VIP-абонемент наставника в «Баланс тела» (Имя: ${name}).`);
                 window.open('https://' + 'wa.me/79990000000?text=' + text, '_blank');
             });
@@ -2294,7 +2369,7 @@
 
                 if (urlParams.get('open') === 'vip_cert' || (hasPlans && dayNum === 6 && new Date().getHours() >= 15 && !localStorage.getItem(certShownKey))) {
                     const nameEl = document.getElementById('vip-cert-username');
-                    if (nameEl) nameEl.textContent = document.getElementById('name')?.value?.trim() || 'Дорогой друг';
+                    if (nameEl) nameEl.textContent = document.getElementById('test-name')?.value?.trim() || 'Дорогой друг';
                     document.getElementById('vip-cert-modal')?.classList.add('open');
                     localStorage.setItem(certShownKey, '1');
                 }
