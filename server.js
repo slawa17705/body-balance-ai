@@ -773,6 +773,111 @@ setInterval(async () => {
     if (changed) savePushSubs(subs);
 }, 15 * 60 * 1000).unref();
 
+// ==================== ВСТРОЕННЫЙ VIP-ЧАТ НАСТАВНИКА (БЕЗ СТОРОННИХ МЕССЕНДЖЕРОВ) ====================
+const VIP_CHATS_FILE = path.join(CACHE_DIR, 'vip-chats.json');
+
+function loadVipChats() {
+    try {
+        if (!fs.existsSync(VIP_CHATS_FILE)) return {};
+        return JSON.parse(fs.readFileSync(VIP_CHATS_FILE, 'utf8') || '{}');
+    } catch (e) {
+        return {};
+    }
+}
+
+function saveVipChats(chats) {
+    try {
+        const tmp = VIP_CHATS_FILE + '.tmp';
+        fs.writeFileSync(tmp, JSON.stringify(chats, null, 2), 'utf8');
+        fs.renameSync(tmp, VIP_CHATS_FILE);
+    } catch (e) {}
+}
+
+// 1. Клиент отправляет сообщение наставнику из приложения
+app.post('/api/vip-message', (req, res) => {
+    const { message, userData, dayNumber, pushEndpoint } = req.body || {};
+    const cleanMsg = String(message || '').trim().slice(0, 1500);
+    if (!cleanMsg) {
+        return res.status(400).json({ success: false, error: 'Введите сообщение для наставника.' });
+    }
+
+    const clientId = getClientFingerprint(req);
+    const chats = loadVipChats();
+    if (!chats[clientId]) {
+        chats[clientId] = {
+            clientId,
+            userData: userData || {},
+            dayNumber: dayNumber || 1,
+            pushEndpoint: pushEndpoint || '',
+            messages: []
+        };
+    }
+
+    chats[clientId].userData = userData || chats[clientId].userData;
+    chats[clientId].dayNumber = dayNumber || chats[clientId].dayNumber;
+    if (pushEndpoint) chats[clientId].pushEndpoint = pushEndpoint;
+
+    chats[clientId].messages.push({
+        sender: 'client',
+        text: cleanMsg,
+        time: Date.now()
+    });
+    saveVipChats(chats);
+
+    res.json({ success: true, messages: chats[clientId].messages });
+});
+
+// 2. Клиент загружает историю своей переписки с наставником
+app.get('/api/vip-messages', (req, res) => {
+    const clientId = getClientFingerprint(req);
+    const chats = loadVipChats();
+    res.json({ success: true, messages: chats[clientId]?.messages || [] });
+});
+
+// 3. Пульт наставника (для тебя): список диалогов и отправка ответа с Push-уведомлением клиенту
+app.post('/api/mentor/chats', (req, res) => {
+    const adminPass = process.env.MENTOR_PASSWORD || 'balans2026';
+    if (req.body?.password !== adminPass) {
+        return res.status(403).json({ success: false, error: 'Неверный пароль наставника' });
+    }
+    res.json({ success: true, chats: Object.values(loadVipChats()) });
+});
+
+app.post('/api/mentor/reply', async (req, res) => {
+    const adminPass = process.env.MENTOR_PASSWORD || 'balans2026';
+    const { password, clientId, replyText } = req.body || {};
+    if (password !== adminPass) {
+        return res.status(403).json({ success: false, error: 'Неверный пароль наставника' });
+    }
+
+    const cleanReply = String(replyText || '').trim().slice(0, 2000);
+    const chats = loadVipChats();
+    if (!chats[clientId] || !cleanReply) {
+        return res.status(400).json({ success: false, error: 'Диалог не найден или пустой ответ' });
+    }
+
+    chats[clientId].messages.push({
+        sender: 'mentor',
+        text: cleanReply,
+        time: Date.now()
+    });
+    saveVipChats(chats);
+
+    // Отправляем клиенту нативный Web Push прямо на закрытый телефон
+    const subs = loadPushSubs();
+    const targetSub = Object.values(subs).find((s) => s.subscription?.endpoint === chats[clientId].pushEndpoint);
+    if (targetSub?.subscription) {
+        try {
+            await webpush.sendNotification(targetSub.subscription, JSON.stringify({
+                title: '💬 Новый ответ от наставника «Баланс тела»',
+                body: cleanReply.slice(0, 120),
+                url: '/?open=vip_chat'
+            }));
+        } catch (e) {}
+    }
+
+    res.json({ success: true, messages: chats[clientId].messages });
+});
 
 app.get('/api/cache-stats', (req, res) => {
     const cache = loadCache();
