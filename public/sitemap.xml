@@ -133,4 +133,22 @@
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
+          <!-- Статья 7: Принципы Джо Вейдера, Шварценеггер, Мистер Олимпия и Лу Ферриньо -->
+  <url>
+    <loc>https://balans-tela.ru</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://balans-tela.ru"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://balans-tela.ru"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://balans-tela.ru"/>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://balans-tela.ru</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://balans-tela.ru"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://balans-tela.ru"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://balans-tela.ru"/>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
 </urlset>
