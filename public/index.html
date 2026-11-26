@@ -686,9 +686,11 @@
                 keysReq.result.forEach((k, i) => {
                     try { localStorage.setItem(k, valsReq.result[i]); } catch (e) {}
                 });
-                if (keysReq.result.length > 0 && typeof renderSavedPlans === 'function') {
-                    renderSavedPlans();
+                                if (keysReq.result.length > 0) {
+                    if (typeof renderArchive === 'function') renderArchive();
+                    if (typeof renderCheckinGrid === 'function') renderCheckinGrid();
                 }
+
             };
         } else {
             // Иначе синхронизируем текущие данные в IndexedDB
