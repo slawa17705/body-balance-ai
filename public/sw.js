@@ -123,7 +123,6 @@ self.addEventListener('push', event => {
             body: payload.body,
             icon: '/icon-512.png',
             badge: '/icon-512.png',
-            vibrate:,
             data: { url: payload.url || '/' }
         })
     );
