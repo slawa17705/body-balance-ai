@@ -299,6 +299,22 @@
         min-height: 92px;
         line-height: 1.45;
     }
+    /* Королевская золотая тема при выборе женского пола */
+    body.theme-royal-gold .form-section {
+        border: 1.5px solid rgba(212, 175, 55, 0.55) !important;
+        box-shadow: 0 20px 55px rgba(0, 0, 0, 0.75), 0 0 28px rgba(212, 175, 55, 0.16) !important;
+        background: radial-gradient(circle at top right, rgba(251, 191, 36, 0.09), transparent 50%), rgba(24, 20, 16, 0.92) !important;
+    }
+    body.theme-royal-gold #main-card-title {
+        color: #fde68a !important;
+        text-shadow: 0 2px 10px rgba(212, 175, 55, 0.3);
+    }
+    body.theme-royal-gold #progress-bar-fill {
+        background: linear-gradient(90deg, #d97706, #fbbf24, #fef08a) !important;
+    }
+    body.theme-royal-gold #progress-pct-label {
+        color: #fbbf24 !important;
+    }
 
 
 </style>
@@ -2701,9 +2717,16 @@
             };
 
             const PROFILE_KEY = 'bt_user_profile';
+            function applyGenderTheme() {
+                const isFemale = document.querySelector('input[name="test-gender"]:checked')?.value === 'female';
+                document.body.classList.toggle('theme-royal-gold', Boolean(isFemale));
+            }
+
             function saveUserProfileToStorage() {
+                applyGenderTheme();
                 try { localStorage.setItem(PROFILE_KEY, JSON.stringify(getFormData())); } catch (e) {}
             }
+
             function restoreUserProfileFromStorage() {
                 try {
                     const raw = localStorage.getItem(PROFILE_KEY);
@@ -2737,9 +2760,11 @@
             });
 
             restoreUserProfileFromStorage();
+            applyGenderTheme();
             applyLanguage(currentLang);
             refreshMainScreenMode();
             checkDaySixCertificate();
+
 
 
             if (new URLSearchParams(window.location.search).get('open') === 'vip_chat') {
