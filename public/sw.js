@@ -1,5 +1,5 @@
 // ==================== НАСТРОЙКИ КЭШИРОВАНИЯ ====================
-const CACHE_NAME = 'fitness-ai-v4';
+const CACHE_NAME = 'fitness-ai-v5';
 const STATIC_CACHE_URLS = [
     '/',
     '/index.html',
