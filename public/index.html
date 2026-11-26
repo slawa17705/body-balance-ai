@@ -296,72 +296,79 @@
         min-height: 92px;
         line-height: 1.45;
     }
-    /* Королевская золотая тема с прозрачным лёгким рубином для внутренних форм (Женский пол) */
+        /* Сияющее золотое полотно на весь нижний фон страницы + прозрачный рубин в формах (Женский пол) */
     body.theme-royal-gold {
-        background: radial-gradient(circle at top, #2a2115 0%, #17120b 55%, #0e0b07 100%) !important;
+        background: linear-gradient(145deg, #fde68a 0%, #f59e0b 32%, #d97706 68%, #b45309 100%) !important;
+        background-attachment: fixed !important;
     }
     body.theme-royal-gold .form-section {
-        border: 1.5px solid rgba(212, 175, 55, 0.65) !important;
-        box-shadow: 0 20px 55px rgba(0, 0, 0, 0.78), 0 0 32px rgba(212, 175, 55, 0.22) !important;
-        background: radial-gradient(circle at top right, rgba(251, 191, 36, 0.14), transparent 55%), rgba(26, 21, 14, 0.94) !important;
+        border: 2px solid #fef08a !important;
+        box-shadow: 0 24px 65px rgba(69, 26, 3, 0.55), 0 0 35px rgba(253, 230, 138, 0.45) !important;
+        background: linear-gradient(165deg, rgba(38, 14, 22, 0.94) 0%, rgba(24, 10, 16, 0.96) 100%) !important;
     }
     body.theme-royal-gold #main-card-title {
         color: #fde68a !important;
-        text-shadow: 0 2px 10px rgba(212, 175, 55, 0.35);
+        text-shadow: 0 2px 10px rgba(212, 175, 55, 0.4);
     }
     body.theme-royal-gold .burger-btn {
-        background: rgba(30, 24, 16, 0.92) !important;
-        border-color: rgba(212, 175, 55, 0.5) !important;
+        background: rgba(48, 16, 26, 0.9) !important;
+        border-color: rgba(253, 230, 138, 0.55) !important;
         color: #fde68a !important;
+    }
+    body.theme-royal-gold .seo-guide {
+        background: rgba(28, 12, 18, 0.88) !important;
+        border-color: rgba(253, 230, 138, 0.45) !important;
+    }
+    body.theme-royal-gold footer,
+    body.theme-royal-gold footer a {
+        color: #451a03 !important;
+        font-weight: 600 !important;
     }
     /* Прозрачный лёгкий рубин для внутренних полей и карточек выбора */
     body.theme-royal-gold input[type="text"],
     body.theme-royal-gold input[type="number"],
     body.theme-royal-gold select,
     body.theme-royal-gold textarea {
-        background: rgba(159, 18, 57, 0.16) !important;
-        border-color: rgba(212, 175, 55, 0.38) !important;
+        background: rgba(190, 18, 60, 0.22) !important;
+        border-color: rgba(253, 230, 138, 0.42) !important;
         color: #fffbeb !important;
     }
     body.theme-royal-gold input:focus,
     body.theme-royal-gold select:focus,
     body.theme-royal-gold textarea:focus {
-        border-color: #fbbf24 !important;
-        box-shadow: 0 0 0 3px rgba(190, 18, 60, 0.24) !important;
+        border-color: #fde68a !important;
+        box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.3) !important;
     }
     body.theme-royal-gold .radio-content {
-        background: rgba(159, 18, 57, 0.14) !important;
-        border-color: rgba(212, 175, 55, 0.3) !important;
+        background: rgba(190, 18, 60, 0.18) !important;
+        border-color: rgba(253, 230, 138, 0.35) !important;
     }
     body.theme-royal-gold .radio-option input:checked + .radio-content {
-        background: linear-gradient(135deg, rgba(159, 18, 57, 0.36), rgba(190, 18, 60, 0.22)) !important;
-        border-color: #fbbf24 !important;
-        box-shadow: 0 4px 16px rgba(190, 18, 60, 0.25) !important;
+        background: linear-gradient(135deg, rgba(225, 29, 72, 0.45), rgba(159, 18, 57, 0.32)) !important;
+        border-color: #fde68a !important;
+        box-shadow: 0 4px 16px rgba(225, 29, 72, 0.3) !important;
     }
     /* Прозрачный лёгкий рубин на внутренних плашках дня */
     body.theme-royal-gold #active-day-view > div,
     body.theme-royal-gold #active-day-view > details {
-        background: linear-gradient(135deg, rgba(159, 18, 57, 0.18), rgba(28, 22, 15, 0.88)) !important;
-        border-color: rgba(212, 175, 55, 0.4) !important;
+        background: linear-gradient(135deg, rgba(190, 18, 60, 0.24), rgba(32, 12, 20, 0.88)) !important;
+        border-color: rgba(253, 230, 138, 0.45) !important;
     }
     body.theme-royal-gold #active-day-view summary,
     body.theme-royal-gold #active-day-view span[style*="#38bdf8"] {
         color: #fde68a !important;
     }
     body.theme-royal-gold #active-day-view label {
-        background: rgba(159, 18, 57, 0.16) !important;
-        border-color: rgba(212, 175, 55, 0.32) !important;
+        background: rgba(190, 18, 60, 0.22) !important;
+        border-color: rgba(253, 230, 138, 0.35) !important;
     }
     body.theme-royal-gold #progress-bar-fill {
-        background: linear-gradient(90deg, #be123c, #fbbf24, #fef08a) !important;
+        background: linear-gradient(90deg, #e11d48, #fbbf24, #fef08a) !important;
     }
-    body.theme-royal-gold #progress-pct-label {
-        color: #fbbf24 !important;
-    }
+    body.theme-royal-gold #progress-pct-label,
     body.theme-royal-gold #test-goal-arrow {
-        color: #fbbf24 !important;
+        color: #fde68a !important;
     }
-
 
 
 
