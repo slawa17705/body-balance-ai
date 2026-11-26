@@ -2199,11 +2199,7 @@
 
             document.getElementById('welcome-close-btn')?.addEventListener('click', closeWelcomeModal);
 
-            document.getElementById('open-welcome-btn')?.addEventListener('click', () => {
-                document.getElementById('side-drawer')?.classList.remove('open');
-                document.getElementById('drawer-backdrop')?.classList.remove('open');
-                openWelcomeModal(true);
-            });
+
 
             function getTodayIndexInFive() {
                 return (getCycleDayNumber() - 1) % 5;
