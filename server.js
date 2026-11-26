@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 require('dotenv').config();
-
+const webpush = require('web-push');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
@@ -103,6 +103,7 @@ function getClientFingerprint(req) {
 
 const AI_ENDPOINT = "https:" + "//" + "api." + "proxyapi.ru" + "/v1/chat/completions";
 const AI_MODEL = "gpt-4o-mini";
+const QUOTE_MODEL = "deepseek-chat";
 
 function getAiKey() {
     return process.env.PROXY_API_KEY || process.env.OPENROUTER_API_KEY || "";
@@ -114,11 +115,10 @@ app.get('/api/get-ai-key', (req, res) => {
         useProxy: true,
         configured: Boolean(getAiKey()),
         model: AI_MODEL
-       
     });
 });
 
-async function askAI(systemPrompt, userPrompt, maxTokens = 2500) {
+async function askAI(systemPrompt, userPrompt, maxTokens = 2500, modelName = AI_MODEL) {
     const apiKey = getAiKey();
     if (!apiKey) {
         throw new Error('API ключ PROXY_API_KEY не настроен на сервере');
@@ -127,7 +127,7 @@ async function askAI(systemPrompt, userPrompt, maxTokens = 2500) {
     const response = await axios.post(
         AI_ENDPOINT,
         {
-            model: AI_MODEL,
+            model: modelName,
             messages: [
                 { role: 'system', content: systemPrompt },
                 { role: 'user', content: userPrompt }
@@ -146,6 +146,7 @@ async function askAI(systemPrompt, userPrompt, maxTokens = 2500) {
 
     return response.data.choices.at(0).message.content;
 }
+
 
 // ==================== MIDDLEWARE БЛОКИРОВКИ НА 60 ДНЕЙ ====================
 const PLAN_VERSION = 3;
@@ -378,6 +379,8 @@ app.post('/api/diet', enforceTwoMonthLimit('diet'), async (req, res) => {
             '• Математика обмена веществ: рассчитай базовый обмен (BMR) и суточный расход (TDEE) по формуле Миффлина-Сан Жеора (обычными символами, без LaTeX), определи целевую калорийность (безопасный темп при снижении веса — строго 0.5–1 кг в неделю), точные граммы белков, жиров, сложных углеводов, клетчатки (25–35 г) и норму чистой воды (мл/сутки).',
             '• Принцип премиум-рациона с доступными аналогами: строй меню как в лучших оздоровительных клиниках (цельные продукты, щадящее приготовление: пар, запекание, тушение, контроль соли и сахара), НО для каждого ключевого продукта обязательно давай 2 равнозначных по КБЖУ и биохимической ценности доступных аналога из обычного супермаркета (например: лосось/сибас = скумбрия/треска/грудка индейки; киноа = гречка/бурый рис/перловка; авокадо = оливковое или льняное масло / грецкий орех).',
             '• Конструктор дня: 3–4 сбалансированных приёма пищи с точным весом продуктов в сыром/сухом виде и готовыми заменами на каждый приём.',
+                        '• СТРОГОЕ ПРАВИЛО ПО ПРОДУКТАМ: Полностью исключи свинину и любые продукты из неё во всех рационах, примерах меню и списках покупок по умолчанию. Используй только чистые источники белка: птицу (курица, индейка), говядину, рыбу, морепродукты, яйца, творог и растительные белки.',
+
             '• Правило 5-й недели (экватор цикла): уменьшить сложные углеводы на 10–15% ТОЛЬКО при истинном плато (если вес и объёмы стоят 10–14 дней); если прогресс идёт — калорийность не менять.',
             '• Стиль: предельно лаконично, грамотно, структурно, понятно для клиента. Запрещено назначать лекарства и БАДы.'
         ].join('\n');
@@ -589,6 +592,186 @@ app.post('/api/checkin-review', async (req, res) => {
         });
     }
 });
+// ==================== ЦИТАТА ДНЯ (DEEPSEEK) + PUSH-БУДИЛЬНИК ====================
+const PUSH_DB_FILE = path.join(CACHE_DIR, 'push-subs.json');
+const VAPID_FILE = path.join(CACHE_DIR, 'vapid-keys.json');
+
+function getVapidKeys() {
+    if (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
+        return {
+            publicKey: process.env.VAPID_PUBLIC_KEY,
+            privateKey: process.env.VAPID_PRIVATE_KEY
+        };
+    }
+    try {
+        if (fs.existsSync(VAPID_FILE)) {
+            return JSON.parse(fs.readFileSync(VAPID_FILE, 'utf8'));
+        }
+    } catch (e) {}
+    const keys = webpush.generateVAPIDKeys();
+    try {
+        fs.writeFileSync(VAPID_FILE, JSON.stringify(keys, null, 2), 'utf8');
+    } catch (e) {}
+    return keys;
+}
+
+const vapidKeys = getVapidKeys();
+webpush.setVapidDetails('mailto:support@balans-tela.ru', vapidKeys.publicKey, vapidKeys.privateKey);
+
+function loadPushSubs() {
+    try {
+        if (!fs.existsSync(PUSH_DB_FILE)) return {};
+        return JSON.parse(fs.readFileSync(PUSH_DB_FILE, 'utf8') || '{}');
+    } catch (e) {
+        return {};
+    }
+}
+
+function savePushSubs(subs) {
+    try {
+        const tmp = PUSH_DB_FILE + '.tmp';
+        fs.writeFileSync(tmp, JSON.stringify(subs, null, 2), 'utf8');
+        fs.renameSync(tmp, PUSH_DB_FILE);
+    } catch (e) {}
+}
+
+function sanitizeQuote(raw, name, gender) {
+    const fallback = gender === 'female'
+        ? `Доброе утро, ${name || 'красавица'}! Пусть сегодняшний день принесёт лёгкость, улыбку и уверенность в каждом шаге.`
+        : `Доброе утро, ${name || 'друг'}! Пусть сегодняшний день даст заряд бодрости, ясность мыслей и отличное настроение.`;
+    if (!raw) return fallback;
+    const clean = String(raw).replace(/[#*`]/g, '').replace(/\s+/g, ' ').trim();
+    const banned = /(диагноз|лекарств|таблетк|болезн|свинин|похудеть за|голод)/i;
+    if (clean.length < 20 || clean.length > 260 || banned.test(clean)) return fallback;
+    return clean;
+}
+
+async function generateDailyQuote(userData, dayNum) {
+    const name = String(userData?.name || '').trim() || (userData?.gender === 'female' ? 'красавица' : 'друг');
+    const genderLabel = userData?.gender === 'female' ? 'женщина (обращайся тепло, бережно и вдохновляюще)' : 'мужчина (обращайся дружески, уверенно и энергично)';
+    const lang = String(userData?.lang || 'ru').toLowerCase();
+
+    const sys = [
+        'Ты — добрый, вдохновляющий наставник приложения «Баланс тела».',
+        getLangInstruction(lang),
+        'ЗАДАЧА: Напиши ОДНУ короткую, тёплую и красивую «Цитату дня» (1–2 предложения, строго до 180 символов).',
+        'ПРАВИЛА: Пожелай доброго утра, хорошего настроения и лёгкости на пути к цели. ЗАПРЕЩЕНО давать медицинские советы, упоминать болезни, лекарства, калории или жёсткие диеты. Пиши сразу саму фразу без кавычек и вступлений.'
+    ].join('\n');
+
+    const usr = `Имя: ${name}\nПол: ${genderLabel}\nДень цикла: ${dayNum} из 60`;
+    try {
+        const raw = await askAI(sys, usr, 160, QUOTE_MODEL);
+        return sanitizeQuote(raw, name, userData?.gender);
+    } catch (e) {
+        return sanitizeQuote('', name, userData?.gender);
+    }
+}
+
+app.get('/api/vapid-public-key', (req, res) => {
+    res.json({ success: true, publicKey: vapidKeys.publicKey });
+});
+
+app.post('/api/push-subscribe', (req, res) => {
+    const { subscription, tzOffset, userData, cycleStart } = req.body || {};
+    if (!subscription || !subscription.endpoint) {
+        return res.status(400).json({ success: false, error: 'Invalid subscription' });
+    }
+    const subs = loadPushSubs();
+    const id = crypto.createHash('sha256').update(subscription.endpoint).digest('hex').slice(0, 24);
+    subs[id] = {
+        subscription,
+        tzOffset: Number.isFinite(Number(tzOffset)) ? Number(tzOffset) : -180,
+        userData: {
+            name: String(userData?.name || '').slice(0, 40),
+            gender: userData?.gender === 'female' ? 'female' : 'male',
+            goal: String(userData?.goal || 'health'),
+            lang: String(userData?.lang || 'ru')
+        },
+        cycleStart: Number(cycleStart) || Date.now(),
+        sentLog: subs[id]?.sentLog || {}
+    };
+    savePushSubs(subs);
+    res.json({ success: true });
+});
+
+app.post('/api/daily-quote', async (req, res) => {
+    const { userData, dayNumber } = req.body || {};
+    const dayNum = Math.min(60, Math.max(1, parseInt(dayNumber, 10) || 1));
+    const quote = await generateDailyQuote(userData || {}, dayNum);
+    res.json({ success: true, quote, dayNumber: dayNum });
+});
+
+// Фоновый планировщик пушей каждые 15 минут с учётом часового пояса устройства
+setInterval(async () => {
+    const subs = loadPushSubs();
+    const keys = Object.keys(subs);
+    if (keys.length === 0) return;
+
+    let changed = false;
+    const nowUtc = Date.now();
+
+    for (const id of keys) {
+        const item = subs[id];
+        if (!item?.subscription?.endpoint) continue;
+
+        const offsetMs = (Number(item.tzOffset) || -180) * 60 * 1000;
+        const localDate = new Date(nowUtc - offsetMs);
+        const localHour = localDate.getUTCHours();
+        const localDateStr = localDate.toISOString().slice(0, 10);
+
+        const dayNum = Math.floor((nowUtc - (item.cycleStart || nowUtc)) / (24 * 60 * 60 * 1000)) + 1;
+        if (dayNum > 60) continue;
+
+        const name = item.userData?.name || (item.userData?.gender === 'female' ? 'красавица' : 'друг');
+        let pushPayload = null;
+        let logKey = '';
+
+        if (dayNum >= 1 && dayNum <= 5 && localHour >= 10 && localHour <= 13) {
+            logKey = `quote_${localDateStr}`;
+            if (!item.sentLog[logKey]) {
+                const quote = await generateDailyQuote(item.userData, dayNum);
+                pushPayload = {
+                    title: `☀️ Баланс тела • День ${dayNum} из 60`,
+                    body: quote,
+                    url: '/?open=today'
+                };
+            }
+        } else if (dayNum === 6 && localHour >= 15 && localHour <= 19) {
+            logKey = `vip_cert_${localDateStr}`;
+            if (!item.sentLog[logKey]) {
+                pushPayload = {
+                    title: `🏅 ${name}, твой абонемент VIP-наставника готов!`,
+                    body: 'Первые 5 дней пройдены! Открой персональный сертификат и подключай личное ведение.',
+                    url: '/?open=vip_cert'
+                };
+            }
+        } else if (dayNum === 7 && localHour >= 20 && localHour <= 22) {
+            logKey = `sunday_back_${localDateStr}`;
+            if (!item.sentLog[logKey]) {
+                pushPayload = {
+                    title: `⚡ ${name}, завтра возвращаемся в режим!`,
+                    body: 'Выходные подходят к концу. Загляни в свой план на неделю, чтобы начать понедельник на максимуме.',
+                    url: '/?open=today'
+                };
+            }
+        }
+
+        if (pushPayload && logKey) {
+            try {
+                await webpush.sendNotification(item.subscription, JSON.stringify(pushPayload));
+                item.sentLog[logKey] = nowUtc;
+                changed = true;
+            } catch (err) {
+                if (err.statusCode === 404 || err.statusCode === 410) {
+                    delete subs[id];
+                    changed = true;
+                }
+            }
+        }
+    }
+
+    if (changed) savePushSubs(subs);
+}, 15 * 60 * 1000).unref();
 
 
 app.get('/api/cache-stats', (req, res) => {
