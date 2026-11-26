@@ -656,6 +656,70 @@
 
 
     <script>
+    
+    // === Автоматическое резервное сохранение в IndexedDB (защита от очистки кэша) ===
+(function() {
+    if (!window.indexedDB) return;
+    if (navigator.storage && navigator.storage.persist) {
+        navigator.storage.persist().catch(() => {});
+    }
+    const DB_NAME = 'balans_tela_backup';
+    const STORE_NAME = 'kv';
+
+    function openBackupDB() {
+        return new Promise((resolve, reject) => {
+            const req = indexedDB.open(DB_NAME, 1);
+            req.onupgradeneeded = () => req.result.createObjectStore(STORE_NAME);
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+        });
+    }
+
+    openBackupDB().then(db => {
+        // Если localStorage пуст — молча восстанавливаем всё из IndexedDB
+        if (localStorage.length === 0) {
+            const tx = db.transaction(STORE_NAME, 'readonly');
+            const store = tx.objectStore(STORE_NAME);
+            const keysReq = store.getAllKeys();
+            const valsReq = store.getAll();
+            tx.oncomplete = () => {
+                keysReq.result.forEach((k, i) => {
+                    try { localStorage.setItem(k, valsReq.result[i]); } catch (e) {}
+                });
+                if (keysReq.result.length > 0 && typeof renderSavedPlans === 'function') {
+                    renderSavedPlans();
+                }
+            };
+        } else {
+            // Иначе синхронизируем текущие данные в IndexedDB
+            const tx = db.transaction(STORE_NAME, 'readwrite');
+            const store = tx.objectStore(STORE_NAME);
+            for (let i = 0; i < localStorage.length; i++) {
+                const k = localStorage.key(i);
+                store.put(localStorage.getItem(k), k);
+            }
+        }
+
+        // Перехватываем все будущие сохранения и удаления
+        const origSet = localStorage.setItem.bind(localStorage);
+        const origRemove = localStorage.removeItem.bind(localStorage);
+        localStorage.setItem = function(k, v) {
+            origSet(k, v);
+            try {
+                const tx = db.transaction(STORE_NAME, 'readwrite');
+                tx.objectStore(STORE_NAME).put(String(v), k);
+            } catch (e) {}
+        };
+        localStorage.removeItem = function(k) {
+            origRemove(k);
+            try {
+                const tx = db.transaction(STORE_NAME, 'readwrite');
+                tx.objectStore(STORE_NAME).delete(k);
+            } catch (e) {}
+        };
+    }).catch(() => {});
+})();
+
 
         document.addEventListener('DOMContentLoaded', () => {
             const LOCK_MS = 60 * 24 * 60 * 60 * 1000;
