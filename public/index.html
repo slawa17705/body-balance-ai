@@ -2478,8 +2478,10 @@
                 let frameUrl = rawUrl;
                 const ytMatch = rawUrl.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]{11})/);
                 if (ytMatch) {
-                    frameUrl = 'https://' + 'www.' + 'you' + '://tube.com' + ytMatch.at(1) + '?autoplay=1';
+                    const ytHost = ['www', 'youtube', 'com'].join('.');
+                    frameUrl = 'https://' + ytHost + '/embed/' + ytMatch.at(1) + '?autoplay=1';
                 }
+
 
 
                 if (bUrl) {
