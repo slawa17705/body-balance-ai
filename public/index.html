@@ -1907,10 +1907,16 @@
                     const data = await res.json();
                     if (!res.ok || !data.success) throw new Error(data.error || 'Server error');
 
-                    const record = { text: data.advice, time: Date.now(), version: 3 };
+                                      const record = { text: data.advice, time: Date.now(), version: 3 };
                     localStorage.setItem('bt_res_' + key, JSON.stringify(record));
+                    if (!localStorage.getItem('bt_checkin_start')) {
+                        localStorage.setItem('bt_checkin_start', String(Date.now()));
+                    }
                     renderArchive();
                     renderCheckinGrid();
+                    forceFormMode = false;
+                    refreshMainScreenMode();
+                    subscribeUserToWebPush();
                     openResultModal(title, data.advice);
                 } catch (e) {
                     showToast(e.message, true);
@@ -1933,7 +1939,368 @@
                 runLockedRequest('/api/' + 'energy', 'energy');
             });
 
-                        const isStandaloneApp = window.matchMedia('(display-mode: standalone)').matches
+            const WELCOME_HIDE_KEY = 'bt_welcome_hidden';
+            let forceFormMode = false;
+
+            function getSavedPlansMap() {
+                const map = {};
+                ['trainer', 'diet', 'energy'].forEach((k) => {
+                    const raw = localStorage.getItem('bt_res_' + k);
+                    if (raw) {
+                        try {
+                            const parsed = JSON.parse(raw);
+                            if (parsed && parsed.text) map[k] = parsed;
+                        } catch (e) {}
+                    }
+                });
+                return map;
+            }
+
+            function getCycleDayNumber() {
+                const plans = getSavedPlansMap();
+                let startTs = Number(localStorage.getItem('bt_checkin_start') || 0);
+                if (!startTs && Object.keys(plans).length > 0) {
+                    const times = Object.values(plans).map((p) => Number(p.time || 0)).filter(Boolean);
+                    startTs = times.length ? Math.min(...times) : Date.now();
+                    localStorage.setItem('bt_checkin_start', String(startTs));
+                }
+                if (!startTs) return 1;
+                const day = Math.floor((Date.now() - startTs) / 86400000) + 1;
+                return Math.min(60, Math.max(1, day));
+            }
+
+            function openWelcomeModal(isManual = false) {
+                const welcomeModal = document.getElementById('welcome-modal');
+                const closeBtn = document.getElementById('welcome-close-btn');
+                const dontShowCb = document.getElementById('welcome-dont-show');
+                if (!welcomeModal || !closeBtn) return;
+
+                dontShowCb.checked = localStorage.getItem(WELCOME_HIDE_KEY) === '1';
+                welcomeModal.classList.add('open');
+
+                if (isManual || dontShowCb.checked) {
+                    closeBtn.disabled = false;
+                    closeBtn.style.opacity = '1';
+                    closeBtn.style.cursor = 'pointer';
+                    closeBtn.textContent = 'Начать путь →';
+                    return;
+                }
+
+                let secLeft = 7;
+                closeBtn.disabled = true;
+                closeBtn.style.opacity = '0.55';
+                closeBtn.style.cursor = 'not-allowed';
+                closeBtn.textContent = `Подождите ${secLeft} сек...`;
+
+                const timer = setInterval(() => {
+                    secLeft -= 1;
+                    if (secLeft <= 0 || dontShowCb.checked) {
+                        clearInterval(timer);
+                        closeBtn.disabled = false;
+                        closeBtn.style.opacity = '1';
+                        closeBtn.style.cursor = 'pointer';
+                        closeBtn.textContent = 'Начать путь и заполнить анкету →';
+                    } else {
+                        closeBtn.textContent = `Подождите ${secLeft} сек...`;
+                    }
+                }, 1000);
+
+                dontShowCb.onchange = () => {
+                    if (dontShowCb.checked) {
+                        clearInterval(timer);
+                        closeBtn.disabled = false;
+                        closeBtn.style.opacity = '1';
+                        closeBtn.style.cursor = 'pointer';
+                        closeBtn.textContent = 'Начать путь и заполнить анкету →';
+                    }
+                };
+            }
+
+            document.getElementById('welcome-close-btn')?.addEventListener('click', () => {
+                if (document.getElementById('welcome-dont-show')?.checked) {
+                    localStorage.setItem(WELCOME_HIDE_KEY, '1');
+                }
+                document.getElementById('welcome-modal')?.classList.remove('open');
+            });
+
+            document.getElementById('open-welcome-btn')?.addEventListener('click', () => {
+                document.getElementById('side-drawer')?.classList.remove('open');
+                document.getElementById('drawer-backdrop')?.classList.remove('open');
+                openWelcomeModal(true);
+            });
+            function getTodayIndexInFive() {
+                return (getCycleDayNumber() - 1) % 5;
+            }
+
+            async function loadDailyQuoteUI(dayNum) {
+                const quoteEl = document.getElementById('daily-quote-text');
+                if (!quoteEl) return;
+                const todayStr = new Date().toISOString().slice(0, 10);
+                const cacheKey = `bt_daily_quote_${todayStr}`;
+                const cachedQuote = localStorage.getItem(cacheKey);
+                if (cachedQuote) {
+                    quoteEl.textContent = cachedQuote;
+                    return;
+                }
+                if (new Date().getHours() < 10) return;
+
+                const userData = getFormData();
+                if (!userData.name) return;
+
+                try {
+                    const res = await fetch('/api/' + 'daily-quote', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ userData, dayNumber: dayNum })
+                    });
+                    const data = await res.json();
+                    if (data.success && data.quote) {
+                        quoteEl.textContent = data.quote;
+                        localStorage.setItem(cacheKey, data.quote);
+                    }
+                } catch (e) {}
+            }
+
+            function syncTodayCheckboxes() {
+                const dIdx = getTodayIndexInFive();
+                for (let t = 0; t < 3; t++) {
+                    const mainCb = document.getElementById(`today-cb-${t}`);
+                    const drawerCb = document.querySelector(`.checkin-cb[data-day="${dIdx}"][data-task="${t}"]`);
+                    if (mainCb && drawerCb) {
+                        mainCb.checked = drawerCb.checked;
+                        mainCb.onchange = () => {
+                            drawerCb.checked = mainCb.checked;
+                            drawerCb.dispatchEvent(new Event('change'));
+                        };
+                    }
+                }
+            }
+
+            function refreshMainScreenMode() {
+                const plans = getSavedPlansMap();
+                const hasPlans = Object.keys(plans).length > 0;
+                const activeView = document.getElementById('active-day-view');
+                const formView = document.getElementById('questionnaire-view');
+                const titleEl = document.getElementById('main-card-title');
+                const toggleBtn = document.getElementById('toggle-form-view-btn');
+                const badgeEl = document.getElementById('active-day-badge');
+
+                if (!hasPlans || forceFormMode) {
+                    if (activeView) activeView.style.display = 'none';
+                    if (formView) formView.style.display = 'block';
+                    if (titleEl) titleEl.textContent = '🪶 Анкета параметров';
+                    if (toggleBtn) {
+                        toggleBtn.style.display = hasPlans ? 'flex' : 'none';
+                        toggleBtn.querySelector('span').textContent = '🔥 Вернуться к плану дня';
+                    }
+                    return;
+                }
+
+                const dayNum = getCycleDayNumber();
+                if (activeView) activeView.style.display = 'block';
+                if (formView) formView.style.display = 'none';
+                if (titleEl) titleEl.textContent = `🔥 День ${dayNum} из 60`;
+                if (badgeEl) badgeEl.textContent = `День ${dayNum} из 60`;
+                if (toggleBtn) {
+                    toggleBtn.style.display = 'flex';
+                    toggleBtn.querySelector('span').textContent = '📝 Изменить параметры анкеты';
+                }
+
+                syncTodayCheckboxes();
+                loadDailyQuoteUI(dayNum);
+            }
+
+            document.getElementById('toggle-form-view-btn')?.addEventListener('click', () => {
+                document.getElementById('side-drawer')?.classList.remove('open');
+                document.getElementById('drawer-backdrop')?.classList.remove('open');
+                forceFormMode = !forceFormMode;
+                refreshMainScreenMode();
+            });
+
+            document.getElementById('today-trainer-btn')?.addEventListener('click', () => runLockedRequest('/api/' + 'trainer', 'trainer'));
+            document.getElementById('today-diet-btn')?.addEventListener('click', () => runLockedRequest('/api/' + 'diet', 'diet'));
+            document.getElementById('today-energy-btn')?.addEventListener('click', () => runLockedRequest('/api/' + 'energy', 'energy'));
+
+            function openShoppingListModal() {
+                const body = document.getElementById('shopping-list-body');
+                const shopModal = document.getElementById('shopping-modal');
+                if (!body || !shopModal) return;
+
+                const plans = getSavedPlansMap();
+                const dietText = plans.diet?.text || '';
+                if (!dietText) {
+                    body.innerHTML = '<p style="color:#94a3b8;">Сначала сформируйте план «Питание и КБЖУ», и здесь автоматически появится готовый список покупок для магазина.</p>';
+                    shopModal.classList.add('open');
+                    return;
+                }
+
+                const lines = dietText.split('\n')
+                    .map((l) => l.replace(/^[-•*\d.)\s]+/, '').trim())
+                    .filter((l) => /(\d+\s?(г|гр|кг|мл|л|шт|ст\.л|ч\.л))/i.test(l) && l.length > 6 && l.length < 130 && !/свинин/i.test(l));
+
+                const uniqueItems = [...new Set(lines)].slice(0, 28);
+                const checkedStore = JSON.parse(localStorage.getItem('bt_shopping_checked') || '{}');
+
+                if (uniqueItems.length === 0) {
+                    body.innerHTML = '<p style="color:#cbd5e1;">Откройте раздел «Питание и КБЖУ» — там расписана ваша продуктовая матрица на неделю.</p>';
+                } else {
+                    body.innerHTML = `<p style="font-size:12px; color:#94a3b8; margin-bottom:10px;">Нажимайте на продукты у полки в магазине, чтобы вычеркнуть купленное:</p>` +
+                        uniqueItems.map((item, idx) => {
+                            const isDone = Boolean(checkedStore[idx]);
+                            const safeText = item.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                            return `<label style="display:flex; align-items:flex-start; gap:10px; padding:8px 10px; margin-bottom:6px; border-radius:10px; background:rgba(15,23,42,0.65); border:1px solid rgba(148,163,184,0.18); cursor:pointer;">
+                                <input type="checkbox" class="shop-cb" data-idx="${idx}" ${isDone ? 'checked' : ''} style="margin-top:3px; width:17px; height:17px; accent-color:#10b981;">
+                                <span style="${isDone ? 'text-decoration:line-through; color:#64748b;' : 'color:#f8fafc;'}">${safeText}</span>
+                            </label>`;
+                        }).join('');
+
+                    body.querySelectorAll('.shop-cb').forEach((cb) => {
+                        cb.addEventListener('change', () => {
+                            const idx = cb.dataset.idx;
+                            checkedStore[idx] = cb.checked;
+                            localStorage.setItem('bt_shopping_checked', JSON.stringify(checkedStore));
+                            const span = cb.nextElementSibling;
+                            if (span) {
+                                span.style.textDecoration = cb.checked ? 'line-through' : 'none';
+                                span.style.color = cb.checked ? '#64748b' : '#f8fafc';
+                            }
+                        });
+                    });
+                }
+                shopModal.classList.add('open');
+            }
+
+            document.getElementById('open-shopping-btn')?.addEventListener('click', openShoppingListModal);
+            document.getElementById('shopping-modal-close')?.addEventListener('click', () => document.getElementById('shopping-modal')?.classList.remove('open'));
+            document.getElementById('shopping-modal-ok')?.addEventListener('click', () => document.getElementById('shopping-modal')?.classList.remove('open'));
+            document.getElementById('share-story-btn')?.addEventListener('click', () => {
+                const dayNum = getCycleDayNumber();
+                const name = document.getElementById('name')?.value?.trim() || 'Участник системы';
+                const canvas = document.createElement('canvas');
+                canvas.width = 720;
+                canvas.height = 1080;
+                const ctx = canvas.getContext('2d');
+
+                const grad = ctx.createLinearGradient(0, 0, 720, 1080);
+                grad.addColorStop(0, '#0f172a');
+                grad.addColorStop(0.55, '#1e293b');
+                grad.addColorStop(1, '#064e3b');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, 720, 1080);
+
+                ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+                ctx.lineWidth = 4;
+                ctx.strokeRect(36, 36, 648, 1008);
+
+                ctx.fillStyle = '#38bdf8';
+                ctx.font = 'bold 34px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('БАЛАНС ТЕЛА • 60 ДНЕЙ', 360, 150);
+
+                ctx.fillStyle = '#f8fafc';
+                ctx.font = 'bold 54px sans-serif';
+                ctx.fillText(name, 360, 290);
+
+                ctx.fillStyle = '#10b981';
+                ctx.font = 'bold 110px sans-serif';
+                ctx.fillText(`ДЕНЬ ${dayNum}`, 360, 480);
+
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = '32px sans-serif';
+                ctx.fillText('из 60 дней осознанной работы над собой', 360, 545);
+
+                ctx.fillStyle = '#e2e8f0';
+                ctx.font = 'italic 28px sans-serif';
+                ctx.fillText('«Маленькие шаги каждый день', 360, 720);
+                ctx.fillText('создают большой результат»', 360, 765);
+
+                ctx.fillStyle = '#38bdf8';
+                ctx.font = 'bold 28px sans-serif';
+                ctx.fillText('balans-tela' + '.ru', 360, 960);
+
+                canvas.toBlob(async (blob) => {
+                    if (!blob) return;
+                    const file = new File([blob], `balans-tela-day-${dayNum}.png`, { type: 'image/png' });
+                    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                        try {
+                            await navigator.share({ files: [file], title: 'Мой прогресс в Баланс тела' });
+                            return;
+                        } catch (e) {}
+                    }
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `balans-tela-day-${dayNum}.png`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                });
+            });
+
+            function urlBase64ToUint8Array(base64String) {
+                const padding = '='.repeat((4 - base64String.length % 4) % 4);
+                const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+                const rawData = window.atob(base64);
+                const outputArray = new Uint8Array(rawData.length);
+                for (let i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
+                return outputArray;
+            }
+
+            async function subscribeUserToWebPush() {
+                if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return;
+                try {
+                    const perm = await Notification.requestPermission();
+                    if (perm !== 'granted') return;
+
+                    const reg = await navigator.serviceWorker.ready;
+                    const keyRes = await fetch('/api/' + 'vapid-public-key');
+                    const keyData = await keyRes.json();
+                    if (!keyData.publicKey) return;
+
+                    let sub = await reg.pushManager.getSubscription();
+                    if (!sub) {
+                        sub = await reg.pushManager.subscribe({
+                            userVisibleOnly: true,
+                            applicationServerKey: urlBase64ToUint8Array(keyData.publicKey)
+                        });
+                    }
+
+                    await fetch('/api/' + 'push-subscribe', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            subscription: sub,
+                            tzOffset: new Date().getTimezoneOffset(),
+                            userData: getFormData(),
+                            cycleStart: Number(localStorage.getItem('bt_checkin_start')) || Date.now()
+                        })
+                    });
+                } catch (e) {}
+            }
+
+            document.getElementById('vip-cert-close')?.addEventListener('click', () => document.getElementById('vip-cert-modal')?.classList.remove('open'));
+            document.getElementById('vip-cert-later-btn')?.addEventListener('click', () => document.getElementById('vip-cert-modal')?.classList.remove('open'));
+            document.getElementById('vip-cert-activate-btn')?.addEventListener('click', () => {
+                document.getElementById('vip-cert-modal')?.classList.remove('open');
+                const name = document.getElementById('name')?.value?.trim() || 'Участник';
+                const text = encodeURIComponent(`Здравствуйте! Хочу активировать персональный VIP-абонемент наставника в «Баланс тела» (Имя: ${name}).`);
+                window.open('https://' + 'wa.me/79990000000?text=' + text, '_blank');
+            });
+
+            function checkDaySixCertificate() {
+                const urlParams = new URLSearchParams(window.location.search);
+                const dayNum = getCycleDayNumber();
+                const hasPlans = Object.keys(getSavedPlansMap()).length > 0;
+                const certShownKey = 'bt_day6_cert_shown';
+
+                if (urlParams.get('open') === 'vip_cert' || (hasPlans && dayNum === 6 && new Date().getHours() >= 15 && !localStorage.getItem(certShownKey))) {
+                    const nameEl = document.getElementById('vip-cert-username');
+                    if (nameEl) nameEl.textContent = document.getElementById('name')?.value?.trim() || 'Дорогой друг';
+                    document.getElementById('vip-cert-modal')?.classList.add('open');
+                    localStorage.setItem(certShownKey, '1');
+                }
+            }
+
+            const isStandaloneApp = window.matchMedia('(display-mode: standalone)').matches
                 || window.navigator.standalone === true
                 || document.referrer.includes('android-app://');
             const installBarEl = document.getElementById('install-bar');
@@ -1942,9 +2309,14 @@
             }
 
             applyLanguage(currentLang);
+            refreshMainScreenMode();
+            checkDaySixCertificate();
 
-            // ==================== ОДНОРАЗОВЫЙ СБРОС КЭША ПО ВЕРСИИ РЕЛИЗА ====================
-            const APP_RELEASE = '2026-11-25-v4';
+            if (localStorage.getItem(WELCOME_HIDE_KEY) !== '1') {
+                openWelcomeModal(false);
+            }
+
+            const APP_RELEASE = '2026-11-26-v5';
             const savedRelease = localStorage.getItem('bt_release_ver');
             const hasOldData = ['bt_res_trainer', 'bt_res_diet', 'bt_res_energy', 'bt_checkin_start']
                 .some((k) => Boolean(localStorage.getItem(k)));
@@ -1991,6 +2363,7 @@
 </body>
 
 </html>
+
 
 
 
