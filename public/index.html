@@ -1691,6 +1691,7 @@
                 const drawerClose = document.getElementById('drawer-close');
 
                 function toggleDrawer(open) {
+                    if (!open) document.activeElement?.blur();
                     sideDrawer.classList.toggle('open', open);
                     drawerBackdrop.classList.toggle('open', open);
                     sideDrawer.setAttribute('aria-hidden', String(!open));
@@ -2500,7 +2501,8 @@
 
                 let welcomeAutoTimer = null;
 
-                function closeWelcomeModal() {
+                 function closeWelcomeModal() {
+                    document.activeElement?.blur();
                     if (welcomeAutoTimer) {
                         clearInterval(welcomeAutoTimer);
                         welcomeAutoTimer = null;
