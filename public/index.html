@@ -289,12 +289,9 @@
         appearance: none;
         -webkit-appearance: none;
         padding-right: 38px !important;
-        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://w3.org' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2338bdf8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") !important;
-        background-repeat: no-repeat !important;
-        background-position: right 14px center !important;
-        background-size: 16px 16px !important;
         cursor: pointer;
     }
+
     #test-info {
         min-height: 92px;
         line-height: 1.45;
@@ -789,7 +786,7 @@
             </div>
             <div class="modal-footer" style="padding: 16px 28px 20px; border-top: 1.5px solid rgba(212, 175, 55, 0.45); background: linear-gradient(0deg, rgba(212, 175, 55, 0.1), transparent);">
                 <button type="button" class="modal-btn" id="welcome-close-btn" style="width: 100%; padding: 14px 20px; font-family: Georgia, 'Times New Roman', serif; font-size: 15.5px; font-weight: 700; letter-spacing: 0.3px; justify-content: center; background: linear-gradient(135deg, #92400e 0%, #d97706 45%, #f59e0b 100%); color: #fffbeb; border: 1.5px solid #fde68a; border-radius: 12px; box-shadow: 0 8px 26px rgba(217, 119, 6, 0.45); cursor: pointer;">
-                    Закрыть и перейти к анкете (20 сек) →
+                    Закрыть и перейти к анкете (60 сек) →
                 </button>
             </div>
         </div>
@@ -2265,6 +2262,7 @@
                 const activeView = document.getElementById('active-day-view');
                 const formView = document.getElementById('questionnaire-view');
                 const titleEl = document.getElementById('main-card-title');
+                const navCard = document.getElementById('nav-drawer-card');
                 const toggleBtn = document.getElementById('toggle-form-view-btn');
                 const badgeEl = document.getElementById('active-day-badge');
 
@@ -2272,6 +2270,7 @@
                     if (activeView) activeView.style.display = 'none';
                     if (formView) formView.style.display = 'block';
                     if (titleEl) titleEl.textContent = '🪶 Анкета параметров';
+                    if (navCard) navCard.style.display = hasPlans ? 'block' : 'none';
                     if (toggleBtn) {
                         toggleBtn.style.display = hasPlans ? 'flex' : 'none';
                         toggleBtn.querySelector('span').textContent = '🔥 Вернуться к плану дня';
@@ -2283,6 +2282,7 @@
                 if (formView) formView.style.display = 'none';
                 if (titleEl) titleEl.textContent = `🔥 День ${dayNum} из 60`;
                 if (badgeEl) badgeEl.textContent = `День ${dayNum} из 60`;
+                if (navCard) navCard.style.display = 'block';
                 if (toggleBtn) {
                     toggleBtn.style.display = 'flex';
                     toggleBtn.querySelector('span').textContent = '📝 Изменить параметры анкеты';
@@ -2291,6 +2291,7 @@
                 syncTodayCheckboxes();
                 loadDailyQuoteUI(dayNum);
             }
+
 
 
             document.getElementById('toggle-form-view-btn')?.addEventListener('click', () => {
@@ -2364,18 +2365,20 @@
                 canvas.height = 1080;
                 const ctx = canvas.getContext('2d');
 
+                const isGold = document.body.classList.contains('theme-royal-gold');
                 const grad = ctx.createLinearGradient(0, 0, 720, 1080);
-                grad.addColorStop(0, '#0f172a');
-                grad.addColorStop(0.55, '#1e293b');
-                grad.addColorStop(1, '#064e3b');
+                grad.addColorStop(0, isGold ? '#1b1610' : '#0f172a');
+                grad.addColorStop(0.55, isGold ? '#282016' : '#1e293b');
+                grad.addColorStop(1, isGold ? '#3b2810' : '#064e3b');
                 ctx.fillStyle = grad;
                 ctx.fillRect(0, 0, 720, 1080);
 
-                ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+                ctx.strokeStyle = isGold ? 'rgba(212, 175, 55, 0.75)' : 'rgba(56, 189, 248, 0.45)';
                 ctx.lineWidth = 4;
                 ctx.strokeRect(36, 36, 648, 1008);
 
-                ctx.fillStyle = '#38bdf8';
+                ctx.fillStyle = isGold ? '#fde68a' : '#38bdf8';
+
                 ctx.font = 'bold 34px sans-serif';
                 ctx.textAlign = 'center';
                 ctx.fillText('БАЛАНС ТЕЛА • 60 ДНЕЙ', 360, 150);
@@ -2397,9 +2400,10 @@
                 ctx.fillText('«Маленькие шаги каждый день', 360, 720);
                 ctx.fillText('создают большой результат»', 360, 765);
 
-                ctx.fillStyle = '#38bdf8';
+                 ctx.fillStyle = isGold ? '#fde68a' : '#38bdf8';
                 ctx.font = 'bold 28px sans-serif';
                 ctx.fillText('balans-tela' + '.ru', 360, 960);
+
 
                 canvas.toBlob(async (blob) => {
                     if (!blob) return;
