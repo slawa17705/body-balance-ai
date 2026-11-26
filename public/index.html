@@ -2137,7 +2137,7 @@
                 if (saved) {
                     try {
                         const parsed = JSON.parse(saved);
-                        if (parsed.text && parsed.version === 3 && (Date.now() - parsed.time) < LOCK_MS) {
+                        if (parsed.text && parsed.version === 4 && (Date.now() - parsed.time) < LOCK_MS) {
                             const days = Math.ceil((LOCK_MS - (Date.now() - parsed.time)) / 86400000);
                             openResultModal(`${title} (${days} d)`, parsed.text, parsed.time);
                             return;
@@ -2858,7 +2858,7 @@
                 openWelcomeModal(false);
             }
 
-            const APP_RELEASE = '2026-11-26-v5';
+            const APP_RELEASE = '2026-11-26-v6';
             const savedRelease = localStorage.getItem('bt_release_ver');
             const hasOldData = ['bt_res_trainer', 'bt_res_diet', 'bt_res_energy', 'bt_checkin_start']
                 .some((k) => Boolean(localStorage.getItem(k)));
