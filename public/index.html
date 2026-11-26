@@ -2237,14 +2237,17 @@
 
             function refreshMainScreenMode() {
                 const plans = getSavedPlansMap();
-                const hasPlans = Object.keys(plans).length > 0;
+                const planCount = Object.keys(plans).length;
+                const hasPlans = planCount > 0;
+                const dayNum = getCycleDayNumber();
+                const isReadyForDayView = (planCount >= 3) || (hasPlans && dayNum >= 2);
                 const activeView = document.getElementById('active-day-view');
                 const formView = document.getElementById('questionnaire-view');
                 const titleEl = document.getElementById('main-card-title');
                 const toggleBtn = document.getElementById('toggle-form-view-btn');
                 const badgeEl = document.getElementById('active-day-badge');
 
-                if (!hasPlans || forceFormMode) {
+                if (!isReadyForDayView || forceFormMode) {
                     if (activeView) activeView.style.display = 'none';
                     if (formView) formView.style.display = 'block';
                     if (titleEl) titleEl.textContent = '🪶 Анкета параметров';
@@ -2255,7 +2258,6 @@
                     return;
                 }
 
-                const dayNum = getCycleDayNumber();
                 if (activeView) activeView.style.display = 'block';
                 if (formView) formView.style.display = 'none';
                 if (titleEl) titleEl.textContent = `🔥 День ${dayNum} из 60`;
@@ -2268,6 +2270,7 @@
                 syncTodayCheckboxes();
                 loadDailyQuoteUI(dayNum);
             }
+
 
             document.getElementById('toggle-form-view-btn')?.addEventListener('click', () => {
                 document.getElementById('side-drawer')?.classList.remove('open');
