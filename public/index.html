@@ -469,14 +469,32 @@
                     </button>
                 </div>
 
-                <div style="display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap;">
-                    <button type="button" id="open-shopping-btn" class="drawer-btn" style="flex: 1; min-width: 140px; margin-top: 0; justify-content: center; gap: 8px; background: rgba(245,158,11,0.15); border-color: rgba(245,158,11,0.4); color: #fbbf24; font-weight: 600;">
+                <!-- Прогрессивная шкала контроля 60-дневного пути -->
+                <div style="background: rgba(15,23,42,0.65); border: 1px solid rgba(56,189,248,0.22); border-radius: 12px; padding: 10px 12px; margin-bottom: 14px;">
+                    <div style="display: flex; justify-content: space-between; font-size: 11.5px; color: #94a3b8; margin-bottom: 6px;">
+                        <span id="progress-stage-label">Этап 1: Адаптация и старт</span>
+                        <span id="progress-pct-label" style="color: #38bdf8; font-weight: 700;">2%</span>
+                    </div>
+                    <div style="width: 100%; height: 8px; background: rgba(30,41,59,0.9); border-radius: 99px; overflow: hidden;">
+                        <div id="progress-bar-fill" style="width: 2%; height: 100%; background: linear-gradient(90deg, #38bdf8, #10b981); border-radius: 99px; transition: width 0.4s ease;"></div>
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 16px;">
+                    <button type="button" id="open-shopping-btn" class="drawer-btn" style="margin-top: 0; justify-content: center; gap: 6px; background: rgba(245,158,11,0.15); border-color: rgba(245,158,11,0.4); color: #fbbf24; font-weight: 600;">
                         <span>🛒 Список продуктов</span>
                     </button>
-                    <button type="button" id="share-story-btn" class="drawer-btn" style="flex: 1; min-width: 140px; margin-top: 0; justify-content: center; gap: 8px; background: rgba(16,185,129,0.15); border-color: rgba(16,185,129,0.4); color: #34d399; font-weight: 600;">
+                    <button type="button" id="share-story-btn" class="drawer-btn" style="margin-top: 0; justify-content: center; gap: 6px; background: rgba(16,185,129,0.15); border-color: rgba(16,185,129,0.4); color: #34d399; font-weight: 600;">
                         <span>📸 Карточка прогресса</span>
                     </button>
+                    <button type="button" id="open-gym-finder-btn" class="drawer-btn" style="margin-top: 0; justify-content: center; gap: 6px; background: rgba(139,92,246,0.15); border-color: rgba(139,92,246,0.4); color: #c4b5fd; font-weight: 600;">
+                        <span>🏋️ Залы в городе</span>
+                    </button>
+                    <button type="button" id="open-vip-chat-btn" class="drawer-btn" style="margin-top: 0; justify-content: center; gap: 6px; background: rgba(56,189,248,0.15); border-color: rgba(56,189,248,0.4); color: #38bdf8; font-weight: 600;">
+                        <span>💬 Чат с наставником</span>
+                    </button>
                 </div>
+
 
                 <div style="background: rgba(15,23,42,0.65); border: 1px solid rgba(148,163,184,0.2); border-radius: 14px; padding: 14px;">
                     <div style="font-size: 13px; font-weight: 600; color: #e2e8f0; margin-bottom: 10px;">
@@ -820,9 +838,52 @@
         </div>
     </div>
 
-  
+    <!-- Модальное окно: Подбор залов в городе -->
+    <div class="modal" id="gym-finder-modal" aria-hidden="true" style="z-index: 10052;">
+        <div class="modal-content" style="max-width: 460px;">
+            <div class="modal-header">
+                <h3>🏋️ Подбор зала в вашем городе</h3>
+                <button type="button" class="modal-close" id="gym-finder-close" aria-label="Закрыть">&times;</button>
+            </div>
+            <div class="modal-body" style="font-size: 14px; color: #cbd5e1;">
+                <p style="margin-bottom: 12px;">Укажите ваш город или район — мы подберём подходящие клубы и студии под вашу цель и особенности здоровья прямо на карте:</p>
+                <div class="form-group" style="margin-bottom: 12px;">
+                    <label for="gym-city-input">Город / район</label>
+                    <input type="text" id="gym-city-input" placeholder="Например: Москва, Пресненский район">
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <button type="button" id="gym-search-yandex" class="modal-btn" style="flex: 1; justify-content: center; background: #0284c7;">
+                        🗺️ Яндекс Карты
+                    </button>
+                    <button type="button" id="gym-search-2gis" class="modal-btn" style="flex: 1; justify-content: center; background: #10b981;">
+                        📍 2ГИС
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно: Встроенный чат с VIP-наставником -->
+    <div class="modal" id="vip-chat-modal" aria-hidden="true" style="z-index: 10054;">
+        <div class="modal-content" style="max-width: 500px;">
+            <div class="modal-header">
+                <h3>💬 Личный чат с наставником</h3>
+                <button type="button" class="modal-close" id="vip-chat-close" aria-label="Закрыть">&times;</button>
+            </div>
+            <div class="modal-body" style="padding: 14px;">
+                <div id="vip-chat-history" style="min-height: 180px; max-height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 10px; background: rgba(15,23,42,0.75); border: 1px solid rgba(148,163,184,0.2); border-radius: 12px; margin-bottom: 12px; font-size: 13.5px;">
+                    <div style="color: #94a3b8; text-align: center; margin: auto;">Напишите ваш вопрос наставнику — ответ придёт прямо сюда и уведомлением на экран телефона.</div>
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <input type="text" id="vip-chat-input" maxlength="1000" placeholder="Ваш вопрос по тренировкам, питанию или режиму..." style="flex: 1; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(148,163,184,0.3); background: #0f172a; color: #fff; font-size: 13.5px;">
+                    <button type="button" id="vip-chat-send" class="modal-btn" style="background: #10b981; padding: 10px 16px;">Отправить</button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <script>
+
 
 
     
@@ -2485,9 +2546,153 @@
                 if (typeof refreshMainScreenMode === 'function') refreshMainScreenMode();
             };
 
+            // ==================== ШКАЛА ПРОГРЕССА, ЗАЛЫ В ГОРОДЕ И VIP-ЧАТ ====================
+            function updateProgressBarUI() {
+                const dayNum = getCycleDayNumber();
+                const pct = Math.min(100, Math.max(2, Math.round((dayNum / 60) * 100)));
+                const fillEl = document.getElementById('progress-bar-fill');
+                const pctEl = document.getElementById('progress-pct-label');
+                const stageEl = document.getElementById('progress-stage-label');
+                if (fillEl) fillEl.style.width = pct + '%';
+                if (pctEl) pctEl.textContent = pct + '%';
+                if (stageEl) {
+                    if (dayNum <= 5) stageEl.textContent = 'Этап 1: Мягкий старт и адаптация';
+                    else if (dayNum <= 28) stageEl.textContent = 'Этап 2: Закрепление ритма и выносливости';
+                    else if (dayNum <= 45) stageEl.textContent = 'Этап 3: Экватор и перестройка обмена';
+                    else stageEl.textContent = 'Этап 4: Выход на пик формы';
+                }
+            }
+
+            // Подбор залов в городе (открытие карт во встроенном браузере за 0 ₽)
+            const gymModal = document.getElementById('gym-finder-modal');
+            document.getElementById('open-gym-finder-btn')?.addEventListener('click', () => {
+                if (gymModal) gymModal.classList.add('open');
+            });
+            document.getElementById('gym-finder-close')?.addEventListener('click', () => {
+                if (gymModal) gymModal.classList.remove('open');
+            });
+
+            function buildGymSearchQuery() {
+                const city = document.getElementById('gym-city-input')?.value?.trim() || 'Москва';
+                const u = getFormData();
+                let spec = 'фитнес клуб тренажерный зал';
+                if (u.additionalInfo && /(грыж|спин|позвоноч|сустав|колен|травм|реабилит)/i.test(u.additionalInfo)) {
+                    spec = 'фитнес клуб бассейн ЛФК реабилитация';
+                } else if (u.goal === 'endurance') {
+                    spec = 'фитнес клуб кардио бассейн единоборства';
+                } else if (u.goal === 'muscle-gain') {
+                    spec = 'тренажерный зал силовые тренажеры';
+                }
+                return `${spec} ${city}`;
+            }
+
+            document.getElementById('gym-search-yandex')?.addEventListener('click', () => {
+                const q = encodeURIComponent(buildGymSearchQuery());
+                if (gymModal) gymModal.classList.remove('open');
+                openInAppBrowser('https://' + 'yandex.ru/maps/?text=' + q);
+            });
+
+            document.getElementById('gym-search-2gis')?.addEventListener('click', () => {
+                const q = encodeURIComponent(buildGymSearchQuery());
+                if (gymModal) gymModal.classList.remove('open');
+                openInAppBrowser('https://' + '2gis.ru/search/' + q);
+            });
+
+            // Личный чат с VIP-наставником (без сторонних мессенджеров)
+            const vipChatModal = document.getElementById('vip-chat-modal');
+            const vipChatHistory = document.getElementById('vip-chat-history');
+
+            function renderVipMessages(messages) {
+                if (!vipChatHistory) return;
+                if (!messages || messages.length === 0) {
+                    vipChatHistory.innerHTML = '<div style="color:#94a3b8;text-align:center;margin:auto;">Напишите ваш вопрос наставнику — ответ придёт прямо сюда и уведомлением на экран телефона.</div>';
+                    return;
+                }
+                vipChatHistory.innerHTML = messages.map((m) => {
+                    const isMentor = m.sender === 'mentor';
+                    const align = isMentor ? 'align-self:flex-start;background:#0284c7;color:#fff;' : 'align-self:flex-end;background:#1e293b;color:#f8fafc;';
+                    const label = isMentor ? '🏅 Наставник' : 'Вы';
+                    const timeStr = new Date(m.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                    return `<div style="${align}padding:8px 12px;border-radius:12px;max-width:85%;line-height:1.45;">
+                        <div style="font-size:10px;opacity:0.75;margin-bottom:2px;">${label} • ${timeStr}</div>
+                        <div>${escapeHTML(m.text)}</div>
+                    </div>`;
+                }).join('');
+                vipChatHistory.scrollTop = vipChatHistory.scrollHeight;
+            }
+
+            async function openVipChatModal() {
+                if (!vipChatModal) return;
+                vipChatModal.classList.add('open');
+                try {
+                    const res = await fetch('/api/' + 'vip-messages');
+                    const data = await res.json();
+                    if (data.success) renderVipMessages(data.messages);
+                } catch (e) {}
+            }
+
+            document.getElementById('open-vip-chat-btn')?.addEventListener('click', openVipChatModal);
+            document.getElementById('vip-chat-close')?.addEventListener('click', () => vipChatModal?.classList.remove('open'));
+
+            document.getElementById('vip-chat-send')?.addEventListener('click', async () => {
+                const inp = document.getElementById('vip-chat-input');
+                const msg = inp?.value?.trim() || '';
+                if (!msg) return;
+                inp.value = '';
+
+                let pushEndpoint = '';
+                try {
+                    const reg = await navigator.serviceWorker?.ready;
+                    const sub = await reg?.pushManager?.getSubscription();
+                    if (sub) pushEndpoint = sub.endpoint;
+                } catch (e) {}
+
+                try {
+                    const res = await fetch('/api/' + 'vip-message', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            message: msg,
+                            userData: getFormData(),
+                            dayNumber: getCycleDayNumber(),
+                            pushEndpoint
+                        })
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        renderVipMessages(data.messages);
+                        showToast('Сообщение отправлено наставнику');
+                    } else {
+                        showToast(data.error || 'Ошибка отправки', true);
+                    }
+                } catch (e) {
+                    showToast('Ошибка сети', true);
+                }
+            });
+
+            // Переключаем кнопку сертификата 6-го дня на открытие личного VIP-чата
+            const certActBtn = document.getElementById('vip-cert-activate-btn');
+            if (certActBtn) {
+                certActBtn.onclick = () => {
+                    document.getElementById('vip-cert-modal')?.classList.remove('open');
+                    openVipChatModal();
+                };
+            }
+
+            const origRefreshMode = refreshMainScreenMode;
+            refreshMainScreenMode = function() {
+                origRefreshMode();
+                updateProgressBarUI();
+            };
+
             applyLanguage(currentLang);
             refreshMainScreenMode();
             checkDaySixCertificate();
+
+            if (new URLSearchParams(window.location.search).get('open') === 'vip_chat') {
+                openVipChatModal();
+            }
+
 
 
             if (localStorage.getItem(WELCOME_HIDE_KEY) !== '1') {
