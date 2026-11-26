@@ -320,7 +320,10 @@ const ANTI_FLUFF_RULES = [
 ].join('\n');
 
 // ==================== ЭНДПОИНТЫ AI-СПЕЦИАЛИСТОВ ====================
-
+app.post('/api/trainer', enforceTwoMonthLimit('trainer'), async (req, res) => {
+    const userData = req.body.userData || {};
+    const lang = String(userData?.lang || 'ru').toLowerCase();
+    const bmiData = calculateBMIAndObesity(userData.weight, userData.height);
         const systemPrompt = [
             'Ты — аналитический консилиум спортивной медицины и физиологии тренинга, синтезирующий доказательный консенсус 10 всемирно признанных научных школ (ACSM, NSCA, ВОЗ, спортивная биомеханика, реабилитация позвоночника и теория периодизации).',
             getLangInstruction(lang),
