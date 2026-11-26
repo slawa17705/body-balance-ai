@@ -1679,27 +1679,31 @@
                     html += `<div style="text-align:left;color:#cbd5e1;${rowOpacity}">${t.dayLabel} ${d}</div>`;
                     for (let c = 0; c < 3; c++) {
                         const id = `d${d}_c${c}`;
-                        html += `<div style="${rowOpacity}"><input type="checkbox" data-day="${d}" data-cid="${id}" ${state[id] ? 'checked' : ''} ${locked ? 'disabled' : ''}></div>`;
+                        const isLockedOrDone = locked || Boolean(state[id]);
+                        html += `<div style="${rowOpacity}"><input type="checkbox" data-day="${d}" data-cid="${id}" ${state[id] ? 'checked' : ''} ${isLockedOrDone ? 'disabled' : ''}></div>`;
                     }
                 }
                 grid.innerHTML = html;
                 grid.querySelectorAll('input[type="checkbox"]:not(:disabled)').forEach((cb) => {
                     cb.addEventListener('change', () => {
+                        if (!cb.checked) { cb.checked = true; return; }
+                        cb.disabled = true;
                         const s = getCheckinState();
-                        s[cb.dataset.cid] = cb.checked;
+                        s[cb.dataset.cid] = true;
                         localStorage.setItem('bt_checkin_5d', JSON.stringify(s));
+                        if (typeof syncTodayCheckboxes === 'function') syncTodayCheckboxes();
 
-                         const dayNum = Number(cb.dataset.day);
+                        const dayNum = Number(cb.dataset.day);
                         const allThreeChecked = Boolean(s[`d${dayNum}_c0`] && s[`d${dayNum}_c1`] && s[`d${dayNum}_c2`]);
-                        if (cb.checked && allThreeChecked) {
-                            const prompted = getPromptedDays();
+                        const prompted = getPromptedDays();
+                        if (allThreeChecked && !prompted[`day_${dayNum}`]) {
                             prompted[`day_${dayNum}`] = true;
                             localStorage.setItem('bt_daily_prompted', JSON.stringify(prompted));
                             openDailyMentorModal(dayNum);
                         }
-
                     });
                 });
+
 
             }
 
@@ -2243,13 +2247,17 @@
                     const drawerCb = document.querySelector(`#checkin-grid input[data-cid="d${dNum}_c${t}"]`);
                     if (mainCb && drawerCb) {
                         mainCb.checked = drawerCb.checked;
+                        mainCb.disabled = drawerCb.checked;
                         mainCb.onchange = () => {
-                            drawerCb.checked = mainCb.checked;
+                            if (!mainCb.checked) { mainCb.checked = true; return; }
+                            mainCb.disabled = true;
+                            drawerCb.checked = true;
                             drawerCb.dispatchEvent(new Event('change'));
                         };
                     }
                 }
             }
+
 
 
             function refreshMainScreenMode() {
