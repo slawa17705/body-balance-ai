@@ -335,6 +335,18 @@
                 <option value="uz">🇺🇿 Oʻzbekcha (UZ)</option>
             </select>
         </div>
+        <!-- О проекте и возврат к анкете -->
+        <div class="drawer-card">
+            <h4>✨ Навигация</h4>
+            <button type="button" class="drawer-btn" id="open-welcome-btn">
+                <span>ℹ️ О волшебном проекте</span>
+                <i class="fas fa-sparkles"></i>
+            </button>
+            <button type="button" class="drawer-btn" id="toggle-form-view-btn" style="display: none;">
+                <span>🪶 Моя анкета параметров</span>
+                <i class="fas fa-edit"></i>
+            </button>
+        </div>
 
 
         <!-- 2. Мои программы (Архив) -->
@@ -429,7 +441,65 @@
     <h2 style="margin: 0;">🪶 Анкета параметров</h2>
 </div>
 
-            
+                 <!-- ЭКРАН АКТИВНОГО ДНЯ (открывается автоматически, когда программа уже создана) -->
+            <div id="active-day-view" style="display: none;">
+                <div style="background: linear-gradient(135deg, rgba(14,165,233,0.16), rgba(16,185,129,0.14)); border: 1px solid rgba(56,189,248,0.35); border-radius: 14px; padding: 14px 16px; margin-bottom: 16px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                        <span style="font-size: 12px; font-weight: 700; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.5px;">☀️ Цитата дня</span>
+                        <span id="active-day-badge" style="font-size: 12px; font-weight: 700; background: rgba(15,23,42,0.75); color: #10b981; padding: 3px 10px; border-radius: 20px; border: 1px solid rgba(16,185,129,0.35);">День 1 из 60</span>
+                    </div>
+                    <p id="daily-quote-text" style="margin: 0; font-size: 14px; line-height: 1.5; color: #f8fafc; font-style: italic;">
+                        Доброе утро! Пусть сегодняшний день принесёт лёгкость, уверенность и отличное настроение.
+                    </p>
+                </div>
+
+                <div class="ai-buttons" style="margin-top: 0; margin-bottom: 16px;">
+                    <button type="button" class="ai-button btn-trainer" id="today-trainer-btn">
+                        <i class="fas fa-dumbbell"></i>
+                        <span>Тренировка на сегодня</span>
+                    </button>
+                    <button type="button" class="ai-button btn-diet" id="today-diet-btn">
+                        <i class="fas fa-apple-alt"></i>
+                        <span>Питание и КБЖУ</span>
+                    </button>
+                    <button type="button" class="ai-button btn-energy" id="today-energy-btn">
+                        <i class="fas fa-bolt"></i>
+                        <span>Режим и отдых</span>
+                    </button>
+                </div>
+
+                <div style="display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap;">
+                    <button type="button" id="open-shopping-btn" class="drawer-btn" style="flex: 1; min-width: 140px; margin-top: 0; justify-content: center; gap: 8px; background: rgba(245,158,11,0.15); border-color: rgba(245,158,11,0.4); color: #fbbf24; font-weight: 600;">
+                        <span>🛒 Список продуктов</span>
+                    </button>
+                    <button type="button" id="share-story-btn" class="drawer-btn" style="flex: 1; min-width: 140px; margin-top: 0; justify-content: center; gap: 8px; background: rgba(16,185,129,0.15); border-color: rgba(16,185,129,0.4); color: #34d399; font-weight: 600;">
+                        <span>📸 Карточка прогресса</span>
+                    </button>
+                </div>
+
+                <div style="background: rgba(15,23,42,0.65); border: 1px solid rgba(148,163,184,0.2); border-radius: 14px; padding: 14px;">
+                    <div style="font-size: 13px; font-weight: 600; color: #e2e8f0; margin-bottom: 10px;">
+                        ✅ Отметка сегодняшнего дня (нажми для диалога с наставником):
+                    </div>
+                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center;">
+                        <label style="background: rgba(30,41,59,0.8); border: 1px solid rgba(148,163,184,0.2); border-radius: 10px; padding: 10px 6px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px;">
+                            <input type="checkbox" id="today-cb-0" style="width: 20px; height: 20px; accent-color: #10b981; cursor: pointer;">
+                            <span>🏋️ Фитнес</span>
+                        </label>
+                        <label style="background: rgba(30,41,59,0.8); border: 1px solid rgba(148,163,184,0.2); border-radius: 10px; padding: 10px 6px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px;">
+                            <input type="checkbox" id="today-cb-1" style="width: 20px; height: 20px; accent-color: #10b981; cursor: pointer;">
+                            <span>🥗 Питание</span>
+                        </label>
+                        <label style="background: rgba(30,41,59,0.8); border: 1px solid rgba(148,163,184,0.2); border-radius: 10px; padding: 10px 6px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px;">
+                            <input type="checkbox" id="today-cb-2" style="width: 20px; height: 20px; accent-color: #10b981; cursor: pointer;">
+                            <span>😴 Сон</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div id="questionnaire-view">
+       
             <p style="margin: -6px 0 14px 0; font-size: 12px; color: #94a3b8; line-height: 1.45;">
                 🔒 Без регистрации и спама: сервис не собирает и не хранит ваши данные на сервере — всё остаётся только на вашем устройстве.
             </p>
@@ -555,13 +625,15 @@
                     <span>Сбалансированное питание</span>
                 </button>
 
-                <button type="button" class="ai-button btn-energy" id="energy-btn">
-                    <i class="fas fa-bolt"></i>
-                    <span>Сбалансированный распорядок дня</span>
-                </button>
+                    <button type="button" class="ai-button btn-energy" id="energy-btn" data-i18n="btn_energy">
+                        <i class="fas fa-bolt"></i>
+                        <span>Сбалансированный распорядок дня</span>
+                    </button>
+                </div>
+            </form>
             </div>
         </main>
-    </div>
+
     <section class="seo-guide" style="margin-top: 24px; padding: 14px 18px; border-radius: 16px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); font-size: 14px; line-height: 1.6; color: #cbd5e1;">
     <details style="cursor: pointer;">
         <summary style="list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; outline: none; font-weight: 600; font-size: 14px; color: #38bdf8;">
