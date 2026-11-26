@@ -2102,7 +2102,7 @@
                     const data = await res.json();
                     if (!res.ok || !data.success) throw new Error(data.error || 'Server error');
 
-                                      const record = { text: data.advice, time: Date.now(), version: 3 };
+                                      const record = { text: data.advice, time: Date.now(), version: 4 };
                     localStorage.setItem('bt_res_' + key, JSON.stringify(record));
                     if (!localStorage.getItem('bt_checkin_start')) {
                         localStorage.setItem('bt_checkin_start', String(Date.now()));
@@ -2325,11 +2325,23 @@
                     return;
                 }
 
-                const lines = dietText.split('\n')
-                    .map((l) => l.replace(/^[-•*\d.)\s]+/, '').trim())
-                    .filter((l) => /(\d+\s?(г|гр|кг|мл|л|шт|ст\.л|ч\.л))/i.test(l) && l.length > 6 && l.length < 130 && !/свинин/i.test(l));
+                const basketMatch = dietText.match(/2\.\s*🛒[\s\S]*?(?=\n\s*3\.\s*🍽️|$)/i);
+                const sourceBlock = basketMatch ? basketMatch.at(0) : dietText.split(/4\.\s*🍳|5\.\s*🔄/i).at(0);
 
-                const uniqueItems = [...new Set(lines)].slice(0, 28);
+                const lines = sourceBlock.split('\n')
+                    .slice(basketMatch ? 1 : 0)
+                    .map((l) => l.replace(/^[-•*\d.)\s]+/, '').trim())
+                    .filter((l) => {
+                        if (l.length < 4 || l.length > 130) return false;
+                        if (/свинин/i.test(l)) return false;
+                        if (/^(BMR|TDEE|Белки|Жиры|Углеводы|Клетчатка|Норма воды|Целевые калории|Итоговая норма|Прогнозируемый|Если вес|Например)/i.test(l)) return false;
+                        if (/ккал|обмен|расход|дефицит|профицит|калорийност/i.test(l)) return false;
+                        return /(\d+\s?(г|гр|кг|мл|л|шт|ст\.л|ч\.л|уп|пуч))/i.test(l);
+                    })
+                    .map((l) => l.replace(/\s*\(замена:.*?\)/gi, '').trim());
+
+                const uniqueItems = [...new Set(lines)].slice(0, 30);
+
                 const checkedStore = JSON.parse(localStorage.getItem('bt_shopping_checked') || '{}');
 
                 if (uniqueItems.length === 0) {
