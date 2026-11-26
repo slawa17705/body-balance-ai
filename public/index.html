@@ -763,14 +763,25 @@
                 <p style="margin-bottom: 0;">Впереди — удивительный путь длиной в <strong style="color: #fff;">60 дней</strong>, за который твоё тело мягко выйдет на новый уровень. Сделай первый шаг прямо сейчас — заполни короткую анкету, и мы соберём систему специально для тебя!</p>
             </div>
             <div class="modal-footer" style="padding: 18px 24px; flex-direction: column; align-items: stretch; gap: 12px; border-top: 1px solid rgba(56, 189, 248, 0.22);">
-                <label style="display: flex; align-items: center; gap: 10px; font-size: 14.5px; color: #f1f5f9; cursor: pointer; user-select: none;">
-                    <input type="checkbox" id="welcome-dont-show" style="width: 20px; height: 20px; accent-color: #10b981; cursor: pointer;">
-                    <span>Я ознакомился с проектом, больше не показывать при входе</span>
-                </label>
-                <button type="button" class="modal-btn" id="welcome-close-btn" disabled style="width: 100%; padding: 13px 18px; font-size: 15.5px; justify-content: center; background: #0284c7; opacity: 0.55; cursor: not-allowed;">
-                    Подождите 7 сек...
+                <div style="background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 12px; padding: 12px;">
+                    <div style="font-size: 13px; font-weight: 700; color: #38bdf8; margin-bottom: 6px;">🧭 Как пользоваться за 3 простых шага:</div>
+                    <div style="font-size: 12.5px; color: #cbd5e1; line-height: 1.5; margin-bottom: 10px;">
+                        1) Заполни анкету и нажми на всех 3 специалистов (Тренер, Питание, Режим дня).<br>
+                        2) Каждый день отмечай 3 пункта (Фитнес, Питание, Сон) — после всех 3 галочек откроется разбор дня с наставником.<br>
+                        3) Пользуйся готовым списком покупок, подбором залов в городе и личным чатом в меню.
+                    </div>
+                    <div style="font-size: 13px; font-weight: 700; color: #10b981; margin-bottom: 6px;">📅 Когда планируешь начать 60-дневный цикл?</div>
+                    <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                        <button type="button" class="start-date-btn" data-mode="today" style="flex: 1; padding: 7px 10px; border-radius: 8px; border: 1px solid #38bdf8; background: #0284c7; color: #fff; font-size: 12.5px; font-weight: 600; cursor: pointer;">Сегодня</button>
+                        <button type="button" class="start-date-btn" data-mode="tomorrow" style="flex: 1; padding: 7px 10px; border-radius: 8px; border: 1px solid rgba(148,163,184,0.3); background: #1e293b; color: #cbd5e1; font-size: 12.5px; font-weight: 600; cursor: pointer;">Завтра</button>
+                        <input type="date" id="custom-start-date" style="padding: 6px 8px; border-radius: 8px; border: 1px solid rgba(148,163,184,0.3); background: #0f172a; color: #f8fafc; font-size: 12.5px; cursor: pointer;">
+                    </div>
+                </div>
+                <button type="button" class="modal-btn" id="welcome-close-btn" style="width: 100%; padding: 13px 18px; font-size: 15.5px; justify-content: center; background: #0284c7; color: #fff; cursor: pointer;">
+                    Начать путь и заполнить анкету (20 сек) →
                 </button>
             </div>
+
         </div>
     </div>
 
@@ -2127,52 +2138,46 @@
                 return Math.min(60, Math.max(1, day));
             }
 
+            let welcomeAutoTimer = null;
+
+            function closeWelcomeModal() {
+                if (welcomeAutoTimer) {
+                    clearInterval(welcomeAutoTimer);
+                    welcomeAutoTimer = null;
+                }
+                localStorage.setItem(WELCOME_HIDE_KEY, '1');
+                document.getElementById('welcome-modal')?.classList.remove('open');
+            }
+
             function openWelcomeModal(isManual = false) {
                 const welcomeModal = document.getElementById('welcome-modal');
                 const closeBtn = document.getElementById('welcome-close-btn');
-                const dontShowCb = document.getElementById('welcome-dont-show');
                 if (!welcomeModal || !closeBtn) return;
 
-                dontShowCb.checked = localStorage.getItem(WELCOME_HIDE_KEY) === '1';
+                if (welcomeAutoTimer) clearInterval(welcomeAutoTimer);
                 welcomeModal.classList.add('open');
 
-                if (isManual || dontShowCb.checked) {
-                    closeBtn.disabled = false;
-                    closeBtn.style.opacity = '1';
-                    closeBtn.style.cursor = 'pointer';
-                    closeBtn.textContent = 'Начать путь →';
+                if (isManual) {
+                    closeBtn.textContent = 'Закрыть →';
                     return;
                 }
 
-                let secLeft = 7;
-                closeBtn.disabled = true;
-                closeBtn.style.opacity = '0.55';
-                closeBtn.style.cursor = 'not-allowed';
-                closeBtn.textContent = `Подождите ${secLeft} сек...`;
+                localStorage.setItem(WELCOME_HIDE_KEY, '1');
+                let secLeft = 20;
+                closeBtn.textContent = `Закрыть и перейти к анкете (${secLeft} сек) →`;
 
-                const timer = setInterval(() => {
+                welcomeAutoTimer = setInterval(() => {
                     secLeft -= 1;
-                    if (secLeft <= 0 || dontShowCb.checked) {
-                        clearInterval(timer);
-                        closeBtn.disabled = false;
-                        closeBtn.style.opacity = '1';
-                        closeBtn.style.cursor = 'pointer';
-                        closeBtn.textContent = 'Начать путь и заполнить анкету →';
+                    if (secLeft <= 0) {
+                        closeWelcomeModal();
                     } else {
-                        closeBtn.textContent = `Подождите ${secLeft} сек...`;
+                        closeBtn.textContent = `Закрыть и перейти к анкете (${secLeft} сек) →`;
                     }
                 }, 1000);
-
-                dontShowCb.onchange = () => {
-                    if (dontShowCb.checked) {
-                        clearInterval(timer);
-                        closeBtn.disabled = false;
-                        closeBtn.style.opacity = '1';
-                        closeBtn.style.cursor = 'pointer';
-                        closeBtn.textContent = 'Начать путь и заполнить анкету →';
-                    }
-                };
             }
+
+            document.getElementById('welcome-close-btn')?.addEventListener('click', closeWelcomeModal);
+
 
             document.getElementById('welcome-close-btn')?.addEventListener('click', () => {
                 if (document.getElementById('welcome-dont-show')?.checked) {
