@@ -396,6 +396,7 @@ app.post('/api/diet', enforceTwoMonthLimit('diet'), async (req, res) => {
         saveGeneratedPlan(req, advice);
         res.json({ success: true, advice, type: 'diet', bmiData, cached: false, daysLeft: 60, chatHistory: [] });
     } catch (error) {
+
         console.error('🔥 Ошибка /api/diet:', error.response?.data || error.message);
         const advice = getFallbackDietAdvice(userData, bmiData);
         res.json({ success: true, advice, type: 'diet', bmiData, isFallback: true, chatHistory: [] });
