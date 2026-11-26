@@ -446,8 +446,9 @@
                <main class="form-section">
             <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 4px; margin-bottom: 18px;">
     <button type="button" class="burger-btn" id="burger-btn" aria-label="Меню">
-        <i class="fas fa-bars"></i>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
     </button>
+
     <h2 id="main-card-title" style="margin: 0;">🪶 Анкета параметров</h2>
 </div>
 
@@ -852,9 +853,10 @@
                     ↗ Открыть в браузере
                 </a>
             </div>
-            <div class="modal-body" style="padding: 0; flex: 1; overflow: hidden; background: #fff;">
-                <iframe id="inapp-browser-frame" src="about:blank" allowfullscreen allow="autoplay; encrypted-media; fullscreen; picture-in-picture; geolocation" style="width: 100%; height: 100%; border: 0; display: block;"></iframe>
+            <div class="modal-body" style="padding: 0; flex: 1; overflow: hidden; background: #0f172a;">
+                <iframe id="inapp-browser-frame" title="Встроенный браузер Баланс Тела" allowfullscreen allow="autoplay; encrypted-media; fullscreen; picture-in-picture" style="width: 100%; height: 100%; border: 0; display: block;"></iframe>
             </div>
+
         </div>
     </div>
 
@@ -2528,10 +2530,11 @@
             function closeInAppBrowser() {
                 const bModal = document.getElementById('inapp-browser-modal');
                 const bFrame = document.getElementById('inapp-browser-frame');
-                if (bFrame) bFrame.src = 'about:blank';
+                if (bFrame) bFrame.removeAttribute('src');
                 if (bModal) bModal.classList.remove('open');
                 document.body.style.overflow = '';
             }
+
 
             document.getElementById('inapp-browser-close')?.addEventListener('click', closeInAppBrowser);
 
