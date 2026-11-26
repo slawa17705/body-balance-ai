@@ -22,7 +22,6 @@ app.use(cors());
 app.use(express.json({ limit: '50kb' }));
 app.use(express.static('public', { dotfiles: 'allow' }));
 
-// Базовый Rate Limiter для защиты AI-бюджета от спама (макс. 12 запросов/мин на IP)
 const rateLimitMap = new Map();
 setInterval(() => {
     const now = Date.now();
@@ -56,11 +55,7 @@ app.use('/api/', (req, res, next) => {
     next();
 });
 
-
-
-// ==================== ХРАНИЛИЩЕ КЭША НА 60 ДНЕЙ ====================
-
-const TWO_MONTHS_MS = 60 * 24 * 60 * 60 * 1000; // 60 дней
+const TWO_MONTHS_MS = 60 * 24 * 60 * 60 * 1000;
 const CACHE_DIR = fs.existsSync('/data') ? '/data' : __dirname;
 const CACHE_FILE = path.join(CACHE_DIR, 'ai-cache.json');
 
@@ -85,7 +80,6 @@ function saveCache(cacheObj) {
     }
 }
 
-
 function getClientFingerprint(req) {
     const rawIp = req.ip || req.headers['x-forwarded-for'] || 'unknown';
     const cleanIp = String(rawIp).split(',').shift().trim();
@@ -95,11 +89,6 @@ function getClientFingerprint(req) {
     const keySource = `ip_${cleanIp}_ua_${userAgent}_p_${profileTag}`;
     return crypto.createHash('sha256').update(keySource).digest('hex').slice(0, 24);
 }
-
-
-
-
-// ==================== AI НАСТРОЙКИ (PROXYAPI) ====================
 
 const AI_ENDPOINT = "https:" + "//" + "api." + "proxyapi.ru" + "/v1/chat/completions";
 const AI_MODEL = "gpt-4o-mini";
@@ -146,11 +135,7 @@ async function askAI(systemPrompt, userPrompt, maxTokens = 2500, modelName = AI_
 
     return response.data.choices.at(0).message.content;
 }
-
-
-// ==================== MIDDLEWARE БЛОКИРОВКИ НА 60 ДНЕЙ ====================
 const PLAN_VERSION = 5;
-
 
 function enforceTwoMonthLimit(specialistType) {
     return (req, res, next) => {
@@ -201,7 +186,6 @@ function saveGeneratedPlan(req, advice) {
     saveCache(cache);
 }
 
-
 function calculateBMIAndObesity(weight, height) {
     if (!weight || !height) return { bmi: '0.0', category: 'Не определено', obesityDegree: 0 };
     const heightM = height / 100;
@@ -226,8 +210,8 @@ function getFallbackTrainerAdvice(userData, bmiData) {
         `**🎯 ЦЕЛЬ:** ${goal} | **Активность:** ${activity}\n` +
         `${additionalInfo ? `⚠️ **Особенности:** ${additionalInfo}\n` : ''}\n` +
         `• Разминка: 10–15 минут\n` +
-        `• Силовая работа: 2–3 раза в неделю (базовые упражнения с контролем техники)\n` +
-        `• Кардио: ходьба, велосипед или плавание 30–45 минут 2–3 раза в неделю\n` +
+        `• Силовая работа: 3 раза в неделю в удобное для вас время (базовые упражнения с контролем техники)\n` +
+        `• Кардио: ходьба, велосипед или плавание 20–30 минут 3 раза в неделю\n` +
         `• Заминка и растяжка: 10 минут`;
 }
 
@@ -244,17 +228,16 @@ function getFallbackDietAdvice(userData, bmiData) {
     return `🍽️ **ПЕРСОНАЛЬНЫЕ РЕКОМЕНДАЦИИ ПО ПИТАНИЮ (Резервный план)**\n\n` +
         `**👤 ДЛЯ ВАС:** ${name}, ${age} лет, ${genderText}, вес ${weight} кг, рост ${height} см\n` +
         `**📊 ИМТ:** ${bmiData.bmi} (${bmiData.category})\n` +
-        `• Целевая калорийность: ~${calories} ккал/день\n` +
-        `• Белки: ${Math.round(weight * 1.8)} г | Жиры: ${Math.round(weight * 0.9)} г | Вода: ${Math.round(weight * 30)} мл`;
+        `• Целевая калорийность: ~${calories} ккал/день | Вода: ${(weight * 0.03).toFixed(1)} л/день`;
 }
 
 function getFallbackEnergyAdvice(userData, bmiData) {
     const { name, age, weight, goal } = userData;
     return `⚡ **ПЕРСОНАЛЬНЫЕ РЕКОМЕНДАЦИИ ПО ЭНЕРГИИ И ВОССТАНОВЛЕНИЮ (Резервный план)**\n\n` +
         `**👤 ДЛЯ ВАС:** ${name}, ${age} лет, вес ${weight} кг | **ИМТ:** ${bmiData.bmi} | **Цель:** ${goal}\n` +
-        `• Подъём в одно время (7:00–8:00), утренний свет 15 минут\n` +
+        `• Подъём в одно время (7:00–8:00), утренний свет 15–30 минут\n` +
         `• Сон 7.5–8 часов, отказ от экранов за 1 час до сна\n` +
-        `• Дыхательная гимнастика и прогулка на свежем воздухе 30 минут в день`;
+        `• Умеренные приёмы пищи без переедания на ночь (ужин за 3 часа до сна)`;
 }
 
 function formatUserContext(userData, bmiData) {
@@ -279,13 +262,13 @@ function formatUserContext(userData, bmiData) {
 Особые пожелания, травмы, ограничения: ${userData.additionalInfo || 'нет'}
 `.trim();
 }
+
 function getDisclaimer(lang = 'ru') {
     if (lang !== 'ru') {
         return '\n\n---\n⚠️ **Important:** This information is for educational and reference purposes only and does not constitute medical advice, diagnosis, or treatment. Consult a physician before starting a new workout program, diet, or daily routine.';
     }
     return '\n\n---\n⚠️ **Важно:** Вся представленная информация носит исключительно ознакомительный и рекомендательный характер и не является медицинской услугой, диагнозом или назначением лечения. Перед началом новой программы тренировок, изменением рациона или режима дня обязательно проконсультируйтесь с лечащим врачом.';
 }
-
 
 const LANG_NAMES = {
     ru: 'Russian',
@@ -311,19 +294,18 @@ function getLangInstruction(lang = 'ru') {
     return `LANGUAGE: Respond strictly in ${langName}. Translate all headings, sections, and recommendations into ${langName}. Use clear, concise, practical language.`;
 }
 
-
 const ANTI_FLUFF_RULES = [
     'ФОРМАТ ВЫВОДА (СТРОГО):',
     '• Выдавай сразу структурированный практический план без приветствий, вступлений и упоминаний консилиумов, институтов или врачебных ролей.',
     '• ЗАПРЕЩЕНО использовать LaTeX-разметку (никаких \\[, \\], \\times, \\div, \\frac). Пиши формулы только обычными символами: *, /, =, +.',
     '• Никакой воды и общих фраз — только конкретные цифры, упражнения, граммовки и шаги.'
 ].join('\n');
-
-// ==================== ЭНДПОИНТЫ AI-СПЕЦИАЛИСТОВ ====================
 app.post('/api/trainer', enforceTwoMonthLimit('trainer'), async (req, res) => {
     const userData = req.body.userData || {};
     const lang = String(userData?.lang || 'ru').toLowerCase();
     const bmiData = calculateBMIAndObesity(userData.weight, userData.height);
+
+    try {
         const systemPrompt = [
             'Ты — аналитический консилиум спортивной медицины и физиологии тренинга, синтезирующий доказательный консенсус 10 всемирно признанных научных школ (ACSM, NSCA, ВОЗ, спортивная биомеханика, реабилитация позвоночника и теория периодизации).',
             getLangInstruction(lang),
@@ -343,7 +325,8 @@ app.post('/api/trainer', enforceTwoMonthLimit('trainer'), async (req, res) => {
         ].join('\n');
 
         const userPrompt = `Проведи спортивный анализ и составь повторяющийся недельный цикл тренировок:\n\n${formatUserContext(userData, bmiData)}\n\nСтрогая структура ответа:\n1. 📊 Спортивный расчёт профиля (пол, возраст, ИМТ, принцип работы повторяющейся недели в продолжительном режиме и исключённые травмоопасные движения под ограничения из анкеты)\n2. ⏰ Свободный график тренировок (в любое удобное время дня под ваш ритм — 3 раза в неделю, при желании 4 раза; правило паузы после еды)\n3. 🔥 Суставная разминка и активация перед каждой тренировкой (8–10 минут)\n4. 🏋️ Базовый недельный цикл (День 1, День 2, День 3 — с обязательной проработкой ног, спины, груди, плеч, бицепса, трицепса и безопасного кора; подробная техника для КАЖДОГО упражнения)\n5. 📈 Правило плавной прогрессии (как добавлять повторения и рабочий вес без смены упражнений)\n6. ❤️ Кардио-протокол и расчётная пульсовая зона (уд/мин)`;
-       const rawAdvice = await askAI(systemPrompt, userPrompt, 2600);
+
+        const rawAdvice = await askAI(systemPrompt, userPrompt, 2600);
         const advice = rawAdvice + getDisclaimer(lang);
 
         saveGeneratedPlan(req, advice);
@@ -354,9 +337,6 @@ app.post('/api/trainer', enforceTwoMonthLimit('trainer'), async (req, res) => {
         res.json({ success: true, advice, type: 'trainer', bmiData, isFallback: true, chatHistory: [] });
     }
 });
-
-
-
 app.post('/api/diet', enforceTwoMonthLimit('diet'), async (req, res) => {
     const userData = req.body.userData || {};
     const lang = String(userData?.lang || 'ru').toLowerCase();
@@ -390,20 +370,18 @@ app.post('/api/diet', enforceTwoMonthLimit('diet'), async (req, res) => {
         ].join('\n');
 
         const userPrompt = `Составь практический рацион питания на стартовый 2-месячный этап (первые 60 дней перестройки обмена без стресса):\n\n${formatUserContext(userData, bmiData)}\n\nСтрогая структура ответа:\n1. 🎯 Итоговая норма на день (целевая калорийность, норма чистой воды в литрах, питьевой интервал и правило умеренного объёма порции для лёгкости ЖКТ)\n2. 🛒 Продуктовая корзина на неделю в магазин (разнообразный список простых продуктов на 7 дней с точным весом/количеством: кг, г, шт., л — чтобы человек мог просто купить их по списку)\n3. 🍽️ Порционное меню на каждый день (Завтрак, Второй завтрак, Обед, Полдник, Ужин — с точным весом каждой порции в граммах и 1 доступным аналогом для замены)\n4. 🍳 Правила щадящего приготовления (варка, запекание, тушение, пар, умеренность соли и сахара)\n5. 🔄 Протокол 5-й недели (мягкая коррекция гарнира в граммах исключительно при остановке веса и объёмов на 10–14 дней)`;
-      const rawAdvice = await askAI(systemPrompt, userPrompt, 2600);
+
+        const rawAdvice = await askAI(systemPrompt, userPrompt, 2600);
         const advice = rawAdvice + getDisclaimer(lang);
 
         saveGeneratedPlan(req, advice);
         res.json({ success: true, advice, type: 'diet', bmiData, cached: false, daysLeft: 60, chatHistory: [] });
     } catch (error) {
-
         console.error('🔥 Ошибка /api/diet:', error.response?.data || error.message);
         const advice = getFallbackDietAdvice(userData, bmiData);
         res.json({ success: true, advice, type: 'diet', bmiData, isFallback: true, chatHistory: [] });
     }
 });
-
-
 app.post('/api/energy', enforceTwoMonthLimit('energy'), async (req, res) => {
     const userData = req.body.userData || {};
     const lang = String(userData?.lang || 'ru').toLowerCase();
@@ -421,7 +399,8 @@ app.post('/api/energy', enforceTwoMonthLimit('energy'), async (req, res) => {
         ].join('\n');
 
         const userPrompt = `Составь физиологичный почасовой распорядок дня и протокол восстановления для продолжительного режима:\n\n${formatUserContext(userData, bmiData)}\n\nОбязательные разделы:\n1. 🧠 Оценка биоритмов и факторов восстановления под профиль клиента\n2. ⏰ Почасовой распорядок дня (от подъёма до отбоя с естественными окнами еды, воды и активности)\n3. 🏋️ Свободный график тренировок и окна кофеина (тренировки в любое удобное время дня 3–4 раза в неделю с учётом паузы после еды и до сна)\n4. 🛌 Вечерний протокол подготовки к глубокому сну\n5. 🔋 Короткие техники перезагрузки ЦНС и позвоночника в течение рабочего дня`;
-       const rawAdvice = await askAI(systemPrompt, userPrompt, 2500);
+
+        const rawAdvice = await askAI(systemPrompt, userPrompt, 2500);
         const advice = rawAdvice + getDisclaimer(lang);
 
         saveGeneratedPlan(req, advice);
@@ -498,9 +477,9 @@ app.post('/api/daily-feedback', async (req, res) => {
             getLangInstruction(lang),
             ANTI_FLUFF_RULES,
             'ЗАДАЧА ЕЖЕДНЕВНОГО РАЗБОРА:',
-            '• Сравни самочувствие и отзыв пользователя за сегодняшний день с его текущим 8-недельным планом.',
-            '• Если пользователь жалуется, что нагрузка слишком лёгкая («детский сад», не устал, легко) — похвали и предложи конкретную точечную прогрессию на завтра (добавить подход, сократить паузы отдыха, усложнить вариацию или чуть скорректировать темп).',
-            '• Если пользователь пишет, что тяжело, нет сил, болят суставы/мышцы или голодно — прояви эмпатию, успокой и дай щадящую адаптацию на завтра (снизить объём, добавить восстановление/МФР, чуть скорректировать сложные углеводы), не ломая 8-недельный цикл.',
+            '• Сравни самочувствие и отзыв пользователя за сегодняшний день с его текущим планом.',
+            '• Если пользователь жалуется, что нагрузка слишком лёгкая — похвали и предложи конкретную точечную прогрессию на завтра (добавить подход, сократить паузы отдыха или чуть скорректировать темп).',
+            '• Если пользователь пишет, что тяжело, нет сил, болят суставы/мышцы или голодно — прояви эмпатию, успокой и дай щадящую адаптацию на завтра (снизить объём, добавить восстановление/МФР), не ломая основной цикл.',
             '• Если есть конкретный вопрос по плану — ответь точно и по делу.',
             '• Пиши тепло, по-человечески, без канцелярита, 2–4 структурированных абзаца.'
         ].join('\n');
@@ -533,7 +512,6 @@ app.post('/api/daily-feedback', async (req, res) => {
     }
 });
 
-
 app.post('/api/checkin-review', async (req, res) => {
     const { summary, userData } = req.body || {};
     const lang = String(userData?.lang || 'ru').toLowerCase();
@@ -550,7 +528,6 @@ app.post('/api/checkin-review', async (req, res) => {
                 : 'Сначала заполните анкету и получите хотя бы одну рекомендацию.'
         });
     }
-
 
     if (!cache[clientKey]) {
         cache[clientKey] = { createdAt: now, plans: {} };
@@ -579,7 +556,7 @@ app.post('/api/checkin-review', async (req, res) => {
         const review = await askAI(systemPrompt, userPrompt, 500);
 
         cache[clientKey].lastCheckinReview = { text: review, timestamp: now };
-         cache[clientKey].dailyFeedbacks = [];
+        cache[clientKey].dailyFeedbacks = [];
         saveCache(cache);
 
         res.json({
@@ -652,7 +629,9 @@ function sanitizeQuote(raw, name, gender) {
 
 async function generateDailyQuote(userData, dayNum) {
     const name = String(userData?.name || '').trim() || (userData?.gender === 'female' ? 'красавица' : 'друг');
-    const genderLabel = userData?.gender === 'female' ? 'женщина (обращайся тепло, бережно и вдохновляюще)' : 'мужчина (обращайся дружески, уверенно и энергично)';
+    const genderLabel = userData?.gender === 'female'
+        ? 'женщина (обращайся тепло, бережно и вдохновляюще)'
+        : 'мужчина (обращайся дружески, уверенно и энергично)';
     const lang = String(userData?.lang || 'ru').toLowerCase();
 
     const sys = [
@@ -705,7 +684,6 @@ app.post('/api/daily-quote', async (req, res) => {
     res.json({ success: true, quote, dayNumber: dayNum });
 });
 
-// Фоновый планировщик пушей каждые 15 минут с учётом часового пояса устройства
 setInterval(async () => {
     const subs = loadPushSubs();
     const keys = Object.keys(subs);
@@ -776,8 +754,7 @@ setInterval(async () => {
 
     if (changed) savePushSubs(subs);
 }, 15 * 60 * 1000).unref();
-
-// ==================== ВСТРОЕННЫЙ VIP-ЧАТ НАСТАВНИКА (БЕЗ СТОРОННИХ МЕССЕНДЖЕРОВ) ====================
+// ==================== ВСТРОЕННЫЙ VIP-ЧАТ НАСТАВНИКА ====================
 const VIP_CHATS_FILE = path.join(CACHE_DIR, 'vip-chats.json');
 
 function loadVipChats() {
@@ -797,7 +774,6 @@ function saveVipChats(chats) {
     } catch (e) {}
 }
 
-// 1. Клиент отправляет сообщение наставнику из приложения
 app.post('/api/vip-message', (req, res) => {
     const { message, userData, dayNumber, pushEndpoint } = req.body || {};
     const cleanMsg = String(message || '').trim().slice(0, 1500);
@@ -831,14 +807,12 @@ app.post('/api/vip-message', (req, res) => {
     res.json({ success: true, messages: chats[clientId].messages });
 });
 
-// 2. Клиент загружает историю своей переписки с наставником
 app.get('/api/vip-messages', (req, res) => {
     const clientId = getClientFingerprint(req);
     const chats = loadVipChats();
     res.json({ success: true, messages: chats[clientId]?.messages || [] });
 });
 
-// 3. Пульт наставника (для тебя): список диалогов и отправка ответа с Push-уведомлением клиенту
 app.post('/api/mentor/chats', (req, res) => {
     const adminPass = process.env.MENTOR_PASSWORD || 'balans2026';
     if (req.body?.password !== adminPass) {
@@ -867,7 +841,6 @@ app.post('/api/mentor/reply', async (req, res) => {
     });
     saveVipChats(chats);
 
-    // Отправляем клиенту нативный Web Push прямо на закрытый телефон
     const subs = loadPushSubs();
     const targetSub = Object.values(subs).find((s) => s.subscription?.endpoint === chats[clientId].pushEndpoint);
     if (targetSub?.subscription) {
@@ -902,6 +875,3 @@ app.listen(PORT, () => {
 });
 
 module.exports = app;
-
-
-
