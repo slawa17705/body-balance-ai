@@ -3063,24 +3063,22 @@
             }
 
 
-            let vipPollTimer = null;
-            async function openVipChatModal() {
+                     async function openVipChatModal() {
                 if (!vipChatModal) return;
                 vipChatModal.classList.add('open');
-                const fetchMsgs = async () => {
-                    try {
-                        const res = await fetch('/api/' + 'vip-messages');
-                        const data = await res.json();
-                        if (data.success) renderVipMessages(data.messages);
-                    } catch (e) {}
-                };
-                await fetchMsgs();
-                clearInterval(vipPollTimer);
-                vipPollTimer = setInterval(() => {
-                    if (vipChatModal.classList.contains('open')) fetchMsgs();
-                    else clearInterval(vipPollTimer);
-                }, 1500);
+                try {
+                    window._lastVipMsgHash = '';
+                    const res = await fetch('/api/' + 'vip-messages');
+                    const data = await res.json();
+                    if (data.success) renderVipMessages(data.messages);
+                } catch (e) {}
             }
+
+            const userEs = new EventSource('/api/' + 'chat-stream');
+            userEs.onmessage = () => {
+                if (vipChatModal?.classList.contains('open')) openVipChatModal();
+            };
+
 
 
             document.getElementById('open-vip-chat-btn')?.addEventListener('click', openVipChatModal);
