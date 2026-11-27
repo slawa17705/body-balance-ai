@@ -3331,6 +3331,39 @@ if (localStorage.getItem('bt_plan_ver') !== CLIENT_PLAN_VERSION) {
             });
 
         </script>
+<script>
+(function() {
+    function syncSubmitBtnTheme() {
+        const isFemale = document.querySelector('[data-gender="female"].active, .gender-btn.active[data-value="female"]') ||
+            /женск|female/i.test(document.querySelector('.gender-card.active, .gender-option.active')?.textContent || '');
+        document.querySelectorAll('button').forEach(btn => {
+            if (btn.textContent && btn.textContent.includes('Составить программу')) {
+                btn.style.background = isFemale
+                    ? 'linear-gradient(135deg, #d97706, #b45309)'
+                    : 'linear-gradient(135deg, #0284c7, #10b981)';
+            }
+        });
+    }
+    document.addEventListener('click', () => setTimeout(syncSubmitBtnTheme, 50));
+    window.addEventListener('load', syncSubmitBtnTheme);
+    setTimeout(syncSubmitBtnTheme, 300);
+})();
+</script>
+<style>
+footer, .footer, [class*="footer"] {
+    color: rgba(255, 255, 255, 0.82) !important;
+    font-size: 12px !important;
+    text-align: center !important;
+    padding: 8px 14px !important;
+    line-height: 1.5 !important;
+    white-space: normal !important;
+}
+footer a, .footer a, [class*="footer"] a {
+    color: #fff !important;
+}
+</style>
+
+        
 </body>
 
 </html>
