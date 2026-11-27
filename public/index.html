@@ -1103,7 +1103,8 @@
         <div class="modal" id="shopping-modal" aria-hidden="true">
             <div class="modal-content" style="max-width: 480px;">
                 <div class="modal-header">
-                    <h3>🛒 Список продуктов в магазин</h3>
+                   <h3>🛒 Список продуктов на 7 дней</h3>
+
                     <button type="button" class="modal-close" id="shopping-modal-close"
                         aria-label="Закрыть">&times;</button>
                 </div>
@@ -2412,7 +2413,7 @@
                     if (saved) {
                         try {
                             const parsed = JSON.parse(saved);
-                            if (parsed.text && parsed.version === 4 && (Date.now() - parsed.time) < LOCK_MS) {
+                                                   if (parsed.text && parsed.version === 6 && (Date.now() - parsed.time) < LOCK_MS) {
                                 const days = Math.ceil((LOCK_MS - (Date.now() - parsed.time)) / 86400000);
                                 openResultModal(`${title} (${days} d)`, parsed.text, parsed.time);
                                 return;
@@ -2437,7 +2438,7 @@
                         const data = await res.json();
                         if (!res.ok || !data.success) throw new Error(data.error || 'Server error');
 
-                        const record = { text: data.advice, time: Date.now(), version: 4 };
+                          const record = { text: data.advice, time: Date.now(), version: 6 };
                         localStorage.setItem('bt_res_' + key, JSON.stringify(record));
                         if (!localStorage.getItem('bt_checkin_start')) {
                             localStorage.setItem('bt_checkin_start', String(Date.now()));
@@ -2546,35 +2547,34 @@
                     return (getCycleDayNumber() - 1) % 5;
                 }
 
-                async function loadDailyQuoteUI(dayNum) {
-                    const quoteEl = document.getElementById('daily-quote-text');
-                    if (!quoteEl) return;
-                    if (dayNum < 2) return;
-                    const todayStr = new Date().toISOString().slice(0, 10);
-                    const cacheKey = `bt_daily_quote_${todayStr}`;
-                    const cachedQuote = localStorage.getItem(cacheKey);
-                    if (cachedQuote) {
-                        quoteEl.textContent = cachedQuote;
-                        return;
-                    }
-                    if (new Date().getHours() < 10) return;
+            async function loadDailyQuoteUI(dayNum) {
+                const quoteEl = document.getElementById('daily-quote-text');
+                if (!quoteEl) return;
+                const userData = getFormData();
+                if (!userData.name) return;
 
-                    const userData = getFormData();
-                    if (!userData.name) return;
-
-                    try {
-                        const res = await fetch('/api/' + 'daily-quote', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ userData, dayNumber: dayNum })
-                        });
-                        const data = await res.json();
-                        if (data.success && data.quote) {
-                            quoteEl.textContent = data.quote;
-                            localStorage.setItem(cacheKey, data.quote);
-                        }
-                    } catch (e) { }
+                const todayStr = new Date().toISOString().slice(0, 10);
+                const cacheKey = `bt_daily_quote_v6_${todayStr}`;
+                const cachedQuote = localStorage.getItem(cacheKey);
+                if (cachedQuote) {
+                    quoteEl.textContent = cachedQuote;
+                    return;
                 }
+
+                try {
+                    const res = await fetch('/api/' + 'daily-quote', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ userData, dayNumber: dayNum })
+                    });
+                    const data = await res.json();
+                    if (data.success && data.quote) {
+                        quoteEl.textContent = data.quote;
+                        localStorage.setItem(cacheKey, data.quote);
+                    }
+                } catch (e) {}
+            }
+
 
                 function syncTodayCheckboxes() {
                     const dNum = getTodayIndexInFive() + 1;
@@ -2644,9 +2644,80 @@
                     refreshMainScreenMode();
                 });
 
-                document.getElementById('today-trainer-btn')?.addEventListener('click', () => runLockedRequest('/api/' + 'trainer', 'trainer'));
-                document.getElementById('today-diet-btn')?.addEventListener('click', () => runLockedRequest('/api/' + 'diet', 'diet'));
-                document.getElementById('today-energy-btn')?.addEventListener('click', () => runLockedRequest('/api/' + 'energy', 'energy'));
+            function extractTodayDietView(fullText) {
+                const daysRu = ['Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота'];
+                const todayName = daysRu[new Date().getDay()];
+                const dayRegex = new RegExp(`(?:^|\\n)\\s*(?:\\*\\*|#{1,4})?\\s*${todayName}[:\\*\\s\\n]([\\s\\S]*?)(?=\\n\\s*(?:\\*\\*|#{1,4})?\\s*(?:Понедельник|Вторник|Среда|Четверг|Пятница|Суббота|Воскресенье)[:\\*\\s]|\\n\\s*5\\.\\s*🍳|\\n\\s*---|$)`, 'i');
+                const match = fullText.match(dayRegex);
+                if (!match) return null;
+                const normMatch = fullText.match(/1\.\s*🎯[\s\S]*?(?=\n\s*2\.\s*🫄|$)/i);
+                const normHeader = normMatch ? normMatch.at(0).trim() + '\n\n' : '';
+                return `${normHeader}### 📅 Рацион на сегодня (${todayName}):\n${match.at(1).trim()}`;
+            }
+
+            function extractTodayTrainerView(fullText) {
+                const cycleDay = getCycleDayNumber();
+                const dayInWeek = ((cycleDay - 1) % 7) + 1;
+                const trainMap = { 1: 1, 3: 2, 5: 3 };
+                const activeTrainNum = trainMap[dayInWeek];
+
+                if (!activeTrainNum) {
+                    const cardioMatch = fullText.match(/7\.\s*❤️[\s\S]*?(?=\n\s*8\.\s*🔗|\n\s*---|$)/i);
+                    const cardioText = cardioMatch ? cardioMatch.at(0).trim() : '• Лёгкая ходьба 20–30 минут в комфортном темпе, суставная разминка и полноценный сон.';
+                    return `### 🌿 Сегодня день восстановления (День ${dayInWeek} недели)\n\nПо графику 3 базовых тренировок в неделю сегодня отдых от силовых нагрузок.\n\n${cardioText}`;
+                }
+
+                const dayRegex = new RegExp(`(?:День|Day)\\s*${activeTrainNum}[^\\n]*([\\s\\S]*?)(?=(?:День|Day)\\s*${activeTrainNum + 1}|5\\.\\s*|Раздел\\s*«Техника»|$)`, 'i');
+                const dayMatch = fullText.match(dayRegex);
+                if (!dayMatch) return null;
+
+                const warmupMatch = fullText.match(/3\.\s*🔥[\s\S]*?(?=\n\s*4\.\s*|$)/i);
+                const techMatch = fullText.match(/(?:5\.\s*)?Раздел\s*«Техника»[\s\S]*?(?=\n\s*6\.\s*|$)/i);
+
+                return [
+                    `### 🏋️ Тренировка на сегодня (День ${activeTrainNum} цикла)`,
+                    warmupMatch ? warmupMatch.at(0).trim() : '',
+                    `**Упражнения на сегодня:**\n${dayMatch.at(0).trim()}`,
+                    techMatch ? techMatch.at(0).trim() : ''
+                ].filter(Boolean).join('\n\n');
+            }
+
+            function openTodayFocusedPlan(key, extractorFn) {
+                const t = I18N[currentLang] || I18N.en;
+                const title = t.planNames[key];
+                const saved = localStorage.getItem('bt_res_' + key);
+                if (!saved) {
+                    runLockedRequest('/api/' + key, key);
+                    return;
+                }
+                try {
+                    const parsed = JSON.parse(saved);
+                    if (!parsed.text || parsed.version !== 6 || (Date.now() - parsed.time) >= LOCK_MS) {
+                        runLockedRequest('/api/' + key, key);
+                        return;
+                    }
+                    const focused = extractorFn(parsed.text);
+                    if (!focused) {
+                        openResultModal(title, parsed.text, parsed.time);
+                        return;
+                    }
+                    openResultModal(`${title} • Сегодня`, focused, parsed.time);
+                    const fullBtn = document.createElement('button');
+                    fullBtn.type = 'button';
+                    fullBtn.className = 'drawer-btn';
+                    fullBtn.style.cssText = 'margin-top:16px;justify-content:center;background:rgba(56,189,248,0.18);border-color:#38bdf8;font-weight:700;';
+                    fullBtn.textContent = '📋 Показать всю неделю целиком';
+                    fullBtn.onclick = () => openResultModal(title, parsed.text, parsed.time);
+                    modalBody.appendChild(fullBtn);
+                } catch (e) {
+                    runLockedRequest('/api/' + key, key);
+                }
+            }
+
+            document.getElementById('today-trainer-btn')?.addEventListener('click', () => openTodayFocusedPlan('trainer', extractTodayTrainerView));
+            document.getElementById('today-diet-btn')?.addEventListener('click', () => openTodayFocusedPlan('diet', extractTodayDietView));
+            document.getElementById('today-energy-btn')?.addEventListener('click', () => runLockedRequest('/api/' + 'energy', 'energy'));
+
 
                 function openShoppingListModal() {
                     const body = document.getElementById('shopping-list-body');
@@ -2661,7 +2732,7 @@
                         return;
                     }
 
-                    const basketMatch = dietText.match(/2\.\s*🛒[\s\S]*?(?=\n\s*3\.\s*🍽️|$)/i);
+                    const basketMatch = dietText.match(/[23]\.\s*🛒[\s\S]*?(?=\n\s*[34]\.\s*🍽️|$)/i);
                     const sourceBlock = basketMatch ? basketMatch.at(0) : dietText.split(/4\.\s*🍳|5\.\s*🔄/i).at(0);
 
                     const lines = sourceBlock.split('\n')
@@ -2683,7 +2754,7 @@
                     if (uniqueItems.length === 0) {
                         body.innerHTML = '<p style="color:#cbd5e1;">Откройте раздел «Питание и КБЖУ» — там расписана ваша продуктовая матрица на неделю.</p>';
                     } else {
-                        body.innerHTML = `<p style="font-size:12px; color:#94a3b8; margin-bottom:10px;">Нажимайте на продукты у полки в магазине, чтобы вычеркнуть купленное:</p>` +
+                                            body.innerHTML = `<p style="font-size:12px; color:#94a3b8; margin-bottom:10px;">Рассчитано на 7 дней под ваш калораж. Нажимайте на продукты у полки в магазине, чтобы вычеркнуть купленное:</p>` +
                             uniqueItems.map((item, idx) => {
                                 const isDone = Boolean(checkedStore[idx]);
                                 const safeText = item.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -2986,77 +3057,66 @@
                 });
 
 
-                // Личный чат с VIP-наставником (без сторонних мессенджеров)
-                const vipChatModal = document.getElementById('vip-chat-modal');
-                const vipChatHistory = document.getElementById('vip-chat-history');
+            // Личный чат с наставником (красивое окно в приложении + мгновенная отправка в WhatsApp)
+            const vipChatModal = document.getElementById('vip-chat-modal');
+            const vipChatHistory = document.getElementById('vip-chat-history');
 
-                function renderVipMessages(messages) {
-                    if (!vipChatHistory) return;
-                    if (!messages || messages.length === 0) {
-                        vipChatHistory.innerHTML = '<div style="color:#94a3b8;text-align:center;margin:auto;">Напишите ваш вопрос наставнику — ответ придёт прямо сюда и уведомлением на экран телефона.</div>';
-                        return;
-                    }
-                    vipChatHistory.innerHTML = messages.map((m) => {
-                        const isMentor = m.sender === 'mentor';
-                        const align = isMentor ? 'align-self:flex-start;background:#0284c7;color:#fff;' : 'align-self:flex-end;background:#1e293b;color:#f8fafc;';
-                        const label = isMentor ? '🏅 Наставник' : 'Вы';
-                        const timeStr = new Date(m.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-                        return `<div style="${align}padding:8px 12px;border-radius:12px;max-width:85%;line-height:1.45;">
-                        <div style="font-size:10px;opacity:0.75;margin-bottom:2px;">${label} • ${timeStr}</div>
+            function renderVipMessages(messages) {
+                if (!vipChatHistory) return;
+                if (!messages || messages.length === 0) {
+                    vipChatHistory.innerHTML = '<div style="color:#94a3b8;text-align:center;margin:auto;">Напишите ваш вопрос наставнику — сообщение сразу откроется в WhatsApp на номер наставника с данными вашей анкеты.</div>';
+                    return;
+                }
+                vipChatHistory.innerHTML = messages.map((m) => {
+                    const timeStr = new Date(m.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                    return `<div style="align-self:flex-end;background:#1e293b;color:#f8fafc;padding:8px 12px;border-radius:12px;max-width:85%;line-height:1.45;">
+                        <div style="font-size:10px;opacity:0.75;margin-bottom:2px;">Вы (отправлено в WhatsApp) • ${timeStr}</div>
                         <div>${escapeHTML(m.text)}</div>
                     </div>`;
-                    }).join('');
-                    vipChatHistory.scrollTop = vipChatHistory.scrollHeight;
+                }).join('');
+                vipChatHistory.scrollTop = vipChatHistory.scrollHeight;
+            }
+
+            function openVipChatModal() {
+                if (!vipChatModal) return;
+                vipChatModal.classList.add('open');
+                try {
+                    const saved = JSON.parse(localStorage.getItem('bt_vip_wa_log') || '[]');
+                    renderVipMessages(saved);
+                } catch (e) {
+                    renderVipMessages([]);
                 }
+            }
 
-                async function openVipChatModal() {
-                    if (!vipChatModal) return;
-                    vipChatModal.classList.add('open');
-                    try {
-                        const res = await fetch('/api/' + 'vip-messages');
-                        const data = await res.json();
-                        if (data.success) renderVipMessages(data.messages);
-                    } catch (e) { }
+            document.getElementById('open-vip-chat-btn')?.addEventListener('click', openVipChatModal);
+            document.getElementById('vip-chat-close')?.addEventListener('click', () => vipChatModal?.classList.remove('open'));
+
+            document.getElementById('vip-chat-send')?.addEventListener('click', () => {
+                const inp = document.getElementById('vip-chat-input');
+                const msg = inp?.value?.trim() || '';
+                if (!msg) {
+                    showToast('Введите текст вопроса для наставника', true);
+                    return;
                 }
+                inp.value = '';
 
-                document.getElementById('open-vip-chat-btn')?.addEventListener('click', openVipChatModal);
-                document.getElementById('vip-chat-close')?.addEventListener('click', () => vipChatModal?.classList.remove('open'));
+                const log = JSON.parse(localStorage.getItem('bt_vip_wa_log') || '[]');
+                log.push({ text: msg, time: Date.now() });
+                localStorage.setItem('bt_vip_wa_log', JSON.stringify(log.slice(-20)));
+                renderVipMessages(log.slice(-20));
 
-                document.getElementById('vip-chat-send')?.addEventListener('click', async () => {
-                    const inp = document.getElementById('vip-chat-input');
-                    const msg = inp?.value?.trim() || '';
-                    if (!msg) return;
-                    inp.value = '';
+                const u = getFormData();
+                const dayNum = getCycleDayNumber();
+                const goalLabels = {
+                    'weight-loss': 'Снижение веса',
+                    'muscle-gain': 'Набор массы',
+                    'endurance': 'Выносливость',
+                    'health': 'Оздоровление'
+                };
+                const fullWaText = `Здравствуйте! Вопрос от клиента «Баланс тела» (Имя: ${u.name || 'Не указано'}, ${u.age || '-'} лет, День ${dayNum} из 60, Цель: ${goalLabels[u.goal] || u.goal}):\n\n${msg}`;
+                window.open('https:' + '//' + 'wa.me/' + WA_PHONE + '?text=' + encodeURIComponent(fullWaText), '_blank');
+            });
 
-                    let pushEndpoint = '';
-                    try {
-                        const reg = await navigator.serviceWorker?.ready;
-                        const sub = await reg?.pushManager?.getSubscription();
-                        if (sub) pushEndpoint = sub.endpoint;
-                    } catch (e) { }
-
-                    try {
-                        const res = await fetch('/api/' + 'vip-message', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({
-                                message: msg,
-                                userData: getFormData(),
-                                dayNumber: getCycleDayNumber(),
-                                pushEndpoint
-                            })
-                        });
-                        const data = await res.json();
-                        if (data.success) {
-                            renderVipMessages(data.messages);
-                            showToast('Сообщение отправлено наставнику');
-                        } else {
-                            showToast(data.error || 'Ошибка отправки', true);
-                        }
-                    } catch (e) {
-                        showToast('Ошибка сети', true);
-                    }
-                });
 
                 // Переключаем кнопку сертификата 6-го дня на открытие личного VIP-чата
                 const certActBtn = document.getElementById('vip-cert-activate-btn');
