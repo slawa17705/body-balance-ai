@@ -58,11 +58,13 @@
 
 <div class="topbar">
     <h1>🏅 Пульт наставника</h1>
-<div id="top-actions" style="display:none;gap:8px;">
+<div id="top-actions" style="display:none;gap:6px;">
     <button type="button" id="gen-vip-btn" class="btn btn-green">🎟️ VIP-код</button>
     <button type="button" id="mentor-push-btn" class="btn btn-warn">🔔 Уведомления</button>
+    <button type="button" id="clear-chats-btn" class="btn" style="background:#dc2626;">🗑️ Очистить</button>
     <button type="button" id="refresh-btn" class="btn">🔄</button>
 </div>
+
 
 </div>
 
@@ -307,6 +309,25 @@
          prompt('Ваш новый VIP-код на 60 дней (скопирован в буфер, отправьте клиенту или другу):', data.code);
      } else {
          alert(data.error || 'Ошибка');
+     }
+ });
+     document.getElementById('clear-chats-btn')?.addEventListener('click', async () => {
+     if (!confirm('Удалить ВСЕ диалоги из пульта? Рекомендации и VIP-доступы пользователей сохранятся.')) return;
+     const res = await fetch('/api/mentor/clear-chats', {
+         method: 'POST',
+         headers: { 'Content-Type': 'application/json' },
+         body: JSON.stringify({ password: savedPass })
+     });
+     const data = await res.json();
+     if (data.success) {
+         selectedClientId = null;
+         allChats = [];
+         if (typeof layoutEl !== 'undefined' && layoutEl) layoutEl.classList.remove('mobile-chat-open');
+         renderUserList();
+         renderActiveChat();
+         alert('✅ Все тестовые диалоги удалены!');
+     } else {
+         alert(data.error || 'Ошибка очистки');
      }
  });
 
