@@ -622,9 +622,12 @@ app.post('/api/daily-feedback', async (req, res) => {
 
     const cache = loadCache();
     const clientKey = getClientFingerprint(req);
+    if (!cache[clientKey]) cache[clientKey] = { createdAt: Date.now(), plans: {} };
     const userEntry = cache[clientKey];
-    const plansObj = userEntry?.plans || {};
+    const physKey = getPlanPhysKey(req);
+    const plansObj = cache[physKey]?.plans || userEntry?.plans || {};
     const planKeys = Object.keys(plansObj);
+
 
     if (planKeys.length === 0 || !userData?.name || !userData?.weight || !userData?.height) {
         return res.status(400).json({
@@ -707,7 +710,10 @@ app.post('/api/checkin-review', async (req, res) => {
     const clientKey = getClientFingerprint(req);
     const now = Date.now();
 
-    const hasPlans = cache[clientKey]?.plans && Object.keys(cache[clientKey].plans).length > 0;
+        const physKey = getPlanPhysKey(req);
+    const hasPlans = (cache[physKey]?.plans && Object.keys(cache[physKey].plans).length > 0) ||
+                     (cache[clientKey]?.plans && Object.keys(cache[clientKey].plans).length > 0);
+
     if (!hasPlans || !userData?.name || !userData?.weight || !userData?.height) {
         return res.status(400).json({
             success: false,
