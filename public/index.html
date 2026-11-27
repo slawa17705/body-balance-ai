@@ -3194,7 +3194,20 @@
                     openWelcomeModal(false);
                 }
 
-                const APP_RELEASE = '2026-11-26-v7';
+                           if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.ready.then((reg) => reg.pushManager?.getSubscription()).then((sub) => {
+                    if (sub && sub.endpoint) {
+                        fetch('/api/' + 'push-seen', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ endpoint: sub.endpoint, tzOffset: new Date().getTimezoneOffset() })
+                        }).catch(() => {});
+                    }
+                }).catch(() => {});
+            }
+
+            const APP_RELEASE = '2026-11-27-v8';
+
                 const savedRelease = localStorage.getItem('bt_release_ver');
                 const hasOldData = ['bt_res_trainer', 'bt_res_diet', 'bt_res_energy', 'bt_checkin_start']
                     .some((k) => Boolean(localStorage.getItem(k)));
