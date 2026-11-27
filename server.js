@@ -169,7 +169,7 @@ async function askAI(systemPrompt, userPrompt, maxTokens = 2500, modelName = AI_
 
     return response.data.choices.at(0).message.content;
 }
-const PLAN_VERSION = 7;
+const PLAN_VERSION = 8;
 
 function enforceTwoMonthLimit(specialistType) {
     return (req, res, next) => {
