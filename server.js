@@ -70,7 +70,7 @@ const CACHE_DIR = fs.existsSync('/data') ? '/data' : __dirname;
 const CACHE_FILE = path.join(CACHE_DIR, 'ai-cache.json');
 try {
     const rawCache = fs.existsSync(CACHE_FILE) ? fs.readFileSync(CACHE_FILE, 'utf8') : '';
-    if (rawCache && !rawCache.includes('v8|')) fs.unlinkSync(CACHE_FILE);
+    if (rawCache && !rawCache.includes('v9|')) fs.unlinkSync(CACHE_FILE);
 } catch (e) {}
 
 
@@ -174,7 +174,7 @@ async function askAI(systemPrompt, userPrompt, maxTokens = 2500, modelName = AI_
 
     return response.data.choices.at(0).message.content;
 }
-const PLAN_VERSION = 8;
+const PLAN_VERSION = 9;
 
 function enforceTwoMonthLimit(specialistType) {
     return (req, res, next) => {
