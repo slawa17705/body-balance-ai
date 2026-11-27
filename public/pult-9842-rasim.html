@@ -48,10 +48,12 @@
 
 <div class="topbar">
     <h1>🏅 Пульт наставника</h1>
-    <div id="top-actions" style="display:none;gap:8px;">
-        <button type="button" id="mentor-push-btn" class="btn btn-warn">🔔 Уведомления</button>
-        <button type="button" id="refresh-btn" class="btn">🔄</button>
-    </div>
+<div id="top-actions" style="display:none;gap:8px;">
+    <button type="button" id="gen-vip-btn" class="btn btn-green">🎟️ VIP-код</button>
+    <button type="button" id="mentor-push-btn" class="btn btn-warn">🔔 Уведомления</button>
+    <button type="button" id="refresh-btn" class="btn">🔄</button>
+</div>
+
 </div>
 
 <div id="login-box">
@@ -283,6 +285,20 @@
             loadChats();
         }
     };
+ document.getElementById('gen-vip-btn')?.addEventListener('click', async () => {
+     const res = await fetch('/api/mentor/create-vip-code', {
+         method: 'POST',
+         headers: { 'Content-Type': 'application/json' },
+         body: JSON.stringify({ password: savedPass })
+     });
+     const data = await res.json();
+     if (data.success) {
+         try { await navigator.clipboard.writeText(data.code); } catch (e) {}
+         prompt('Ваш новый VIP-код на 60 дней (скопирован в буфер, отправьте клиенту или другу):', data.code);
+     } else {
+         alert(data.error || 'Ошибка');
+     }
+ });
 
     if (savedPass) loadChats();
 </script>
