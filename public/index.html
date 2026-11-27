@@ -1246,10 +1246,15 @@
             </div>
         </div>
 
-        <script>
-
-
-
+ <script>
+const CLIENT_PLAN_VERSION = '9';
+if (localStorage.getItem('bt_plan_ver') !== CLIENT_PLAN_VERSION) {
+    Object.keys(localStorage).forEach(k => {
+        if (k !== 'bt_device_id' && k !== 'bt_mentor_pass') localStorage.removeItem(k);
+    });
+    if (window.indexedDB) indexedDB.deleteDatabase('balans_tela_backup');
+    localStorage.setItem('bt_plan_ver', CLIENT_PLAN_VERSION);
+}
 
             // === Автоматическое резервное сохранение в IndexedDB (защита от очистки кэша) ===
             (function () {
@@ -1268,6 +1273,7 @@
                         req.onerror = () => reject(req.error);
                     });
                 }
+
 
                 openBackupDB().then(db => {
                     // Если localStorage пуст — молча восстанавливаем всё из IndexedDB
