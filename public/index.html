@@ -3041,6 +3041,10 @@
 
             function renderVipMessages(messages) {
                 if (!vipChatHistory) return;
+                const newHash = JSON.stringify((messages || []).map(m => ({ s: m.sender, t: m.time, len: m.text?.length || 0 })));
+                if (window._lastVipMsgHash === newHash) return;
+                window._lastVipMsgHash = newHash;
+
                 if (!messages || messages.length === 0) {
                     vipChatHistory.innerHTML = '<div style="color:#94a3b8;text-align:center;margin:auto;">Напишите ваш вопрос наставнику — ответ придёт прямо сюда и уведомлением на экран телефона.</div>';
                     return;
@@ -3057,6 +3061,7 @@
                 }).join('');
                 vipChatHistory.scrollTop = vipChatHistory.scrollHeight;
             }
+
 
             let vipPollTimer = null;
             async function openVipChatModal() {
