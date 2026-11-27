@@ -32,7 +32,10 @@
         <div id="panel-box" style="display: none;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
                 <span id="chats-count" style="font-size: 13px; color: #94a3b8;">Активных диалогов: 0</span>
-                <button type="button" id="refresh-btn" class="modal-btn" style="background: #0284c7;">🔄 Обновить</button>
+                                <div style="display:flex;gap:8px;">
+                    <button type="button" id="mentor-push-btn" class="modal-btn" style="background: #f59e0b; color: #0f172a;">🔔 Уведомления</button>
+                    <button type="button" id="refresh-btn" class="modal-btn" style="background: #0284c7;">🔄 Обновить</button>
+                </div>
             </div>
             <div id="chats-container"></div>
         </div>
@@ -115,6 +118,31 @@
         });
         document.getElementById('refresh-btn').addEventListener('click', loadChats);
         if (savedPass) loadChats();
+                document.getElementById('mentor-push-btn')?.addEventListener('click', async () => {
+            try {
+                const perm = await Notification.requestPermission();
+                if (perm !== 'granted') return alert('Разрешите уведомления в настройках iPhone / браузера');
+                const reg = await navigator.serviceWorker.register('/sw.js');
+                await navigator.serviceWorker.ready;
+                const keyRes = await fetch('/api/vapid-public-key');
+                const { publicKey } = await keyRes.json();
+                const padding = '='.repeat((4 - publicKey.length % 4) % 4);
+                const raw = atob((publicKey + padding).replace(/-/g, '+').replace(/_/g, '/'));
+                const keyArr = Uint8Array.from([...raw].map(c => c.charCodeAt(0)));
+                const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyArr });
+                const res = await fetch('/api/mentor/subscribe-push', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ password: savedPass, subscription: sub })
+                });
+                const data = await res.json();
+                if (data.success) alert('✅ Уведомления наставника включены!');
+                else alert('Ошибка подписки');
+            } catch (e) {
+                alert('Ошибка: ' + e.message);
+            }
+        });
+
     </script>
 </body>
 </html>
