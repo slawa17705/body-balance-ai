@@ -2603,15 +2603,10 @@
                     const navCard = document.getElementById('nav-drawer-card');
                     const badgeEl = document.getElementById('active-day-badge');
 
-                    if (!isReadyForDayView || forceFormMode) {
+                     if (!isReadyForDayView || forceFormMode) {
                         if (activeView) activeView.style.display = 'none';
                         if (formView) formView.style.display = 'block';
                         if (titleEl) titleEl.textContent = '🪶 Анкета параметров';
-                        if (navCard) navCard.style.display = hasPlans ? 'block' : 'none';
-                        if (toggleBtn) {
-                            toggleBtn.style.display = hasPlans ? 'flex' : 'none';
-                            toggleBtn.querySelector('span').textContent = '🔥 Вернуться к плану дня';
-                        }
                         return;
                     }
 
@@ -2619,14 +2614,11 @@
                     if (formView) formView.style.display = 'none';
                     if (titleEl) titleEl.textContent = `🔥 День ${dayNum} из 60`;
                     if (badgeEl) badgeEl.textContent = `День ${dayNum} из 60`;
-                    if (navCard) navCard.style.display = 'block';
-                    if (toggleBtn) {
-                        toggleBtn.style.display = 'flex';
-                    }
 
                     syncTodayCheckboxes();
                     loadDailyQuoteUI(dayNum);
                 }
+
 
 
 
