@@ -357,7 +357,7 @@ const SHARED_RULES = [
     '• Запрещено назначать лекарства, БАДы и гормональные средства (включая мелатонин).',
     '• В конце ответа одним коротким абзацем (3–4 предложения) покажи связь с двумя другими разделами программы — БЕЗ пересказа их содержания, только как они поддерживают друг друга.'
 ].join('\n');
-// Математический калькулятор недельной корзины строго по 7-дневному меню
+// Математический калькулятор недельной корзины строго по 7-дневному меню (г, кг, мл, л, шт)
 function syncBasketWithMenu(rawAdvice) {
     try {
         const text = String(rawAdvice || '');
@@ -368,7 +368,7 @@ function syncBasketWithMenu(rawAdvice) {
         const menuText = menuMatch.at(0);
         const totals = new Map();
 
-        const itemRegex = /([А-Яа-яЁёA-Za-z][А-Яа-яЁёA-Za-z\s\-]{2,34}?)\s*(?:\(|—|-|:)?\s*(\d+(?:[.,]\d+)?)\s*(г|гр|кг|мл|л)\b/gi;
+        const itemRegex = /([А-Яа-яЁёA-Za-z][А-Яа-яЁёA-Za-z\s\-]{2,34}?)\s*(?:\(|—|-|:)?\s*(\d+(?:[.,]\d+)?)\s*(г|гр|кг|мл|л|шт)\b/gi;
         let m;
         while ((m = itemRegex.exec(menuText)) !== null) {
             let name = (m.at(1) || '')
@@ -381,14 +381,21 @@ function syncBasketWithMenu(rawAdvice) {
             let qty = parseFloat(String(m.at(2)).replace(',', '.'));
             const unit = String(m.at(3)).toLowerCase();
             const isLiquid = unit === 'мл' || unit === 'л';
+            const isPiece = unit === 'шт';
             if (unit === 'кг' || unit === 'л') qty *= 1000;
 
             const prev = totals.get(normKey);
-            if (prev && prev.isLiquid === isLiquid) {
+            if (isPiece) {
+                if (prev && prev.isPiece) prev.pieces += qty;
+                else if (!prev) {
+                    const displayName = name.charAt(0).toUpperCase() + name.slice(1);
+                    totals.set(normKey, { name: displayName, pieces: qty, isLiquid: false, isPiece: true });
+                }
+            } else if (prev && prev.isLiquid === isLiquid && !prev.isPiece) {
                 prev.grams += qty;
             } else if (!prev) {
                 const displayName = name.charAt(0).toUpperCase() + name.slice(1);
-                totals.set(normKey, { name: displayName, grams: qty, isLiquid });
+                totals.set(normKey, { name: displayName, grams: qty, isLiquid, isPiece: false });
             }
         }
 
@@ -396,6 +403,10 @@ function syncBasketWithMenu(rawAdvice) {
 
         const lines = ['3) 🛒 Продуктовая корзина на 7 дней в магазин (точный расчёт по меню):'];
         for (const item of totals.values()) {
+            if (item.isPiece) {
+                lines.push(`• ${item.name}: ${Math.ceil(item.pieces)} шт.`);
+                continue;
+            }
             const rounded = Math.ceil(item.grams / 50) * 50;
             let formattedQty = '';
             if (item.isLiquid) {
@@ -411,6 +422,7 @@ function syncBasketWithMenu(rawAdvice) {
         return rawAdvice;
     }
 }
+
 
 app.post('/api/trainer', enforceTwoMonthLimit('trainer'), async (req, res) => {
     const userData = req.body.userData || {};
