@@ -555,14 +555,6 @@
                 <option value="uz">🇺🇿 Oʻzbekcha (UZ)</option>
             </select>
         </div>
-        <!-- Возврат к анкете -->
-        <div class="drawer-card" id="nav-drawer-card" style="display: none;">
-            <h4>✨ Навигация</h4>
-            <button type="button" class="drawer-btn" id="toggle-form-view-btn">
-                <span>🪶 Моя анкета параметров</span>
-                <i class="fas fa-edit"></i>
-            </button>
-        </div>
 
 
 
@@ -2606,7 +2598,6 @@
                     const formView = document.getElementById('questionnaire-view');
                     const titleEl = document.getElementById('main-card-title');
                     const navCard = document.getElementById('nav-drawer-card');
-                    const toggleBtn = document.getElementById('toggle-form-view-btn');
                     const badgeEl = document.getElementById('active-day-badge');
 
                     if (!isReadyForDayView || forceFormMode) {
@@ -2628,7 +2619,6 @@
                     if (navCard) navCard.style.display = 'block';
                     if (toggleBtn) {
                         toggleBtn.style.display = 'flex';
-                        toggleBtn.querySelector('span').textContent = '📝 Изменить параметры анкеты';
                     }
 
                     syncTodayCheckboxes();
@@ -2636,13 +2626,6 @@
                 }
 
 
-
-                document.getElementById('toggle-form-view-btn')?.addEventListener('click', () => {
-                    document.getElementById('side-drawer')?.classList.remove('open');
-                    document.getElementById('drawer-backdrop')?.classList.remove('open');
-                    forceFormMode = !forceFormMode;
-                    refreshMainScreenMode();
-                });
 
             function extractTodayDietView(fullText) {
                 const daysRu = ['Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота'];
