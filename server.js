@@ -23,6 +23,14 @@ app.use(express.json({ limit: '50kb' }));
 app.use(express.static('public', { dotfiles: 'allow' }));
 
 const rateLimitMap = new Map();
+const sseClients = new Set();
+function broadcastChatEvent(payload) {
+    const data = `data: ${JSON.stringify(payload)}\n\n`;
+    for (const client of sseClients) {
+        try { client.write(data); } catch (e) {}
+    }
+}
+
 setInterval(() => {
     const now = Date.now();
     for (const [ip, record] of rateLimitMap.entries()) {
@@ -969,6 +977,15 @@ function saveVipChats(chats) {
         fs.renameSync(tmp, VIP_CHATS_FILE);
     } catch (e) {}
 }
+app.get('/api/chat-stream', (req, res) => {
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Connection', 'keep-alive');
+    res.flushHeaders?.();
+    sseClients.add(res);
+    req.on('close', () => sseClients.delete(res));
+});
+
 
 app.post('/api/vip-message', (req, res) => {
     const { message, userData, dayNumber, pushEndpoint } = req.body || {};
