@@ -101,11 +101,9 @@ function getClientFingerprint(req) {
     if (deviceId && deviceId.length >= 16) {
         return crypto.createHash('sha256').update('dev_' + deviceId).digest('hex').slice(0, 24);
     }
-    const rawIp = req.ip || req.headers['x-forwarded-for'] || 'unknown';
-    const cleanIp = String(rawIp).split(',').shift().trim();
-    const userAgent = req.headers['user-agent'] || 'unknown';
-    return crypto.createHash('sha256').update(`ip_${cleanIp}_ua_${userAgent}`).digest('hex').slice(0, 24);
+    return 'anon_' + crypto.randomBytes(12).toString('hex');
 }
+
 
 // Эталонный ключ физиологии для планов (не зависит от имени «Вася/Петя» и точного возраста до года)
 function getPlanPhysKey(req) {
