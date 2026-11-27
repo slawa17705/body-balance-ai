@@ -151,13 +151,14 @@ window._lastChatsHash = newHash;
                 alert('Ошибка: ' + e.message);
             }
         });
-        setInterval(() => {
-            const active = document.activeElement;
-            const isTyping = active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA');
-            if (savedPass && panelBox.style.display === 'block' && !isTyping) {
-                loadChats();
-            }
-        }, 1500);
+     const es = new EventSource('/api/chat-stream');
+     es.onmessage = () => {
+         if (savedPass && panelBox.style.display === 'block') {
+             window._lastChatsHash = '';
+             loadChats();
+         }
+     };
+
 
     </script>
 </body>
