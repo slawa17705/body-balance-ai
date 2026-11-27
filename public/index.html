@@ -1247,7 +1247,7 @@
         </div>
 
  <script>
-const CLIENT_PLAN_VERSION = '9';
+const CLIENT_PLAN_VERSION = '10';
      let myDeviceId = localStorage.getItem('bt_device_id');
 if (!myDeviceId || myDeviceId.length < 16) {
     myDeviceId = 'dev_' + Math.random().toString(36).slice(2) + Date.now().toString(36) + Math.random().toString(36).slice(2);
@@ -2441,7 +2441,7 @@ if (localStorage.getItem('bt_plan_ver') !== CLIENT_PLAN_VERSION) {
                     if (saved) {
                         try {
                             const parsed = JSON.parse(saved);
-                                                   if (parsed.text && parsed.version === 7 && (Date.now() - parsed.time) < LOCK_MS) {
+                            if (parsed.text && parsed.version === 10 && (Date.now() - parsed.time) < LOCK_MS) {
                                 const days = Math.ceil((LOCK_MS - (Date.now() - parsed.time)) / 86400000);
                                 openResultModal(`${title} (${days} d)`, parsed.text, parsed.time);
                                 return;
@@ -2458,25 +2458,34 @@ if (localStorage.getItem('bt_plan_ver') !== CLIENT_PLAN_VERSION) {
                     loader.classList.add('active');
 
                     try {
-                        const res = await fetch(url, {
+                        const res = await fetch('/api/' + 'full-program', {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
                             body: JSON.stringify({ userData })
                         });
                         const data = await res.json();
-                        if (!res.ok || !data.success) throw new Error(data.error || 'Server error');
+                        if (!res.ok || !data.success || !data.plans) throw new Error(data.error || 'Server error');
 
-                          const record = { text: data.advice, time: Date.now(), version: 7 };
-                        localStorage.setItem('bt_res_' + key, JSON.stringify(record));
+                        const now = Date.now();
+                        ['trainer', 'diet', 'energy'].forEach((k) => {
+                            if (data.plans[k]) {
+                                localStorage.setItem('bt_res_' + k, JSON.stringify({
+                                    text: data.plans[k],
+                                    time: now,
+                                    version: 10
+                                }));
+                            }
+                        });
+
                         if (!localStorage.getItem('bt_checkin_start')) {
-                            localStorage.setItem('bt_checkin_start', String(Date.now()));
+                            localStorage.setItem('bt_checkin_start', String(now));
                         }
                         renderArchive();
                         renderCheckinGrid();
                         forceFormMode = false;
                         refreshMainScreenMode();
                         subscribeUserToWebPush();
-                        openResultModal(title, data.advice, record.time);
+                        openResultModal(title, data.plans[key], now);
                     } catch (e) {
                         showToast(e.message, true);
                     } finally {
@@ -2484,6 +2493,7 @@ if (localStorage.getItem('bt_plan_ver') !== CLIENT_PLAN_VERSION) {
                         loader.classList.remove('active');
                     }
                 }
+
 
                 trainerBtn.addEventListener('click', () => {
                     if (window.ym) ym(114627185, 'reachGoal', 'click_trainer');
