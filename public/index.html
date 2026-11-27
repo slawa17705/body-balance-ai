@@ -1768,33 +1768,36 @@
                     uz: { title: '❓ Bilimlar bazasi / FAQ', desc: 'Ovqatlanish, vazn va mashg‘ulotlar haqida maqolalar' }
                 };
 
-                function applyLanguage(lang) {
+                             function applyLanguage(lang) {
                     currentLang = lang || 'ru';
                     localStorage.setItem('bt_lang', currentLang);
                     if (langSelect) langSelect.value = currentLang;
 
                     const t = I18N[currentLang] || I18N.en;
                     const bt = BLOG_I18N[currentLang] || BLOG_I18N.en;
-                    document.getElementById('drawer-title').textContent = t.drawerTitle;
-                    document.getElementById('lbl-lang').textContent = t.lblLang;
-                    document.getElementById('lbl-archive').textContent = t.lblArchive;
-                    document.getElementById('lbl-checkin').textContent = t.lblCheckin;
-                    document.getElementById('lbl-review-btn').textContent = t.lblReviewBtn;
-                    document.getElementById('lbl-reminder').textContent = t.lblReminder;
-                    document.getElementById('lbl-reminder-on').textContent = t.lblReminderOn;
-                    document.getElementById('lbl-ics').textContent = t.lblIcs;
-                    document.getElementById('lbl-feedback').textContent = t.lblFeedback;
-                    document.getElementById('lbl-wa').textContent = t.lblWa;
-                    document.getElementById('lbl-blog-title').textContent = bt.title;
-                    document.getElementById('lbl-blog-desc').textContent = bt.desc;
+                    const setTxt = (id, val) => { const el = document.getElementById(id); if (el && val !== undefined) el.textContent = val; };
+
+                    setTxt('drawer-title', t.drawerTitle);
+                    setTxt('lbl-lang', t.lblLang);
+                    setTxt('lbl-archive', t.lblArchive);
+                    setTxt('lbl-checkin', t.lblCheckin);
+                    setTxt('lbl-review-btn', t.lblReviewBtn);
+                    setTxt('lbl-reminder', t.lblReminder);
+                    setTxt('lbl-reminder-on', t.lblReminderOn);
+                    setTxt('lbl-ics', t.lblIcs);
+                    setTxt('lbl-feedback', t.lblFeedback);
+                    setTxt('lbl-wa', t.lblWa);
+                    setTxt('lbl-blog-title', bt.title);
+                    setTxt('lbl-blog-desc', bt.desc);
                     const blogLinkEl = document.getElementById('blog-link');
                     if (blogLinkEl) blogLinkEl.href = currentLang === 'ru' ? '/blog/' : '/en/blog/';
-                    document.getElementById('lbl-install').textContent = t.lblInstall;
-                    document.getElementById('modal-close-footer-btn').textContent = t.closeBtn;
+                    setTxt('lbl-install', t.lblInstall);
+                    setTxt('modal-close-footer-btn', t.closeBtn);
 
                     renderArchive();
                     renderCheckinGrid();
                 }
+
 
 
 
