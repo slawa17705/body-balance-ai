@@ -2408,7 +2408,7 @@
                     if (saved) {
                         try {
                             const parsed = JSON.parse(saved);
-                                                   if (parsed.text && parsed.version === 6 && (Date.now() - parsed.time) < LOCK_MS) {
+                                                   if (parsed.text && parsed.version === 7 && (Date.now() - parsed.time) < LOCK_MS) {
                                 const days = Math.ceil((LOCK_MS - (Date.now() - parsed.time)) / 86400000);
                                 openResultModal(`${title} (${days} d)`, parsed.text, parsed.time);
                                 return;
@@ -2433,7 +2433,7 @@
                         const data = await res.json();
                         if (!res.ok || !data.success) throw new Error(data.error || 'Server error');
 
-                          const record = { text: data.advice, time: Date.now(), version: 6 };
+                          const record = { text: data.advice, time: Date.now(), version: 7 };
                         localStorage.setItem('bt_res_' + key, JSON.stringify(record));
                         if (!localStorage.getItem('bt_checkin_start')) {
                             localStorage.setItem('bt_checkin_start', String(Date.now()));
@@ -2678,7 +2678,7 @@
                 }
                 try {
                     const parsed = JSON.parse(saved);
-                    if (!parsed.text || parsed.version !== 6 || (Date.now() - parsed.time) >= LOCK_MS) {
+                    if (!parsed.text || parsed.version !== 7 || (Date.now() - parsed.time) >= LOCK_MS) {
                         runLockedRequest('/api/' + key, key);
                         return;
                     }
