@@ -900,22 +900,16 @@
                 </div>
 
                 <!-- Кнопки ИИ-специалистов -->
-                <div class="ai-buttons">
-                    <button type="button" class="ai-button btn-trainer" id="trainer-btn">
-                        <i class="fas fa-dumbbell"></i>
-                        <span>Персональная программа тренировок</span>
+<div class="ai-buttons" style="grid-template-columns: 1fr;">
+                    <button type="button" class="ai-button btn-trainer" id="trainer-btn" style="width: 100%; justify-content: center; background: linear-gradient(135deg, #0284c7, #10b981);">
+                        <i class="fas fa-sparkles"></i>
+                        <span>Составить программу: Тренер • Диетолог • Режим дня</span>
                     </button>
 
-                    <button type="button" class="ai-button btn-diet" id="diet-btn">
-                        <i class="fas fa-apple-alt"></i>
-                        <span>Сбалансированное питание</span>
-                    </button>
-
-                    <button type="button" class="ai-button btn-energy" id="energy-btn" data-i18n="btn_energy">
-                        <i class="fas fa-bolt"></i>
-                        <span>Сбалансированный распорядок дня</span>
-                    </button>
+                    <button type="button" class="ai-button btn-diet" id="diet-btn" style="display: none;"></button>
+                    <button type="button" class="ai-button btn-energy" id="energy-btn" style="display: none;"></button>
                 </div>
+
             </div>
         </main>
 
@@ -1247,7 +1241,7 @@
         </div>
 
  <script>
-const CLIENT_PLAN_VERSION = '10';
+const CLIENT_PLAN_VERSION = '11';
      let myDeviceId = localStorage.getItem('bt_device_id');
 if (!myDeviceId || myDeviceId.length < 16) {
     myDeviceId = 'dev_' + Math.random().toString(36).slice(2) + Date.now().toString(36) + Math.random().toString(36).slice(2);
@@ -2472,7 +2466,7 @@ if (localStorage.getItem('bt_plan_ver') !== CLIENT_PLAN_VERSION) {
                                 localStorage.setItem('bt_res_' + k, JSON.stringify({
                                     text: data.plans[k],
                                     time: now,
-                                    version: 10
+                                    version: 11
                                 }));
                             }
                         });
