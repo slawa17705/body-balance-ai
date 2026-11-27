@@ -403,7 +403,7 @@ app.post('/api/trainer', enforceTwoMonthLimit('trainer'), async (req, res) => {
 
         const userPrompt = `Проведи спортивный анализ и составь повторяющийся недельный цикл тренировок для этого пользователя:\n\n${formatUserContext(userData, bmiData)}\n\nОтвет строго по структуре правила 6 системы: расчёт профиля со стадией → свободный график → разминка → каркас всех трёх дней (День 1, День 2, День 3 без техники) → техника каждого упражнения по 2–3 предложения → прогрессия → кардио и пульсовая зона → связка с питанием и режимом.`;
 
-        const rawAdvice = await askAI(systemPrompt, userPrompt, 2600);
+        const rawAdvice = await askAI(systemPrompt, userPrompt, 3500);
         warnIfClockTimes(rawAdvice, '/api/trainer');
         const advice = rawAdvice + getDisclaimer(lang);
 
@@ -567,6 +567,7 @@ app.post('/api/daily-feedback', async (req, res) => {
             'Ты — заботливый, живой и внимательный персональный наставник по фитнесу, питанию и восстановлению.',
             getLangInstruction(lang),
             ANTI_FLUFF_RULES,
+            SHARED_RULES,
             'ЗАДАЧА ЕЖЕДНЕВНОГО РАЗБОРА:',
             '• Сравни самочувствие и отзыв пользователя за сегодняшний день с его текущим планом.',
             '• Если пользователь жалуется, что нагрузка слишком лёгкая — похвали и предложи конкретную точечную прогрессию на завтра (добавить подход, сократить паузы отдыха или чуть скорректировать темп).',
@@ -634,8 +635,10 @@ app.post('/api/checkin-review', async (req, res) => {
         const systemPrompt = [
             getLangInstruction(lang),
             ANTI_FLUFF_RULES,
+            SHARED_RULES,
             'Проанализируй дисциплину выполнения плана за 5 дней (фитнес, питание, сон) и дай лаконичное резюме с конкретным фокусом на следующие 5 дней (до 6–8 предложений).'
         ].join('\n');
+
 
         const userPrompt = `Профиль:\n${formatUserContext(userData || {}, bmiData)}\n\nОтчёт за 5 дней:\n${String(summary || '').slice(0, 1200)}`;
         const review = await askAI(systemPrompt, userPrompt, 500);
