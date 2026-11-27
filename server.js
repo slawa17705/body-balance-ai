@@ -31,6 +31,7 @@ setInterval(() => {
 }, 10 * 60 * 1000).unref();
 
 app.use('/api/', (req, res, next) => {
+    if (req.path === '/vip-messages' || req.path === '/mentor/chats') return next();
     const rawIp = req.ip || req.headers['x-forwarded-for'] || 'unknown';
     const ip = String(rawIp).split(',').shift().trim();
     const now = Date.now();
@@ -54,6 +55,7 @@ app.use('/api/', (req, res, next) => {
     }
     next();
 });
+
 
 const TWO_MONTHS_MS = 60 * 24 * 60 * 60 * 1000;
 const CACHE_DIR = fs.existsSync('/data') ? '/data' : __dirname;
