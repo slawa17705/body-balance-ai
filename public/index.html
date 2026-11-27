@@ -1216,6 +1216,20 @@
                     <button type="button" class="modal-close" id="vip-chat-close" aria-label="Закрыть">&times;</button>
                 </div>
                 <div class="modal-body" style="padding: 14px;">
+                    <div id="vip-trial-banner" style="display:none;background:#0284c726;border:1px solid #38bdf8;border-radius:10px;padding:8px 12px;margin-bottom:8px;font-size:12px;color:#7dd3fc;"></div>
+
+<div id="vip-paywall-box" style="display:none;background:#1e293b;border:1px solid #38bdf8;border-radius:12px;padding:14px;margin-bottom:10px;font-size:13px;line-height:1.5;">
+    <div style="font-weight:700;color:#38bdf8;font-size:15px;margin-bottom:6px;">🏅 VIP-сопровождение наставника на 60 дней</div>
+    <div style="color:#e2e8f0;margin-bottom:8px;">Бесплатный 3-дневный тестовый период завершён. Продлите личный чат с наставником в реальном времени на весь 60-дневный цикл.</div>
+    <div style="background:#0f172a;padding:8px 10px;border-radius:8px;color:#fbbf24;margin-bottom:10px;">
+        💳 Для получения VIP-кода свяжитесь с наставником после оплаты (или введите подарочный код доступа).
+    </div>
+    <div style="display:flex;gap:8px;">
+        <input type="text" id="vip-code-input" placeholder="Введите VIP-код (VIP-XXXXXX)..." style="flex:1;padding:8px 10px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#fff;text-transform:uppercase;">
+        <button type="button" id="vip-activate-btn" class="modal-btn" style="background:#10b981;padding:8px 14px;white-space:nowrap;">Активировать</button>
+    </div>
+</div>
+
                     <div id="vip-chat-history"
                         style="min-height: 180px; max-height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 10px; background: rgba(15,23,42,0.75); border: 1px solid rgba(148,163,184,0.2); border-radius: 12px; margin-bottom: 12px; font-size: 13.5px;">
                         <div style="color: #94a3b8; text-align: center; margin: auto;">Напишите ваш вопрос наставнику —
@@ -3063,16 +3077,53 @@
             }
 
 
-                     async function openVipChatModal() {
+            async function openVipChatModal() {
                 if (!vipChatModal) return;
                 vipChatModal.classList.add('open');
                 try {
                     window._lastVipMsgHash = '';
                     const res = await fetch('/api/' + 'vip-messages');
                     const data = await res.json();
-                    if (data.success) renderVipMessages(data.messages);
+                    if (data.success) {
+                        renderVipMessages(data.messages);
+                        const trialBanner = document.getElementById('vip-trial-banner');
+                        const paywallBox = document.getElementById('vip-paywall-box');
+                        const inputRow = document.getElementById('vip-chat-input')?.parentElement;
+
+                        if (trialBanner) {
+                            if (data.accessMode === 'trial' && data.expiresAt) {
+                                const hoursLeft = Math.max(1, Math.ceil((data.expiresAt - Date.now()) / (60 * 60 * 1000)));
+                                trialBanner.textContent = `🎁 Бесплатный тестовый доступ к наставнику: осталось ~${hoursLeft} ч.`;
+                                trialBanner.style.display = 'block';
+                            } else {
+                                trialBanner.style.display = 'none';
+                            }
+                        }
+                        if (paywallBox && inputRow) {
+                            paywallBox.style.display = data.isVip ? 'none' : 'block';
+                            inputRow.style.display = data.isVip ? 'flex' : 'none';
+                        }
+                    }
                 } catch (e) {}
             }
+
+            document.getElementById('vip-activate-btn')?.addEventListener('click', async () => {
+                const code = document.getElementById('vip-code-input')?.value.trim();
+                if (!code) return;
+                const res = await fetch('/api/' + 'vip-activate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ code })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    alert('✅ VIP-доступ активирован на 60 дней!');
+                    openVipChatModal();
+                } else {
+                    alert(data.error || 'Неверный код');
+                }
+            });
+
 
             const userEs = new EventSource('/api/' + 'chat-stream');
             userEs.onmessage = () => {
