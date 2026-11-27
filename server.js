@@ -1022,6 +1022,7 @@ app.post('/api/vip-message', (req, res) => {
         time: Date.now()
     });
     saveVipChats(chats);
+     broadcastChatEvent({ type: 'new_message', clientId });
 
     const subs = loadPushSubs();
     if (subs['mentor_admin']?.subscription) {
@@ -1080,7 +1081,7 @@ app.post('/api/mentor/reply', async (req, res) => {
         time: Date.now()
     });
     saveVipChats(chats);
-
+ broadcastChatEvent({ type: 'new_message', clientId });
     const subs = loadPushSubs();
     const targetSub = Object.values(subs).find((s) => s.subscription?.endpoint === chats[clientId].pushEndpoint);
     if (targetSub?.subscription) {
