@@ -983,6 +983,43 @@ function saveVipChats(chats) {
         fs.renameSync(tmp, VIP_CHATS_FILE);
     } catch (e) {}
 }
+
+const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000;
+const VIP_CODES_FILE = path.join(CACHE_DIR, 'vip-codes.json');
+const VIP_TRIALS_FILE = path.join(CACHE_DIR, 'vip-trials.json');
+
+function loadVipCodes() {
+    try { return fs.existsSync(VIP_CODES_FILE) ? JSON.parse(fs.readFileSync(VIP_CODES_FILE, 'utf8') || '{}') : {}; } catch (e) { return {}; }
+}
+function saveVipCodes(codes) {
+    try { const tmp = VIP_CODES_FILE + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(codes, null, 2), 'utf8'); fs.renameSync(tmp, VIP_CODES_FILE); } catch (e) { }
+}
+function loadVipTrials() {
+    try { return fs.existsSync(VIP_TRIALS_FILE) ? JSON.parse(fs.readFileSync(VIP_TRIALS_FILE, 'utf8') || '{}') : {}; } catch (e) { return {}; }
+}
+function saveVipTrials(trials) {
+    try { const tmp = VIP_TRIALS_FILE + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(trials, null, 2), 'utf8'); fs.renameSync(tmp, VIP_TRIALS_FILE); } catch (e) { }
+}
+
+function getVipAccessStatus(clientId) {
+    const now = Date.now();
+    const codes = loadVipCodes();
+    const activeCode = Object.values(codes).find(c => c.clientId === clientId && c.expiresAt > now);
+    if (activeCode) return { allowed: true, mode: 'vip', expiresAt: activeCode.expiresAt };
+
+    const trials = loadVipTrials();
+    if (!trials[clientId]) {
+        trials[clientId] = { startedAt: now };
+        saveVipTrials(trials);
+    }
+    const trialExpiresAt = trials[clientId].startedAt + THREE_DAYS_MS;
+    if (trialExpiresAt > now) {
+        return { allowed: true, mode: 'trial', expiresAt: trialExpiresAt };
+    }
+    return { allowed: false, mode: 'expired', expiresAt: trialExpiresAt };
+}
+
+
 app.get('/api/chat-stream', (req, res) => {
     res.setHeader('Content-Type', 'text/event-stream');
     res.setHeader('Cache-Control', 'no-cache');
@@ -1001,6 +1038,11 @@ app.post('/api/vip-message', (req, res) => {
     }
 
     const clientId = getClientFingerprint(req);
+    const access = getVipAccessStatus(clientId);
+if (!access.allowed) {
+    return res.status(403).json({ success: false, needVip: true, error: 'Бесплатный 3-дневный тестовый период завершён. Введите VIP-код на 60 дней.' });
+}
+
     const chats = loadVipChats();
     if (!chats[clientId]) {
         chats[clientId] = {
@@ -1040,8 +1082,16 @@ app.post('/api/vip-message', (req, res) => {
 app.get('/api/vip-messages', (req, res) => {
     const clientId = getClientFingerprint(req);
     const chats = loadVipChats();
-    res.json({ success: true, messages: chats[clientId]?.messages || [] });
+    const access = getVipAccessStatus(clientId);
+    res.json({
+        success: true,
+        isVip: access.allowed,
+        accessMode: access.mode,
+        expiresAt: access.expiresAt,
+        messages: chats[clientId]?.messages || []
+    });
 });
+
 
 app.post('/api/mentor/chats', (req, res) => {
     const adminPass = process.env.MENTOR_PASSWORD;
@@ -1061,6 +1111,33 @@ app.post('/api/mentor/subscribe-push', (req, res) => {
     savePushSubs(subs);
     res.json({ success: true });
 });
+app.post('/api/vip-activate', (req, res) => {
+    const clientId = getClientFingerprint(req);
+    const rawCode = String(req.body?.code || '').trim().toUpperCase();
+    const codes = loadVipCodes();
+    const entry = codes[rawCode];
+    if (!entry) return res.status(400).json({ success: false, error: 'Неверный VIP-код.' });
+    if (entry.clientId && entry.clientId !== clientId) return res.status(403).json({ success: false, error: 'Этот код уже активирован на другом устройстве.' });
+    if (!entry.clientId) {
+        entry.clientId = clientId;
+        entry.activatedAt = Date.now();
+        entry.expiresAt = Date.now() + TWO_MONTHS_MS;
+        saveVipCodes(codes);
+    }
+    if (entry.expiresAt <= Date.now()) return res.status(403).json({ success: false, error: 'Срок действия этого VIP-кода (60 дней) истёк.' });
+    res.json({ success: true, expiresAt: entry.expiresAt });
+});
+
+app.post('/api/mentor/create-vip-code', (req, res) => {
+    const adminPass = process.env.MENTOR_PASSWORD;
+    if (!adminPass || req.body?.password !== adminPass) return res.status(403).json({ success: false, error: 'Неверный пароль' });
+    const code = 'VIP-' + crypto.randomBytes(3).toString('hex').toUpperCase();
+    const codes = loadVipCodes();
+    codes[code] = { code, createdAt: Date.now(), clientId: null, expiresAt: 0 };
+    saveVipCodes(codes);
+    res.json({ success: true, code });
+});
+
 
 app.post('/api/mentor/reply', async (req, res) => {
     const adminPass = process.env.MENTOR_PASSWORD;
