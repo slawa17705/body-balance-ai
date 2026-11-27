@@ -371,15 +371,15 @@ function syncBasketWithMenu(rawAdvice) {
         const itemRegex = /([А-Яа-яЁёA-Za-z][А-Яа-яЁёA-Za-z\s\-]{2,34}?)\s*(?:\(|—|-|:)?\s*(\d+(?:[.,]\d+)?)\s*(г|гр|кг|мл|л)\b/gi;
         let m;
         while ((m = itemRegex.exec(menuText)) !== null) {
-            let name = m
+            let name = (m.at(1) || '')
                 .replace(/^(?:Завтрак|Обед|Ужин|Перекус|Понедельник|Вторник|Среда|Четверг|Пятница|Суббота|Воскресенье|из|с|и|на|в|по|для|отварн\w*|запечён\w*|тушён\w*|свеж\w*|варён\w*)\s+/gi, '')
                 .replace(/[:\-—().,]+$/g, '')
                 .trim();
             if (!name || name.length < 3 || /^(?:день|недел|порц|вод|калор)/i.test(name)) continue;
 
             const normKey = name.toLowerCase().slice(0, 7);
-            let qty = parseFloat(m.replace(',', '.'));
-            const unit = m.toLowerCase();
+            let qty = parseFloat(String(m.at(2)).replace(',', '.'));
+            const unit = String(m.at(3)).toLowerCase();
             const isLiquid = unit === 'мл' || unit === 'л';
             if (unit === 'кг' || unit === 'л') qty *= 1000;
 
@@ -394,7 +394,7 @@ function syncBasketWithMenu(rawAdvice) {
 
         if (totals.size < 4) return text;
 
-        const lines = ['3. 🛒 Продуктовая корзина на 7 дней в магазин (точный расчёт по меню):'];
+        const lines = ['3) 🛒 Продуктовая корзина на 7 дней в магазин (точный расчёт по меню):'];
         for (const item of totals.values()) {
             const rounded = Math.ceil(item.grams / 50) * 50;
             let formattedQty = '';
