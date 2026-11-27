@@ -67,7 +67,12 @@
             loginBox.style.display = 'none';
             panelBox.style.display = 'block';
 
-            const chats = data.chats || [];
+            const chats = (data.chats || []).sort((a, b) => {
+    const lastA = a.messages?.at(-1)?.time || 0;
+    const lastB = b.messages?.at(-1)?.time || 0;
+    return lastB - lastA;
+});
+
             document.getElementById('chats-count').textContent = `Активных диалогов: ${chats.length}`;
 
             if (chats.length === 0) {
@@ -142,6 +147,13 @@
                 alert('Ошибка: ' + e.message);
             }
         });
+        setInterval(() => {
+            const active = document.activeElement;
+            const isTyping = active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA');
+            if (savedPass && panelBox.style.display === 'block' && !isTyping) {
+                loadChats();
+            }
+        }, 1500);
 
     </script>
 </body>
