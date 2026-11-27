@@ -1098,6 +1098,16 @@ app.post('/api/mentor/chats', (req, res) => {
     }
     res.json({ success: true, chats: Object.values(loadVipChats()) });
 });
+app.post('/api/mentor/clear-chats', (req, res) => {
+    const adminPass = process.env.MENTOR_PASSWORD;
+    if (!adminPass || req.body?.password !== adminPass) {
+        return res.status(403).json({ success: false, error: 'Неверный пароль наставника' });
+    }
+    saveVipChats({});
+    broadcastChatEvent({ type: 'chats_cleared' });
+    res.json({ success: true });
+});
+
 app.post('/api/mentor/subscribe-push', (req, res) => {
     const adminPass = process.env.MENTOR_PASSWORD;
     const { password, subscription } = req.body || {};
