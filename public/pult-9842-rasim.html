@@ -67,11 +67,15 @@
             loginBox.style.display = 'none';
             panelBox.style.display = 'block';
 
-            const chats = (data.chats || []).sort((a, b) => {
+const chats = (data.chats || []).sort((a, b) => {
     const lastA = a.messages?.at(-1)?.time || 0;
     const lastB = b.messages?.at(-1)?.time || 0;
     return lastB - lastA;
 });
+
+const newHash = JSON.stringify(chats.map(c => ({ id: c.clientId, count: c.messages?.length || 0, last: c.messages?.at(-1)?.time || 0 })));
+if (window._lastChatsHash === newHash) return;
+window._lastChatsHash = newHash;
 
             document.getElementById('chats-count').textContent = `Активных диалогов: ${chats.length}`;
 
