@@ -998,8 +998,18 @@ app.post('/api/vip-message', (req, res) => {
     });
     saveVipChats(chats);
 
+    const subs = loadPushSubs();
+    if (subs['mentor_admin']?.subscription) {
+        webpush.sendNotification(subs['mentor_admin'].subscription, JSON.stringify({
+            title: `💬 Новый вопрос (${userData?.name || 'Клиент'})`,
+            body: cleanMsg.slice(0, 120),
+            url: '/pult-9842-rasim.html'
+        })).catch(() => {});
+    }
+
     res.json({ success: true, messages: chats[clientId].messages });
 });
+
 
 app.get('/api/vip-messages', (req, res) => {
     const clientId = getClientFingerprint(req);
@@ -1013,6 +1023,17 @@ app.post('/api/mentor/chats', (req, res) => {
         return res.status(403).json({ success: false, error: 'Неверный пароль наставника' });
     }
     res.json({ success: true, chats: Object.values(loadVipChats()) });
+});
+app.post('/api/mentor/subscribe-push', (req, res) => {
+    const adminPass = process.env.MENTOR_PASSWORD;
+    const { password, subscription } = req.body || {};
+    if (!adminPass || password !== adminPass || !subscription?.endpoint) {
+        return res.status(403).json({ success: false, error: 'Ошибка доступа или подписки' });
+    }
+    const subs = loadPushSubs();
+    subs['mentor_admin'] = { subscription, isAdmin: true };
+    savePushSubs(subs);
+    res.json({ success: true });
 });
 
 app.post('/api/mentor/reply', async (req, res) => {
