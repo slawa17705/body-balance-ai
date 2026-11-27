@@ -70,7 +70,7 @@ const CACHE_DIR = fs.existsSync('/data') ? '/data' : __dirname;
 const CACHE_FILE = path.join(CACHE_DIR, 'ai-cache.json');
 try {
     const rawCache = fs.existsSync(CACHE_FILE) ? fs.readFileSync(CACHE_FILE, 'utf8') : '';
-    if (rawCache && !rawCache.includes('v9|')) fs.unlinkSync(CACHE_FILE);
+    if (rawCache && !rawCache.includes('v10|')) fs.unlinkSync(CACHE_FILE);
 } catch (e) {}
 
 
@@ -128,7 +128,7 @@ function getPlanPhysKey(req) {
 
 
 const AI_ENDPOINT = "https:" + "//" + "api." + "proxyapi.ru" + "/v1/chat/completions";
-const AI_MODEL = "gpt-4o-mini";
+const AI_MODEL = "gpt-4o";
 const QUOTE_MODEL = "deepseek-chat";
 
 function getAiKey() {
@@ -172,7 +172,7 @@ async function askAI(systemPrompt, userPrompt, maxTokens = 2500, modelName = AI_
 
     return response.data.choices.at(0).message.content;
 }
-const PLAN_VERSION = 9;
+const PLAN_VERSION = 10;
 
 function enforceTwoMonthLimit(specialistType) {
     return (req, res, next) => {
@@ -463,6 +463,90 @@ function syncBasketWithMenu(rawAdvice) {
         return rawAdvice;
     }
 }
+app.post('/api/full-program', async (req, res) => {
+    const userData = req.body.userData || {};
+    const lang = String(userData?.lang || 'ru').toLowerCase();
+    const bmiData = calculateBMIAndObesity(userData.weight, userData.height);
+    const cache = loadCache();
+    const planKey = getPlanPhysKey(req);
+    const now = Date.now();
+
+    const cachedPlans = cache[planKey]?.plans || {};
+    if (
+        cachedPlans.trainer?.version === PLAN_VERSION && (now - cachedPlans.trainer.timestamp) < TWO_MONTHS_MS &&
+        cachedPlans.diet?.version === PLAN_VERSION && (now - cachedPlans.diet.timestamp) < TWO_MONTHS_MS &&
+        cachedPlans.energy?.version === PLAN_VERSION && (now - cachedPlans.energy.timestamp) < TWO_MONTHS_MS
+    ) {
+        const daysLeft = Math.ceil((TWO_MONTHS_MS - (now - cachedPlans.trainer.timestamp)) / (24 * 60 * 60 * 1000));
+        return res.json({
+            success: true,
+            cached: true,
+            daysLeft,
+            bmiData,
+            plans: {
+                trainer: cachedPlans.trainer.advice,
+                diet: cachedPlans.diet.advice,
+                energy: cachedPlans.energy.advice
+            }
+        });
+    }
+
+    try {
+        const systemPrompt = [
+            'Ты — единая система персонального сопровождения «Баланс тела»: элитный тренер (классическая методология Джо Вейдера), клинический диетолог и специалист по восстановлению и сну.',
+            getLangInstruction(lang),
+            ANTI_FLUFF_RULES,
+            SHARED_RULES,
+            'ЗАДАЧА: Составь единую, полностью согласованную программу на 60 дней из ТРЁХ разделов. Обязательно раздели их точными строками-маркерами: ===TRAINER===, ===DIET===, ===ENERGY===.',
+            '===TRAINER=== (Методология Джо Вейдера: прогрессивная перегрузка, раздельный сплит, контроль негативной фазы 2–3 сек, связь «мозг — мышцы»):',
+            '• Учти стадию (Новичок/Средний/Опытный), дорожку (Зал или Дом без инвентаря — не смешивать, без бессмысленных тяг полотенца) и строгий фильтр безопасности при ИМТ > 30, 45+ или болях в спине/суставах.',
+            '• Пункты: 1) Спортивный расчёт профиля и принципы Вейдера; 2) Свободный график (3 тренировки в неделю, пауза после еды); 3) Разминка (8–10 мин); 4) Каркас недельного цикла (День 1: Ноги+Спина+Кор, День 2: Грудь+Слечи+Трицепс, День 3: Задняя цепь+Верх спины+Задняя дельта+Бицепс+Кор — упражнение, подходы*повторения, отдых в сек, инвентарь); 5) Техника и связь мозг—мышцы (по 2 предложения на каждое упражнение); 6) Прогрессия; 7) Кардио и расчётная пульсовая зона из анкеты; 8) Связка с питанием и сном.',
+            '===DIET=== (Доказательная нутрициология):',
+            '• Медицинский фильтр при диабете/ЖКТ/почках/сердце/беременности. Без БЖУ-раскладок и формул. Минимум 1400 ккал (Ж) / 1800 ккал (М). Вода 30–35 мл/кг (до 3 л) и питьевые окна. Только обычные продукты из супермаркета, полный запрет свинины и деликатесов (киноа, кейл).',
+            '• Пункты: 1) 🎯 Итоговая норма на день; 2) 🫄 Правило трети желудка; 3) 🛒 Продуктовая корзина на 7 дней (г, кг, мл, л, шт.); 4) 🍽️ Меню на 7 дней (Понедельник:, Вторник:, Среда:, Четверг:, Пятница:, Суббота:, Воскресенье: — без привязки к часам, вес строго «продукт — X г/мл/шт.»); 5) 🍳 Щадящее приготовление; 6) 🔄 Протокол 5-й недели; 7) 🔗 Связка с программой.',
+            '===ENERGY=== (Хронобиология и сон):',
+            '• Медицинский фильтр (бессонница, апноэ, ночные смены). Якорный распорядок дня («после подъёма», «до сна») БЕЗ конкретных часов. Утренний свет, отсечка кофеина за 8–10 ч, экраны за 60–90 мин, спальня 18–20°C, 3 тренировки в неделю в любое окно, микроразминки каждые 90 мин.',
+            '• Пункты: 1) Оценка биоритмов; 2) Якорный распорядок дня; 3) Свободный график тренировок и кофеина; 4) Вечерний протокол сна; 5) Короткие техники восстановления; 6) Связка с тренировками и питанием.'
+        ].join('\n');
+
+        const userPrompt = `Составь полную согласованную программу из трёх блоков (===TRAINER===, ===DIET===, ===ENERGY===) для пользователя:\n\n${formatUserContext(userData, bmiData)}`;
+
+        const raw = await askAI(systemPrompt, userPrompt, 7500);
+        warnIfClockTimes(raw, '/api/full-program');
+
+        const afterTrainer = raw.split('===TRAINER===')[1] || '';
+        const trainerPart = (afterTrainer.split('===DIET===')[0] || '').trim();
+        const afterDiet = raw.split('===DIET===')[1] || '';
+        const dietRawPart = (afterDiet.split('===ENERGY===')[0] || '').trim();
+        const energyPart = (raw.split('===ENERGY===')[1] || '').trim();
+
+        if (!trainerPart || !dietRawPart || !energyPart) {
+            throw new Error('Неполный формат ответа от модели');
+        }
+
+        const disclaimer = getDisclaimer(lang);
+        const trainerAdvice = trainerPart + disclaimer;
+        const dietAdvice = syncBasketWithMenu(dietRawPart) + disclaimer;
+        const energyAdvice = energyPart + disclaimer;
+
+        if (!cache[planKey]) cache[planKey] = { createdAt: now, plans: {} };
+        cache[planKey].plans.trainer = { advice: trainerAdvice, timestamp: now, version: PLAN_VERSION };
+        cache[planKey].plans.diet = { advice: dietAdvice, timestamp: now, version: PLAN_VERSION };
+        cache[planKey].plans.energy = { advice: energyAdvice, timestamp: now, version: PLAN_VERSION };
+        saveCache(cache);
+
+        res.json({
+            success: true,
+            cached: false,
+            daysLeft: 60,
+            bmiData,
+            plans: { trainer: trainerAdvice, diet: dietAdvice, energy: energyAdvice }
+        });
+    } catch (error) {
+        console.error('🔥 Ошибка /api/full-program:', error.response?.data || error.message);
+        res.status(500).json({ success: false, error: 'Не удалось сформировать комплексную программу. Попробуйте ещё раз.' });
+    }
+});
 
 
 app.post('/api/trainer', enforceTwoMonthLimit('trainer'), async (req, res) => {
