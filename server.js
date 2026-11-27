@@ -80,15 +80,39 @@ function saveCache(cacheObj) {
     }
 }
 
+// Личный ключ пользователя для переписки с наставником и дневных разборов (никогда не пересекается между людьми)
 function getClientFingerprint(req) {
+    const deviceId = String(req.headers['x-device-id'] || req.body?.deviceId || '').trim();
+    if (deviceId && deviceId.length >= 16) {
+        return crypto.createHash('sha256').update('dev_' + deviceId).digest('hex').slice(0, 24);
+    }
     const rawIp = req.ip || req.headers['x-forwarded-for'] || 'unknown';
     const cleanIp = String(rawIp).split(',').shift().trim();
     const userAgent = req.headers['user-agent'] || 'unknown';
-    const u = req.body?.userData || {};
-    const profileTag = `${u.gender || ''}_${u.age || ''}_${u.height || ''}`;
-    const keySource = `ip_${cleanIp}_ua_${userAgent}_p_${profileTag}`;
-    return crypto.createHash('sha256').update(keySource).digest('hex').slice(0, 24);
+    return crypto.createHash('sha256').update(`ip_${cleanIp}_ua_${userAgent}`).digest('hex').slice(0, 24);
 }
+
+// Эталонный ключ физиологии для планов (не зависит от имени «Вася/Петя» и точного возраста до года)
+function getPlanPhysKey(req) {
+    const u = req.body?.userData || {};
+    const norm = (v) => String(v || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    const ageNum = Number(u.age) || 0;
+    const ageBracket = ageNum > 0 ? Math.floor(ageNum / 5) * 5 : 0;
+
+    if (Number(u.height) > 0 && Number(u.weight) > 0) {
+        const physKey = [
+            norm(u.gender),
+            String(Number(u.height) || 0),
+            String(Math.round(Number(u.weight) || 0)),
+            String(ageBracket),
+            norm(u.goal),
+            norm(u.activity)
+        ].join('|');
+        return crypto.createHash('sha256').update('phys_' + physKey).digest('hex').slice(0, 24);
+    }
+    return getClientFingerprint(req);
+}
+
 
 const AI_ENDPOINT = "https:" + "//" + "api." + "proxyapi.ru" + "/v1/chat/completions";
 const AI_MODEL = "gpt-4o-mini";
@@ -135,19 +159,19 @@ async function askAI(systemPrompt, userPrompt, maxTokens = 2500, modelName = AI_
 
     return response.data.choices.at(0).message.content;
 }
-const PLAN_VERSION = 6;
+const PLAN_VERSION = 7;
 
 function enforceTwoMonthLimit(specialistType) {
     return (req, res, next) => {
         const cache = loadCache();
-        const clientKey = getClientFingerprint(req);
+        const planKey = getPlanPhysKey(req);
         const now = Date.now();
 
-        if (!cache[clientKey]) {
-            cache[clientKey] = { createdAt: now, plans: {} };
+        if (!cache[planKey]) {
+            cache[planKey] = { createdAt: now, plans: {} };
         }
 
-        const existingPlan = cache[clientKey].plans?.[specialistType];
+        const existingPlan = cache[planKey].plans?.[specialistType];
 
         if (existingPlan && existingPlan.version === PLAN_VERSION && (now - existingPlan.timestamp) < TWO_MONTHS_MS) {
             const daysLeft = Math.ceil((TWO_MONTHS_MS - (now - existingPlan.timestamp)) / (24 * 60 * 60 * 1000));
@@ -157,11 +181,11 @@ function enforceTwoMonthLimit(specialistType) {
                 type: specialistType,
                 cached: true,
                 daysLeft,
-                chatHistory: existingPlan.chatHistory || []
+                chatHistory: []
             });
         }
 
-        req._clientKey = clientKey;
+        req._clientKey = planKey;
         req._specialistType = specialistType;
         next();
     };
@@ -179,12 +203,12 @@ function saveGeneratedPlan(req, advice) {
     cache[req._clientKey].plans[req._specialistType] = {
         advice,
         timestamp: now,
-        version: PLAN_VERSION,
-        chatHistory: []
+        version: PLAN_VERSION
     };
 
     saveCache(cache);
 }
+
 
 function calculateBMIAndObesity(weight, height) {
     if (!weight || !height) return { bmi: '0.0', category: 'Не определено', obesityDegree: 0 };
@@ -291,10 +315,11 @@ function formatUserContext(userData, bmiData) {
 
     const hasSpineOrJointIssue = Boolean(userData.has_back_pain) || /(грыж|протруз|радикулит|спин|позвоноч|сустав|колен|остеохондроз|травм)/i.test(info);
     const pulseZone = calculatePulseZone(userData.age, userData.restingHr);
+    const ageNum = Number(userData.age) || 0;
+    const ageBracket = ageNum > 0 ? `${Math.floor(ageNum / 5) * 5}–${Math.floor(ageNum / 5) * 5 + 4} лет` : 'не указан';
 
     return `
-Имя: ${userData.name || 'Пользователь'}
-Возраст: ${userData.age} лет
+Возрастная группа: ${ageBracket}
 Пол: ${genderMap[userData.gender] || userData.gender}
 Вес: ${userData.weight} кг
 Рост: ${userData.height || 'не указан'} см
@@ -350,7 +375,8 @@ const ANTI_FLUFF_RULES = [
 
 const SHARED_RULES = [
     'ЕДИНАЯ СИСТЕМА ДЛЯ ОДНОГО ЧЕЛОВЕКА:',
-    '• Все три раздела программы (тренировки, питание, режим дня) описывают ОДНОГО И ТОГО ЖЕ пользователя с одними и теми же данными анкеты: пол, возраст, вес, рост, стадия подготовки, доступ к тренировкам, ограничения здоровья. Никогда не противоречь другим разделам и не придумывай новые параметры.',
+    '• В тексте программы НЕ обращайся к пользователю по имени и не называй точный возраст — обращайся строго на «вы».',
+    '• Все три раздела программы (тренировки, питание, режим дня) описывают ОДНОГО И ТОГО ЖЕ пользователя с одними и теми же данными анкеты: пол, возрастная группа, вес, рост, стадия подготовки, доступ к тренировкам, ограничения здоровья. Никогда не противоречь другим разделам и не придумывай новые параметры.',
     '• Учитывай гендерную принадлежность пользователя на каждом шаге: физиологические различия (калорийность, пульсовые зоны, объёмы нагрузки) — но без стереотипов и снижения планки по полу. Нагрузка и питание — по фактическим данным анкеты.',
     '• Никаких жёстких часов и режима «по циферблату»: тренировки, питание и сон строятся от ЯКОРЕЙ дня пользователя («после подъёма», «по голоду», «за 3 часа до сна»), а не от конкретного времени.',
     '• Правило трети желудка (общее для питания и режима): треть желудка — для еды, треть — для воды, треть — для воздуха. Есть по голоду, останавливаться до полного наполнения.',
@@ -358,6 +384,7 @@ const SHARED_RULES = [
     '• Запрещено назначать лекарства, БАДы и гормональные средства (включая мелатонин).',
     '• В конце ответа одним коротким абзацем (3–4 предложения) покажи связь с двумя другими разделами программы — БЕЗ пересказа их содержания, только как они поддерживают друг друга.'
 ].join('\n');
+
 // Математический калькулятор недельной корзины строго по 7-дневному меню (г, кг, мл, л, шт)
 function syncBasketWithMenu(rawAdvice) {
     try {
