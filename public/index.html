@@ -3035,41 +3035,43 @@
                 });
 
 
-            // Личный чат с наставником (красивое окно в приложении + мгновенная отправка в WhatsApp)
+            // Личный чат с VIP-наставником (строго внутри приложения, без сторонних мессенджеров)
             const vipChatModal = document.getElementById('vip-chat-modal');
             const vipChatHistory = document.getElementById('vip-chat-history');
 
             function renderVipMessages(messages) {
                 if (!vipChatHistory) return;
                 if (!messages || messages.length === 0) {
-                    vipChatHistory.innerHTML = '<div style="color:#94a3b8;text-align:center;margin:auto;">Напишите ваш вопрос наставнику — сообщение сразу откроется в WhatsApp на номер наставника с данными вашей анкеты.</div>';
+                    vipChatHistory.innerHTML = '<div style="color:#94a3b8;text-align:center;margin:auto;">Напишите ваш вопрос наставнику — ответ придёт прямо сюда и уведомлением на экран телефона.</div>';
                     return;
                 }
                 vipChatHistory.innerHTML = messages.map((m) => {
+                    const isMentor = m.sender === 'mentor';
+                    const align = isMentor ? 'align-self:flex-start;background:#0284c7;color:#fff;' : 'align-self:flex-end;background:#1e293b;color:#f8fafc;';
+                    const label = isMentor ? '🏅 Наставник' : 'Вы';
                     const timeStr = new Date(m.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-                    return `<div style="align-self:flex-end;background:#1e293b;color:#f8fafc;padding:8px 12px;border-radius:12px;max-width:85%;line-height:1.45;">
-                        <div style="font-size:10px;opacity:0.75;margin-bottom:2px;">Вы (отправлено в WhatsApp) • ${timeStr}</div>
+                    return `<div style="${align}padding:8px 12px;border-radius:12px;max-width:85%;line-height:1.45;">
+                        <div style="font-size:10px;opacity:0.75;margin-bottom:2px;">${label} • ${timeStr}</div>
                         <div>${escapeHTML(m.text)}</div>
                     </div>`;
                 }).join('');
                 vipChatHistory.scrollTop = vipChatHistory.scrollHeight;
             }
 
-            function openVipChatModal() {
+            async function openVipChatModal() {
                 if (!vipChatModal) return;
                 vipChatModal.classList.add('open');
                 try {
-                    const saved = JSON.parse(localStorage.getItem('bt_vip_wa_log') || '[]');
-                    renderVipMessages(saved);
-                } catch (e) {
-                    renderVipMessages([]);
-                }
+                    const res = await fetch('/api/' + 'vip-messages');
+                    const data = await res.json();
+                    if (data.success) renderVipMessages(data.messages);
+                } catch (e) {}
             }
 
             document.getElementById('open-vip-chat-btn')?.addEventListener('click', openVipChatModal);
             document.getElementById('vip-chat-close')?.addEventListener('click', () => vipChatModal?.classList.remove('open'));
 
-            document.getElementById('vip-chat-send')?.addEventListener('click', () => {
+            document.getElementById('vip-chat-send')?.addEventListener('click', async () => {
                 const inp = document.getElementById('vip-chat-input');
                 const msg = inp?.value?.trim() || '';
                 if (!msg) {
@@ -3078,21 +3080,34 @@
                 }
                 inp.value = '';
 
-                const log = JSON.parse(localStorage.getItem('bt_vip_wa_log') || '[]');
-                log.push({ text: msg, time: Date.now() });
-                localStorage.setItem('bt_vip_wa_log', JSON.stringify(log.slice(-20)));
-                renderVipMessages(log.slice(-20));
+                let pushEndpoint = '';
+                try {
+                    const reg = await navigator.serviceWorker?.ready;
+                    const sub = await reg?.pushManager?.getSubscription();
+                    if (sub) pushEndpoint = sub.endpoint;
+                } catch (e) {}
 
-                const u = getFormData();
-                const dayNum = getCycleDayNumber();
-                const goalLabels = {
-                    'weight-loss': 'Снижение веса',
-                    'muscle-gain': 'Набор массы',
-                    'endurance': 'Выносливость',
-                    'health': 'Оздоровление'
-                };
-                const fullWaText = `Здравствуйте! Вопрос от клиента «Баланс тела» (Имя: ${u.name || 'Не указано'}, ${u.age || '-'} лет, День ${dayNum} из 60, Цель: ${goalLabels[u.goal] || u.goal}):\n\n${msg}`;
-                window.open('https:' + '//' + 'wa.me/' + WA_PHONE + '?text=' + encodeURIComponent(fullWaText), '_blank');
+                try {
+                    const res = await fetch('/api/' + 'vip-message', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            message: msg,
+                            userData: getFormData(),
+                            dayNumber: getCycleDayNumber(),
+                            pushEndpoint
+                        })
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        renderVipMessages(data.messages);
+                        showToast('Сообщение отправлено наставнику');
+                    } else {
+                        showToast(data.error || 'Ошибка отправки', true);
+                    }
+                } catch (e) {
+                    showToast('Ошибка сети', true);
+                }
             });
 
 
