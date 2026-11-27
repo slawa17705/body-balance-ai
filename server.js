@@ -357,6 +357,61 @@ const SHARED_RULES = [
     '• Запрещено назначать лекарства, БАДы и гормональные средства (включая мелатонин).',
     '• В конце ответа одним коротким абзацем (3–4 предложения) покажи связь с двумя другими разделами программы — БЕЗ пересказа их содержания, только как они поддерживают друг друга.'
 ].join('\n');
+// Математический калькулятор недельной корзины строго по 7-дневному меню
+function syncBasketWithMenu(rawAdvice) {
+    try {
+        const text = String(rawAdvice || '');
+        const menuMatch = text.match(/(?:^|\n)\s*(?:#{1,4}\s*)?4[.)]\s*🍽️[\s\S]*?(?=\n\s*(?:#{1,4}\s*)?5[.)]\s*🍳|$)/i);
+        const basketMatch = text.match(/(?:^|\n)\s*(?:#{1,4}\s*)?3[.)]\s*🛒[\s\S]*?(?=\n\s*(?:#{1,4}\s*)?4[.)]\s*🍽️|$)/i);
+        if (!menuMatch || !basketMatch) return text;
+
+        const menuText = menuMatch.at(0);
+        const totals = new Map();
+
+        const itemRegex = /([А-Яа-яЁёA-Za-z][А-Яа-яЁёA-Za-z\s\-]{2,34}?)\s*(?:\(|—|-|:)?\s*(\d+(?:[.,]\d+)?)\s*(г|гр|кг|мл|л)\b/gi;
+        let m;
+        while ((m = itemRegex.exec(menuText)) !== null) {
+            let name = m
+                .replace(/^(?:Завтрак|Обед|Ужин|Перекус|Понедельник|Вторник|Среда|Четверг|Пятница|Суббота|Воскресенье|из|с|и|на|в|по|для|отварн\w*|запечён\w*|тушён\w*|свеж\w*|варён\w*)\s+/gi, '')
+                .replace(/[:\-—().,]+$/g, '')
+                .trim();
+            if (!name || name.length < 3 || /^(?:день|недел|порц|вод|калор)/i.test(name)) continue;
+
+            const normKey = name.toLowerCase().slice(0, 7);
+            let qty = parseFloat(m.replace(',', '.'));
+            const unit = m.toLowerCase();
+            const isLiquid = unit === 'мл' || unit === 'л';
+            if (unit === 'кг' || unit === 'л') qty *= 1000;
+
+            const prev = totals.get(normKey);
+            if (prev && prev.isLiquid === isLiquid) {
+                prev.grams += qty;
+            } else if (!prev) {
+                const displayName = name.charAt(0).toUpperCase() + name.slice(1);
+                totals.set(normKey, { name: displayName, grams: qty, isLiquid });
+            }
+        }
+
+        if (totals.size < 4) return text;
+
+        const lines = ['3. 🛒 Продуктовая корзина на 7 дней в магазин (точный расчёт по меню):'];
+        for (const item of totals.values()) {
+            const rounded = Math.ceil(item.grams / 50) * 50;
+            let formattedQty = '';
+            if (item.isLiquid) {
+                formattedQty = rounded >= 1000 ? `${(rounded / 1000).toFixed(1).replace('.0', '')} л` : `${rounded} мл`;
+            } else {
+                formattedQty = rounded >= 1000 ? `${(rounded / 1000).toFixed(2).replace(/\.?0+$/, '')} кг` : `${rounded} г`;
+            }
+            lines.push(`• ${item.name}: ${formattedQty}`);
+        }
+
+        return text.replace(basketMatch.at(0), '\n' + lines.join('\n') + '\n');
+    } catch (e) {
+        return rawAdvice;
+    }
+}
+
 app.post('/api/trainer', enforceTwoMonthLimit('trainer'), async (req, res) => {
     const userData = req.body.userData || {};
     const lang = String(userData?.lang || 'ru').toLowerCase();
@@ -403,10 +458,10 @@ app.post('/api/trainer', enforceTwoMonthLimit('trainer'), async (req, res) => {
 
         const userPrompt = `Проведи спортивный анализ и составь повторяющийся недельный цикл тренировок для этого пользователя:\n\n${formatUserContext(userData, bmiData)}\n\nОтвет строго по структуре правила 6 системы: расчёт профиля со стадией → свободный график → разминка → каркас всех трёх дней (День 1, День 2, День 3 без техники) → техника каждого упражнения по 2–3 предложения → прогрессия → кардио и пульсовая зона → связка с питанием и режимом.`;
 
-        const rawAdvice = await askAI(systemPrompt, userPrompt, 3500);
-        warnIfClockTimes(rawAdvice, '/api/diet');
-        const syncedAdvice = syncBasketWithMenu(rawAdvice);
-        const advice = syncedAdvice + getDisclaimer(lang);
+        const rawAdvice = await askAI(systemPrompt, userPrompt, 2600);
+        warnIfClockTimes(rawAdvice, '/api/trainer');
+        const advice = rawAdvice + getDisclaimer(lang);
+
 
 
         saveGeneratedPlan(req, advice);
@@ -417,61 +472,7 @@ app.post('/api/trainer', enforceTwoMonthLimit('trainer'), async (req, res) => {
         res.json({ success: true, advice, type: 'trainer', bmiData, isFallback: true, chatHistory: [] });
     }
 });
-// Математический калькулятор недельной корзины строго по 7-дневному меню
-function syncBasketWithMenu(rawAdvice) {
-    try {
-        const text = String(rawAdvice || '');
-        const menuMatch = text.match(/4\.\s*🍽️[\s\S]*?(?=\n\s*5\.\s*🍳|$)/i);
-        const basketMatch = text.match(/3\.\s*🛒[\s\S]*?(?=\n\s*4\.\s*🍽️|$)/i);
-        if (!menuMatch || !basketMatch) return text;
 
-        const menuText = menuMatch.at(0);
-        const totals = new Map();
-
-        // Ищем паттерны вида: "продукт (150 г)" или "продукт — 150 г" или "150 г продукта"
-        const itemRegex = /([А-Яа-яЁёA-Za-z][А-Яа-яЁёA-Za-z\s\-]{2,34}?)\s*(?:\(|—|-|:)?\s*(\d+(?:[.,]\d+)?)\s*(г|гр|кг|мл|л)\b/gi;
-        let m;
-        while ((m = itemRegex.exec(menuText)) !== null) {
-            let name = m[1]
-                .replace(/^(?:Завтрак|Обед|Ужин|Перекус|Понедельник|Вторник|Среда|Четверг|Пятница|Суббота|Воскресенье|из|с|и|на|в|по|для|отварн\w*|запечён\w*|тушён\w*|свеж\w*|варён\w*)\s+/gi, '')
-                .replace(/[:\-—().,]+$/g, '')
-                .trim();
-            if (!name || name.length < 3 || /^(?:день|недел|порц|вод|калор)/i.test(name)) continue;
-
-            const normKey = name.toLowerCase().slice(0, 7);
-            let qty = parseFloat(m[2].replace(',', '.'));
-            const unit = m[3].toLowerCase();
-            const isLiquid = unit === 'мл' || unit === 'л';
-            if (unit === 'кг' || unit === 'л') qty *= 1000;
-
-            const prev = totals.get(normKey);
-            if (prev && prev.isLiquid === isLiquid) {
-                prev.grams += qty;
-            } else if (!prev) {
-                const displayName = name.charAt(0).toUpperCase() + name.slice(1);
-                totals.set(normKey, { name: displayName, grams: qty, isLiquid });
-            }
-        }
-
-        if (totals.size < 4) return text;
-
-        const lines = ['3. 🛒 Продуктовая корзина на 7 дней в магазин (точный расчёт по меню):'];
-        for (const item of totals.values()) {
-            const rounded = Math.ceil(item.grams / 50) * 50;
-            let formattedQty = '';
-            if (item.isLiquid) {
-                formattedQty = rounded >= 1000 ? `${(rounded / 1000).toFixed(1).replace('.0', '')} л` : `${rounded} мл`;
-            } else {
-                formattedQty = rounded >= 1000 ? `${(rounded / 1000).toFixed(2).replace(/\.?0+$/, '')} кг` : `${rounded} г`;
-            }
-            lines.push(`• ${item.name}: ${formattedQty}`);
-        }
-
-        return text.replace(basketMatch.at(0), lines.join('\n') + '\n');
-    } catch (e) {
-        return rawAdvice;
-    }
-}
 
 app.post('/api/diet', enforceTwoMonthLimit('diet'), async (req, res) => {
     const userData = req.body.userData || {};
@@ -508,9 +509,12 @@ app.post('/api/diet', enforceTwoMonthLimit('diet'), async (req, res) => {
 
         const userPrompt = `Составь практический рацион питания на стартовый 2-месячный этап (первые 60 дней перестройки обмена без стресса) для этого пользователя:\n\n${formatUserContext(userData, bmiData)}\n\nОтвет строго по структуре правила 6 системы: норма на день → правило трети желудка → продуктовая корзина на 7 дней → меню по дням недели (Понедельник, Вторник, Среда, Четверг, Пятница, Суббота, Воскресенье) из этой корзины без привязки ко времени → щадящее приготовление → протокол 5-й недели → связка с тренировками и режимом.`;
 
-        const rawAdvice = await askAI(systemPrompt, userPrompt, 2800);
+        const rawAdvice = await askAI(systemPrompt, userPrompt, 3500);
         warnIfClockTimes(rawAdvice, '/api/diet');
-        const advice = rawAdvice + getDisclaimer(lang);
+        const syncedAdvice = syncBasketWithMenu(rawAdvice);
+        if (syncedAdvice !== rawAdvice) console.log('✅ /api/diet: корзина пересчитана по меню');
+        const advice = syncedAdvice + getDisclaimer(lang);
+
 
         saveGeneratedPlan(req, advice);
         res.json({ success: true, advice, type: 'diet', bmiData, cached: false, daysLeft: 60, chatHistory: [] });
