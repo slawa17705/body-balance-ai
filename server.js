@@ -123,7 +123,8 @@ function getPlanPhysKey(req) {
         additionalInfo: norm(u.additionalInfo),
         pregnancy: norm(u.pregnancy),
         eatingDisorder: norm(u.eatingDisorder),
-        backPain: norm(u.has_back_pain)
+        backPain: norm(u.has_back_pain),
+        restingHr: Number(u.restingHr)
     };
     return crypto.createHash('sha256')
         .update('plan_v12|' + JSON.stringify(profile))
@@ -357,7 +358,7 @@ function formatUserContext(userData, bmiData) {
         }
     }
 
-    const hasSpineOrJointIssue = Boolean(userData.has_back_pain) || /(грыж|протруз|радикулит|спин|позвоноч|сустав|колен|остеохондроз|травм)/i.test(info);
+    const hasSpineOrJointIssue = [true, 1, '1', 'true', 'yes', 'да'].includes(typeof userData.has_back_pain === 'string' ? userData.has_back_pain.trim().toLowerCase() : userData.has_back_pain) || /(грыж|протруз|радикулит|спин|позвоноч|сустав|колен|остеохондроз|травм)/i.test(info);
     const pulseZone = calculatePulseZone(userData.age, userData.restingHr);
     const ageNum = Number(userData.age) || 0;
     const ageBracket = ageNum > 0 ? `${Math.floor(ageNum / 5) * 5}–${Math.floor(ageNum / 5) * 5 + 4} лет` : 'не указан';
