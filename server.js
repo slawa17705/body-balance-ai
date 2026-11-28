@@ -110,6 +110,28 @@ app.use('/api/', (req, res, next) => {
     next();
 });
 
+// Core API identity is a server-issued, HttpOnly bearer cookie.
+// The legacy x-device-id header remains only for the deferred VIP subsystem.
+app.use('/api/', (req, res, next) => {
+    const cookieHeader = String(req.headers.cookie || '');
+    const cookiePair = cookieHeader.split(';').map((part) => part.trim())
+        .find((part) => part.startsWith('bt_core_id='));
+    const suppliedToken = cookiePair ? cookiePair.slice('bt_core_id='.length) : '';
+    const validToken = /^[a-f0-9]{64}$/i.test(suppliedToken);
+
+    const token = validToken ? suppliedToken : crypto.randomBytes(32).toString('hex');
+    req.coreClientKey = crypto.createHash('sha256')
+        .update('body-balance-core-v1:' + token)
+        .digest('hex')
+        .slice(0, 32);
+
+    if (!validToken) {
+        const secure = req.secure ? '; Secure' : '';
+        res.append('Set-Cookie', `bt_core_id=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000${secure}`);
+    }
+    next();
+});
+
 
 const TWO_MONTHS_MS = 60 * 24 * 60 * 60 * 1000;
 const CACHE_DIR = process.env.CACHE_DIR || (fs.existsSync('/data') ? '/data' : __dirname);
@@ -153,6 +175,14 @@ function getPlanPhysKey(req) {
     };
     return crypto.createHash('sha256')
         .update('plan_v13|' + JSON.stringify(profile))
+        .digest('hex')
+        .slice(0, 32);
+}
+
+function getUserPlanKey(req) {
+    if (!req.coreClientKey) throw new Error('Не установлена серверная идентичность клиента.');
+    return crypto.createHash('sha256')
+        .update('user_plan_v14|' + req.coreClientKey + '|' + getPlanPhysKey(req))
         .digest('hex')
         .slice(0, 32);
 }
@@ -206,7 +236,7 @@ async function askAI(systemPrompt, userPrompt, maxTokens = 2500, modelName = AI_
     }
     return content;
 }
-const PLAN_VERSION = 13;
+const PLAN_VERSION = 14;
 
 function hasExerciseRestrictions(req) {
     const safety = req._healthEvaluation?.safety || {};
@@ -238,7 +268,7 @@ function enforceTwoMonthLimit(specialistType) {
             console.error('Ошибка чтения кэша перед проверкой лимита:', error.message);
             return res.status(503).json({ success: false, error: 'Не удалось прочитать сохранённые программы. Повторите запрос позже.' });
         }
-        const planKey = getPlanPhysKey(req);
+        const planKey = getUserPlanKey(req);
         const now = Date.now();
 
         if (!cache[planKey]) {
@@ -527,7 +557,7 @@ app.post('/api/full-program', validateProgramRequest, async (req, res) => {
         console.error('Ошибка чтения кэша /api/full-program:', error.message);
         return res.status(503).json({ success: false, error: 'Не удалось прочитать сохранённые программы. Повторите запрос позже.' });
     }
-    const planKey = getPlanPhysKey(req);
+    const planKey = getUserPlanKey(req);
     const now = Date.now();
 
     const cachedPlans = initialCache[planKey]?.plans || {};
@@ -812,11 +842,10 @@ app.post('/api/daily-feedback', async (req, res) => {
         console.error('Ошибка чтения кэша /api/daily-feedback:', error.message);
         return res.status(503).json({ success: false, error: 'Не удалось прочитать сохранённые данные. Повторите запрос позже.' });
     }
-    const clientKey = getClientFingerprint(req);
+    const clientKey = getUserPlanKey(req);
     if (!cache[clientKey]) cache[clientKey] = { createdAt: Date.now(), plans: {} };
     const userEntry = cache[clientKey];
-    const physKey = getPlanPhysKey(req);
-    const plansObj = cache[physKey]?.plans || userEntry?.plans || {};
+    const plansObj = userEntry?.plans || {};
     const planKeys = Object.keys(plansObj);
 
 
@@ -930,12 +959,10 @@ app.post('/api/checkin-review', async (req, res) => {
         console.error('Ошибка чтения кэша /api/checkin-review:', error.message);
         return res.status(503).json({ success: false, error: 'Не удалось прочитать сохранённые данные. Повторите запрос позже.' });
     }
-    const clientKey = getClientFingerprint(req);
+    const clientKey = getUserPlanKey(req);
     const now = Date.now();
 
-        const physKey = getPlanPhysKey(req);
-    const hasPlans = (cache[physKey]?.plans && Object.keys(cache[physKey].plans).length > 0) ||
-                     (cache[clientKey]?.plans && Object.keys(cache[clientKey].plans).length > 0);
+    const hasPlans = cache[clientKey]?.plans && Object.keys(cache[clientKey].plans).length > 0;
 
     if (!hasPlans || !userData?.name || !userData?.weight || !userData?.height) {
         return res.status(400).json({
