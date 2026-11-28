@@ -62,8 +62,11 @@ function evaluateHealthAndTargets(userData) {
     const targetKcal = Math.round(tdee * (1 + adjustment));
 
     let accessTrack = 'home_no_equipment';
-    if (/(тренажерн|тренажёрн|в зал|фитнес[- ]?клуб|штанга|тренажер)/i.test(info)) accessTrack = 'gym';
-    else if (/(гантел|резинк|эспандер|гир|турник|брусь)/i.test(info)) accessTrack = 'home_with_gear';
+    const accessType = String(userData?.access_type || '').toLowerCase();
+    if (/(gym|зал|тренажер|тренажёр|фитнес)/i.test(accessType) ||
+        /(тренажерн|тренажёрн|в зал|фитнес[- ]?клуб|штанга|тренажер)/i.test(info)) accessTrack = 'gym';
+    else if (/(home_with_gear|гантел|резинк|эспандер|гир|турник|брусь|инвентар)/i.test(accessType) ||
+        /(гантел|резинк|эспандер|гир|турник|брусь)/i.test(info)) accessTrack = 'home_with_gear';
 
     return {
         ok: true,
