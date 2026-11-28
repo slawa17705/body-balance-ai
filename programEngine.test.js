@@ -35,7 +35,9 @@ function trainerFixture() {
             focus: 'Освоение техники и постепенная адаптация.',
             trainingLoad: 'Умеренная нагрузка с запасом повторений.'
         })),
-        cardioProtocol: 'Используйте умеренную ходьбу с постепенным увеличением продолжительности.'
+        cardioProtocol: 'Используйте умеренную ходьбу с постепенным увеличением продолжительности.',
+        progressTracking: 'Отслеживайте переносимость нагрузки, технику упражнений и динамику восстановления.',
+        linkToDietAndSleep: 'Согласуйте тренировочную нагрузку с достаточным питанием, сном и днями восстановления.'
     };
 }
 
@@ -45,7 +47,10 @@ function dietFixture() {
         diet: {
             nutritionAssessment: 'Ориентиры питания рассчитаны по исходным данным и общей цели пользователя.',
             dailyCaloriesAndMacros: 'Ориентир — 2530 ккал в день с корректировкой по динамике и самочувствию.',
-            hydrationProtocol: 'Пейте регулярно в течение дня с учётом жажды, активности и ограничений врача.'
+            hydrationProtocol: 'Пейте регулярно в течение дня с учётом жажды, активности и ограничений врача.',
+            cookingGuidelines: 'Чаще используйте варку, тушение и запекание, соблюдайте безопасную обработку продуктов.',
+            week5Protocol: 'На пятой неделе оцените динамику и корректируйте порции постепенно, без резких ограничений.',
+            linkToTraining: 'Питание должно поддерживать восстановление и переносимость запланированных тренировок.'
         },
         shoppingList: Array.from({ length: 6 }, (_, i) => ({ product: `Продукт ${i + 1}`, amount: '500 г' })),
         mealPlan: days.map((day) => ({
@@ -195,4 +200,38 @@ test('retries a transient AI transport failure before validating the generated p
     assert.equal(typeof result.plans.trainer, 'string');
     assert.equal(typeof result.plans.diet, 'string');
     assert.equal(typeof result.plans.energy, 'string');
+});
+
+test('rejects a seven-entry menu that does not contain the seven weekdays', async () => {
+    const invalidDiet = dietFixture();
+    invalidDiet.mealPlan.forEach((day, index) => { day.day = `День ${index + 1}`; });
+    await assert.rejects(
+        generateValidatedProgram({
+            userData: validUser,
+            userContext: 'Тестовый профиль',
+            langInstruction: 'Отвечай на русском языке.',
+            disclaimer: '',
+            askJsonAI: async (systemPrompt) => systemPrompt.includes('персональный тренер')
+                ? JSON.stringify(trainerFixture())
+                : JSON.stringify(invalidDiet)
+        }),
+        /каждый день недели ровно один раз/
+    );
+});
+
+test('rejects conflicting calorie figures in the nutrition target', async () => {
+    const invalidDiet = dietFixture();
+    invalidDiet.diet.dailyCaloriesAndMacros = 'Целевой ориентир — 2530 ккал; не опускайтесь ниже 1500 ккал.';
+    await assert.rejects(
+        generateValidatedProgram({
+            userData: validUser,
+            userContext: 'Тестовый профиль',
+            langInstruction: 'Отвечай на русском языке.',
+            disclaimer: '',
+            askJsonAI: async (systemPrompt) => systemPrompt.includes('персональный тренер')
+                ? JSON.stringify(trainerFixture())
+                : JSON.stringify(invalidDiet)
+        }),
+        /калорийности расходятся с серверным расчётом/
+    );
 });
