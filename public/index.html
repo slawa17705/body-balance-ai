@@ -2961,7 +2961,7 @@ if (shouldInvalidatePlanCache) {
                 }
                 try {
                     const parsed = JSON.parse(saved);
-                    if (!parsed.text || parsed.version !== 7 || (Date.now() - parsed.time) >= LOCK_MS) {
+                    if (!parsed.text || parsed.version !== 14 || (Date.now() - parsed.time) >= LOCK_MS) {
                         runLockedRequest('/api/' + key, key);
                         return;
                     }
