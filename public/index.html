@@ -3320,12 +3320,17 @@ if (shouldInvalidatePlanCache) {
                     const city = (document.getElementById('gym-city-input')?.value || '').trim();
                     if (!city) { showToast('Укажите ваш город или район', true); return; }
                     const query = encodeURIComponent('фитнес клуб тренажерный зал ' + city);
-                    const url = engine === '2gis'
-                        ? 'https://' + '2gis.ru/search/' + query
-                        : 'https://' + 'yandex.ru/maps/?text=' + query;
                     gymModal?.classList.remove('open');
-                    openInAppBrowser(url);
+                    const widgetUrl = 'https://' + 'yandex.ru/map-widget/v1/?text=' + query;
+                    openInAppBrowser(widgetUrl);
+                    const bExt = document.getElementById('inapp-browser-ext');
+                    if (bExt) {
+                        bExt.href = engine === '2gis'
+                            ? 'https://' + '2gis.ru/search/' + query
+                            : 'https://' + 'yandex.ru/maps/?text=' + query;
+                    }
                 }
+
 
                 document.getElementById('gym-search-yandex')?.addEventListener('click', () => launchGymMap('yandex'));
                 document.getElementById('gym-search-2gis')?.addEventListener('click', () => launchGymMap('2gis'));
