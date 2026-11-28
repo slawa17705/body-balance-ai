@@ -232,6 +232,6 @@ test('rejects conflicting calorie figures in the nutrition target', async () => 
                 ? JSON.stringify(trainerFixture())
                 : JSON.stringify(invalidDiet)
         }),
-        /калорийности расходятся с серверным расчётом/
+        /расходятся с серверным расчётом targetKcal/
     );
 });
