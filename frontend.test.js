@@ -47,3 +47,11 @@ test('isolated client compatibility script parses and is loaded by the main page
     assert.match(source, /location\.assign/);
     assert.match(source, /Escape/);
 });
+
+test('active plan screen provides a working route back to the questionnaire', () => {
+    const html = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
+    assert.match(html, /id="active-day-view"[\s\S]*?id="edit-profile-btn"/);
+    assert.match(html, /id="edit-profile-btn"[\s\S]*?Изменить параметры анкеты/);
+    assert.match(html, /edit-profile-btn[\s\S]*?forceFormMode = true;[\s\S]*?refreshMainScreenMode\(\)/);
+    assert.ok(html.includes("document.getElementById('questionnaire-view')?.scrollIntoView"));
+});
