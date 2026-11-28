@@ -4,8 +4,11 @@ function evaluateHealthAndTargets(userData) {
     const h = Number(userData?.height);
     const a = Number(userData?.age);
 
-    if (!Number.isFinite(w) || !Number.isFinite(h) || !Number.isFinite(a) || w < 25 || w > 350 || h < 100 || h > 250 || a < 18 || a > 110) {
+    if (!Number.isFinite(w) || !Number.isFinite(h) || !Number.isFinite(a) || w < 25 || w > 350 || h < 100 || h > 250 || a > 110) {
         return { ok: false, error: 'Некорректные антропометрические показатели (рост, вес или возраст).' };
+    }
+    if (a < 18) {
+        return { ok: false, error: 'Автоматическая персональная программа доступна только совершеннолетним пользователям (18+).' };
     }
     if (!['male', 'female'].includes(userData?.gender)) {
         return { ok: false, error: 'Необходимо указать пол для расчёта программы.' };
