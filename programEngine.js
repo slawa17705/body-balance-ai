@@ -111,11 +111,14 @@ function validateTrainerJson(tr, safety) {
     }
     const periodNames = new Set(tr.periodization60Days.map((period) => period.period.trim().toLowerCase()));
     if (periodNames.size !== 8) return 'Периоды 60-дневного цикла не должны повторяться.';
-    const includesFinalFourDays = tr.periodization60Days.some((period) =>
-        /57\s*(?:[-–—]|по|to)\s*60|57[\s\S]{0,24}60/i.test(period.period)
-    );
-    if (!includesFinalFourDays) {
-        return 'Периодизация должна явно охватывать последние 4 дня программы (57–60).';
+    const expectedRanges = [[1, 7], [8, 14], [15, 21], [22, 28], [29, 35], [36, 42], [43, 49], [50, 60]];
+    const actualRanges = tr.periodization60Days.map((period) => {
+        const match = period.period.match(/(?:дни?\s*)?(\d{1,2})\s*[-–—]\s*(\d{1,2})/i);
+        return match ? [Number(match[1]), Number(match[2])] : null;
+    });
+    if (actualRanges.some((range, index) => !range ||
+        range[0] !== expectedRanges[index][0] || range[1] !== expectedRanges[index][1])) {
+        return 'Периодизация должна последовательно и без пропусков охватывать дни 1–60: 1–7, 8–14, 15–21, 22–28, 29–35, 36–42, 43–49 и 50–60.';
     }
     return null;
 }
@@ -245,7 +248,7 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
         langInstruction,
         `Проверенные расчёты и медицинские флаги: ${systemDataSummary}`,
         'Правила: Для женщин (без противопоказаний) приоритет Full Body 3 раза в неделю (ноги, ягодицы, спина, грудь, руки, кор — без танцев и аэробики). Для мужчин — 3-дневный сплит. Дорожка строго по accessTrack (home_no_equipment = без снарядов и без имитаций с полотенцем). При varicose, spineOrJoints или obesity исключить прыжки, становую с пола и приседания со штангой на плечах.',
-        'JSON-схема: { "profileAnalysis": "string", "strategyExplanation": "string", "weeklySchedule": "string", "warmup": "string", "workoutDays": [ { "dayTitle": "string", "exercises": [ { "name": "string", "setsAndReps": "string", "rest": "string", "equipment": "string", "targetMuscle": "string", "technique": "подробно: исходное положение, траектория, плавный темп, дыхание, частые ошибки" } ] } ], "periodization60Days": [ { "period": "Неделя 1 ... Неделя 8 + дни 57–60", "focus": "string", "trainingLoad": "string" } ], "cardioProtocol": "string", "progressTracking": "string", "linkToDietAndSleep": "string" }'
+        'JSON-схема: { "profileAnalysis": "string", "strategyExplanation": "string", "weeklySchedule": "string", "warmup": "string", "workoutDays": [ { "dayTitle": "string", "exercises": [ { "name": "string", "setsAndReps": "string", "rest": "string", "equipment": "string", "targetMuscle": "string", "technique": "подробно: исходное положение, траектория, плавный темп, дыхание, частые ошибки" } ] } ], "periodization60Days": [ { "period": "Дни 1–7", "focus": "string", "trainingLoad": "string" }, { "period": "Дни 8–14", "focus": "string", "trainingLoad": "string" }, { "period": "Дни 15–21", "focus": "string", "trainingLoad": "string" }, { "period": "Дни 22–28", "focus": "string", "trainingLoad": "string" }, { "period": "Дни 29–35", "focus": "string", "trainingLoad": "string" }, { "period": "Дни 36–42", "focus": "string", "trainingLoad": "string" }, { "period": "Дни 43–49", "focus": "string", "trainingLoad": "string" }, { "period": "Дни 50–60", "focus": "string", "trainingLoad": "string" } ], "cardioProtocol": "string", "progressTracking": "string", "linkToDietAndSleep": "string" }'
     ].join('\n');
 
     const dietEnergySys = [
@@ -256,14 +259,14 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
         'JSON-схема: { "diet": { "nutritionAssessment": "string", "dailyCaloriesAndMacros": "string", "hydrationProtocol": "string", "cookingGuidelines": "string", "week5Protocol": "string", "linkToTraining": "string" }, "shoppingList": [ { "product": "string", "amount": "string", "note": "string" } ], "mealPlan": [ { "day": "Понедельник ... Воскресенье", "breakfast": "string", "lunch": "string", "dinner": "string", "snack": "string" } ], "energy": { "biorhythmAssessment": "string", "anchorRoutine": "string", "trainingAndCaffeine": "string", "eveningSleepProtocol": "string", "recoveryTechniques": "string", "linkToDietAndTraining": "string" } }'
     ].join('\n');
 
-    const userPrompt = `Составь индивидуальную программу на 60 дней строго по JSON-схеме для профиля:\n\n${userContext}`;
+    const userPrompt = `Составь индивидуальную программу на 60 дней строго по JSON-схеме. Периодизация ОБЯЗАТЕЛЬНО должна содержать ровно 8 непересекающихся интервалов: дни 1–7, 8–14, 15–21, 22–28, 29–35, 36–42, 43–49 и 50–60. Не создавай девятый период и не пропускай дни. Для каждого интервала заполни period, focus и trainingLoad. Для профиля:\n\n${userContext}`;
 
     async function runStage(sys, validatorFn) {
         let lastErr = null;
         for (let attempt = 1; attempt <= 2; attempt++) {
             const promptWithFix = lastErr ? `${userPrompt}\n\nИСПРАВЬ ОШИБКУ ПРЕДЫДУЩЕЙ ПОПЫТКИ: ${lastErr}` : userPrompt;
             try {
-                const raw = await askJsonAI(sys, promptWithFix);
+                const raw = await askJsonAI(sys, promptWithFix, 6500);
                 if (typeof raw !== 'string' || !raw.trim()) throw new Error('Модель вернула пустой ответ.');
                 const cleaned = raw.trim()
                     .replace(/^\uFEFF/, '')

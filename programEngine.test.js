@@ -31,7 +31,7 @@ function trainerFixture() {
             }))
         })),
         periodization60Days: Array.from({ length: 8 }, (_, i) => ({
-            period: i === 7 ? 'Неделя 8 + дни 57–60' : `Неделя ${i + 1}`,
+            period: ['Дни 1–7', 'Дни 8–14', 'Дни 15–21', 'Дни 22–28', 'Дни 29–35', 'Дни 36–42', 'Дни 43–49', 'Дни 50–60'][i],
             focus: 'Освоение техники и постепенная адаптация.',
             trainingLoad: 'Умеренная нагрузка с запасом повторений.'
         })),
@@ -220,7 +220,7 @@ test('rejects a 60-day periodization that omits days 57 to 60', async () => {
                 ? JSON.stringify(incompleteTrainer)
                 : JSON.stringify(dietFixture())
         }),
-        /последние 4 дня программы/
+        /дни 1–60/
     );
 });
 
