@@ -426,8 +426,12 @@ test('full-program API retries malformed AI JSON and never persists a partial pr
         const clientSource = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
         const serverVersion = Number(serverSource.match(/const PLAN_VERSION = (\d+);/)?.[1]);
         const clientVersion = Number(clientSource.match(/const CLIENT_PLAN_VERSION = '(\d+)';/)?.[1]);
-        const persistedClientVersion = Number(clientSource.match(/version: (\d+)/)?.[1]);
-        const clientReaderVersion = Number(clientSource.match(/parsed\.version === (\d+)/)?.[1]);
+        const persistedClientVersion = clientSource.includes('version: Number(CLIENT_PLAN_VERSION)')
+            ? clientVersion
+            : Number(clientSource.match(/version: (\d+)/)?.[1]);
+        const clientReaderVersion = clientSource.includes('parsed.version === Number(CLIENT_PLAN_VERSION)')
+            ? clientVersion
+            : Number(clientSource.match(/parsed\.version === (\d+)/)?.[1]);
         assert.equal(clientVersion, serverVersion, 'client and server plan cache versions must stay aligned');
         assert.equal(persistedClientVersion, serverVersion, 'persisted browser plan records must use the current cache version');
         assert.equal(clientReaderVersion, serverVersion, 'browser cache readers must accept records written with the current version');
