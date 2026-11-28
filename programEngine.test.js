@@ -71,6 +71,15 @@ test('rejects minors and invalid anthropometric values', () => {
     assert.equal(evaluateHealthAndTargets({ ...validUser, weight: 0 }).ok, false);
 });
 
+test('rejects invalid profile choices and out-of-range anthropometrics', () => {
+    assert.equal(evaluateHealthAndTargets({ ...validUser, gender: 'unknown' }).ok, false);
+    assert.equal(evaluateHealthAndTargets({ ...validUser, goal: 'unknown' }).ok, false);
+    assert.equal(evaluateHealthAndTargets({ ...validUser, activity: 'unknown' }).ok, false);
+    assert.equal(evaluateHealthAndTargets({ ...validUser, age: 111 }).ok, false);
+    assert.equal(evaluateHealthAndTargets({ ...validUser, height: 99 }).ok, false);
+    assert.equal(evaluateHealthAndTargets({ ...validUser, weight: 24 }).ok, false);
+});
+
 test('uses activity multipliers consistent with the three form levels', () => {
     const expected = { low: 1.2, medium: 1.375, high: 1.55 };
     for (const [activity, multiplier] of Object.entries(expected)) {
@@ -78,6 +87,14 @@ test('uses activity multipliers consistent with the three form levels', () => {
         assert.equal(result.ok, true);
         assert.equal(result.calculations.activityMult, multiplier);
     }
+});
+
+test('prevents automatic calorie deficit for underweight users', () => {
+    const result = evaluateHealthAndTargets({ ...validUser, weight: 50 });
+    assert.equal(result.ok, true);
+    assert.equal(result.safety.underweight, true);
+    assert.equal(result.safety.blockAutoDeficit, true);
+    assert.equal(result.calculations.adjustmentPercent, 0);
 });
 
 test('calculates Karvonen zone only from measured resting and maximum heart rates', () => {
@@ -93,6 +110,22 @@ test('rejects medical conditions and treats string false as false', () => {
     const result = evaluateHealthAndTargets({ ...validUser, additionalInfo: 'Диабет 2 типа' });
     assert.equal(result.ok, false);
     assert.ok(result.safety.requiresClinicalReview.includes('diabetes'));
+});
+
+test('rejects an invalid training structure after the allowed retry', async () => {
+    const invalidTrainer = { ...trainerFixture(), workoutDays: [] };
+    await assert.rejects(
+        generateValidatedProgram({
+            userData: validUser,
+            userContext: 'Тестовый профиль',
+            langInstruction: 'Отвечай на русском языке.',
+            disclaimer: '',
+            askJsonAI: async (systemPrompt) => systemPrompt.includes('персональный тренер')
+                ? JSON.stringify(invalidTrainer)
+                : JSON.stringify(dietFixture())
+        }),
+        /минимум 3 тренировочных дня/
+    );
 });
 
 test('generates three validated sections and retries malformed JSON', async () => {
