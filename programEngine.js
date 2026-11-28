@@ -131,7 +131,7 @@ function validateDietAndEnergyJson(de, safety, calculations) {
     if (['nutritionAssessment', 'dailyCaloriesAndMacros', 'hydrationProtocol'].some((key) => typeof de.diet?.[key] !== 'string' || de.diet[key].trim().length < 15)) {
         return 'Неполный раздел оценки питания и суточных ориентиров.';
     }
-    const calorieValues = [...String(de.diet.dailyCaloriesAndMacros).matchAll(/(\\d{3,4})\\s*(?:ккал|kcal)/gi)]
+    const calorieValues = [...String(de.diet.dailyCaloriesAndMacros).matchAll(/(\d{3,4})\s*(?:ккал|kcal)/gi)]
         .map((match) => Number(match[1]));
     if (!calorieValues.length) return 'В рационе не указана проверяемая целевая калорийность.';
     if (calculations?.targetKcal && !calorieValues.some((value) => Math.abs(value - calculations.targetKcal) <= 200)) {
