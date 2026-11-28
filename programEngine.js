@@ -136,7 +136,7 @@ function validateDietAndEnergyJson(de, safety, calculations) {
     }
     const russianWeek = ['понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота', 'воскресенье'];
     const englishWeek = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
-    if (![russianWeek, englishWeek].some((week) => week.every((day) => seenDays.has(day))) {
+    if (![russianWeek, englishWeek].some((week) => week.every((day) => seenDays.has(day)))) {
         return 'Меню должно содержать каждый день недели ровно один раз.';
     }
     if (!Array.isArray(de.shoppingList) || de.shoppingList.length < 6 ||
