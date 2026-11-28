@@ -150,7 +150,7 @@ function validateDietAndEnergyJson(de, safety, calculations) {
     }
     if (safety.blockAutoDeficit) {
         const dietText = JSON.stringify(de.diet || {});
-        const assignedDeficit = /(?:дефицит|снизить|снижение|сократить|сокращение|уменьшить|уменьшение)[^.\\n]{0,50}\\d+\\s*(?:ккал|kcal|калори[йи])/i.test(dietText);
+        const assignedDeficit = /(?:дефицит|снизить|снижение|сократить|сокращение|уменьшить|уменьшение)[^.\n]{0,50}\d+\s*(?:ккал|kcal|калори[йи])/i.test(dietText);
         if (assignedDeficit) return 'Назначен дефицит калорий при недостаточной массе тела.';
     }
     if (!de.energy || ['biorhythmAssessment', 'anchorRoutine', 'trainingAndCaffeine', 'eveningSleepProtocol', 'recoveryTechniques', 'linkToDietAndTraining'].some((key) => typeof de.energy[key] !== 'string' || de.energy[key].trim().length < 20)) {
