@@ -34,8 +34,11 @@
     }
 
     function openMap(url) {
-        const opened = window.open(url, '_blank', 'noopener,noreferrer');
-        if (!opened) window.location.assign(url);
+        // Do not pass the noopener feature string: some browsers then return null
+        // even when the new tab opened, which would trigger a duplicate navigation.
+        const opened = window.open(url, '_blank');
+        if (opened) opened.opener = null;
+        else window.location.assign(url);
     }
 
     document.addEventListener('click', (event) => {
