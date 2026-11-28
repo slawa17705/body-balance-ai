@@ -117,13 +117,20 @@ const CACHE_FILE = path.join(CACHE_DIR, 'ai-cache.json');
 
 
 function loadCache() {
+    if (!fs.existsSync(CACHE_FILE)) return {};
     try {
-        if (!fs.existsSync(CACHE_FILE)) return {};
         const raw = fs.readFileSync(CACHE_FILE, 'utf8');
-        return JSON.parse(raw || '{}');
-    } catch (e) {
-        console.error('Ошибка чтения кэша:', e.message);
-        return {};
+        const parsed = JSON.parse(raw || '{}');
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+            throw new Error('Файл кэша должен содержать JSON-объект.');
+        }
+        return parsed;
+    } catch (cause) {
+        console.error('Ошибка чтения кэша:', cause.message);
+        const error = new Error('Не удалось прочитать кэш. Запись остановлена для защиты сохранённых программ.');
+        error.code = 'CACHE_READ_FAILED';
+        error.cause = cause;
+        throw error;
     }
 }
 
