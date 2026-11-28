@@ -1899,7 +1899,7 @@ if (shouldInvalidatePlanCache) {
                         if (!raw) return;
                         try {
                             const parsed = JSON.parse(raw);
-                            if (parsed.text && parsed.version === Number(CLIENT_PLAN_VERSION) && (Date.now() - parsed.time) < LOCK_MS) {
+                            if (parsed.text && parsed.version === Number(CLIENT_PLAN_VERSION) && parsed.profileKey === getPlanProfileKey(getFormData()) && (Date.now() - parsed.time) < LOCK_MS) {
                                 const days = Math.ceil((LOCK_MS - (Date.now() - parsed.time)) / 86400000);
                                 html += `<div style="background:#0f172a;padding:8px;border-radius:8px;margin-top:6px;border:1px solid #334155;">
                                 <div style="color:#f8fafc;font-weight:600;margin-bottom:6px;">${t.planNames[k]} (${days} d)</div>
@@ -2405,6 +2405,27 @@ if (shouldInvalidatePlanCache) {
                     };
                 }
 
+                function getPlanProfileKey(userData) {
+                    const norm = (value) => String(value ?? '').trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 1000);
+                    return JSON.stringify({
+                        age: Number(userData.age),
+                        gender: norm(userData.gender),
+                        height: Number(userData.height),
+                        weight: Number(userData.weight),
+                        goal: norm(userData.goal),
+                        activity: norm(userData.activity),
+                        lang: norm(userData.lang || 'ru'),
+                        trainingFrequency: norm(userData.training_frequency),
+                        accessType: norm(userData.access_type),
+                        additionalInfo: norm(String(userData.additionalInfo || '').slice(0, 700)),
+                        pregnancy: norm(userData.pregnancy),
+                        eatingDisorder: norm(userData.eatingDisorder),
+                        backPain: norm(userData.has_back_pain),
+                        restingHr: Number(userData.restingHr),
+                        maxHeartRate: Number(userData.maxHeartRate)
+                    });
+                }
+
                 function validateForm(data) {
                     if (!data.name || data.name.length < 2) return currentLang === 'en' ? 'Enter your name.' : 'Введите ваше имя (минимум 2 символа).';
                     if (!data.age || data.age < 18 || data.age > 100) return currentLang === 'en' ? 'Enter valid age (18-100).' : 'Введите корректный возраст (от 18 до 100 лет).';
@@ -2442,22 +2463,30 @@ if (shouldInvalidatePlanCache) {
                 async function runLockedRequest(url, key) {
                     const t = I18N[currentLang] || I18N.en;
                     const title = t.planNames[key];
-                    const saved = localStorage.getItem('bt_res_' + key);
+                    const userData = getFormData();
+                    const err = validateForm(userData);
+                    if (err) { showToast(err, true); return; }
 
+                    const profileKey = getPlanProfileKey(userData);
+                    const activeProfileKey = localStorage.getItem('bt_active_profile_key');
+                    if (activeProfileKey !== profileKey) {
+                        ['bt_res_trainer', 'bt_res_diet', 'bt_res_energy', 'bt_checkin_5d', 'bt_checkin_start', 'bt_daily_prompted']
+                            .forEach((storageKey) => localStorage.removeItem(storageKey));
+                        localStorage.setItem('bt_active_profile_key', profileKey);
+                    }
+
+                    const saved = localStorage.getItem('bt_res_' + key);
                     if (saved) {
                         try {
                             const parsed = JSON.parse(saved);
-                            if (parsed.text && parsed.version === 14 && (Date.now() - parsed.time) < LOCK_MS) {
+                            if (parsed.text && parsed.version === Number(CLIENT_PLAN_VERSION) &&
+                                parsed.profileKey === profileKey && (Date.now() - parsed.time) < LOCK_MS) {
                                 const days = Math.ceil((LOCK_MS - (Date.now() - parsed.time)) / 86400000);
                                 openResultModal(`${title} (${days} d)`, parsed.text, parsed.time);
                                 return;
                             }
                         } catch (e) { }
                     }
-
-                    const userData = getFormData();
-                    const err = validateForm(userData);
-                    if (err) { showToast(err, true); return; }
 
                     aiButtons.forEach((b) => { if (b) b.disabled = true; });
                     if (loaderText) loaderText.textContent = t.loading;
@@ -2478,7 +2507,8 @@ if (shouldInvalidatePlanCache) {
                                 localStorage.setItem('bt_res_' + k, JSON.stringify({
                                     text: data.plans[k],
                                     time: now,
-                                    version: 14
+                                    version: Number(CLIENT_PLAN_VERSION),
+                                    profileKey: profileKey
                                 }));
                             }
                         });
@@ -2524,7 +2554,7 @@ if (shouldInvalidatePlanCache) {
                         if (raw) {
                             try {
                                 const parsed = JSON.parse(raw);
-                                if (parsed && parsed.text && parsed.version === Number(CLIENT_PLAN_VERSION)) map[k] = parsed;
+                                if (parsed && parsed.text && parsed.version === Number(CLIENT_PLAN_VERSION) && parsed.profileKey === getPlanProfileKey(getFormData())) map[k] = parsed;
                             } catch (e) { }
                         }
                     });
@@ -2533,6 +2563,7 @@ if (shouldInvalidatePlanCache) {
 
                 function getCycleDayNumber() {
                     const plans = getSavedPlansMap();
+                    if (Object.keys(plans).length === 0) return 1;
                     let startTs = Number(localStorage.getItem('bt_checkin_start') || 0);
                     if (!startTs && Object.keys(plans).length > 0) {
                         const times = Object.values(plans).map((p) => Number(p.time || 0)).filter(Boolean);
