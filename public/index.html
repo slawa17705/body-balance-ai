@@ -1451,15 +1451,32 @@
 
  <script>
 const CLIENT_PLAN_VERSION = '14';
+     const urlPapa = new URLSearchParams(window.location.search).get('papa');
+if (urlPapa) {
+    localStorage.setItem('bt_papa_key', urlPapa.trim());
+    const cleanUrl = new URL(window.location.href);
+    cleanUrl.searchParams.delete('papa');
+    window.location.replace(cleanUrl.toString());
+}
+
      let myDeviceId = localStorage.getItem('bt_device_id');
 if (!myDeviceId || myDeviceId.length < 16) {
     myDeviceId = 'dev_' + Math.random().toString(36).slice(2) + Date.now().toString(36) + Math.random().toString(36).slice(2);
     localStorage.setItem('bt_device_id', myDeviceId);
 }
 const _origFetch = window.fetch;
+const urlPapa = new URLSearchParams(window.location.search).get('papa');
+if (urlPapa) {
+    localStorage.setItem('bt_papa_key', urlPapa.trim());
+    const cleanUrl = new URL(window.location.href);
+    cleanUrl.searchParams.delete('papa');
+    window.location.replace(cleanUrl.toString());
+}
 window.fetch = function(url, opts = {}) {
     if (typeof url === 'string' && url.startsWith('/api/')) {
-        opts.headers = Object.assign({}, opts.headers, { 'x-device-id': myDeviceId });
+        const papaKey = localStorage.getItem('bt_papa_key');
+        const extra = papaKey ? { 'x-device-id': myDeviceId, 'x-mentor-key': papaKey } : { 'x-device-id': myDeviceId };
+        opts.headers = Object.assign({}, opts.headers, extra);
     }
     return _origFetch.call(this, url, opts);
 };
@@ -2910,7 +2927,7 @@ if (shouldInvalidatePlanCache) {
 
                 const adminResetBtn = document.getElementById('admin-full-reset-btn');
                 if (adminResetBtn && localStorage.getItem('bt_papa_key')) {
-                    adminResetBtn.style.display = 'flex';
+                    adminResetBtn.style.setProperty('display', 'flex', 'important');
                     adminResetBtn.addEventListener('click', async () => {
                         const savedPapa = localStorage.getItem('bt_papa_key');
                         try { await fetch('/api/admin-reset', { method: 'POST' }); } catch (e) {}
