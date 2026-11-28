@@ -172,3 +172,27 @@ test('generates three validated sections and retries malformed JSON', async () =
     assert.equal(typeof result.plans.energy, 'string');
     assert.ok(result.calculations.targetKcal > 0);
 });
+
+test('retries a transient AI transport failure before validating the generated program', async () => {
+    const trainer = trainerFixture();
+    const diet = dietFixture();
+    let trainerCalls = 0;
+    const result = await generateValidatedProgram({
+        userData: validUser,
+        userContext: 'Тестовый профиль',
+        langInstruction: 'Отвечай на русском языке.',
+        disclaimer: '',
+        askJsonAI: async (systemPrompt) => {
+            if (systemPrompt.includes('персональный тренер')) {
+                trainerCalls += 1;
+                if (trainerCalls === 1) throw new Error('temporary upstream failure');
+                return JSON.stringify(trainer);
+            }
+            return JSON.stringify(diet);
+        }
+    });
+    assert.equal(trainerCalls, 2);
+    assert.equal(typeof result.plans.trainer, 'string');
+    assert.equal(typeof result.plans.diet, 'string');
+    assert.equal(typeof result.plans.energy, 'string');
+});
