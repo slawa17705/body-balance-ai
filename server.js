@@ -1043,6 +1043,8 @@ app.post('/api/checkin-review', async (req, res) => {
 // ==================== ЦИТАТА ДНЯ (DEEPSEEK) + УМНЫЙ PUSH-БУДИЛЬНИК ====================
 const PUSH_DB_FILE = path.join(CACHE_DIR, 'push-subs.json');
 const VAPID_FILE = path.join(CACHE_DIR, 'vapid-keys.json');
+const pushSubsStore = createCacheStore(PUSH_DB_FILE);
+const vapidStore = createCacheStore(VAPID_FILE);
 
 function getVapidKeys() {
     if (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
@@ -1051,15 +1053,17 @@ function getVapidKeys() {
             privateKey: process.env.VAPID_PRIVATE_KEY
         };
     }
-    try {
-        if (fs.existsSync(VAPID_FILE)) {
-            return JSON.parse(fs.readFileSync(VAPID_FILE, 'utf8'));
+
+    let keys;
+    vapidStore.updateCache((stored) => {
+        if (typeof stored.publicKey !== 'string' || !stored.publicKey ||
+            typeof stored.privateKey !== 'string' || !stored.privateKey) {
+            const generated = webpush.generateVAPIDKeys();
+            stored.publicKey = generated.publicKey;
+            stored.privateKey = generated.privateKey;
         }
-    } catch (e) {}
-    const keys = webpush.generateVAPIDKeys();
-    try {
-        fs.writeFileSync(VAPID_FILE, JSON.stringify(keys, null, 2), 'utf8');
-    } catch (e) {}
+        keys = { publicKey: stored.publicKey, privateKey: stored.privateKey };
+    });
     return keys;
 }
 
@@ -1067,22 +1071,12 @@ const vapidKeys = getVapidKeys();
 webpush.setVapidDetails('mailto:support@balans-tela.ru', vapidKeys.publicKey, vapidKeys.privateKey);
 
 function loadPushSubs() {
-    try {
-        if (!fs.existsSync(PUSH_DB_FILE)) return {};
-        return JSON.parse(fs.readFileSync(PUSH_DB_FILE, 'utf8') || '{}');
-    } catch (e) {
-        return {};
-    }
+    return pushSubsStore.loadCache();
 }
 
-function savePushSubs(subs) {
-    try {
-        const tmp = PUSH_DB_FILE + '.tmp';
-        fs.writeFileSync(tmp, JSON.stringify(subs, null, 2), 'utf8');
-        fs.renameSync(tmp, PUSH_DB_FILE);
-    } catch (e) {}
+function updatePushSubs(mutator) {
+    return pushSubsStore.updateCache(mutator);
 }
-
 function sanitizeQuote(raw, name, gender) {
     const fallback = gender === 'female'
         ? `Доброе утро, ${name || 'красавица'}! Пусть сегодняшний день принесёт лёгкость, улыбку и уверенность в каждом шаге.`
@@ -1122,30 +1116,41 @@ app.get('/api/vapid-public-key', (req, res) => {
 
 app.post('/api/push-subscribe', (req, res) => {
     const { subscription, tzOffset, userData, cycleStart } = req.body || {};
-    if (!subscription || !subscription.endpoint) {
+    if (!subscription || typeof subscription.endpoint !== 'string' ||
+        subscription.endpoint.length > 2048 || !subscription.keys ||
+        typeof subscription.keys.p256dh !== 'string' || !subscription.keys.p256dh ||
+        typeof subscription.keys.auth !== 'string' || !subscription.keys.auth) {
         return res.status(400).json({ success: false, error: 'Invalid subscription' });
     }
-    const subs = loadPushSubs();
+
     const id = crypto.createHash('sha256').update(subscription.endpoint).digest('hex').slice(0, 24);
-    subs[id] = {
-        subscription,
-        tzOffset: Number.isFinite(Number(tzOffset)) ? Number(tzOffset) : -180,
-        userData: {
-            name: String(userData?.name || '').slice(0, 40),
-            age: Number(userData?.age) || 0,
-            gender: userData?.gender === 'female' ? 'female' : 'male',
-            weight: Number(userData?.weight) || 0,
-            height: Number(userData?.height) || 0,
-            activity: String(userData?.activity || 'low'),
-            goal: String(userData?.goal || 'health'),
-            additionalInfo: String(userData?.additionalInfo || '').slice(0, 700),
-            lang: String(userData?.lang || 'ru')
-        },
-        cycleStart: Number(cycleStart) || Date.now(),
-        lastSeenDate: subs[id]?.lastSeenDate || '',
-        sentLog: subs[id]?.sentLog || {}
-    };
-    savePushSubs(subs);
+    try {
+        updatePushSubs((subs) => {
+            const previous = subs[id] || {};
+            const parsedOffset = Number(tzOffset);
+            subs[id] = {
+                subscription,
+                tzOffset: Number.isFinite(parsedOffset) && Math.abs(parsedOffset) <= 840 ? parsedOffset : -180,
+                userData: {
+                    name: String(userData?.name || '').slice(0, 40),
+                    age: Number(userData?.age) || 0,
+                    gender: userData?.gender === 'female' ? 'female' : 'male',
+                    weight: Number(userData?.weight) || 0,
+                    height: Number(userData?.height) || 0,
+                    activity: String(userData?.activity || 'low'),
+                    goal: String(userData?.goal || 'health'),
+                    additionalInfo: String(userData?.additionalInfo || '').slice(0, 700),
+                    lang: String(userData?.lang || 'ru')
+                },
+                cycleStart: Number.isFinite(Number(cycleStart)) && Number(cycleStart) > 0 ? Number(cycleStart) : Date.now(),
+                lastSeenDate: previous.lastSeenDate || '',
+                sentLog: previous.sentLog || {}
+            };
+        });
+    } catch (error) {
+        console.error('Ошибка сохранения push-подписки:', error.message);
+        return res.status(503).json({ success: false, error: 'Не удалось сохранить push-подписку. Повторите попытку позже.' });
+    }
     res.json({ success: true });
 });
 
@@ -1153,14 +1158,23 @@ app.post('/api/push-subscribe', (req, res) => {
 app.post('/api/push-seen', (req, res) => {
     const { endpoint, tzOffset } = req.body || {};
     if (!endpoint) return res.json({ success: true });
-    const subs = loadPushSubs();
+    if (typeof endpoint !== 'string' || endpoint.length > 2048) {
+        return res.status(400).json({ success: false, error: 'Invalid push endpoint' });
+    }
     const id = crypto.createHash('sha256').update(endpoint).digest('hex').slice(0, 24);
-    if (subs[id]) {
-               const parsedTz = Number.isFinite(Number(tzOffset)) ? Number(tzOffset) : (subs[id].tzOffset ?? -180);
-        const offsetMs = parsedTz * 60 * 1000;
-        const localDateStr = new Date(Date.now() - offsetMs).toISOString().slice(0, 10);
-        subs[id].lastSeenDate = localDateStr;
-        savePushSubs(subs);
+    try {
+        updatePushSubs((subs) => {
+            if (!subs[id]) return;
+            const requestedOffset = Number(tzOffset);
+            const parsedTz = Number.isFinite(requestedOffset) && Math.abs(requestedOffset) <= 840
+                ? requestedOffset
+                : (subs[id].tzOffset ?? -180);
+            const offsetMs = parsedTz * 60 * 1000;
+            subs[id].lastSeenDate = new Date(Date.now() - offsetMs).toISOString().slice(0, 10);
+        });
+    } catch (error) {
+        console.error('Ошибка обновления push-подписки:', error.message);
+        return res.status(503).json({ success: false, error: 'Не удалось обновить push-подписку. Повторите попытку позже.' });
     }
     res.json({ success: true });
 });
@@ -1217,20 +1231,26 @@ setInterval(async () => {
             };
             try {
                 await webpush.sendNotification(current.subscription, JSON.stringify(pushPayload));
-                const latestSubs = loadPushSubs();
-                const latest = latestSubs[id];
-                if (latest?.subscription?.endpoint === item.subscription.endpoint) {
-                    latest.sentLog = latest.sentLog || {};
-                    latest.sentLog[logKey] = Date.now();
-                    savePushSubs(latestSubs);
-                }
+                updatePushSubs((latestSubs) => {
+                    const latest = latestSubs[id];
+                    if (latest?.subscription?.endpoint === item.subscription.endpoint) {
+                        latest.sentLog = latest.sentLog || {};
+                        latest.sentLog[logKey] = Date.now();
+                    }
+                });
             } catch (err) {
                 if (err.statusCode === 404 || err.statusCode === 410) {
-                    const latestSubs = loadPushSubs();
-                    if (latestSubs[id]?.subscription?.endpoint === item.subscription.endpoint) {
-                        delete latestSubs[id];
-                        savePushSubs(latestSubs);
+                    try {
+                        updatePushSubs((latestSubs) => {
+                            if (latestSubs[id]?.subscription?.endpoint === item.subscription.endpoint) {
+                                delete latestSubs[id];
+                            }
+                        });
+                    } catch (storageError) {
+                        console.error('Не удалось удалить недействующую push-подписку:', storageError.message);
                     }
+                } else if (err.cacheOperation === 'write' || err.code === 'CACHE_READ_FAILED') {
+                    console.error('Не удалось сохранить состояние push-рассылки:', err.message);
                 }
             }
         }
@@ -1390,9 +1410,14 @@ app.post('/api/mentor/subscribe-push', (req, res) => {
     if (!verifyMentorPassword(req) || !subscription?.endpoint) {
         return res.status(403).json({ success: false, error: 'Ошибка доступа или подписки' });
     }
-    const subs = loadPushSubs();
-    subs['mentor_admin'] = { subscription, isAdmin: true };
-    savePushSubs(subs);
+    try {
+        updatePushSubs((subs) => {
+            subs.mentor_admin = { subscription, isAdmin: true };
+        });
+    } catch (error) {
+        console.error('Ошибка сохранения push-подписки наставника:', error.message);
+        return res.status(503).json({ success: false, error: 'Не удалось сохранить push-подписку.' });
+    }
     res.json({ success: true });
 });
 app.post('/api/vip-activate', (req, res) => {
