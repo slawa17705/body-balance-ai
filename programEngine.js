@@ -91,14 +91,16 @@ function validateTrainerJson(tr, safety) {
             }
         }
     }
-    if (!Array.isArray(tr.periodization60Days) || tr.periodization60Days.length < 8) {
-        return 'Отсутствует полная периодизация на 60 дней (8 недель + 4 дня).';
+    if (!Array.isArray(tr.periodization60Days) || tr.periodization60Days.length < 8 ||
+        tr.periodization60Days.some((period) => !period ||
+            ['period', 'focus', 'trainingLoad'].some((key) => typeof period[key] !== 'string' || !period[key].trim()))) {
+        return 'Отсутствует полная периодизация на 60 дней (8 недель + 4 дня) или её периоды заполнены не полностью.';
     }
     return null;
 }
 
-function validateDietAndEnergyJson(de, safety) {
-    if (!de || !Array.isArray(de.mealPlan) || de.mealPlan.length < 7) {
+function validateDietAndEnergyJson(de, safety, calculations) {
+    if (!de || !Array.isArray(de.mealPlan) || de.mealPlan.length !== 7) {
         return 'Меню должно содержать все 7 дней недели (Понедельник — Воскресенье).';
     }
     const seenDays = new Set();
@@ -128,6 +130,12 @@ function validateDietAndEnergyJson(de, safety) {
     }
     if (['nutritionAssessment', 'dailyCaloriesAndMacros', 'hydrationProtocol'].some((key) => typeof de.diet?.[key] !== 'string' || de.diet[key].trim().length < 15)) {
         return 'Неполный раздел оценки питания и суточных ориентиров.';
+    }
+    const calorieValues = [...String(de.diet.dailyCaloriesAndMacros).matchAll(/(\\d{3,4})\\s*(?:ккал|kcal)/gi)]
+        .map((match) => Number(match[1]));
+    if (!calorieValues.length) return 'В рационе не указана проверяемая целевая калорийность.';
+    if (calculations?.targetKcal && !calorieValues.some((value) => Math.abs(value - calculations.targetKcal) <= 200)) {
+        return 'Указанная калорийность существенно расходится с серверным расчётом targetKcal.';
     }
     return null;
 }
@@ -237,7 +245,7 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
                 const lastBrace = cleaned.lastIndexOf('}');
                 if (firstBrace < 0 || lastBrace <= firstBrace) throw new Error('Ответ модели не содержит JSON-объект.');
                 const parsed = JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
-                lastErr = validatorFn(parsed, safety);
+                lastErr = validatorFn(parsed, safety, calculations);
                 if (!lastErr) return parsed;
             } catch (error) {
                 lastErr = error.message || 'Не удалось разобрать JSON.';
