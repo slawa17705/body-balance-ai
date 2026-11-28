@@ -109,6 +109,7 @@ test('full-program API retries malformed AI JSON and never persists a partial pr
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'body-balance-api-'));
     const appPort = await getFreePort();
     let malformedTrainer = true;
+    let failStandaloneDiet = false;
     const aiCalls = { fullTrainer: 0, fullDiet: 0, trainer: 0, diet: 0, energy: 0, feedback: 0, checkin: 0 };
     const aiServer = http.createServer((req, res) => {
         let body = '';
@@ -139,6 +140,11 @@ test('full-program API retries malformed AI JSON and never persists a partial pr
                                 : (isFeedback ? 'Ежедневный разбор выполнен с учётом плана и самочувствия.'
                                     : (isCheckin ? 'Пятидневный отчёт проанализирован, следующий фокус определён.'
                                         : 'Сегодняшняя нагрузка оценена. Сохраняйте умеренный темп и ориентируйтесь на самочувствие.'))))));
+            if (isDiet && failStandaloneDiet) {
+                res.writeHead(503, { 'Content-Type': 'application/json' });
+                res.end(JSON.stringify({ error: 'temporary provider outage' }));
+                return;
+            }
             const sendResponse = () => {
                 res.writeHead(200, { 'Content-Type': 'application/json' });
                 res.end(JSON.stringify({ choices: [{ message: { content } }] }));
@@ -281,6 +287,19 @@ test('full-program API retries malformed AI JSON and never persists a partial pr
             { trainer: 1, diet: 1, energy: 1 },
             'all standalone generation endpoints must call the AI provider'
         );
+
+        // A provider outage must not make the diet fallback recalculate calories with a different activity factor or deficit.
+        failStandaloneDiet = true;
+        const fallbackDietResponse = await apiFetch(baseUrl + '/api/diet', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ userData: { ...payload.userData, age: 30, weight: 80, height: 180, activity: 'veryHigh', goal: 'weight-loss', additionalInfo: 'fallback-diet-check' } })
+        });
+        const fallbackDiet = await fallbackDietResponse.json();
+        assert.equal(fallbackDietResponse.status, 200, JSON.stringify(fallbackDiet));
+        assert.equal(fallbackDiet.isFallback, true);
+        assert.match(fallbackDiet.advice, /~2602 ккал\/день/, 'fallback calories must match server-calculated targetKcal');
+        failStandaloneDiet = false;
 
         const secondDailyResponse = await secondApiFetch(baseUrl + '/api/daily-feedback', {
             method: 'POST',
