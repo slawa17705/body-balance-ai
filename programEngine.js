@@ -109,6 +109,12 @@ function validateTrainerJson(tr, safety) {
             ['period', 'focus', 'trainingLoad'].some((key) => typeof period[key] !== 'string' || !period[key].trim()))) {
         return 'Отсутствует полная периодизация на 60 дней (8 недель + 4 дня) или её периоды заполнены не полностью.';
     }
+    const includesFinalFourDays = tr.periodization60Days.some((period) =>
+        /57\\s*(?:[-–—]|по|to)\\s*60|57[\\s\\S]{0,24}60/i.test(period.period)
+    );
+    if (!includesFinalFourDays) {
+        return 'Периодизация должна явно охватывать последние 4 дня программы (57–60).';
+    }
     return null;
 }
 
