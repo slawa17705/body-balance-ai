@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { evaluateHealthAndTargets, generateValidatedProgram } = require('./programEngine');
+const { evaluateHealthAndTargets, generateValidatedProgram, calculatePulseZone } = require('./programEngine');
 
 const validUser = {
     age: 30,
@@ -80,6 +80,14 @@ test('uses activity multipliers consistent with the three form levels', () => {
     }
 });
 
+test('calculates Karvonen zone only from measured resting and maximum heart rates', () => {
+    assert.equal(calculatePulseZone(60, 180), '132–144 уд/мин (зона умеренной интенсивности 60–70%, по Карвонену)');
+    assert.equal(calculatePulseZone(undefined, 180), null);
+    assert.equal(calculatePulseZone(60, undefined), null);
+    assert.equal(calculatePulseZone(60, 70), null);
+    assert.equal(calculatePulseZone(35, 180), null);
+});
+
 test('rejects medical conditions and treats string false as false', () => {
     assert.equal(evaluateHealthAndTargets({ ...validUser, pregnancy: 'false' }).ok, true);
     const result = evaluateHealthAndTargets({ ...validUser, additionalInfo: 'Диабет 2 типа' });
@@ -91,14 +99,14 @@ test('generates three validated sections and retries malformed JSON', async () =
     const trainer = trainerFixture();
     const diet = dietFixture();
     let trainerCalls = 0;
-    let capturedUserPrompt = '';
+    const capturedUserPrompts = [];
     const result = await generateValidatedProgram({
         userData: validUser,
         userContext: 'Тестовый профиль',
         langInstruction: 'Отвечай на русском языке.',
         disclaimer: '\n\nДисклеймер.',
         askJsonAI: async (systemPrompt, userPrompt) => {
-            capturedUserPrompt = userPrompt;
+            capturedUserPrompts.push(userPrompt);
             if (systemPrompt.includes('персональный тренер')) {
                 trainerCalls += 1;
                 return trainerCalls === 1 ? 'не JSON' : JSON.stringify(trainer);
@@ -107,8 +115,7 @@ test('generates three validated sections and retries malformed JSON', async () =
         }
     });
     assert.equal(trainerCalls, 2);
-    assert.match(capturedUserPrompt, /Пульсовая зона .*не рассчитана/);
-    assert.doesNotMatch(capturedUserPrompt, /уд\/мин/);
+    assert.ok(capturedUserPrompts.some((prompt) => prompt.includes('ИСПРАВЬ ОШИБКУ ПРЕДЫДУЩЕЙ ПОПЫТКИ')));
     assert.equal(typeof result.plans.trainer, 'string');
     assert.equal(typeof result.plans.diet, 'string');
     assert.equal(typeof result.plans.energy, 'string');
