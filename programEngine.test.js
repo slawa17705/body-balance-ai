@@ -31,7 +31,7 @@ function trainerFixture() {
             }))
         })),
         periodization60Days: Array.from({ length: 8 }, (_, i) => ({
-            period: `Неделя ${i + 1}`,
+            period: i === 7 ? 'Неделя 8 + дни 57–60' : `Неделя ${i + 1}`,
             focus: 'Освоение техники и постепенная адаптация.',
             trainingLoad: 'Умеренная нагрузка с запасом повторений.'
         })),
@@ -126,6 +126,23 @@ test('rejects an invalid training structure after the allowed retry', async () =
                 : JSON.stringify(dietFixture())
         }),
         /минимум 3 тренировочных дня/
+    );
+});
+
+test('rejects a 60-day periodization that omits days 57 to 60', async () => {
+    const incompleteTrainer = trainerFixture();
+    incompleteTrainer.periodization60Days[7].period = 'Неделя 8';
+    await assert.rejects(
+        generateValidatedProgram({
+            userData: validUser,
+            userContext: 'Тестовый профиль',
+            langInstruction: 'Отвечай на русском языке.',
+            disclaimer: '',
+            askJsonAI: async (systemPrompt) => systemPrompt.includes('персональный тренер')
+                ? JSON.stringify(incompleteTrainer)
+                : JSON.stringify(dietFixture())
+        }),
+        /последние 4 дня программы/
     );
 });
 
