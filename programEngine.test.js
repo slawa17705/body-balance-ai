@@ -71,6 +71,15 @@ test('rejects minors and invalid anthropometric values', () => {
     assert.equal(evaluateHealthAndTargets({ ...validUser, weight: 0 }).ok, false);
 });
 
+test('uses activity multipliers consistent with the three form levels', () => {
+    const expected = { low: 1.2, medium: 1.375, high: 1.55 };
+    for (const [activity, multiplier] of Object.entries(expected)) {
+        const result = evaluateHealthAndTargets({ ...validUser, activity });
+        assert.equal(result.ok, true);
+        assert.equal(result.calculations.activityMult, multiplier);
+    }
+});
+
 test('rejects medical conditions and treats string false as false', () => {
     assert.equal(evaluateHealthAndTargets({ ...validUser, pregnancy: 'false' }).ok, true);
     const result = evaluateHealthAndTargets({ ...validUser, additionalInfo: 'Диабет 2 типа' });
