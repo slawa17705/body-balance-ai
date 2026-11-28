@@ -3301,9 +3301,10 @@ if (shouldInvalidatePlanCache) {
                     const url = engine === '2gis'
                         ? 'https://' + '2gis.ru/search/' + query
                         : 'https://' + 'yandex.ru/maps/?text=' + query;
-                    const win = window.open(url, '_blank', 'noopener');
-                    if (!win) window.location.assign(url);
+                    gymModal?.classList.remove('open');
+                    openInAppBrowser(url);
                 }
+
                 document.getElementById('gym-search-yandex')?.addEventListener('click', () => launchGymMap('yandex'));
                 document.getElementById('gym-search-2gis')?.addEventListener('click', () => launchGymMap('2gis'));
 
