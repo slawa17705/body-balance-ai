@@ -128,12 +128,19 @@ function loadCache() {
 }
 
 function saveCache(cacheObj) {
+    const tmpFile = `${CACHE_FILE}.${process.pid}.${crypto.randomBytes(6).toString('hex')}.tmp`;
     try {
-        const tmpFile = CACHE_FILE + '.tmp';
-        fs.writeFileSync(tmpFile, JSON.stringify(cacheObj, null, 2), 'utf8');
+        fs.writeFileSync(tmpFile, JSON.stringify(cacheObj, null, 2), { encoding: 'utf8', mode: 0o600 });
         fs.renameSync(tmpFile, CACHE_FILE);
+        return true;
     } catch (e) {
+        try {
+            if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile);
+        } catch (cleanupError) {
+            console.error('Не удалось удалить временный файл кэша:', cleanupError.message);
+        }
         console.error('Ошибка записи кэша:', e.message);
+        throw e;
     }
 }
 
