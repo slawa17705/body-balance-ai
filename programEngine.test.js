@@ -99,6 +99,7 @@ test('prevents automatic calorie deficit for underweight users', () => {
 
 test('calculates Karvonen zone only from measured resting and maximum heart rates', () => {
     assert.equal(calculatePulseZone(60, 180), '132–144 уд/мин (зона умеренной интенсивности 60–70%, по Карвонену)');
+    assert.equal(calculatePulseZone(60, 110), '90–95 уд/мин (зона умеренной интенсивности 60–70%, по Карвонену)');
     assert.equal(calculatePulseZone(undefined, 180), null);
     assert.equal(calculatePulseZone(60, undefined), null);
     assert.equal(calculatePulseZone(60, 70), null);
