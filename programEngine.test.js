@@ -150,21 +150,47 @@ test('rejects an invalid training structure after the allowed retry', async () =
     );
 });
 
-test('rejects more than three weekly training days', async () => {
+test('normalizes four generated days to three and preserves overflow cardio in cardio protocol', async () => {
     const extraDayTrainer = trainerFixture();
-    extraDayTrainer.workoutDays.push(trainerFixture().workoutDays[0]);
-    await assert.rejects(
-        generateValidatedProgram({
-            userData: validUser,
-            userContext: 'Тестовый профиль',
-            langInstruction: 'Отвечай на русском языке.',
-            disclaimer: '',
-            askJsonAI: async (systemPrompt) => systemPrompt.includes('персональный тренер')
-                ? JSON.stringify(extraDayTrainer)
-                : JSON.stringify(dietFixture())
-        }),
-        /ровно 3 тренировочных дня/
-    );
+    extraDayTrainer.workoutDays[1].dayTitle = 'День 2 (Кардио)';
+    extraDayTrainer.workoutDays[1].exercises = extraDayTrainer.workoutDays[1].exercises.slice(0, 2);
+    extraDayTrainer.workoutDays[1].exercises[0].name = 'Ходьба в умеренном темпе';
+    extraDayTrainer.workoutDays[1].exercises[1].name = 'Велотренажёр в лёгком темпе';
+    extraDayTrainer.workoutDays.push({
+        dayTitle: 'День 4 (Кардио)',
+        exercises: [{
+            name: 'Спокойная ходьба',
+            setsAndReps: '10 минут',
+            rest: 'По самочувствию',
+            equipment: 'Без оборудования',
+            targetMuscle: 'Сердечно-сосудистая система',
+            technique: 'Идите в комфортном темпе, сохраняйте естественное дыхание и прекращайте нагрузку при головокружении или боли.'
+        }]
+    });
+    let trainerPrompt = '';
+    const result = await generateValidatedProgram({
+        userData: { ...validUser, goal: 'endurance' },
+        userContext: 'Цель: Кардио и выносливость',
+        langInstruction: 'Отвечай на русском языке.',
+        disclaimer: '',
+        askJsonAI: async (systemPrompt) => {
+            if (systemPrompt.includes('персональный тренер')) {
+                trainerPrompt = systemPrompt;
+                return JSON.stringify(extraDayTrainer);
+            }
+            return JSON.stringify(dietFixture());
+        }
+    });
+    assert.match(trainerPrompt, /для ЛЮБОЙ цели пользователя/i);
+    assert.match(trainerPrompt, /ровно из 3 тренировочных дней/i);
+    assert.match(trainerPrompt, /setsAndReps.*rest.*equipment.*targetMuscle.*technique/s);
+    assert.match(trainerPrompt, /Кардио и выносливость/);
+    assert.match(result.plans.trainer, /День 2 \(Кардио\)/);
+    assert.match(result.plans.trainer, /Ходьба в умеренном темпе/);
+    assert.match(result.plans.trainer, /День 4 \(Кардио\)/);
+    assert.equal((result.plans.trainer.match(/🔹 День /g) || []).length, 3);
+    assert.match(result.plans.trainer, /Дополнительный кардио-протокол/);
+    assert.match(result.plans.trainer, /Спокойная ходьба/);
 });
 
 test('rejects duplicated periods in the 60-day training cycle', async () => {
