@@ -9,9 +9,12 @@ const { generateValidatedProgram, evaluateHealthAndTargets } = require('./progra
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-const trustProxySetting = process.env.TRUST_PROXY;
+// Amvera Cloud terminates public traffic at its reverse proxy.
+// Trust exactly one proxy hop by default; override with TRUST_PROXY when topology differs.
+const trustProxySetting = process.env.TRUST_PROXY ?? '1';
 app.set('trust proxy', trustProxySetting === 'true' ? 1 :
-    (trustProxySetting && /^\d+$/.test(trustProxySetting) ? Number(trustProxySetting) : false));
+    (trustProxySetting === 'false' ? false :
+        (/^\d+$/.test(trustProxySetting) ? Number(trustProxySetting) : false)));
 const canonicalHost = String(process.env.CANONICAL_HOST || 'balans-tela.ru').toLowerCase();
 app.use((req, res, next) => {
     const requestHost = String(req.headers.host || '').toLowerCase().split(':')[0];
