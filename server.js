@@ -21,7 +21,7 @@ app.use((req, res, next) => {
 
 app.use(cors());
 app.use(express.json({ limit: '50kb' }));
-app.use(express.static('public', { dotfiles: 'allow' }));
+app.use(express.static('public', { dotfiles: 'deny' }));
 
 const rateLimitMap = new Map();
 const sseClients = new Set();
