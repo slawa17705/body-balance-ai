@@ -99,7 +99,7 @@ test('generates three validated sections and retries malformed JSON', async () =
         askJsonAI: async (systemPrompt) => {
             if (systemPrompt.includes('персональный тренер')) {
                 trainerCalls += 1;
-                return trainerCalls === 1 ? 'не JSON' : ' ```json\\n' + JSON.stringify(trainer) + '\\n``` ';
+                return trainerCalls === 1 ? 'не JSON' : JSON.stringify(trainer);
             }
             return JSON.stringify(diet);
         }
