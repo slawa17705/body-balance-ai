@@ -110,6 +110,32 @@ app.use('/api/', (req, res, next) => {
     next();
 });
 
+// Cookie-authenticated state-changing API requests must originate from this exact origin.
+app.use('/api/', (req, res, next) => {
+    if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) return next();
+
+    const origin = req.get('origin');
+    const referer = req.get('referer');
+    const source = origin || referer;
+    if (source) {
+        try {
+            const sourceOrigin = new URL(source).origin;
+            const requestOrigin = new URL(`${req.protocol}://${req.get('host')}`).origin;
+            if (sourceOrigin !== requestOrigin) {
+                return res.status(403).json({ success: false, error: 'Запрос отклонён: недопустимый источник.' });
+            }
+        } catch (error) {
+            return res.status(403).json({ success: false, error: 'Запрос отклонён: некорректный источник.' });
+        }
+    } else {
+        const fetchSite = String(req.get('sec-fetch-site') || '').toLowerCase();
+        if (fetchSite && fetchSite !== 'same-origin') {
+            return res.status(403).json({ success: false, error: 'Запрос отклонён: недопустимый источник.' });
+        }
+    }
+    next();
+});
+
 // API identity is a server-issued, HttpOnly bearer cookie; client-supplied device IDs are not trusted.
 app.use('/api/', (req, res, next) => {
     const cookieHeader = String(req.headers.cookie || '');
@@ -1318,7 +1344,7 @@ if (!access.allowed) {
         time: Date.now()
     });
     saveVipChats(chats);
-     broadcastChatEvent({ type: 'new_message', clientId });
+     broadcastChatEvent({ type: 'new_message' });
 
     const subs = loadPushSubs();
     if (subs['mentor_admin']?.subscription) {
@@ -1417,7 +1443,7 @@ app.post('/api/mentor/reply', async (req, res) => {
         time: Date.now()
     });
     saveVipChats(chats);
- broadcastChatEvent({ type: 'new_message', clientId });
+ broadcastChatEvent({ type: 'new_message' });
     const subs = loadPushSubs();
     const targetSub = Object.values(subs).find((s) => s.subscription?.endpoint === chats[clientId].pushEndpoint);
     if (targetSub?.subscription) {
