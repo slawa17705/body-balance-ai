@@ -1110,50 +1110,72 @@ app.post('/api/daily-quote', async (req, res) => {
 });
 
 // Утреннее ненавязчивое Push-уведомление в 10:00–11:00 на все 60 дней (только если ещё не заходил сегодня)
+let pushJobRunning = false;
 setInterval(async () => {
-    const subs = loadPushSubs();
-    const keys = Object.keys(subs);
-    if (keys.length === 0) return;
+    if (pushJobRunning) return;
+    pushJobRunning = true;
+    try {
+        const initialSubs = loadPushSubs();
+        const nowUtc = Date.now();
 
-    let changed = false;
-    const nowUtc = Date.now();
+        for (const [id, item] of Object.entries(initialSubs)) {
+            if (!item?.subscription?.endpoint) continue;
 
-    for (const id of keys) {
-        const item = subs[id];
-        if (!item?.subscription?.endpoint) continue;
+            const offsetMs = (Number(item.tzOffset) || -180) * 60 * 1000;
+            const localDate = new Date(nowUtc - offsetMs);
+            const localHour = localDate.getUTCHours();
+            const localDateStr = localDate.toISOString().slice(0, 10);
+            if (localHour !== 10) continue;
 
-        const offsetMs = (Number(item.tzOffset) || -180) * 60 * 1000;
-        const localDate = new Date(nowUtc - offsetMs);
-        const localHour = localDate.getUTCHours();
-        const localDateStr = localDate.toISOString().slice(0, 10);
+            const dayNum = Math.floor((nowUtc - (item.cycleStart || nowUtc)) / (24 * 60 * 60 * 1000)) + 1;
+            if (dayNum < 1 || dayNum > 60) continue;
 
-        const dayNum = Math.floor((nowUtc - (item.cycleStart || nowUtc)) / (24 * 60 * 60 * 1000)) + 1;
-        if (dayNum < 1 || dayNum > 60) continue;
-
-        if (localHour === 10 && item.lastSeenDate !== localDateStr) {
             const logKey = `quote_${localDateStr}`;
-            if (!item.sentLog[logKey]) {
-                const quote = await generateDailyQuote(item.userData, dayNum);
-                const pushPayload = {
-                    title: `☀️ Баланс тела • День ${dayNum} из 60`,
-                    body: quote,
-                    url: '/?open=today'
-                };
-                try {
-                    await webpush.sendNotification(item.subscription, JSON.stringify(pushPayload));
-                    item.sentLog[logKey] = nowUtc;
-                    changed = true;
-                } catch (err) {
-                    if (err.statusCode === 404 || err.statusCode === 410) {
-                        delete subs[id];
-                        changed = true;
+            let currentSubs = loadPushSubs();
+            let current = currentSubs[id];
+            if (!current?.subscription?.endpoint ||
+                current.subscription.endpoint !== item.subscription.endpoint ||
+                current.lastSeenDate === localDateStr || current.sentLog?.[logKey]) continue;
+
+            const quote = await generateDailyQuote(item.userData, dayNum);
+
+            // Re-read after the asynchronous AI call: a user may have opened the app or
+            // changed their push subscription while the quote was being generated.
+            currentSubs = loadPushSubs();
+            current = currentSubs[id];
+            if (!current?.subscription?.endpoint ||
+                current.subscription.endpoint !== item.subscription.endpoint ||
+                current.lastSeenDate === localDateStr || current.sentLog?.[logKey]) continue;
+
+            const pushPayload = {
+                title: `☀️ Баланс тела • День ${dayNum} из 60`,
+                body: quote,
+                url: '/?open=today'
+            };
+            try {
+                await webpush.sendNotification(current.subscription, JSON.stringify(pushPayload));
+                const latestSubs = loadPushSubs();
+                const latest = latestSubs[id];
+                if (latest?.subscription?.endpoint === item.subscription.endpoint) {
+                    latest.sentLog = latest.sentLog || {};
+                    latest.sentLog[logKey] = Date.now();
+                    savePushSubs(latestSubs);
+                }
+            } catch (err) {
+                if (err.statusCode === 404 || err.statusCode === 410) {
+                    const latestSubs = loadPushSubs();
+                    if (latestSubs[id]?.subscription?.endpoint === item.subscription.endpoint) {
+                        delete latestSubs[id];
+                        savePushSubs(latestSubs);
                     }
                 }
             }
         }
+    } catch (err) {
+        console.error('Ошибка фоновой push-рассылки:', err.message);
+    } finally {
+        pushJobRunning = false;
     }
-
-    if (changed) savePushSubs(subs);
 }, 15 * 60 * 1000).unref();
 
 // ==================== ВСТРОЕННЫЙ ЧАТ НАСТАВНИКА (БЕЗ СТОРОННИХ МЕССЕНДЖЕРОВ) ====================
