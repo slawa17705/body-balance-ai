@@ -97,22 +97,41 @@ test('full-program API retries malformed AI JSON and never persists a partial pr
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'body-balance-api-'));
     const appPort = await getFreePort();
     let malformedTrainer = true;
+    const aiCalls = { fullTrainer: 0, fullDiet: 0, trainer: 0, diet: 0, energy: 0, feedback: 0, checkin: 0 };
     const aiServer = http.createServer((req, res) => {
         let body = '';
         req.on('data', (chunk) => { body += chunk; });
         req.on('end', () => {
             const request = JSON.parse(body);
             const systemPrompt = request.messages?.[0]?.content || '';
-            const isTrainer = systemPrompt.includes('персональный тренер');
-            const isDietStage = systemPrompt.includes('специалист по доказательному питанию');
-            const content = isTrainer
+            const isFullTrainer = systemPrompt.includes('персональный тренер');
+            const isFullDiet = systemPrompt.includes('специалист по доказательному питанию');
+            const isTrainer = systemPrompt.includes('элитный личный тренер');
+            const isDiet = systemPrompt.includes('консультант по питанию');
+            const isEnergy = systemPrompt.includes('консультант по режиму дня');
+            const isFeedback = systemPrompt.includes('ЗАДАЧА ЕЖЕДНЕВНОГО РАЗБОРА');
+            const isCheckin = systemPrompt.includes('Проанализируй дисциплину выполнения плана за 5 дней');
+            if (isFullTrainer) aiCalls.fullTrainer++;
+            if (isFullDiet) aiCalls.fullDiet++;
+            if (isTrainer) aiCalls.trainer++;
+            if (isDiet) aiCalls.diet++;
+            if (isEnergy) aiCalls.energy++;
+            if (isFeedback) aiCalls.feedback++;
+            if (isCheckin) aiCalls.checkin++;
+            const content = isFullTrainer
                 ? (malformedTrainer ? 'not valid JSON' : JSON.stringify(trainerFixture()))
-                : (isDietStage ? JSON.stringify(dietFixture()) : 'Сегодняшняя нагрузка оценена. Сохраняйте умеренный темп и ориентируйтесь на самочувствие.');
+                : (isFullDiet ? JSON.stringify(dietFixture())
+                    : (isTrainer ? 'Индивидуальный тренировочный план успешно сформирован.'
+                        : (isDiet ? 'Практический рацион питания успешно сформирован.'
+                            : (isEnergy ? 'Распорядок дня и восстановление успешно сформированы.'
+                                : (isFeedback ? 'Ежедневный разбор выполнен с учётом плана и самочувствия.'
+                                    : (isCheckin ? 'Пятидневный отчёт проанализирован, следующий фокус определён.'
+                                        : 'Сегодняшняя нагрузка оценена. Сохраняйте умеренный темп и ориентируйтесь на самочувствие.'))))));
             const sendResponse = () => {
                 res.writeHead(200, { 'Content-Type': 'application/json' });
                 res.end(JSON.stringify({ choices: [{ message: { content } }] }));
             };
-            if (!isTrainer && !isDietStage) setTimeout(sendResponse, 150);
+            if (isFeedback || isCheckin) setTimeout(sendResponse, 150);
             else sendResponse();
         });
     });
@@ -206,6 +225,73 @@ test('full-program API retries malformed AI JSON and never persists a partial pr
         assert.deepEqual(feedbackStatuses, [200, 429], 'only one concurrent daily review may be committed');
         const feedbackResults = await Promise.all(feedbackRequests.map((response) => response.json()));
         assert.equal(feedbackResults.filter((result) => result.success).length, 1);
+        assert.equal(aiCalls.feedback, 2, 'both concurrent feedback requests may reach AI before the atomic quota check');
+
+        for (const route of ['trainer', 'diet', 'energy']) {
+            const routePayload = {
+                userData: { ...payload.userData, additionalInfo: `integration-route-${route}` }
+            };
+            const response = await fetch(baseUrl + `/api/${route}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'x-device-id': 'integration-test-device-001' },
+                body: JSON.stringify(routePayload)
+            });
+            const result = await response.json();
+            assert.equal(response.status, 200, `/${route}: ${JSON.stringify(result)}`);
+            assert.equal(result.success, true);
+            assert.equal(result.type, route);
+            assert.equal(result.cached, false);
+            assert.match(result.advice, /успешно сформирован/);
+        }
+        assert.deepEqual(
+            { trainer: aiCalls.trainer, diet: aiCalls.diet, energy: aiCalls.energy },
+            { trainer: 1, diet: 1, energy: 1 },
+            'all standalone generation endpoints must call the AI provider'
+        );
+
+        const cachedTrainerResponse = await fetch(baseUrl + '/api/trainer', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-device-id': 'integration-test-device-001' },
+            body: JSON.stringify({ userData: { ...payload.userData, additionalInfo: 'integration-route-trainer' } })
+        });
+        const cachedTrainer = await cachedTrainerResponse.json();
+        assert.equal(cachedTrainerResponse.status, 200);
+        assert.equal(cachedTrainer.cached, true);
+        assert.equal(aiCalls.trainer, 1, 'a current plan must be served from cache without a second AI call');
+
+        const checkinPayload = {
+            summary: 'Выполнил план, питание соблюдал, сон был стабильным. Самочувствие хорошее.',
+            userData: payload.userData
+        };
+        const checkinResponse = await fetch(baseUrl + '/api/checkin-review', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-device-id': 'integration-test-device-001' },
+            body: JSON.stringify(checkinPayload)
+        });
+        const checkinResult = await checkinResponse.json();
+        assert.equal(checkinResponse.status, 200, JSON.stringify(checkinResult));
+        assert.equal(checkinResult.success, true);
+        assert.equal(checkinResult.cached, false);
+        assert.match(checkinResult.review, /Пятидневный отчёт/);
+        assert.equal(aiCalls.checkin, 1);
+
+        const cachedCheckinResponse = await fetch(baseUrl + '/api/checkin-review', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-device-id': 'integration-test-device-001' },
+            body: JSON.stringify(checkinPayload)
+        });
+        const cachedCheckin = await cachedCheckinResponse.json();
+        assert.equal(cachedCheckinResponse.status, 200);
+        assert.equal(cachedCheckin.cached, true);
+        assert.equal(aiCalls.checkin, 1, 'a recent check-in review must be served from cache');
+
+        const serverSource = fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8');
+        const clientSource = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
+        const serverVersion = Number(serverSource.match(/const PLAN_VERSION = (\\d+);/)?.[1]);
+        const clientVersion = Number(clientSource.match(/const CLIENT_PLAN_VERSION = '(\\d+)';/)?.[1]);
+        const persistedClientVersion = Number(clientSource.match(/version: (\\d+)/)?.[1]);
+        assert.equal(clientVersion, serverVersion, 'client and server plan cache versions must stay aligned');
+        assert.equal(persistedClientVersion, serverVersion, 'persisted browser plan records must use the current cache version');
     } finally {
         child.kill('SIGTERM');
         await new Promise((resolve) => {
