@@ -118,7 +118,7 @@ const CACHE_FILE = path.join(CACHE_DIR, 'ai-cache.json');
 
 
 const cacheStore = createCacheStore(CACHE_FILE);
-const { loadCache, saveCache, updateCache } = cacheStore;
+const { loadCache, updateCache } = cacheStore;
 
 // Личный ключ пользователя для переписки с наставником и дневных разборов (никогда не пересекается между людьми)
 function getClientFingerprint(req) {
