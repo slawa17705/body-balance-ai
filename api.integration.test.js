@@ -108,8 +108,12 @@ test('full-program API retries malformed AI JSON and never persists a partial pr
             const content = isTrainer
                 ? (malformedTrainer ? 'not valid JSON' : JSON.stringify(trainerFixture()))
                 : (isDietStage ? JSON.stringify(dietFixture()) : 'Сегодняшняя нагрузка оценена. Сохраняйте умеренный темп и ориентируйтесь на самочувствие.');
-            res.writeHead(200, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ choices: [{ message: { content } }] }));
+            const sendResponse = () => {
+                res.writeHead(200, { 'Content-Type': 'application/json' });
+                res.end(JSON.stringify({ choices: [{ message: { content } }] }));
+            };
+            if (!isTrainer && !isDietStage) setTimeout(sendResponse, 150);
+            else sendResponse();
         });
     });
 
