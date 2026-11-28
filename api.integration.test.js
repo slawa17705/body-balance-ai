@@ -185,6 +185,14 @@ test('full-program API retries malformed AI JSON and never persists a partial pr
         assert.equal(keyStatus.configured, true);
         assert.equal(JSON.stringify(keyStatus).includes('integration-test-key'), false, 'AI key must never be returned to the client');
 
+        const csrfResponse = await apiFetch(baseUrl + '/api/full-program', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Origin: 'https://attacker.example' },
+            body: JSON.stringify({ userData: { age: 30, gender: 'male', weight: 80, height: 180, activity: 'medium', goal: 'health' } })
+        });
+        assert.equal(csrfResponse.status, 403, 'cross-origin state-changing requests must be rejected');
+        assert.equal(aiCalls.fullTrainer, 0, 'CSRF rejection must happen before any AI call');
+
         const payload = {
             userData: {
                 name: 'Тест',
