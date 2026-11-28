@@ -12,25 +12,36 @@ function evaluateHealthAndTargets(userData) {
     }
 
     const info = String(userData?.additionalInfo || '').toLowerCase();
+    const isAffirmative = (value) => value === true || value === 1 || value === '1' ||
+        (typeof value === 'string' && ['true', 'yes', 'да', 'есть'].includes(value.trim().toLowerCase()));
 
     const safety = {
-        pregnancyOrNursing: Boolean(userData?.pregnancy) || /(беремен|гв\b|грудн\w*\s+вскармл|кормлю\s+грудь)/i.test(info),
-        diabetes: /(диабет|сахар\s+в\s+крови|инсулин|гликеми)/i.test(info),
-        kidneyOrLiver: /(почк|почечн|печен|гепатит|цирроз|пиелонефрит)/i.test(info),
-        heartOrPressure: /(сердц|инфаркт|стенокард|аритм|гипертон|давлен|обморок)/i.test(info),
-        giDisease: /(гастрит|язв|панкреатит|срк|жкт|желуд|кишечник|колит)/i.test(info),
-        eatingDisorder: Boolean(userData?.eatingDisorder) || /(рпп|анорекси|булими|компульсивн)/i.test(info),
-        varicose: /(варикоз|тромбофлебит|вены\s+на\s+ногах)/i.test(info),
-        spineOrJoints: Boolean(userData?.has_back_pain) || /(грыж|протруз|радикулит|спин|позвоноч|сустав|колен|остеохондроз|травм)/i.test(info),
+        pregnancyOrNursing: isAffirmative(userData?.pregnancy) || /(беремен|гв\\b|грудн\\w*\\s+вскармл|кормлю\\s+грудь|pregnan|breastfeed|nurs(?:ing)?)/i.test(info),
+        diabetes: /(диабет|сахар\\s+в\\s+крови|инсулин|гликеми|diabet|insulin)/i.test(info),
+        kidneyOrLiver: /(почк|почечн|печен|гепатит|цирроз|пиелонефрит|kidney|renal|liver|hepatitis|cirrhosis)/i.test(info),
+        heartOrPressure: /(сердц|инфаркт|стенокард|аритм|гипертон|давлен|обморок|heart disease|heart condition|arrhythmia|hypertension|blood pressure)/i.test(info),
+        giDisease: /(гастрит|язв|панкреатит|срк|жкт|желуд|кишечник|колит|gastritis|ulcer|pancreatitis|ibs|crohn|colitis)/i.test(info),
+        eatingDisorder: isAffirmative(userData?.eatingDisorder) || /(рпп|анорекси|булими|компульсивн|eating disorder|anorexia|bulimia)/i.test(info),
+        varicose: /(варикоз|тромбофлебит|вены\\s+на\\s+ногах|varicose|thrombophlebitis)/i.test(info),
+        spineOrJoints: isAffirmative(userData?.has_back_pain) || /(грыж|протруз|радикулит|спин|позвоноч|сустав|колен|остеохондроз|травм|hernia|back pain|spine|joint|knee injury)/i.test(info),
         underweight: (w / Math.pow(h / 100, 2)) < 18.5,
         obesity: (w / Math.pow(h / 100, 2)) >= 30
     };
 
-    const blockAutoDeficit = safety.pregnancyOrNursing || safety.diabetes || safety.kidneyOrLiver ||
-        safety.heartOrPressure || safety.giDisease || safety.eatingDisorder || safety.underweight;
+    const clinicalFlags = ['pregnancyOrNursing', 'diabetes', 'kidneyOrLiver', 'heartOrPressure', 'giDisease', 'eatingDisorder'];
+    const requiresClinicalReview = clinicalFlags.filter((flag) => safety[flag]);
+    if (requiresClinicalReview.length) {
+        return {
+            ok: false,
+            error: 'Автоматическая персональная программа при указанных медицинских состояниях не формируется. Согласуйте питание и физическую нагрузку с лечащим врачом.',
+            safety: { ...safety, requiresClinicalReview }
+        };
+    }
+
+    const blockAutoDeficit = safety.underweight;
 
     const activityMap = { low: 1.25, sedentary: 1.2, light: 1.375, medium: 1.45, high: 1.65, veryHigh: 1.85 };
-    const activityMult = activityMap[userData?.activity] || 1.3;
+    const activityMult = activityMap[userData?.activity] || 1.2;
 
     const bmr = Math.round(10 * w + 6.25 * h - 5 * a + (userData.gender === 'female' ? -161 : 5));
     const tdee = Math.round(bmr * activityMult);
@@ -49,7 +60,7 @@ function evaluateHealthAndTargets(userData) {
 
     return {
         ok: true,
-        safety: { ...safety, blockAutoDeficit },
+        safety: { ...safety, blockAutoDeficit, requiresClinicalReview: [] },
         calculations: { bmr, tdee, targetKcal, bmi, activityMult, adjustmentPercent: Math.round(adjustment * 100), accessTrack }
     };
 }
@@ -58,18 +69,24 @@ function validateTrainerJson(tr, safety) {
     if (!tr || !Array.isArray(tr.workoutDays) || tr.workoutDays.length < 3) {
         return 'В разделе тренировок должно быть минимум 3 тренировочных дня.';
     }
+    for (const field of ['profileAnalysis', 'strategyExplanation', 'weeklySchedule', 'warmup', 'cardioProtocol']) {
+        if (typeof tr[field] !== 'string' || tr[field].trim().length < 20) return `В разделе тренировок отсутствует или слишком кратко заполнено поле: ${field}.`;
+    }
     for (const day of tr.workoutDays) {
-        if (!Array.isArray(day.exercises) || day.exercises.length < 3) {
-            return `В тренировочном дне "${day.dayTitle || ''}" недостаточно упражнений.`;
+        if (!day || typeof day.dayTitle !== 'string' || !Array.isArray(day.exercises) || day.exercises.length < 3 || day.exercises.length > 8) {
+            return `Некорректная структура тренировочного дня "${day?.dayTitle || ''}".`;
         }
         for (const ex of day.exercises) {
-            const name = String(ex.name || '').toLowerCase();
-            if (/тяга\s+полотенц|имитаци/i.test(name)) return 'Обнаружено запрещённое имитационное упражнение с полотенцем.';
-            if ((safety.varicose || safety.spineOrJoints || safety.obesity) &&
-                /(прыжк|берпи|джампинг|становая\s+тяга\s+с\s+пола|приседания\s+со\s+штангой\s+на\s+плечах)/i.test(name)) {
-                return `Обнаружено травмоопасное упражнение (${ex.name}) при медицинских ограничениях.`;
+            if (!ex || ['name', 'setsAndReps', 'rest', 'equipment', 'targetMuscle'].some((key) => typeof ex[key] !== 'string' || !ex[key].trim())) {
+                return 'В упражнении отсутствуют обязательные параметры нагрузки или инвентаря.';
             }
-            if (!ex.technique || String(ex.technique).length < 40) {
+            const name = String(ex.name || '').toLowerCase();
+            if (/тяга\\s+полотенц|имитаци/i.test(name)) return 'Обнаружено запрещённое имитационное упражнение с полотенцем.';
+            if ((safety.varicose || safety.spineOrJoints || safety.obesity) &&
+                /(прыжк|берпи|джампинг|плиометр|становая|приседания?\\s+со\\s+штангой|прыжков|jump|burpee|deadlift)/i.test(name)) {
+                return `Обнаружено потенциально рискованное упражнение (${ex.name}) при заявленных ограничениях.`;
+            }
+            if (typeof ex.technique !== 'string' || ex.technique.trim().length < 40) {
                 return `Не расписана подробная техника для упражнения: ${ex.name}`;
             }
         }
@@ -84,19 +101,33 @@ function validateDietAndEnergyJson(de, safety) {
     if (!de || !Array.isArray(de.mealPlan) || de.mealPlan.length < 7) {
         return 'Меню должно содержать все 7 дней недели (Понедельник — Воскресенье).';
     }
+    const seenDays = new Set();
     for (const day of de.mealPlan) {
+        if (!day || typeof day.day !== 'string' || !day.day.trim()) return 'У одного из дней меню отсутствует название.';
+        const dayKey = day.day.trim().toLowerCase();
+        if (seenDays.has(dayKey)) return `День меню "${day.day}" повторяется.`;
+        seenDays.add(dayKey);
         const str = JSON.stringify(day).toLowerCase();
-        if (/(свинин|бекон|сало|свиной)/i.test(str)) return 'В меню обнаружены продукты из свинины.';
-        if (!day.breakfast || !day.lunch || !day.dinner) return `В дне "${day.day || ''}" не хватает приёмов пищи.`;
+        if (/(свинин|бекон|сало|свиной|pork|bacon)/i.test(str)) return 'В меню обнаружены продукты из свинины.';
+        if (['breakfast', 'lunch', 'dinner', 'snack'].some((key) => typeof day[key] !== 'string' || !day[key].trim())) {
+            return `В дне "${day.day}" не хватает приёмов пищи.`;
+        }
     }
-    if (!Array.isArray(de.shoppingList) || de.shoppingList.length < 6) {
-        return 'Продуктовая корзина пуста или неполная.';
+    if (!Array.isArray(de.shoppingList) || de.shoppingList.length < 6 ||
+        de.shoppingList.some((item) => !item || typeof item.product !== 'string' || !item.product.trim() || typeof item.amount !== 'string' || !item.amount.trim())) {
+        return 'Продуктовая корзина пуста или содержит неполные позиции.';
+    }
+    if (/(свинин|бекон|сало|свиной|pork|bacon)/i.test(JSON.stringify(de.shoppingList))) {
+        return 'В продуктовой корзине обнаружены продукты из свинины.';
     }
     if (safety.blockAutoDeficit && /дефицит\s+калорий\s+\d+/i.test(JSON.stringify(de.diet || {}))) {
         return 'Назначен дефицит калорий при наличии медицинских противопоказаний.';
     }
-    if (!de.energy || !de.energy.eveningSleepProtocol || !de.energy.anchorRoutine) {
+    if (!de.energy || ['biorhythmAssessment', 'anchorRoutine', 'trainingAndCaffeine', 'eveningSleepProtocol', 'recoveryTechniques', 'linkToDietAndTraining'].some((key) => typeof de.energy[key] !== 'string' || de.energy[key].trim().length < 20)) {
         return 'Неполный раздел сна и восстановления.';
+    }
+    if (['nutritionAssessment', 'dailyCaloriesAndMacros', 'hydrationProtocol'].some((key) => typeof de.diet?.[key] !== 'string' || de.diet[key].trim().length < 15)) {
+        return 'Неполный раздел оценки питания и суточных ориентиров.';
     }
     return null;
 }
@@ -195,10 +226,22 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
         let lastErr = null;
         for (let attempt = 1; attempt <= 2; attempt++) {
             const promptWithFix = lastErr ? `${userPrompt}\n\nИСПРАВЬ ОШИБКУ ПРЕДЫДУЩЕЙ ПОПЫТКИ: ${lastErr}` : userPrompt;
-            const raw = await askJsonAI(sys, promptWithFix);
-            const parsed = JSON.parse(raw);
-            lastErr = validatorFn(parsed, safety);
-            if (!lastErr) return parsed;
+            try {
+                const raw = await askJsonAI(sys, promptWithFix);
+                if (typeof raw !== 'string' || !raw.trim()) throw new Error('Модель вернула пустой ответ.');
+                const cleaned = raw.trim()
+                    .replace(/^\\uFEFF/, '')
+                    .replace(/^\x60{3}(?:json)?\\s*/i, '')
+                    .replace(/\\s*\x60{3}$/, '');
+                const firstBrace = cleaned.indexOf('{');
+                const lastBrace = cleaned.lastIndexOf('}');
+                if (firstBrace < 0 || lastBrace <= firstBrace) throw new Error('Ответ модели не содержит JSON-объект.');
+                const parsed = JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
+                lastErr = validatorFn(parsed, safety);
+                if (!lastErr) return parsed;
+            } catch (error) {
+                lastErr = error.message || 'Не удалось разобрать JSON.';
+            }
         }
         throw new Error(`Ошибка валидации программы: ${lastErr}`);
     }
