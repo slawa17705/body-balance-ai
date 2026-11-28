@@ -431,6 +431,8 @@ test('full-program API retries malformed AI JSON and never persists a partial pr
         assert.equal(clientVersion, serverVersion, 'client and server plan cache versions must stay aligned');
         assert.equal(persistedClientVersion, serverVersion, 'persisted browser plan records must use the current cache version');
         assert.equal(clientReaderVersion, serverVersion, 'browser cache readers must accept records written with the current version');
+        assert.equal(clientSource.includes("indexedDB.deleteDatabase('balans_tela_backup')"), false, 'plan cache invalidation must not delete the user backup database');
+        assert.ok(clientSource.includes("if (k.startsWith('bt_res_') || invalidatedCycleKeys.includes(k))"), 'plan version migration must preserve profile and user preferences');
     } finally {
         child.kill('SIGTERM');
         await new Promise((resolve) => {
