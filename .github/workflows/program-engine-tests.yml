@@ -22,10 +22,10 @@ jobs:
         run: node --check server.js
       - name: Check program engine syntax
         run: node --check programEngine.js
-      - name: Run program engine tests
-        run: npm test
       - name: Install runtime dependencies
         run: npm install --ignore-scripts --no-package-lock --no-audit --no-fund
+      - name: Run program and API integration tests
+        run: npm test
       - name: Smoke test HTTP server
         run: |
           PORT=4173 node server.js > /tmp/body-balance-server.log 2>&1 &
