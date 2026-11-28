@@ -31,10 +31,13 @@ jobs:
           PORT=4173 node server.js > /tmp/body-balance-server.log 2>&1 &
           SERVER_PID=$!
           trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          HEALTH_OK=0
           for attempt in $(seq 1 20); do
             if curl --silent --fail http://127.0.0.1:4173/health; then
+              HEALTH_OK=1
+              echo
               echo "Server health endpoint OK"
-              exit 0
+              break
             fi
             if ! kill -0 "$SERVER_PID" 2>/dev/null; then
               cat /tmp/body-balance-server.log
@@ -42,5 +45,18 @@ jobs:
             fi
             sleep 1
           done
-          cat /tmp/body-balance-server.log
-          exit 1
+          if [ "$HEALTH_OK" -ne 1 ]; then
+            cat /tmp/body-balance-server.log
+            exit 1
+          fi
+          HTTP_STATUS=$(curl --silent --show-error --output /tmp/body-balance-validation.json --write-out '%{http_code}' \
+            -H 'Content-Type: application/json' \
+            -d '{"userData":{"age":17,"gender":"male","weight":80,"height":180,"activity":"medium","goal":"health","lang":"ru"}}' \
+            http://127.0.0.1:4173/api/full-program)
+          if [ "$HTTP_STATUS" != "422" ]; then
+            cat /tmp/body-balance-validation.json
+            cat /tmp/body-balance-server.log
+            echo "Expected HTTP 422 for a minor profile, got $HTTP_STATUS"
+            exit 1
+          fi
+          echo "API validation correctly rejects underage profiles"
