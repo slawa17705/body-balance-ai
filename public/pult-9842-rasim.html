@@ -311,11 +311,7 @@
     }
     connectChatStream();
 
-    setInterval(() => {
-        if (savedPass && appBox.style.display === 'flex' && document.visibilityState === 'visible') {
-            loadChats();
-        }
-    }, 1500);
+
 
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible' && savedPass && appBox.style.display === 'flex') {
