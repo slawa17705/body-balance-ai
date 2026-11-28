@@ -142,7 +142,7 @@ const CACHE_FILE = path.join(CACHE_DIR, 'ai-cache.json');
 const cacheStore = createCacheStore(CACHE_FILE);
 const { loadCache, updateCache } = cacheStore;
 
-// Личный ключ пользователя для переписки с наставником и дневных разборов (никогда не пересекается между людьми)
+// Legacy x-device-id fingerprint for deferred VIP routes only; core APIs use the server-issued HttpOnly cookie.
 function getClientFingerprint(req) {
     const deviceId = String(req.headers['x-device-id'] || req.body?.deviceId || '').trim();
     if (deviceId && deviceId.length >= 16) {
