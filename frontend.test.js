@@ -53,5 +53,5 @@ test('active plan screen provides a working route back to the questionnaire', ()
     assert.match(html, /id="active-day-view"[\s\S]*?id="edit-profile-btn"/);
     assert.match(html, /id="edit-profile-btn"[\s\S]*?Изменить параметры анкеты/);
     assert.match(html, /edit-profile-btn[\s\S]*?forceFormMode = true;[\s\S]*?refreshMainScreenMode\(\)/);
-    assert.match(html, /questionnaire-view')\?\.scrollIntoView/);
+    assert.ok(html.includes("document.getElementById('questionnaire-view')?.scrollIntoView"));
 });
