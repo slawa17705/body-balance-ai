@@ -82,7 +82,7 @@ function validateTrainerJson(tr, safety) {
     if (!tr || !Array.isArray(tr.workoutDays) || tr.workoutDays.length < 3) {
         return 'В разделе тренировок должно быть минимум 3 тренировочных дня.';
     }
-    for (const field of ['profileAnalysis', 'strategyExplanation', 'weeklySchedule', 'warmup', 'cardioProtocol']) {
+    for (const field of ['profileAnalysis', 'strategyExplanation', 'weeklySchedule', 'warmup', 'cardioProtocol', 'progressTracking', 'linkToDietAndSleep']) {
         if (typeof tr[field] !== 'string' || tr[field].trim().length < 20) return `В разделе тренировок отсутствует или слишком кратко заполнено поле: ${field}.`;
     }
     for (const day of tr.workoutDays) {
@@ -134,6 +134,11 @@ function validateDietAndEnergyJson(de, safety, calculations) {
             return `В дне "${day.day}" не хватает приёмов пищи.`;
         }
     }
+    const russianWeek = ['понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота', 'воскресенье'];
+    const englishWeek = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+    if (![russianWeek, englishWeek].some((week) => week.every((day) => seenDays.has(day))) {
+        return 'Меню должно содержать каждый день недели ровно один раз.';
+    }
     if (!Array.isArray(de.shoppingList) || de.shoppingList.length < 6 ||
         de.shoppingList.some((item) => !item || typeof item.product !== 'string' || !item.product.trim() || typeof item.amount !== 'string' || !item.amount.trim())) {
         return 'Продуктовая корзина пуста или содержит неполные позиции.';
@@ -147,14 +152,14 @@ function validateDietAndEnergyJson(de, safety, calculations) {
     if (!de.energy || ['biorhythmAssessment', 'anchorRoutine', 'trainingAndCaffeine', 'eveningSleepProtocol', 'recoveryTechniques', 'linkToDietAndTraining'].some((key) => typeof de.energy[key] !== 'string' || de.energy[key].trim().length < 20)) {
         return 'Неполный раздел сна и восстановления.';
     }
-    if (['nutritionAssessment', 'dailyCaloriesAndMacros', 'hydrationProtocol'].some((key) => typeof de.diet?.[key] !== 'string' || de.diet[key].trim().length < 15)) {
-        return 'Неполный раздел оценки питания и суточных ориентиров.';
+    if (['nutritionAssessment', 'dailyCaloriesAndMacros', 'hydrationProtocol', 'cookingGuidelines', 'week5Protocol', 'linkToTraining'].some((key) => typeof de.diet?.[key] !== 'string' || de.diet[key].trim().length < 15)) {
+        return 'Неполный раздел питания: отсутствует оценка, суточные ориентиры, приготовление, протокол 5-й недели или связка с тренировками.';
     }
     const calorieValues = [...String(de.diet.dailyCaloriesAndMacros).matchAll(/(\d{3,4})\s*(?:ккал|kcal)/gi)]
         .map((match) => Number(match[1]));
     if (!calorieValues.length) return 'В рационе не указана проверяемая целевая калорийность.';
-    if (calculations?.targetKcal && !calorieValues.some((value) => Math.abs(value - calculations.targetKcal) <= 200)) {
-        return 'Указанная калорийность существенно расходится с серверным расчётом targetKcal.';
+    if (calculations?.targetKcal && calorieValues.some((value) => Math.abs(value - calculations.targetKcal) > 200)) {
+        return 'Одна или несколько указанных калорийностей расходятся с серверным расчётом targetKcal.';
     }
     return null;
 }
