@@ -198,6 +198,10 @@ function getPlanPhysKey(req) {
         height: Number(u.height),
         weight: Number(u.weight),
         goal: norm(u.goal),
+                fitnessLevel: norm(u.fitnessLevel),
+        fitnessDetail: norm(u.fitnessDetail),
+        dietHistory: norm(u.dietHistory),
+        dietDetail: norm(u.dietDetail),
         activity: norm(u.activity),
         lang: norm(u.lang || 'ru'),
         trainingFrequency: norm(u.training_frequency),
@@ -513,16 +517,28 @@ function formatUserContext(userData, bmiData) {
         'endurance': 'Кардио и выносливость',
         'health': 'Общее оздоровление'
     };
+    const fitnessMap = {
+        beginner: 'Новичок (без опыта или долгий перерыв — строгий старт с базовой техники и плавного объёма)',
+        intermediate: 'Средний уровень (тренируется 1–2 раза в неделю — умеренный прогрессивный объём)',
+        advanced: 'Опытный атлет (регулярный стаж > 1 года — продвинутая периодизация и контроль интенсивности)'
+    };
+    const dietMap = {
+        none: 'Ранее на диетах не сидел (стандартный сбалансированный расчёт)',
+        'yo-yo': 'Был опыт диет с возвратом веса / эффект йо-йо (обязателен мягкий дефицит без резкого урезания углеводов)',
+        strict: 'Были жёсткие диеты / голодание / срывы (строгий запрет на жёсткие ограничения, упор на сытость и стабильный режим)'
+    };
 
     const sanitizePromptField = (value, limit = 120) => String(value || '').slice(0, limit).replace(/[<>]/g, ' ');
     const safeAdditionalInfo = sanitizePromptField(userData.additionalInfo, 700);
+    const safeFitnessDetail = sanitizePromptField(userData.fitnessDetail, 200);
+    const safeDietDetail = sanitizePromptField(userData.dietDetail, 200);
     const info = safeAdditionalInfo.toLowerCase();
 
     let inferredFreq = sanitizePromptField(userData.training_frequency);
     if (!inferredFreq) {
-        if (userData.activity === 'high') inferredFreq = 'Регулярно 4+ тренировок в неделю (ОПЫТНЫЙ)';
-        else if (userData.activity === 'medium') inferredFreq = '2–3 тренировки в неделю (СРЕДНИЙ)';
-        else inferredFreq = 'Не тренируюсь / сидячий образ жизни (НОВИЧОК с калибровкой первой недели)';
+        if (userData.fitnessLevel === 'advanced' || userData.activity === 'high') inferredFreq = 'Регулярные тренировки > 1 года (ОПЫТНЫЙ)';
+        else if (userData.fitnessLevel === 'intermediate' || userData.activity === 'medium') inferredFreq = '1–3 тренировки в неделю (СРЕДНИЙ)';
+        else inferredFreq = 'Без опыта или долгий перерыв (НОВИЧОК с калибровкой первой недели)';
     }
 
     let inferredAccess = sanitizePromptField(userData.access_type);
@@ -542,6 +558,8 @@ function formatUserContext(userData, bmiData) {
     const pulseZone = calculatePulseZone(userData.restingHr, userData.maxHeartRate);
     const ageNum = Number(userData.age) || 0;
     const ageBracket = ageNum > 0 ? `${Math.floor(ageNum / 5) * 5}–${Math.floor(ageNum / 5) * 5 + 4} лет` : 'не указан';
+    const fitnessText = (fitnessMap[userData.fitnessLevel] || fitnessMap.beginner) + (safeFitnessDetail ? ` (${safeFitnessDetail})` : '');
+    const dietText = (dietMap[userData.dietHistory] || dietMap.none) + (safeDietDetail ? ` (${safeDietDetail})` : '');
 
     return `
 Возрастная группа: ${ageBracket}
@@ -551,6 +569,8 @@ function formatUserContext(userData, bmiData) {
 Рассчитанный ИМТ: ${bmiData.bmi} (${bmiData.category})
 Уровень активности: ${activityMap[userData.activity] || userData.activity}
 Главная цель: ${goalMap[userData.goal] || userData.goal}
+Уровень физической подготовки: ${fitnessText}
+Опыт диет в прошлом: ${dietText}
 Частота и стадия подготовки: ${inferredFreq}
 Доступ к тренировкам и инвентарю: ${inferredAccess}
 Ограничения опорно-двигательного аппарата: ${hasSpineOrJointIssue ? 'ЕСТЬ (боли в спине / грыжи / суставы — включить строгий фильтр безопасности)' : 'не заявлены'}
@@ -559,6 +579,7 @@ function formatUserContext(userData, bmiData) {
 
 `.trim();
 }
+
 
 function getDisclaimer(lang = 'ru') {
     if (lang !== 'ru') {
