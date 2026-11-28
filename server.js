@@ -141,14 +141,55 @@ function saveCache(cacheObj) {
         fs.renameSync(tmpFile, CACHE_FILE);
         return true;
     } catch (e) {
-        try {
-            if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile);
-        } catch (cleanupError) {
-            console.error('Не удалось удалить временный файл кэша:', cleanupError.message);
-        }
+        try { if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile); }
+        catch (cleanupError) { console.error('Не удалось удалить временный файл кэша:', cleanupError.message); }
         console.error('Ошибка записи кэша:', e.message);
         e.cacheOperation = 'write';
         throw e;
+    }
+}
+
+// Serialize cache read-modify-write transactions across Node processes sharing CACHE_DIR.
+const CACHE_LOCK_FILE = `${CACHE_FILE}.lock`;
+function updateCache(mutator) {
+    let lockFd;
+    const waitCell = new Int32Array(new SharedArrayBuffer(4));
+    const lockTimeoutMs = 10000;
+    const startedAt = Date.now();
+    while (lockFd === undefined) {
+        try {
+            lockFd = fs.openSync(CACHE_LOCK_FILE, 'wx', 0o600);
+            fs.writeFileSync(lockFd, JSON.stringify({ pid: process.pid, createdAt: Date.now() }));
+        } catch (error) {
+            if (error.code !== 'EEXIST') { error.cacheOperation = 'write'; throw error; }
+            try {
+                const stat = fs.statSync(CACHE_LOCK_FILE);
+                if (Date.now() - stat.mtimeMs > 30000) { fs.unlinkSync(CACHE_LOCK_FILE); continue; }
+            } catch (statError) {
+                if (statError.code === 'ENOENT') continue;
+                statError.cacheOperation = 'write';
+                throw statError;
+            }
+            if (Date.now() - startedAt >= lockTimeoutMs) {
+                const timeoutError = new Error('Истекло время ожидания блокировки кэша.');
+                timeoutError.cacheOperation = 'write';
+                throw timeoutError;
+            }
+            Atomics.wait(waitCell, 0, 0, 50);
+        }
+    }
+    try {
+        const latestCache = loadCache();
+        const result = mutator(latestCache);
+        saveCache(latestCache);
+        return result;
+    } catch (error) {
+        if (error.code !== 'CACHE_READ_FAILED') error.cacheOperation = 'write';
+        throw error;
+    } finally {
+        try { fs.closeSync(lockFd); } catch (error) {}
+        try { fs.unlinkSync(CACHE_LOCK_FILE); }
+        catch (error) { if (error.code !== 'ENOENT') console.error('Не удалось освободить блокировку кэша:', error.message); }
     }
 }
 
@@ -299,32 +340,16 @@ function enforceTwoMonthLimit(specialistType) {
 
 function saveGeneratedPlan(req, advice) {
     if (!req._clientKey || !req._specialistType || !advice) return;
-    let cache;
     try {
-        cache = loadCache();
-    } catch (cause) {
-        const readError = new Error('Не удалось прочитать кэш перед сохранением программы.');
-        readError.code = 'CACHE_READ_FAILED';
-        readError.cause = cause;
-        throw readError;
-    }
-    const now = Date.now();
-
-    if (!cache[req._clientKey]) {
-        cache[req._clientKey] = { createdAt: now, plans: {} };
-    }
-
-    cache[req._clientKey].plans[req._specialistType] = {
-        advice,
-        timestamp: now,
-        version: PLAN_VERSION
-    };
-
-    try {
-        saveCache(cache);
+        updateCache((cache) => {
+            const now = Date.now();
+            if (!cache[req._clientKey]) cache[req._clientKey] = { createdAt: now, plans: {} };
+            if (!cache[req._clientKey].plans || typeof cache[req._clientKey].plans !== 'object') cache[req._clientKey].plans = {};
+            cache[req._clientKey].plans[req._specialistType] = { advice, timestamp: now, version: PLAN_VERSION };
+        });
     } catch (error) {
         const persistenceError = new Error('Не удалось сохранить сформированную программу в кэш.');
-        persistenceError.code = 'CACHE_WRITE_FAILED';
+        persistenceError.code = error.code === 'CACHE_READ_FAILED' ? 'CACHE_READ_FAILED' : 'CACHE_WRITE_FAILED';
         persistenceError.cause = error;
         throw persistenceError;
     }
@@ -616,14 +641,15 @@ app.post('/api/full-program', validateProgramRequest, async (req, res) => {
             throw new Error('Модуль проверки вернул неполный набор разделов.');
         }
 
-        // Merge into the latest cache snapshot after the asynchronous AI calls.
-        // This avoids overwriting cache updates from concurrent requests.
-        const latestCache = loadCache();
-        if (!latestCache[planKey]) latestCache[planKey] = { createdAt: now, plans: {} };
-        latestCache[planKey].plans.trainer = { advice: plans.trainer, timestamp: now, version: PLAN_VERSION };
-        latestCache[planKey].plans.diet = { advice: plans.diet, timestamp: now, version: PLAN_VERSION };
-        latestCache[planKey].plans.energy = { advice: plans.energy, timestamp: now, version: PLAN_VERSION };
-        saveCache(latestCache);
+        // Commit all validated sections as one cross-process cache transaction.
+        updateCache((latestCache) => {
+            if (!latestCache[planKey]) latestCache[planKey] = { createdAt: now, plans: {} };
+            if (!latestCache[planKey].plans || typeof latestCache[planKey].plans !== 'object') latestCache[planKey].plans = {};
+            const savedAt = Date.now();
+            latestCache[planKey].plans.trainer = { advice: plans.trainer, timestamp: savedAt, version: PLAN_VERSION };
+            latestCache[planKey].plans.diet = { advice: plans.diet, timestamp: savedAt, version: PLAN_VERSION };
+            latestCache[planKey].plans.energy = { advice: plans.energy, timestamp: savedAt, version: PLAN_VERSION };
+        });
 
         return res.json({
             success: true,
