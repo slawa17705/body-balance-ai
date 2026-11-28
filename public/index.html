@@ -3289,10 +3289,26 @@ if (shouldInvalidatePlanCache) {
                         else stageEl.textContent = 'Этап 4: Выход на пик формы';
                     }
                 }
-
                 // Gym finder handlers are isolated in /client-compat.js to survive unrelated app-script failures.
+                const gymModal = document.getElementById('gym-finder-modal');
+                document.getElementById('open-gym-finder-btn')?.addEventListener('click', () => gymModal?.classList.add('open'));
+                document.getElementById('gym-finder-close')?.addEventListener('click', () => gymModal?.classList.remove('open'));
+                gymModal?.addEventListener('click', (e) => { if (e.target === gymModal) gymModal.classList.remove('open'); });
+                function launchGymMap(engine) {
+                    const city = (document.getElementById('gym-city-input')?.value || '').trim();
+                    if (!city) { showToast('Укажите ваш город или район', true); return; }
+                    const query = encodeURIComponent(`фитнес клуб тренажерный зал ${city}`);
+                    const url = engine === '2gis'
+                        ? `https://2gis.ru{query}`
+                        : `https://yandex.ru{query}`;
+                    const win = window.open(url, '_blank', 'noopener');
+                    if (!win) window.location.assign(url);
+                }
+                document.getElementById('gym-search-yandex')?.addEventListener('click', () => launchGymMap('yandex'));
+                document.getElementById('gym-search-2gis')?.addEventListener('click', () => launchGymMap('2gis'));
 
                 // Личный чат с VIP-наставником (строго внутри приложения, без сторонних мессенджеров)
+
             const vipChatModal = document.getElementById('vip-chat-modal');
             const vipChatHistory = document.getElementById('vip-chat-history');
 
@@ -3586,7 +3602,7 @@ footer a, .footer a, [class*="footer"] a {
 </style>
 
         
-    <script src="/client-compat.js" defer></script>
+    
 </body>
 
 </html>
