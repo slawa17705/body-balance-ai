@@ -3489,10 +3489,17 @@ if (shouldInvalidatePlanCache) {
             });
 
 
-            const userEs = new EventSource('/api/' + 'chat-stream');
-            userEs.onmessage = () => {
-                if (vipChatModal?.classList.contains('open')) openVipChatModal();
-            };
+            function connectUserChatStream() {
+                const userEs = new EventSource('/api/' + 'chat-stream');
+                userEs.onmessage = () => {
+                    if (vipChatModal?.classList.contains('open')) openVipChatModal();
+                };
+                userEs.onerror = () => {
+                    userEs.close();
+                    setTimeout(connectUserChatStream, 3000);
+                };
+            }
+            connectUserChatStream();
 
 
 
