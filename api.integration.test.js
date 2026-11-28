@@ -201,8 +201,18 @@ test('full-program API retries malformed AI JSON and never persists a partial pr
         if (fs.existsSync(vapidFile)) {
             assert.equal(fs.statSync(vapidFile).mode & 0o777, 0o600, 'VAPID private keys must be stored with owner-only permissions');
         }
+        const invalidPushResponse = await apiFetch(baseUrl + '/api/push-subscribe', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ subscription: {
+                endpoint: 'https://127.0.0.1/internal',
+                keys: { p256dh: 'test-public-key', auth: 'test-auth-key' }
+            } })
+        });
+        assert.equal(invalidPushResponse.status, 400, 'push subscriptions must not target arbitrary or private endpoints');
+
         const pushSubscription = {
-            endpoint: 'https://push.example.test/subscription/integration-001',
+            endpoint: 'https://fcm.googleapis.com/fcm/send/integration-001',
             keys: { p256dh: 'test-public-key', auth: 'test-auth-key' }
         };
         const pushSubscribeResponse = await apiFetch(baseUrl + '/api/push-subscribe', {
@@ -449,7 +459,7 @@ test('full-program API retries malformed AI JSON and never persists a partial pr
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-                subscription: { ...pushSubscription, endpoint: 'https://push.example.test/subscription/integration-002' },
+                subscription: { ...pushSubscription, endpoint: 'https://fcm.googleapis.com/fcm/send/integration-002' },
                 userData: payload.userData
             })
         });
