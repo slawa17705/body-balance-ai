@@ -3731,7 +3731,28 @@ footer a, .footer a, [class*="footer"] a {
 }
 </style>
 
-        
+ <div id="live-ruby-picker" style="position:fixed;bottom:14px;left:14px;z-index:99999;background:#0f172a;border:1.5px solid #fbbf24;border-radius:12px;padding:10px 12px;color:#fff;font-size:12px;display:flex;align-items:center;gap:8px;box-shadow:0 10px 25px rgba(0,0,0,.6);">
+  <span>🎨 Цвет:</span>
+  <input type="color" id="pk-color" value="#410314" style="width:32px;height:26px;border:none;background:none;cursor:pointer;">
+  <input type="range" id="pk-alpha" min="10" max="100" value="40" style="width:75px;">
+  <code id="pk-hex" style="background:#1e293b;padding:3px 6px;border-radius:6px;user-select:all;">#41031466</code>
+</div>
+<script>
+(function(){
+  const c = document.getElementById('pk-color'), a = document.getElementById('pk-alpha'), out = document.getElementById('pk-hex');
+  function upd(){
+    const alphaHex = Math.round((a.value / 100) * 255).toString(16).padStart(2, '0');
+    const hex = c.value + alphaHex;
+    out.textContent = hex;
+    let st = document.getElementById('live-ruby-style');
+    if(!st){ st = document.createElement('style'); st.id = 'live-ruby-style'; document.head.appendChild(st); }
+    st.textContent = `body.theme-royal-gold input, body.theme-royal-gold select, body.theme-royal-gold textarea, body.theme-royal-gold .radio-content, body.theme-royal-gold .drawer-card, body.theme-royal-gold .drawer-btn, body.theme-royal-gold .burger-btn { background: ${hex} !important; }`;
+  }
+  c.addEventListener('input', upd);
+  a.addEventListener('input', upd);
+})();
+</script>
+       
     
 </body>
 
