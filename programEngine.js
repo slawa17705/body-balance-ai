@@ -50,7 +50,7 @@ function evaluateHealthAndTargets(userData) {
 
     const blockAutoDeficit = safety.underweight;
 
-    const activityMap = { low: 1.25, sedentary: 1.2, light: 1.375, medium: 1.45, high: 1.65, veryHigh: 1.85 };
+    const activityMap = { low: 1.2, sedentary: 1.2, light: 1.375, medium: 1.375, high: 1.55, veryHigh: 1.725 };
     const activityMult = activityMap[userData?.activity] || 1.2;
 
     const bmr = Math.round(10 * w + 6.25 * h - 5 * a + (userData.gender === 'female' ? -161 : 5));
