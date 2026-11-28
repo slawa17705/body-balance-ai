@@ -94,6 +94,22 @@ test('uses activity multipliers consistent with the three form levels', () => {
     }
 });
 
+test('uses the authoritative activity multiplier for every supported activity value', () => {
+    const expected = {
+        low: 1.2,
+        sedentary: 1.2,
+        light: 1.375,
+        medium: 1.375,
+        high: 1.55,
+        veryHigh: 1.725
+    };
+    for (const [activity, multiplier] of Object.entries(expected)) {
+        const result = evaluateHealthAndTargets({ ...validUser, activity });
+        assert.equal(result.ok, true);
+        assert.equal(result.calculations.activityMult, multiplier);
+    }
+});
+
 test('prevents automatic calorie deficit for underweight users', () => {
     const result = evaluateHealthAndTargets({ ...validUser, weight: 50 });
     assert.equal(result.ok, true);
