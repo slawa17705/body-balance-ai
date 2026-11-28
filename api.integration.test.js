@@ -104,7 +104,10 @@ test('full-program API retries malformed AI JSON and never persists a partial pr
             const request = JSON.parse(body);
             const systemPrompt = request.messages?.[0]?.content || '';
             const isTrainer = systemPrompt.includes('персональный тренер');
-            const content = isTrainer && malformedTrainer ? 'not valid JSON' : JSON.stringify(isTrainer ? trainerFixture() : dietFixture());
+            const isDietStage = systemPrompt.includes('специалист по доказательному питанию');
+            const content = isTrainer
+                ? (malformedTrainer ? 'not valid JSON' : JSON.stringify(trainerFixture()))
+                : (isDietStage ? JSON.stringify(dietFixture()) : 'Сегодняшняя нагрузка оценена. Сохраняйте умеренный темп и ориентируйтесь на самочувствие.');
             res.writeHead(200, { 'Content-Type': 'application/json' });
             res.end(JSON.stringify({ choices: [{ message: { content } }] }));
         });
@@ -134,6 +137,11 @@ test('full-program API retries malformed AI JSON and never persists a partial pr
     try {
         const baseUrl = `http://127.0.0.1:${appPort}`;
         await waitForHealth(baseUrl + '/health', child);
+        const keyStatusResponse = await fetch(baseUrl + '/api/get-ai-key');
+        const keyStatus = await keyStatusResponse.json();
+        assert.equal(keyStatus.configured, true);
+        assert.equal(JSON.stringify(keyStatus).includes('integration-test-key'), false, 'AI key must never be returned to the client');
+
         const payload = {
             userData: {
                 name: 'Тест',
@@ -156,6 +164,7 @@ test('full-program API retries malformed AI JSON and never persists a partial pr
         const failedData = await failedResponse.json();
         assert.equal(failedResponse.status, 500);
         assert.equal(failedData.success, false);
+        assert.equal(String(failedData.error).includes('not valid JSON'), false, 'upstream details must not leak to clients');
         assert.equal(fs.existsSync(path.join(tempDir, 'ai-cache.json')), false, 'partial AI output must not be cached');
 
         malformedTrainer = false;
@@ -178,6 +187,21 @@ test('full-program API retries malformed AI JSON and never persists a partial pr
         assert.equal(planEntry.plans.trainer.version, 13);
         assert.equal(planEntry.plans.diet.version, 13);
         assert.equal(planEntry.plans.energy.version, 13);
+
+        const feedbackPayload = {
+            dayNumber: 1,
+            message: 'Самочувствие хорошее, нагрузка умеренная.',
+            userData: payload.userData
+        };
+        const feedbackRequests = await Promise.all([1, 2].map(() => fetch(baseUrl + '/api/daily-feedback', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-device-id': 'integration-test-device-001' },
+            body: JSON.stringify(feedbackPayload)
+        })));
+        const feedbackStatuses = feedbackRequests.map((response) => response.status).sort((a, b) => a - b);
+        assert.deepEqual(feedbackStatuses, [200, 429], 'only one concurrent daily review may be committed');
+        const feedbackResults = await Promise.all(feedbackRequests.map((response) => response.json()));
+        assert.equal(feedbackResults.filter((result) => result.success).length, 1);
     } finally {
         child.kill('SIGTERM');
         await new Promise((resolve) => {
