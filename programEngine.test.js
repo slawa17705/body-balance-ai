@@ -1,0 +1,103 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { evaluateHealthAndTargets, generateValidatedProgram } = require('./programEngine');
+
+const validUser = {
+    age: 30,
+    gender: 'male',
+    weight: 80,
+    height: 180,
+    activity: 'medium',
+    goal: 'health',
+    additionalInfo: '',
+    lang: 'ru'
+};
+
+function trainerFixture() {
+    return {
+        profileAnalysis: 'Профиль пользователя оценён с учётом исходных данных и уровня подготовки.',
+        strategyExplanation: 'Нагрузка увеличивается постепенно с контролем самочувствия и техники.',
+        weeklySchedule: 'Три тренировки в неделю с днями восстановления между занятиями.',
+        warmup: 'Перед занятием выполняйте лёгкую разминку и подвижность суставов.',
+        workoutDays: [1, 2, 3].map((n) => ({
+            dayTitle: `День ${n}`,
+            exercises: [1, 2, 3].map((i) => ({
+                name: `Упражнение ${i}`,
+                setsAndReps: '2 подхода по 10 повторений',
+                rest: '90 секунд',
+                equipment: 'Без оборудования',
+                targetMuscle: 'Основные мышцы',
+                technique: 'Сохраняйте устойчивое положение корпуса и выполняйте движение плавно, без рывков.'
+            }))
+        })),
+        periodization60Days: Array.from({ length: 8 }, (_, i) => ({
+            period: `Неделя ${i + 1}`,
+            focus: 'Освоение техники и постепенная адаптация.',
+            trainingLoad: 'Умеренная нагрузка с запасом повторений.'
+        })),
+        cardioProtocol: 'Используйте умеренную ходьбу с постепенным увеличением продолжительности.'
+    };
+}
+
+function dietFixture() {
+    const days = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'];
+    return {
+        diet: {
+            nutritionAssessment: 'Ориентиры питания рассчитаны по исходным данным и общей цели пользователя.',
+            dailyCaloriesAndMacros: 'Ориентир — 2530 ккал в день с корректировкой по динамике и самочувствию.',
+            hydrationProtocol: 'Пейте регулярно в течение дня с учётом жажды, активности и ограничений врача.'
+        },
+        shoppingList: Array.from({ length: 6 }, (_, i) => ({ product: `Продукт ${i + 1}`, amount: '500 г' })),
+        mealPlan: days.map((day) => ({
+            day,
+            breakfast: 'Овсяная каша и яйца',
+            lunch: 'Рис с курицей и овощами',
+            dinner: 'Рыба с картофелем и салатом',
+            snack: 'Йогурт и фрукт'
+        })),
+        energy: {
+            biorhythmAssessment: 'Оцените привычное время подъёма, сна и периоды дневной активности.',
+            anchorRoutine: 'Начинайте день с естественного света и спокойного запуска активности.',
+            trainingAndCaffeine: 'Планируйте нагрузку с учётом восстановления и индивидуальной переносимости кофеина.',
+            eveningSleepProtocol: 'Перед сном уменьшайте освещение и избегайте интенсивной активности.',
+            recoveryTechniques: 'Используйте короткие перерывы, спокойное дыхание и прогулки.',
+            linkToDietAndTraining: 'Регулярное питание и восстановление поддерживают переносимость тренировок.'
+        }
+    };
+}
+
+test('rejects minors and invalid anthropometric values', () => {
+    assert.equal(evaluateHealthAndTargets({ ...validUser, age: 17 }).ok, false);
+    assert.equal(evaluateHealthAndTargets({ ...validUser, weight: 0 }).ok, false);
+});
+
+test('rejects medical conditions and treats string false as false', () => {
+    assert.equal(evaluateHealthAndTargets({ ...validUser, pregnancy: 'false' }).ok, true);
+    const result = evaluateHealthAndTargets({ ...validUser, additionalInfo: 'Диабет 2 типа' });
+    assert.equal(result.ok, false);
+    assert.ok(result.safety.requiresClinicalReview.includes('diabetes'));
+});
+
+test('generates three validated sections and retries malformed JSON', async () => {
+    const trainer = trainerFixture();
+    const diet = dietFixture();
+    let trainerCalls = 0;
+    const result = await generateValidatedProgram({
+        userData: validUser,
+        userContext: 'Тестовый профиль',
+        langInstruction: 'Отвечай на русском языке.',
+        disclaimer: '\n\nДисклеймер.',
+        askJsonAI: async (systemPrompt) => {
+            if (systemPrompt.includes('персональный тренер')) {
+                trainerCalls += 1;
+                return trainerCalls === 1 ? 'не JSON' : ' ```json\\n' + JSON.stringify(trainer) + '\\n``` ';
+            }
+            return JSON.stringify(diet);
+        }
+    });
+    assert.equal(trainerCalls, 2);
+    assert.equal(typeof result.plans.trainer, 'string');
+    assert.equal(typeof result.plans.diet, 'string');
+    assert.equal(typeof result.plans.energy, 'string');
+    assert.ok(result.calculations.targetKcal > 0);
+});
