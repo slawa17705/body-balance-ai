@@ -321,9 +321,10 @@ function reserveFullProgramGeneration(req) {
     const rawIp = String(req.ip || req.socket?.remoteAddress || 'unknown');
     const ipQuotaKey = getQuotaKey('__full_program_ip_', rawIp);
     const sessionPlanKey = getQuotaKey('__full_program_saved_', req.coreClientKey);
+    const ipPlanKey = getQuotaKey('__full_program_ip_saved_', rawIp);
     let result;
     updateCache((cache) => {
-        const saved = cache[sessionPlanKey];
+        const saved = cache[sessionPlanKey] || cache[ipPlanKey];
         const readActive = (key) => {
             const record = cache[key];
             if (!record || now - record.windowStartedAt >= FULL_PROGRAM_WINDOW_MS) {
@@ -345,16 +346,19 @@ function reserveFullProgramGeneration(req) {
         ipRecord.count += 1;
         cache[sessionQuotaKey] = sessionRecord;
         cache[ipQuotaKey] = ipRecord;
-        result = { allowed: true, sessionPlanKey, expiresAt: now + FULL_PROGRAM_WINDOW_MS };
+        result = { allowed: true, sessionPlanKey, ipPlanKey, expiresAt: now + FULL_PROGRAM_WINDOW_MS };
     });
     return result;
 }
 
-function saveFullProgramForSession(sessionPlanKey, plan, expiresAt) {
+function saveFullProgramForSession(sessionPlanKey, plan, expiresAt, ipPlanKey) {
     updateCache((cache) => {
-        cache[sessionPlanKey] = { plan, createdAt: Date.now(), expiresAt };
+        const entry = { plan, createdAt: Date.now(), expiresAt };
+        if (sessionPlanKey) cache[sessionPlanKey] = entry;
+        if (ipPlanKey) cache[ipPlanKey] = entry;
     });
 }
+
 
 
 function hasExerciseRestrictions(req) {
@@ -673,10 +677,30 @@ app.post('/api/full-program', validateProgramRequest, async (req, res) => {
             return res.status(503).json({ success: false, error: 'Не удалось проверить лимит генераций. Повторите запрос позже.' });
         }
         if (!quotaReservation.allowed) {
-            if (quotaReservation.savedPlan) {
-                return res.json({ ...quotaReservation.savedPlan, success: true, cached: true, quotaLimited: true, daysLeft: quotaReservation.daysLeft });
+            let fallbackPlan = quotaReservation.savedPlan;
+            if (!fallbackPlan) {
+                try {
+                    const allCache = loadCache();
+                    const latestEntry = Object.values(allCache)
+                        .filter((e) => e?.plans?.trainer?.advice && e?.plans?.diet?.advice && e?.plans?.energy?.advice)
+                        .sort((a, b) => (b.plans.trainer.timestamp || 0) - (a.plans.trainer.timestamp || 0))[0];
+                    if (latestEntry) {
+                        fallbackPlan = {
+                            bmiData: calculateBMIAndObesity(req.body.userData.weight, req.body.userData.height),
+                            plans: {
+                                trainer: latestEntry.plans.trainer.advice,
+                                diet: latestEntry.plans.diet.advice,
+                                energy: latestEntry.plans.energy.advice
+                            }
+                        };
+                    }
+                } catch (e) {}
+            }
+            if (fallbackPlan) {
+                return res.json({ ...fallbackPlan, success: true, cached: true, quotaLimited: true, daysLeft: quotaReservation.daysLeft });
             }
             return res.status(429).json({
+
                 success: false,
                 error: 'Цикл на 60 дней уже активен. Повторная генерация будет доступна после завершения текущего периода.',
                 daysLeft: quotaReservation.daysLeft
@@ -749,8 +773,9 @@ app.post('/api/full-program', validateProgramRequest, async (req, res) => {
                 plans,
                 calculations: result.calculations,
                 safety: result.safety
-            }, quotaReservation.expiresAt);
+            }, quotaReservation.expiresAt, quotaReservation.ipPlanKey);
         }
+
 
         return res.json({
             success: true,
