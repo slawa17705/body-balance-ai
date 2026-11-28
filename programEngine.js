@@ -109,6 +109,8 @@ function validateTrainerJson(tr, safety) {
             ['period', 'focus', 'trainingLoad'].some((key) => typeof period[key] !== 'string' || !period[key].trim()))) {
         return 'Периодизация должна содержать ровно 8 полностью заполненных периодов на 60 дней.';
     }
+    const periodNames = new Set(tr.periodization60Days.map((period) => period.period.trim().toLowerCase()));
+    if (periodNames.size !== 8) return 'Периоды 60-дневного цикла не должны повторяться.';
     const expectedRanges = [[1, 7], [8, 14], [15, 21], [22, 28], [29, 35], [36, 42], [43, 49], [50, 60]];
     const actualRanges = tr.periodization60Days.map((period) => {
         const match = period.period.match(/(?:дни?\s*)?(\d{1,2})\s*[-–—]\s*(\d{1,2})/i);
@@ -118,8 +120,6 @@ function validateTrainerJson(tr, safety) {
         range[0] !== expectedRanges[index][0] || range[1] !== expectedRanges[index][1])) {
         return 'Периодизация должна последовательно и без пропусков охватывать дни 1–60: 1–7, 8–14, 15–21, 22–28, 29–35, 36–42, 43–49 и 50–60.';
     }
-    const periodNames = new Set(tr.periodization60Days.map((period) => period.period.trim().toLowerCase()));
-    if (periodNames.size !== 8) return 'Периоды 60-дневного цикла не должны повторяться.';
     return null;
 }
 
