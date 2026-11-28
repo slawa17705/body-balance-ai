@@ -859,14 +859,37 @@ app.post('/api/daily-feedback', async (req, res) => {
 
         const reply = await askAI(systemPrompt, userPrompt, 400);
 
-        userEntry.dailyFeedbacks.push({ date: todayStr });
-        saveCache(cache);
+        // Reload after the AI call: another request may have completed while this one awaited.
+        const latestCache = loadCache();
+        if (!latestCache[clientKey]) latestCache[clientKey] = { createdAt: Date.now(), plans: {} };
+        const latestUserEntry = latestCache[clientKey];
+        if (!Array.isArray(latestUserEntry.dailyFeedbacks)) latestUserEntry.dailyFeedbacks = [];
+
+        if (latestUserEntry.dailyFeedbacks.some((item) => item.date === todayStr)) {
+            return res.status(429).json({
+                success: false,
+                error: lang !== 'ru'
+                    ? 'Today’s check-in has already been reviewed. Come back tomorrow!'
+                    : 'Разбор за сегодня уже получен. Возвращайтесь завтра!'
+            });
+        }
+        if (latestUserEntry.dailyFeedbacks.length >= MAX_DAILY_FEEDBACKS) {
+            return res.status(429).json({
+                success: false,
+                error: lang !== 'ru'
+                    ? 'All 5 daily check-ins for this cycle are used.'
+                    : 'Лимит из 5 ежедневных разборов за цикл исчерпан.'
+            });
+        }
+
+        latestUserEntry.dailyFeedbacks.push({ date: todayStr });
+        saveCache(latestCache);
 
         res.json({
             success: true,
             reply,
-            used: userEntry.dailyFeedbacks.length,
-            remaining: MAX_DAILY_FEEDBACKS - userEntry.dailyFeedbacks.length
+            used: latestUserEntry.dailyFeedbacks.length,
+            remaining: MAX_DAILY_FEEDBACKS - latestUserEntry.dailyFeedbacks.length
         });
     } catch (error) {
         console.error('🔥 Ошибка /api/daily-feedback:', error.response?.data || error.message);
@@ -925,9 +948,17 @@ app.post('/api/checkin-review', async (req, res) => {
         const userPrompt = `Профиль:\n${formatUserContext(userData || {}, bmiData)}\n\nОтчёт за 5 дней:\n${String(summary || '').slice(0, 1200)}`;
         const review = await askAI(systemPrompt, userPrompt, 500);
 
-        cache[clientKey].lastCheckinReview = { text: review, timestamp: now };
-        cache[clientKey].dailyFeedbacks = [];
-        saveCache(cache);
+        // Re-read after the AI call to avoid overwriting a review saved by a concurrent request.
+        const latestCache = loadCache();
+        if (!latestCache[clientKey]) latestCache[clientKey] = { createdAt: now, plans: {} };
+        const latestReview = latestCache[clientKey].lastCheckinReview;
+        if (latestReview && (Date.now() - latestReview.timestamp) < FIVE_DAYS_MS) {
+            const daysLeft = Math.ceil((FIVE_DAYS_MS - (Date.now() - latestReview.timestamp)) / (24 * 60 * 60 * 1000));
+            return res.json({ success: true, review: latestReview.text, cached: true, daysLeft });
+        }
+        latestCache[clientKey].lastCheckinReview = { text: review, timestamp: Date.now() };
+        latestCache[clientKey].dailyFeedbacks = [];
+        saveCache(latestCache);
 
         res.json({
             success: true,
