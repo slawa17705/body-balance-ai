@@ -1883,8 +1883,7 @@ if (shouldInvalidatePlanCache) {
                     const docHtml = '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>' + escapeHTML(title) +
                         '</title><style>body{font-family:Arial,sans-serif;padding:24px;line-height:1.6;color:#1e293b;max-width:800px;margin:auto}h1{color:#0284c7;font-size:20px}h3{margin-top:18px}</style></head><body><h1>' +
                         escapeHTML(title) + '</h1><div>' + userName + ' &bull; ' + new Date().toLocaleDateString() +
-                        '</div><hr>' + formatMarkdownToHTML(rawText) + '<' + 'script>window.onload=function(){setTimeout(function(){window.print()},300)}<' + '/script>    <script src="/client-compat.js" defer></script>
-</body></html>';
+                        '</div><hr>' + formatMarkdownToHTML(rawText) + '<' + 'script>window.onload=function(){setTimeout(function(){window.print()},300)}<' + '/script></body></html>';
                     win.document.write(docHtml);
                     win.document.close();
                 }
@@ -3376,6 +3375,7 @@ footer a, .footer a, [class*="footer"] a {
 </style>
 
         
+    <script src="/client-compat.js" defer></script>
 </body>
 
 </html>
