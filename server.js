@@ -311,10 +311,6 @@ function reserveFullProgramGeneration(req) {
     let result;
     updateCache((cache) => {
         const saved = cache[sessionPlanKey];
-        if (saved?.expiresAt > now && saved.plan) {
-            result = { allowed: false, savedPlan: saved.plan, daysLeft: Math.ceil((saved.expiresAt - now) / 86400000) };
-            return;
-        }
         const readActive = (key) => {
             const record = cache[key];
             if (!record || now - record.windowStartedAt >= FULL_PROGRAM_WINDOW_MS) {
@@ -325,7 +321,11 @@ function reserveFullProgramGeneration(req) {
         const sessionRecord = readActive(sessionQuotaKey);
         const ipRecord = readActive(ipQuotaKey);
         if (sessionRecord.count >= FULL_PROGRAM_QUOTA || ipRecord.count >= FULL_PROGRAM_QUOTA) {
-            result = { allowed: false, daysLeft: Math.max(1, Math.ceil((FULL_PROGRAM_WINDOW_MS - (now - Math.min(sessionRecord.windowStartedAt, ipRecord.windowStartedAt))) / 86400000)) };
+            result = {
+                allowed: false,
+                savedPlan: saved?.expiresAt > now ? saved.plan : null,
+                daysLeft: Math.max(1, Math.ceil((FULL_PROGRAM_WINDOW_MS - (now - Math.min(sessionRecord.windowStartedAt, ipRecord.windowStartedAt))) / 86400000))
+            };
             return;
         }
         sessionRecord.count += 1;
