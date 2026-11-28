@@ -3297,15 +3297,16 @@ if (shouldInvalidatePlanCache) {
                 function launchGymMap(engine) {
                     const city = (document.getElementById('gym-city-input')?.value || '').trim();
                     if (!city) { showToast('Укажите ваш город или район', true); return; }
-                    const query = encodeURIComponent(`фитнес клуб тренажерный зал ${city}`);
+                    const query = encodeURIComponent('фитнес клуб тренажерный зал ' + city);
                     const url = engine === '2gis'
-                        ? `https://2gis.ru{query}`
-                        : `https://yandex.ru{query}`;
+                        ? 'https://' + '2gis.ru/search/' + query
+                        : 'https://' + 'yandex.ru/maps/?text=' + query;
                     const win = window.open(url, '_blank', 'noopener');
                     if (!win) window.location.assign(url);
                 }
                 document.getElementById('gym-search-yandex')?.addEventListener('click', () => launchGymMap('yandex'));
                 document.getElementById('gym-search-2gis')?.addEventListener('click', () => launchGymMap('2gis'));
+
 
                 // Личный чат с VIP-наставником (строго внутри приложения, без сторонних мессенджеров)
 
