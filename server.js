@@ -159,7 +159,14 @@ function updateCache(mutator) {
     while (lockFd === undefined) {
         try {
             lockFd = fs.openSync(CACHE_LOCK_FILE, 'wx', 0o600);
-            fs.writeFileSync(lockFd, JSON.stringify({ pid: process.pid, createdAt: Date.now() }));
+            try {
+                fs.writeFileSync(lockFd, JSON.stringify({ pid: process.pid, createdAt: Date.now() }));
+            } catch (writeError) {
+                try { fs.closeSync(lockFd); } catch (closeError) {}
+                lockFd = undefined;
+                try { fs.unlinkSync(CACHE_LOCK_FILE); } catch (unlinkError) {}
+                throw writeError;
+            }
         } catch (error) {
             if (error.code !== 'EEXIST') { error.cacheOperation = 'write'; throw error; }
             try {
