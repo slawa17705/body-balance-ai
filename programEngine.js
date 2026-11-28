@@ -79,8 +79,8 @@ function evaluateHealthAndTargets(userData) {
 }
 // ==================== МОДУЛЬ 2: НЕЗАВИСИМЫЕ JSON-ВАЛИДАТОРЫ ====================
 function validateTrainerJson(tr, safety) {
-    if (!tr || !Array.isArray(tr.workoutDays) || tr.workoutDays.length < 3) {
-        return 'В разделе тренировок должно быть минимум 3 тренировочных дня.';
+    if (!tr || !Array.isArray(tr.workoutDays) || tr.workoutDays.length !== 3) {
+        return 'В разделе тренировок должно быть ровно 3 тренировочных дня.';
     }
     for (const field of ['profileAnalysis', 'strategyExplanation', 'weeklySchedule', 'warmup', 'cardioProtocol', 'progressTracking', 'linkToDietAndSleep']) {
         if (typeof tr[field] !== 'string' || tr[field].trim().length < 20) return `В разделе тренировок отсутствует или слишком кратко заполнено поле: ${field}.`;
@@ -104,11 +104,13 @@ function validateTrainerJson(tr, safety) {
             }
         }
     }
-    if (!Array.isArray(tr.periodization60Days) || tr.periodization60Days.length < 8 ||
+    if (!Array.isArray(tr.periodization60Days) || tr.periodization60Days.length !== 8 ||
         tr.periodization60Days.some((period) => !period ||
             ['period', 'focus', 'trainingLoad'].some((key) => typeof period[key] !== 'string' || !period[key].trim()))) {
-        return 'Отсутствует полная периодизация на 60 дней (8 недель + 4 дня) или её периоды заполнены не полностью.';
+        return 'Периодизация должна содержать ровно 8 полностью заполненных периодов на 60 дней.';
     }
+    const periodNames = new Set(tr.periodization60Days.map((period) => period.period.trim().toLowerCase()));
+    if (periodNames.size !== 8) return 'Периоды 60-дневного цикла не должны повторяться.';
     const includesFinalFourDays = tr.periodization60Days.some((period) =>
         /57\s*(?:[-–—]|по|to)\s*60|57[\s\S]{0,24}60/i.test(period.period)
     );
@@ -146,8 +148,10 @@ function validateDietAndEnergyJson(de, safety, calculations) {
     if (/(свинин|бекон|сало|свиной|pork|bacon)/i.test(JSON.stringify(de.shoppingList))) {
         return 'В продуктовой корзине обнаружены продукты из свинины.';
     }
-    if (safety.blockAutoDeficit && /дефицит\s+калорий\s+\d+/i.test(JSON.stringify(de.diet || {}))) {
-        return 'Назначен дефицит калорий при наличии медицинских противопоказаний.';
+    if (safety.blockAutoDeficit) {
+        const dietText = JSON.stringify(de.diet || {});
+        const assignedDeficit = /(?:дефицит|снизить|снижение|сократить|сокращение|уменьшить|уменьшение)[^.\\n]{0,50}\\d+\\s*(?:ккал|kcal|калори[йи])/i.test(dietText);
+        if (assignedDeficit) return 'Назначен дефицит калорий при недостаточной массе тела.';
     }
     if (!de.energy || ['biorhythmAssessment', 'anchorRoutine', 'trainingAndCaffeine', 'eveningSleepProtocol', 'recoveryTechniques', 'linkToDietAndTraining'].some((key) => typeof de.energy[key] !== 'string' || de.energy[key].trim().length < 20)) {
         return 'Неполный раздел сна и восстановления.';
