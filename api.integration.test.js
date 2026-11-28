@@ -72,8 +72,12 @@ function createApiClient() {
         const headers = new Headers(options.headers || {});
         if (cookie) headers.set('Cookie', cookie);
         const response = await fetch(url, { ...options, headers });
-        const setCookie = response.headers.get('set-cookie');
-        if (setCookie) cookie = setCookie.split(';', 1)[0];
+        const setCookies = typeof response.headers.getSetCookie === 'function'
+            ? response.headers.getSetCookie()
+            : [response.headers.get('set-cookie')].filter(Boolean);
+        if (setCookies.length) {
+            cookie = setCookies.map((value) => value.split(';', 1)[0]).join('; ');
+        }
         return response;
     };
 }
