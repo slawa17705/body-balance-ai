@@ -38,12 +38,12 @@ test('isolated client compatibility script parses and is loaded by the main page
     const html = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
     const source = fs.readFileSync(path.join(__dirname, 'public', 'client-compat.js'), 'utf8');
     assert.doesNotThrow(() => new vm.Script(source, { filename: 'public/client-compat.js' }));
-    assert.match(html, /<script\\s+src=["']\\/client-compat\\.js["']\\s+defer\\s*>/i);
+    assert.match(html, /<script\s+src=["']\/client-compat\.js["']\s+defer\s*>/i);
     for (const id of ['open-gym-finder-btn', 'gym-finder-modal', 'gym-finder-close', 'gym-city-input', 'gym-search-yandex', 'gym-search-2gis']) {
         assert.ok(html.includes('id="' + id + '"'), 'main page must retain #' + id);
     }
-    assert.match(source, /yandex\\.ru\\/maps/);
-    assert.match(source, /2gis\\.ru\\/search/);
-    assert.match(source, /location\\.assign/);
+    assert.match(source, /yandex\.ru\/maps/);
+    assert.match(source, /2gis\.ru\/search/);
+    assert.match(source, /location\.assign/);
     assert.match(source, /Escape/);
 });
