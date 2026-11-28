@@ -2435,7 +2435,7 @@ if (localStorage.getItem('bt_plan_ver') !== CLIENT_PLAN_VERSION) {
                     if (saved) {
                         try {
                             const parsed = JSON.parse(saved);
-                            if (parsed.text && parsed.version === 12 && (Date.now() - parsed.time) < LOCK_MS) {
+                            if (parsed.text && parsed.version === 13 && (Date.now() - parsed.time) < LOCK_MS) {
                                 const days = Math.ceil((LOCK_MS - (Date.now() - parsed.time)) / 86400000);
                                 openResultModal(`${title} (${days} d)`, parsed.text, parsed.time);
                                 return;
