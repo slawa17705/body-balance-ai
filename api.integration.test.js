@@ -161,7 +161,8 @@ test('full-program API retries malformed AI JSON and never persists a partial pr
             CACHE_DIR: tempDir,
             AI_ENDPOINT: `http://127.0.0.1:${aiPort}/v1/chat/completions`,
             PROXY_API_KEY: 'integration-test-key',
-            TRUST_PROXY: 'false'
+            TRUST_PROXY: 'false',
+            API_RATE_LIMIT_MAX: '100'
         },
         stdio: ['ignore', 'pipe', 'pipe']
     });
@@ -295,6 +296,11 @@ test('full-program API retries malformed AI JSON and never persists a partial pr
         assert.equal(secondTrainer.cached, false, 'a forged matching x-device-id must not grant access to another client\'s cached plan');
         assert.equal(aiCalls.trainer, 2, 'separate server-issued identities must generate separate plans');
 
+        const checkinPayload = {
+            summary: 'Выполнил план, питание соблюдал, сон был стабильным. Самочувствие хорошее.',
+            userData: payload.userData
+        };
+
         const cachedTrainerResponse = await apiFetch(baseUrl + '/api/trainer', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'x-device-id': 'integration-test-device-001' },
@@ -303,7 +309,7 @@ test('full-program API retries malformed AI JSON and never persists a partial pr
         const cachedTrainer = await cachedTrainerResponse.json();
         assert.equal(cachedTrainerResponse.status, 200);
         assert.equal(cachedTrainer.cached, true);
-        assert.equal(aiCalls.trainer, 1, 'a current plan must be served from cache without a second AI call');
+        assert.equal(aiCalls.trainer, 2, 'a current plan must be served from cache without a second AI call');
 
 
         const checkinResponse = await apiFetch(baseUrl + '/api/checkin-review', {
