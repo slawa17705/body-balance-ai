@@ -182,6 +182,12 @@ test('full-program API retries malformed AI JSON and never persists a partial pr
         const apiFetch = createApiClient();
         const secondApiFetch = createApiClient();
         await waitForHealth(baseUrl + '/health', child);
+        const healthResponse = await apiFetch(baseUrl + '/health');
+        assert.equal(healthResponse.status, 200);
+        assert.equal(healthResponse.headers.get('x-content-type-options'), 'nosniff');
+        assert.equal(healthResponse.headers.get('referrer-policy'), 'strict-origin-when-cross-origin');
+        assert.equal(healthResponse.headers.get('x-frame-options'), 'SAMEORIGIN');
+
         const keyStatusResponse = await apiFetch(baseUrl + '/api/get-ai-key');
         const issuedCookie = keyStatusResponse.headers.get('set-cookie') || '';
         assert.match(issuedCookie, /bt_core_id=[a-f0-9]{64}/);
