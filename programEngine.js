@@ -16,13 +16,13 @@ function evaluateHealthAndTargets(userData) {
         (typeof value === 'string' && ['true', 'yes', 'да', 'есть'].includes(value.trim().toLowerCase()));
 
     const safety = {
-        pregnancyOrNursing: isAffirmative(userData?.pregnancy) || /(беремен|гв\\b|грудн\\w*\\s+вскармл|кормлю\\s+грудь|pregnan|breastfeed|nurs(?:ing)?)/i.test(info),
-        diabetes: /(диабет|сахар\\s+в\\s+крови|инсулин|гликеми|diabet|insulin)/i.test(info),
+        pregnancyOrNursing: isAffirmative(userData?.pregnancy) || /(беремен|гв\b|грудн\w*\s+вскармл|кормлю\s+грудь|pregnan|breastfeed|nurs(?:ing)?)/i.test(info),
+        diabetes: /(диабет|сахар\s+в\s+крови|инсулин|гликеми|diabet|insulin)/i.test(info),
         kidneyOrLiver: /(почк|почечн|печен|гепатит|цирроз|пиелонефрит|kidney|renal|liver|hepatitis|cirrhosis)/i.test(info),
         heartOrPressure: /(сердц|инфаркт|стенокард|аритм|гипертон|давлен|обморок|heart disease|heart condition|arrhythmia|hypertension|blood pressure)/i.test(info),
         giDisease: /(гастрит|язв|панкреатит|срк|жкт|желуд|кишечник|колит|gastritis|ulcer|pancreatitis|ibs|crohn|colitis)/i.test(info),
         eatingDisorder: isAffirmative(userData?.eatingDisorder) || /(рпп|анорекси|булими|компульсивн|eating disorder|anorexia|bulimia)/i.test(info),
-        varicose: /(варикоз|тромбофлебит|вены\\s+на\\s+ногах|varicose|thrombophlebitis)/i.test(info),
+        varicose: /(варикоз|тромбофлебит|вены\s+на\s+ногах|varicose|thrombophlebitis)/i.test(info),
         spineOrJoints: isAffirmative(userData?.has_back_pain) || /(грыж|протруз|радикулит|спин|позвоноч|сустав|колен|остеохондроз|травм|hernia|back pain|spine|joint|knee injury)/i.test(info),
         underweight: (w / Math.pow(h / 100, 2)) < 18.5,
         obesity: (w / Math.pow(h / 100, 2)) >= 30
@@ -81,9 +81,9 @@ function validateTrainerJson(tr, safety) {
                 return 'В упражнении отсутствуют обязательные параметры нагрузки или инвентаря.';
             }
             const name = String(ex.name || '').toLowerCase();
-            if (/тяга\\s+полотенц|имитаци/i.test(name)) return 'Обнаружено запрещённое имитационное упражнение с полотенцем.';
+            if (/тяга\s+полотенц|имитаци/i.test(name)) return 'Обнаружено запрещённое имитационное упражнение с полотенцем.';
             if ((safety.varicose || safety.spineOrJoints || safety.obesity) &&
-                /(прыжк|берпи|джампинг|плиометр|становая|приседания?\\s+со\\s+штангой|прыжков|jump|burpee|deadlift)/i.test(name)) {
+                /(прыжк|берпи|джампинг|плиометр|становая|приседания?\s+со\s+штангой|прыжков|jump|burpee|deadlift)/i.test(name)) {
                 return `Обнаружено потенциально рискованное упражнение (${ex.name}) при заявленных ограничениях.`;
             }
             if (typeof ex.technique !== 'string' || ex.technique.trim().length < 40) {
@@ -230,9 +230,9 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
                 const raw = await askJsonAI(sys, promptWithFix);
                 if (typeof raw !== 'string' || !raw.trim()) throw new Error('Модель вернула пустой ответ.');
                 const cleaned = raw.trim()
-                    .replace(/^\\uFEFF/, '')
-                    .replace(/^\x60{3}(?:json)?\\s*/i, '')
-                    .replace(/\\s*\x60{3}$/, '');
+                    .replace(/^\uFEFF/, '')
+                    .replace(/^\x60{3}(?:json)?\s*/i, '')
+                    .replace(/\s*\x60{3}$/, '');
                 const firstBrace = cleaned.indexOf('{');
                 const lastBrace = cleaned.lastIndexOf('}');
                 if (firstBrace < 0 || lastBrace <= firstBrace) throw new Error('Ответ модели не содержит JSON-объект.');
