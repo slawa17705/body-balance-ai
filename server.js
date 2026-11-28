@@ -113,10 +113,7 @@ app.use('/api/', (req, res, next) => {
 const TWO_MONTHS_MS = 60 * 24 * 60 * 60 * 1000;
 const CACHE_DIR = fs.existsSync('/data') ? '/data' : __dirname;
 const CACHE_FILE = path.join(CACHE_DIR, 'ai-cache.json');
-try {
-    const rawCache = fs.existsSync(CACHE_FILE) ? fs.readFileSync(CACHE_FILE, 'utf8') : '';
-    if (rawCache && !rawCache.includes('v11|')) fs.unlinkSync(CACHE_FILE);
-} catch (e) {}
+// Keep the cache on startup. PLAN_VERSION checks invalidate stale plans safely at read time.
 
 
 function loadCache() {
