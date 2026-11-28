@@ -172,10 +172,11 @@ function getPlanPhysKey(req) {
         pregnancy: norm(u.pregnancy),
         eatingDisorder: norm(u.eatingDisorder),
         backPain: norm(u.has_back_pain),
-        restingHr: Number(u.restingHr)
+        restingHr: Number(u.restingHr),
+        maxHeartRate: Number(u.maxHeartRate)
     };
     return crypto.createHash('sha256')
-        .update('plan_v12|' + JSON.stringify(profile))
+        .update('plan_v13|' + JSON.stringify(profile))
         .digest('hex')
         .slice(0, 32);
 }
@@ -229,7 +230,7 @@ async function askAI(systemPrompt, userPrompt, maxTokens = 2500, modelName = AI_
     }
     return content;
 }
-const PLAN_VERSION = 12;
+const PLAN_VERSION = 13;
 
 function hasExerciseRestrictions(req) {
     const safety = req._healthEvaluation?.safety || {};
@@ -323,14 +324,15 @@ function calculateBMIAndObesity(weight, height) {
     return { bmi: bmi.toFixed(1), category, obesityDegree };
 }
 
-function calculatePulseZone(age, restingHr) {
-    const a = Number(age);
-    if (!Number.isFinite(a) || a < 10 || a > 100) return null;
-    const rest = Number.isFinite(Number(restingHr)) && Number(restingHr) >= 40 && Number(restingHr) <= 100 ? Number(restingHr) : 70;
-    const max = 220 - a;
+function calculatePulseZone(restingHr, maxHeartRate) {
+    const rest = Number(restingHr);
+    const max = Number(maxHeartRate);
+    // Karvonen requires measured resting and maximum heart rates; do not infer max HR from age.
+    if (!Number.isFinite(rest) || rest < 40 || rest > 100 ||
+        !Number.isFinite(max) || max < 120 || max > 230 || max <= rest + 20) return null;
     const low = Math.round((max - rest) * 0.60 + rest);
     const high = Math.round((max - rest) * 0.70 + rest);
-    return `${low}–${high} уд/мин (зона умеренной интенсивности 60–70%)`;
+    return `${low}–${high} уд/мин (зона умеренной интенсивности 60–70%, по Карвонену)`;
 }
 
 function warnIfClockTimes(advice, label) {
@@ -414,7 +416,7 @@ function formatUserContext(userData, bmiData) {
     }
 
     const hasSpineOrJointIssue = [true, 1, '1', 'true', 'yes', 'да'].includes(typeof userData.has_back_pain === 'string' ? userData.has_back_pain.trim().toLowerCase() : userData.has_back_pain) || /(грыж|протруз|радикулит|спин|позвоноч|сустав|колен|остеохондроз|травм)/i.test(info);
-    const pulseZone = calculatePulseZone(userData.age, userData.restingHr);
+    const pulseZone = calculatePulseZone(userData.restingHr, userData.maxHeartRate);
     const ageNum = Number(userData.age) || 0;
     const ageBracket = ageNum > 0 ? `${Math.floor(ageNum / 5) * 5}–${Math.floor(ageNum / 5) * 5 + 4} лет` : 'не указан';
 
