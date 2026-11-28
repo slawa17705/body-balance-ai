@@ -72,8 +72,12 @@ function createApiClient() {
         const headers = new Headers(options.headers || {});
         if (cookie) headers.set('Cookie', cookie);
         const response = await fetch(url, { ...options, headers });
-        const setCookie = response.headers.get('set-cookie');
-        if (setCookie) cookie = setCookie.split(';', 1)[0];
+        const setCookies = typeof response.headers.getSetCookie === 'function'
+            ? response.headers.getSetCookie()
+            : [response.headers.get('set-cookie')].filter(Boolean);
+        if (setCookies.length) {
+            cookie = setCookies.map((value) => value.split(';', 1)[0]).join('; ');
+        }
         return response;
     };
 }
@@ -255,7 +259,12 @@ test('full-program API retries malformed AI JSON and never persists a partial pr
         assert.equal(failedResponse.status, 500);
         assert.equal(failedData.success, false);
         assert.equal(String(failedData.error).includes('not valid JSON'), false, 'upstream details must not leak to clients');
-        assert.equal(fs.existsSync(path.join(tempDir, 'ai-cache.json')), false, 'partial AI output must not be cached');
+        const cacheAfterFailedGeneration = JSON.parse(fs.readFileSync(path.join(tempDir, 'ai-cache.json'), 'utf8'));
+        assert.equal(
+            Object.values(cacheAfterFailedGeneration).some((entry) => entry.plans?.trainer || entry.plans?.diet || entry.plans?.energy),
+            false,
+            'partial AI output must not be cached; only quota reservation metadata may exist'
+        );
 
         malformedTrainer = false;
         const successResponse = await apiFetch(baseUrl + '/api/full-program', {
@@ -277,6 +286,47 @@ test('full-program API retries malformed AI JSON and never persists a partial pr
         assert.equal(planEntry.plans.trainer.version, 14);
         assert.equal(planEntry.plans.diet.version, 14);
         assert.equal(planEntry.plans.energy.version, 14);
+
+        // A changed questionnaire must not create another cache identity or evade the session/IP quota.
+        const changedProfileResponse = await apiFetch(baseUrl + '/api/full-program', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ userData: { ...payload.userData, weight: 91, height: 185, age: 35 } })
+        });
+        const changedProfileResult = await changedProfileResponse.json();
+        assert.equal(changedProfileResponse.status, 200);
+        assert.equal(changedProfileResult.cached, true);
+        assert.equal(changedProfileResult.quotaLimited, true);
+        assert.deepEqual(changedProfileResult.plans, successData.plans, 'quota response must return the session saved plan, not generate a new profile');
+
+        // A separate cookie session on the same IP is also subject to the IP quota.
+        const secondSessionQuotaResponse = await secondApiFetch(baseUrl + '/api/full-program', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ userData: { ...payload.userData, additionalInfo: 'different-session-same-ip' } })
+        });
+        const secondSessionQuota = await secondSessionQuotaResponse.json();
+        assert.equal(secondSessionQuotaResponse.status, 429);
+        assert.match(secondSessionQuota.error, /60 дней|60-day/i);
+
+        // The mentor password creates a short-lived signed HttpOnly session that bypasses quota.
+        const mentorApiFetch = createApiClient();
+        const mentorLoginResponse = await mentorApiFetch(baseUrl + '/api/mentor/chats', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ password: 'integration-mentor-password' })
+        });
+        assert.equal(mentorLoginResponse.status, 200);
+        assert.match(mentorLoginResponse.headers.get('set-cookie') || '', /bt_mentor_session=.*HttpOnly/i);
+        const mentorGenerationResponse = await mentorApiFetch(baseUrl + '/api/full-program', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ userData: { ...payload.userData, weight: 87, additionalInfo: 'mentor-test-profile' } })
+        });
+        const mentorGeneration = await mentorGenerationResponse.json();
+        assert.equal(mentorGenerationResponse.status, 200, JSON.stringify(mentorGeneration));
+        assert.equal(mentorGeneration.success, true);
+        assert.equal(mentorGeneration.cached, false, 'a valid mentor session must bypass generation quotas');
 
         const feedbackPayload = {
             dayNumber: 1,
