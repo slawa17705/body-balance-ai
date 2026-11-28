@@ -1883,7 +1883,8 @@ if (shouldInvalidatePlanCache) {
                     const docHtml = '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>' + escapeHTML(title) +
                         '</title><style>body{font-family:Arial,sans-serif;padding:24px;line-height:1.6;color:#1e293b;max-width:800px;margin:auto}h1{color:#0284c7;font-size:20px}h3{margin-top:18px}</style></head><body><h1>' +
                         escapeHTML(title) + '</h1><div>' + userName + ' &bull; ' + new Date().toLocaleDateString() +
-                        '</div><hr>' + formatMarkdownToHTML(rawText) + '<' + 'script>window.onload=function(){setTimeout(function(){window.print()},300)}<' + '/script></body></html>';
+                        '</div><hr>' + formatMarkdownToHTML(rawText) + '<' + 'script>window.onload=function(){setTimeout(function(){window.print()},300)}<' + '/script>    <script src="/client-compat.js" defer></script>
+</body></html>';
                     win.document.write(docHtml);
                     win.document.close();
                 }
@@ -3079,43 +3080,9 @@ if (shouldInvalidatePlanCache) {
                     }
                 }
 
-                // Подбор залов в городе (открытие карт во встроенном браузере за 0 ₽)
-                const gymModal = document.getElementById('gym-finder-modal');
-                document.getElementById('open-gym-finder-btn')?.addEventListener('click', () => {
-                    if (gymModal) gymModal.classList.add('open');
-                });
-                document.getElementById('gym-finder-close')?.addEventListener('click', () => {
-                    if (gymModal) gymModal.classList.remove('open');
-                });
+                // Gym finder handlers are isolated in /client-compat.js to survive unrelated app-script failures.
 
-                function buildGymSearchQuery() {
-                    const city = document.getElementById('gym-city-input')?.value?.trim() || 'Москва';
-                    const u = getFormData();
-                    let spec = 'фитнес клуб тренажерный зал';
-                    if (u.additionalInfo && /(грыж|спин|позвоноч|сустав|колен|травм|реабилит)/i.test(u.additionalInfo)) {
-                        spec = 'фитнес клуб бассейн ЛФК реабилитация';
-                    } else if (u.goal === 'endurance') {
-                        spec = 'фитнес клуб кардио бассейн единоборства';
-                    } else if (u.goal === 'muscle-gain') {
-                        spec = 'тренажерный зал силовые тренажеры';
-                    }
-                    return `${spec} ${city}`;
-                }
-
-                document.getElementById('gym-search-yandex')?.addEventListener('click', () => {
-                    const q = encodeURIComponent(buildGymSearchQuery());
-                    if (gymModal) gymModal.classList.remove('open');
-                    window.open('https://' + 'yandex.ru/maps/?text=' + q, '_blank', 'noopener');
-                });
-
-                document.getElementById('gym-search-2gis')?.addEventListener('click', () => {
-                    const q = encodeURIComponent(buildGymSearchQuery());
-                    if (gymModal) gymModal.classList.remove('open');
-                    window.open('https://' + '2gis.ru/search/' + q, '_blank', 'noopener');
-                });
-
-
-            // Личный чат с VIP-наставником (строго внутри приложения, без сторонних мессенджеров)
+                // Личный чат с VIP-наставником (строго внутри приложения, без сторонних мессенджеров)
             const vipChatModal = document.getElementById('vip-chat-modal');
             const vipChatHistory = document.getElementById('vip-chat-history');
 
