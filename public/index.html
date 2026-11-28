@@ -1465,13 +1465,7 @@ if (!myDeviceId || myDeviceId.length < 16) {
     localStorage.setItem('bt_device_id', myDeviceId);
 }
 const _origFetch = window.fetch;
-const urlPapa = new URLSearchParams(window.location.search).get('papa');
-if (urlPapa) {
-    localStorage.setItem('bt_papa_key', urlPapa.trim());
-    const cleanUrl = new URL(window.location.href);
-    cleanUrl.searchParams.delete('papa');
-    window.location.replace(cleanUrl.toString());
-}
+
 window.fetch = function(url, opts = {}) {
     if (typeof url === 'string' && url.startsWith('/api/')) {
         const papaKey = localStorage.getItem('bt_papa_key');
