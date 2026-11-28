@@ -266,7 +266,7 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
         for (let attempt = 1; attempt <= 2; attempt++) {
             const promptWithFix = lastErr ? `${userPrompt}\n\nИСПРАВЬ ОШИБКУ ПРЕДЫДУЩЕЙ ПОПЫТКИ: ${lastErr}` : userPrompt;
             try {
-                const raw = await askJsonAI(sys, promptWithFix);
+                const raw = await askJsonAI(sys, promptWithFix, 6500);
                 if (typeof raw !== 'string' || !raw.trim()) throw new Error('Модель вернула пустой ответ.');
                 const cleaned = raw.trim()
                     .replace(/^\uFEFF/, '')
