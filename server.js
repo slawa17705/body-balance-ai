@@ -174,7 +174,7 @@ function getPlanPhysKey(req) {
         maxHeartRate: Number(u.maxHeartRate)
     };
     return crypto.createHash('sha256')
-        .update('plan_v13|' + JSON.stringify(profile))
+        .update('plan_v14|' + JSON.stringify(profile))
         .digest('hex')
         .slice(0, 32);
 }
