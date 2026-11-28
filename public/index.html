@@ -1255,11 +1255,12 @@ window.fetch = function(url, opts = {}) {
     return _origFetch.call(this, url, opts);
 };
 
-if (localStorage.getItem('bt_plan_ver') !== CLIENT_PLAN_VERSION) {
+const shouldInvalidatePlanCache = localStorage.getItem('bt_plan_ver') !== CLIENT_PLAN_VERSION;
+const invalidatedCycleKeys = ['bt_checkin_5d', 'bt_checkin_start', 'bt_daily_prompted'];
+if (shouldInvalidatePlanCache) {
     Object.keys(localStorage).forEach(k => {
-        if (k !== 'bt_device_id' && k !== 'bt_mentor_pass') localStorage.removeItem(k);
+        if (k.startsWith('bt_res_') || invalidatedCycleKeys.includes(k)) localStorage.removeItem(k);
     });
-    if (window.indexedDB) indexedDB.deleteDatabase('balans_tela_backup');
     localStorage.setItem('bt_plan_ver', CLIENT_PLAN_VERSION);
 }
 
@@ -1291,7 +1292,14 @@ if (localStorage.getItem('bt_plan_ver') !== CLIENT_PLAN_VERSION) {
                         const valsReq = store.getAll();
                         tx.oncomplete = () => {
                             keysReq.result.forEach((k, i) => {
-                                try { localStorage.setItem(k, valsReq.result[i]); } catch (e) { }
+                                try {
+                                    if (shouldInvalidatePlanCache && (k.startsWith('bt_res_') || invalidatedCycleKeys.includes(k))) return;
+                                    if (k.startsWith('bt_res_')) {
+                                        const savedPlan = JSON.parse(valsReq.result[i]);
+                                        if (Number(savedPlan.version) !== Number(CLIENT_PLAN_VERSION)) return;
+                                    }
+                                    localStorage.setItem(k, valsReq.result[i]);
+                                } catch (e) { }
                             });
                             if (keysReq.result.length > 0) {
                                 if (typeof renderArchive === 'function') renderArchive();
@@ -1303,6 +1311,10 @@ if (localStorage.getItem('bt_plan_ver') !== CLIENT_PLAN_VERSION) {
                         // Иначе синхронизируем текущие данные в IndexedDB
                         const tx = db.transaction(STORE_NAME, 'readwrite');
                         const store = tx.objectStore(STORE_NAME);
+                        if (shouldInvalidatePlanCache) {
+                            ['bt_res_trainer', 'bt_res_diet', 'bt_res_energy', ...invalidatedCycleKeys]
+                                .forEach((key) => store.delete(key));
+                        }
                         for (let i = 0; i < localStorage.length; i++) {
                             const k = localStorage.key(i);
                             store.put(localStorage.getItem(k), k);
@@ -1887,7 +1899,7 @@ if (localStorage.getItem('bt_plan_ver') !== CLIENT_PLAN_VERSION) {
                         if (!raw) return;
                         try {
                             const parsed = JSON.parse(raw);
-                            if (parsed.text && (Date.now() - parsed.time) < LOCK_MS) {
+                            if (parsed.text && parsed.version === Number(CLIENT_PLAN_VERSION) && (Date.now() - parsed.time) < LOCK_MS) {
                                 const days = Math.ceil((LOCK_MS - (Date.now() - parsed.time)) / 86400000);
                                 html += `<div style="background:#0f172a;padding:8px;border-radius:8px;margin-top:6px;border:1px solid #334155;">
                                 <div style="color:#f8fafc;font-weight:600;margin-bottom:6px;">${t.planNames[k]} (${days} d)</div>
@@ -2512,7 +2524,7 @@ if (localStorage.getItem('bt_plan_ver') !== CLIENT_PLAN_VERSION) {
                         if (raw) {
                             try {
                                 const parsed = JSON.parse(raw);
-                                if (parsed && parsed.text) map[k] = parsed;
+                                if (parsed && parsed.text && parsed.version === Number(CLIENT_PLAN_VERSION)) map[k] = parsed;
                             } catch (e) { }
                         }
                     });
