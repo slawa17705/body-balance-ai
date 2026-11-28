@@ -2706,6 +2706,9 @@ if (shouldInvalidatePlanCache) {
                         height: Number(userData.height),
                         weight: Number(userData.weight),
                         goal: norm(userData.goal),
+                        fitnessLevel: norm(userData.fitnessLevel),
+                        fitnessDetail: norm(userData.fitnessDetail),
+                        dietHistory: norm(userData.dietHistory),
                         activity: norm(userData.activity),
                         lang: norm(userData.lang || 'ru'),
                         trainingFrequency: norm(userData.training_frequency),
@@ -3587,20 +3590,34 @@ if (shouldInvalidatePlanCache) {
                             const aEl = document.querySelector(`input[name="test-activity"][value="${p.activity}"]`);
                             if (aEl) aEl.checked = true;
                         }
+                                                if (p.fitnessLevel) {
+                            const fEl = document.querySelector(`input[name="test-fitness-level"][value="${p.fitnessLevel}"]`);
+                            if (fEl) fEl.checked = true;
+                        }
+                        if (typeof p.fitnessDetail === 'string' && document.getElementById('test-fitness-detail')) {
+                            document.getElementById('test-fitness-detail').value = p.fitnessDetail;
+                        }
+                        if (p.dietHistory) {
+                            const dEl = document.querySelector(`input[name="test-diet-history"][value="${p.dietHistory}"]`);
+                            if (dEl) dEl.checked = true;
+                        }
+
                     } catch (e) { }
                 }
-                ['test-name', 'test-age', 'test-weight', 'test-height', 'test-goal', 'test-info'].forEach((id) => {
+                ['test-name', 'test-age', 'test-weight', 'test-height', 'test-goal', 'test-fitness-detail', 'test-info'].forEach((id) => {
                     const el = document.getElementById(id);
                     if (el) {
                         el.addEventListener('input', saveUserProfileToStorage);
                         el.addEventListener('change', saveUserProfileToStorage);
                     }
                 });
-                document.querySelectorAll('input[name="test-gender"], input[name="test-activity"]').forEach((el) => {
+                document.querySelectorAll('input[name="test-gender"], input[name="test-activity"], input[name="test-fitness-level"], input[name="test-diet-history"]').forEach((el) => {
                     el.addEventListener('change', saveUserProfileToStorage);
                 });
 
                 restoreUserProfileFromStorage();
+                saveUserProfileToStorage();
+
                 applyGenderTheme();
                 applyLanguage(currentLang);
                 refreshMainScreenMode();
