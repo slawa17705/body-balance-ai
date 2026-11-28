@@ -18,5 +18,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Check server syntax
+        run: node --check server.js
+      - name: Check program engine syntax
+        run: node --check programEngine.js
       - name: Run program engine tests
         run: npm test
