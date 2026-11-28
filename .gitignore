@@ -1,6 +1,14 @@
 node_modules/
 .env
 ai-cache.json
-package-lock.json
 .vercel
 .env*.local
+
+# Runtime data and secrets (never commit local or production state)
+push-subs.json
+vapid-keys.json
+vip-chats.json
+vip-codes.json
+vip-trials.json
+*.lock
+*.tmp
