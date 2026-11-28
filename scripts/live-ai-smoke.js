@@ -20,8 +20,8 @@ async function waitForServer(baseUrl, child, timeoutMs = 45000) {
 }
 
 async function main() {
-    if (!process.env.PROXY_API_KEY && !process.env.OPENROUTER_API_KEY) {
-        throw new Error('Set PROXY_API_KEY or OPENROUTER_API_KEY in the environment. Never pass the key as a command-line argument.');
+    if (!process.env.PROXY_API_KEY) {
+        throw new Error('Set PROXY_API_KEY in the environment. Never pass the key as a command-line argument.');
     }
 
     const port = Number(process.env.PORT) || 4174;
