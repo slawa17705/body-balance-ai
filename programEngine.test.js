@@ -167,6 +167,37 @@ test('rejects more than three weekly training days', async () => {
     );
 });
 
+test('rejects towel-based simulated pulling exercises but allows unrelated simulation wording', async () => {
+    const towelTrainer = trainerFixture();
+    towelTrainer.workoutDays[0].exercises[0].name = 'Имитация тяги верхнего блока с полотенцем';
+
+    await assert.rejects(
+        generateValidatedProgram({
+            userData: validUser,
+            userContext: 'Тестовый профиль',
+            langInstruction: 'Отвечай на русском языке.',
+            disclaimer: '',
+            askJsonAI: async (systemPrompt) => systemPrompt.includes('персональный тренер')
+                ? JSON.stringify(towelTrainer)
+                : JSON.stringify(dietFixture())
+        }),
+        /имитационное упражнение с полотенцем/
+    );
+
+    const unrelatedSimulation = trainerFixture();
+    unrelatedSimulation.workoutDays[0].exercises[0].name = 'Имитация плавного движения рук без инвентаря';
+    const result = await generateValidatedProgram({
+        userData: validUser,
+        userContext: 'Тестовый профиль',
+        langInstruction: 'Отвечай на русском языке.',
+        disclaimer: '',
+        askJsonAI: async (systemPrompt) => systemPrompt.includes('персональный тренер')
+            ? JSON.stringify(unrelatedSimulation)
+            : JSON.stringify(dietFixture())
+    });
+    assert.equal(typeof result.plans.trainer, 'string');
+});
+
 test('rejects duplicated periods in the 60-day training cycle', async () => {
     const duplicatedTrainer = trainerFixture();
     duplicatedTrainer.periodization60Days[1].period = duplicatedTrainer.periodization60Days[0].period;
