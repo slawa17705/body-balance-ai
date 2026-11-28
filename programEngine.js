@@ -10,6 +10,13 @@ function evaluateHealthAndTargets(userData) {
     if (!['male', 'female'].includes(userData?.gender)) {
         return { ok: false, error: 'Необходимо указать пол для расчёта программы.' };
     }
+    if (!['weight-loss', 'muscle-gain', 'endurance', 'health'].includes(userData?.goal)) {
+        return { ok: false, error: 'Необходимо выбрать корректную цель программы.' };
+    }
+    const allowedActivities = ['low', 'sedentary', 'light', 'medium', 'high', 'veryHigh'];
+    if (!allowedActivities.includes(userData?.activity)) {
+        return { ok: false, error: 'Необходимо выбрать корректный уровень активности.' };
+    }
 
     const info = String(userData?.additionalInfo || '').toLowerCase();
     const isAffirmative = (value) => value === true || value === 1 || value === '1' ||
