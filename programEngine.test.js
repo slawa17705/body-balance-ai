@@ -185,7 +185,7 @@ test('rejects any towel mention in exercise name, equipment, or technique', asyn
                     ? JSON.stringify(trainer)
                     : JSON.stringify(dietFixture())
             }),
-            /полотенца полностью запрещены/
+            /упражнения с полотенцем полностью запрещены/
         );
     }
 });
