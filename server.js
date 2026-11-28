@@ -540,11 +540,11 @@ app.post('/api/full-program', validateProgramRequest, async (req, res) => {
     const userData = req.body.userData;
     const lang = String(userData.lang || 'ru').toLowerCase();
     const bmiData = calculateBMIAndObesity(userData.weight, userData.height);
-    const cache = loadCache();
+    const initialCache = loadCache();
     const planKey = getPlanPhysKey(req);
     const now = Date.now();
 
-    const cachedPlans = cache[planKey]?.plans || {};
+    const cachedPlans = initialCache[planKey]?.plans || {};
     if (
         cachedPlans.trainer?.version === PLAN_VERSION && (now - cachedPlans.trainer.timestamp) < TWO_MONTHS_MS &&
         cachedPlans.diet?.version === PLAN_VERSION && (now - cachedPlans.diet.timestamp) < TWO_MONTHS_MS &&
@@ -582,11 +582,14 @@ app.post('/api/full-program', validateProgramRequest, async (req, res) => {
             throw new Error('Модуль проверки вернул неполный набор разделов.');
         }
 
-        if (!cache[planKey]) cache[planKey] = { createdAt: now, plans: {} };
-        cache[planKey].plans.trainer = { advice: plans.trainer, timestamp: now, version: PLAN_VERSION };
-        cache[planKey].plans.diet = { advice: plans.diet, timestamp: now, version: PLAN_VERSION };
-        cache[planKey].plans.energy = { advice: plans.energy, timestamp: now, version: PLAN_VERSION };
-        saveCache(cache);
+        // Merge into the latest cache snapshot after the asynchronous AI calls.
+        // This avoids overwriting cache updates from concurrent requests.
+        const latestCache = loadCache();
+        if (!latestCache[planKey]) latestCache[planKey] = { createdAt: now, plans: {} };
+        latestCache[planKey].plans.trainer = { advice: plans.trainer, timestamp: now, version: PLAN_VERSION };
+        latestCache[planKey].plans.diet = { advice: plans.diet, timestamp: now, version: PLAN_VERSION };
+        latestCache[planKey].plans.energy = { advice: plans.energy, timestamp: now, version: PLAN_VERSION };
+        saveCache(latestCache);
 
         return res.json({
             success: true,
