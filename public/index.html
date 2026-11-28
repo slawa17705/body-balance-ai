@@ -1132,46 +1132,37 @@
                     </div>
                 </div>
 
-                <!-- Опыт диет в прошлом (3 карточки в ряд + подсказка ?) -->
+                <!-- Опыт диет в прошлом (2 карточки в ряд + подсказка ?) -->
                 <div class="form-group">
                     <label style="display: flex; align-items: center; gap: 6px;">
                         <span>Опыт диет в прошлом</span>
-                        <span title="Защищает от замедления обмена веществ и срывов: при строгих диетах в прошлом диетолог строит более мягкий и сытный рацион"
-                              onclick="alert('Защищает от замедления обмена веществ и срывов: при строгих диетах в прошлом диетолог строит более мягкий и сытный рацион.')"
+                        <span title="Защищает от замедления обмена веществ и срывов: если ранее были диеты, диетолог строит более мягкий и сытный рацион"
+                              onclick="alert('Защищает от замедления обмена веществ и срывов: если ранее были диеты, диетолог строит более мягкий и сытный рацион.')"
                               style="display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 17px; border-radius: 50%; border: 1px solid currentColor; font-size: 11px; font-weight: 700; cursor: pointer; opacity: 0.85;">?</span>
                     </label>
-                    <div class="radio-group" style="grid-template-columns: repeat(3, 1fr);">
+                    <div class="radio-group two-cols">
                         <label class="radio-option">
                             <input type="radio" name="test-diet-history" value="none" checked>
-                            <span class="radio-content" style="padding: 10px 6px;">
+                            <span class="radio-content" style="padding: 10px 8px;">
                                 <span class="radio-icon">🍽️</span>
-                                <span class="radio-title" style="font-size: 12.5px;">Без диет</span>
-                                <span class="radio-desc" style="font-size: 10.5px;">Обычное питание</span>
+                                <span class="radio-title" style="font-size: 13px;">Нет, не было</span>
                             </span>
                         </label>
                         <label class="radio-option">
                             <input type="radio" name="test-diet-history" value="yo-yo">
-                            <span class="radio-content" style="padding: 10px 6px;">
-                                <span class="radio-icon">🔄</span>
-                                <span class="radio-title" style="font-size: 12.5px;">Был откат</span>
-                                <span class="radio-desc" style="font-size: 10.5px;">Вес возвращался</span>
-                            </span>
-                        </label>
-                        <label class="radio-option">
-                            <input type="radio" name="test-diet-history" value="strict">
-                            <span class="radio-content" style="padding: 10px 6px;">
-                                <span class="radio-icon">⚠️</span>
-                                <span class="radio-title" style="font-size: 12.5px;">Жёсткие</span>
-                                <span class="radio-desc" style="font-size: 10.5px;">Голод / срывы</span>
+                            <span class="radio-content" style="padding: 10px 8px;">
+                                <span class="radio-icon">✅</span>
+                                <span class="radio-title" style="font-size: 13px;">Да, были</span>
                             </span>
                         </label>
                     </div>
                     <div id="diet-detail-wrap" style="display: none; margin-top: 8px;">
                         <input type="text" id="test-diet-detail" maxlength="200"
-                            placeholder="Какие диеты пробовали и на чём чаще всего срывались?.."
+                            placeholder="Какие диеты пробовали и возвращался ли вес?.."
                             style="font-size: 13px; padding: 9px 12px;">
                     </div>
                 </div>
+
 
 
                 <!-- Дополнительная информация / травмы (на всю ширину) -->
