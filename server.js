@@ -1052,6 +1052,24 @@ const VAPID_FILE = path.join(CACHE_DIR, 'vapid-keys.json');
 const pushSubsStore = createCacheStore(PUSH_DB_FILE);
 const vapidStore = createCacheStore(VAPID_FILE);
 
+function isAllowedPushEndpoint(endpoint) {
+    try {
+        const url = new URL(endpoint);
+        if (url.protocol !== 'https:' || url.username || url.password || (url.port && url.port !== '443')) return false;
+        const host = url.hostname.toLowerCase().replace(/\.$/, '');
+        return host === 'fcm.googleapis.com' ||
+            host.endsWith('.googleapis.com') ||
+            host === 'push.services.mozilla.com' ||
+            host.endsWith('.push.services.mozilla.com') ||
+            host === 'web.push.apple.com' ||
+            host.endsWith('.push.apple.com') ||
+            host.endsWith('.notify.windows.com') ||
+            host === 'push.opera.com';
+    } catch (error) {
+        return false;
+    }
+}
+
 function getVapidKeys() {
     if (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
         return {
@@ -1123,7 +1141,7 @@ app.get('/api/vapid-public-key', (req, res) => {
 app.post('/api/push-subscribe', (req, res) => {
     const { subscription, tzOffset, userData, cycleStart } = req.body || {};
     if (!subscription || typeof subscription.endpoint !== 'string' ||
-        subscription.endpoint.length > 2048 || !subscription.keys ||
+        subscription.endpoint.length > 2048 || !isAllowedPushEndpoint(subscription.endpoint) || !subscription.keys ||
         typeof subscription.keys.p256dh !== 'string' || !subscription.keys.p256dh ||
         typeof subscription.keys.auth !== 'string' || !subscription.keys.auth) {
         return res.status(400).json({ success: false, error: 'Invalid subscription' });
@@ -1164,7 +1182,7 @@ app.post('/api/push-subscribe', (req, res) => {
 app.post('/api/push-seen', (req, res) => {
     const { endpoint, tzOffset } = req.body || {};
     if (!endpoint) return res.json({ success: true });
-    if (typeof endpoint !== 'string' || endpoint.length > 2048) {
+    if (typeof endpoint !== 'string' || endpoint.length > 2048 || !isAllowedPushEndpoint(endpoint)) {
         return res.status(400).json({ success: false, error: 'Invalid push endpoint' });
     }
     const id = crypto.createHash('sha256').update(endpoint).digest('hex').slice(0, 24);
@@ -1336,6 +1354,9 @@ app.get('/api/chat-stream', (req, res) => {
 app.post('/api/vip-message', (req, res) => {
     const { message, userData, dayNumber, pushEndpoint } = req.body || {};
     const cleanMsg = String(message || '').trim().slice(0, 1500);
+    if (pushEndpoint && !isAllowedPushEndpoint(pushEndpoint)) {
+        return res.status(400).json({ success: false, error: 'Недопустимый адрес push-подписки.' });
+    }
     if (!cleanMsg) {
         return res.status(400).json({ success: false, error: 'Введите сообщение для наставника.' });
     }
@@ -1413,8 +1434,12 @@ app.post('/api/mentor/clear-chats', (req, res) => {
 
 app.post('/api/mentor/subscribe-push', (req, res) => {
     const { subscription } = req.body || {};
-    if (!verifyMentorPassword(req) || !subscription?.endpoint) {
+    if (!verifyMentorPassword(req)) {
         return res.status(403).json({ success: false, error: 'Ошибка доступа или подписки' });
+    }
+    if (!subscription?.endpoint || !isAllowedPushEndpoint(subscription.endpoint) ||
+        !subscription.keys?.p256dh || !subscription.keys?.auth) {
+        return res.status(400).json({ success: false, error: 'Недопустимая push-подписка.' });
     }
     try {
         updatePushSubs((subs) => {
