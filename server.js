@@ -117,7 +117,6 @@ const CACHE_FILE = path.join(CACHE_DIR, 'ai-cache.json');
 // Keep the cache on startup. PLAN_VERSION checks invalidate stale plans safely at read time.
 
 
-const { createCacheStore } = require('./cacheStore');
 const cacheStore = createCacheStore(CACHE_FILE);
 const { loadCache, saveCache, updateCache } = cacheStore;
 
