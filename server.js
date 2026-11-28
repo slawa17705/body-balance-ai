@@ -10,7 +10,9 @@ const { generateValidatedProgram, evaluateHealthAndTargets } = require('./progra
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-app.set('trust proxy', true);
+const trustProxySetting = process.env.TRUST_PROXY;
+app.set('trust proxy', trustProxySetting === 'true' ? 1 :
+    (trustProxySetting && /^\d+$/.test(trustProxySetting) ? Number(trustProxySetting) : false));
 app.use((req, res, next) => {
     if (req.headers.host && req.headers.host.startsWith('www.')) {
         const cleanHost = req.headers.host.slice(4);
@@ -24,6 +26,43 @@ app.use(express.json({ limit: '50kb' }));
 app.use(express.static('public', { dotfiles: 'deny' }));
 
 const rateLimitMap = new Map();
+const mentorAuthFailures = new Map();
+const MENTOR_AUTH_WINDOW_MS = 15 * 60 * 1000;
+const MENTOR_AUTH_MAX_FAILURES = 5;
+
+function verifyMentorPassword(req) {
+    const expected = process.env.MENTOR_PASSWORD;
+    const supplied = req.body?.password;
+    const ip = String(req.ip || req.socket?.remoteAddress || 'unknown');
+    const now = Date.now();
+    const record = mentorAuthFailures.get(ip);
+
+    if (record?.blockedUntil > now) return false;
+    if (record && now - record.windowStart >= MENTOR_AUTH_WINDOW_MS) {
+        mentorAuthFailures.delete(ip);
+    }
+    if (typeof expected !== 'string' || !expected || typeof supplied !== 'string') return false;
+
+    const expectedBuffer = Buffer.from(expected);
+    const suppliedBuffer = Buffer.from(supplied);
+    const matches = expectedBuffer.length === suppliedBuffer.length &&
+        crypto.timingSafeEqual(expectedBuffer, suppliedBuffer);
+
+    if (matches) {
+        mentorAuthFailures.delete(ip);
+        return true;
+    }
+
+    const current = mentorAuthFailures.get(ip);
+    const next = current && now - current.windowStart < MENTOR_AUTH_WINDOW_MS
+        ? current
+        : { count: 0, windowStart: now };
+    next.count += 1;
+    if (next.count >= MENTOR_AUTH_MAX_FAILURES) next.blockedUntil = now + MENTOR_AUTH_WINDOW_MS;
+    mentorAuthFailures.set(ip, next);
+    return false;
+}
+
 const sseClients = new Set();
 function broadcastChatEvent(payload) {
     const data = `data: ${JSON.stringify(payload)}\n\n`;
@@ -37,10 +76,14 @@ setInterval(() => {
     for (const [ip, record] of rateLimitMap.entries()) {
         if (now - record.start > 60 * 1000) rateLimitMap.delete(ip);
     }
+    for (const [ip, record] of mentorAuthFailures.entries()) {
+        if (now - record.windowStart > MENTOR_AUTH_WINDOW_MS &&
+            (!record.blockedUntil || record.blockedUntil <= now)) mentorAuthFailures.delete(ip);
+    }
 }, 10 * 60 * 1000).unref();
 
 app.use('/api/', (req, res, next) => {
-    if (req.path === '/vip-messages' || req.path === '/mentor/chats') return next();
+    if (req.path === '/mentor/chats') return next();
     const rawIp = req.ip || req.headers['x-forwarded-for'] || 'unknown';
     const ip = String(rawIp).split(',').shift().trim();
     const now = Date.now();
@@ -1211,8 +1254,7 @@ app.get('/api/vip-messages', (req, res) => {
 
 
 app.post('/api/mentor/chats', (req, res) => {
-    const adminPass = process.env.MENTOR_PASSWORD;
-    if (!adminPass || req.body?.password !== adminPass) {
+    if (!verifyMentorPassword(req)) {
         return res.status(403).json({ success: false, error: 'Неверный пароль наставника' });
     }
     res.json({ success: true, chats: Object.values(loadVipChats()) });
@@ -1228,9 +1270,8 @@ app.post('/api/mentor/clear-chats', (req, res) => {
 });
 
 app.post('/api/mentor/subscribe-push', (req, res) => {
-    const adminPass = process.env.MENTOR_PASSWORD;
-    const { password, subscription } = req.body || {};
-    if (!adminPass || password !== adminPass || !subscription?.endpoint) {
+    const { subscription } = req.body || {};
+    if (!verifyMentorPassword(req) || !subscription?.endpoint) {
         return res.status(403).json({ success: false, error: 'Ошибка доступа или подписки' });
     }
     const subs = loadPushSubs();
@@ -1256,8 +1297,7 @@ app.post('/api/vip-activate', (req, res) => {
 });
 
 app.post('/api/mentor/create-vip-code', (req, res) => {
-    const adminPass = process.env.MENTOR_PASSWORD;
-    if (!adminPass || req.body?.password !== adminPass) return res.status(403).json({ success: false, error: 'Неверный пароль' });
+    if (!verifyMentorPassword(req)) return res.status(403).json({ success: false, error: 'Неверный пароль' });
     const code = 'VIP-' + crypto.randomBytes(3).toString('hex').toUpperCase();
     const codes = loadVipCodes();
     codes[code] = { code, createdAt: Date.now(), clientId: null, expiresAt: 0 };
@@ -1267,9 +1307,8 @@ app.post('/api/mentor/create-vip-code', (req, res) => {
 
 
 app.post('/api/mentor/reply', async (req, res) => {
-    const adminPass = process.env.MENTOR_PASSWORD;
-    const { password, clientId, replyText } = req.body || {};
-    if (!adminPass || password !== adminPass) {
+    const { clientId, replyText } = req.body || {};
+    if (!verifyMentorPassword(req)) {
         return res.status(403).json({ success: false, error: 'Неверный пароль наставника' });
     }
 
