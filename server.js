@@ -112,7 +112,7 @@ app.use('/api/', (req, res, next) => {
 
 
 const TWO_MONTHS_MS = 60 * 24 * 60 * 60 * 1000;
-const CACHE_DIR = fs.existsSync('/data') ? '/data' : __dirname;
+const CACHE_DIR = process.env.CACHE_DIR || (fs.existsSync('/data') ? '/data' : __dirname);
 const CACHE_FILE = path.join(CACHE_DIR, 'ai-cache.json');
 // Keep the cache on startup. PLAN_VERSION checks invalidate stale plans safely at read time.
 
@@ -157,7 +157,7 @@ function getPlanPhysKey(req) {
         .slice(0, 32);
 }
 
-const AI_ENDPOINT = "https:" + "//" + "api." + "proxyapi.ru" + "/v1/chat/completions";
+const AI_ENDPOINT = process.env.AI_ENDPOINT || ("https:" + "//" + "api." + "proxyapi.ru" + "/v1/chat/completions");
 const AI_MODEL = "gpt-4o";
 const QUOTE_MODEL = "deepseek-chat";
 
