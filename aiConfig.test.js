@@ -7,7 +7,7 @@ const { resolveAIConfig } = require('./aiConfig');
 test('uses ProxyAPI endpoint and configured model defaults', () => {
     assert.deepEqual(resolveAIConfig({ PROXY_API_KEY: 'test-key' }), {
         endpoint: 'https://api.proxyapi.ru/v1/chat/completions',
-        model: 'gpt-4o',
+        model: 'deepseek-chat',
         quoteModel: 'deepseek-chat'
     });
 });
@@ -18,7 +18,7 @@ test('does not switch providers when an unrelated OpenRouter key is present', ()
         OPENROUTER_API_KEY: 'unused-key'
     }), {
         endpoint: 'https://api.proxyapi.ru/v1/chat/completions',
-        model: 'gpt-4o',
+        model: 'deepseek-chat',
         quoteModel: 'deepseek-chat'
     });
 });
