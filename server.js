@@ -365,22 +365,19 @@ function getFallbackTrainerAdvice(userData, bmiData) {
         `• Заминка и растяжка: 10 минут`;
 }
 
-function getFallbackDietAdvice(userData, bmiData) {
-    const { name, age, weight, height, goal, activity } = userData;
+function getFallbackDietAdvice(userData, bmiData, calculations) {
+    const { name, age, weight, height } = userData;
     const genderText = userData.gender === 'male' ? 'мужчина' : 'женщина';
-    const bmr = userData.gender === 'male'
-        ? 10 * weight + 6.25 * height - 5 * age + 5
-        : 10 * weight + 6.25 * height - 5 * age - 161;
-    const factor = activity === 'low' ? 1.2 : (activity === 'high' ? 1.55 : 1.375);
-    const tdee = Math.round(bmr * factor);
-    const calories = goal === 'weight-loss' ? Math.max(userData.gender === 'male' ? 1800 : 1400, Math.round(tdee * 0.8)) : (goal === 'muscle-gain' ? Math.round(tdee * 1.1) : tdee);
+    const calories = Number(calculations?.targetKcal);
+    if (!Number.isFinite(calories) || calories <= 0) {
+        throw new Error('Для резервного рациона отсутствует проверенная серверная калорийность.');
+    }
 
-    return `🍽️ **ПЕРСОНАЛЬНЫЕ РЕКОМЕНДАЦИИ ПО ПИТАНИЮ (Резервный план)**\n\n` +
-        `**👤 ДЛЯ ВАС:** ${name}, ${age} лет, ${genderText}, вес ${weight} кг, рост ${height} см\n` +
-        `**📊 ИМТ:** ${bmiData.bmi} (${bmiData.category})\n` +
-        `• Целевая калорийность: ~${calories} ккал/день | Вода: ${Math.min(3.0, weight * 0.03).toFixed(1)} л/день`;
+    return `🍽️ **ПЕРСОНАЛЬНЫЕ РЕКОМЕНДАЦИИ ПО ПИТАНИЮ (Резервный план)**\\n\\n` +
+        `**👤 ДЛЯ ВАС:** ${name}, ${age} лет, ${genderText}, вес ${weight} кг, рост ${height} см\\n` +
+        `**📊 ИМТ:** ${bmiData.bmi} (${bmiData.category})\\n` +
+        `• Целевая калорийность: ~${Math.round(calories)} ккал/день | Вода: ${Math.min(3.0, weight * 0.03).toFixed(1)} л/день`;
 }
-
 function getFallbackEnergyAdvice(userData, bmiData) {
     const { name, age, weight, goal } = userData;
     return `⚡ **ПЕРСОНАЛЬНЫЕ РЕКОМЕНДАЦИИ ПО ЭНЕРГИИ И ВОССТАНОВЛЕНИЮ (Резервный план)**\n\n` +
@@ -778,7 +775,7 @@ app.post('/api/diet', validateProgramRequest, enforceTwoMonthLimit('diet'), asyn
                 error: 'Не удалось сформировать проверенную рекомендацию. Для заявленных ограничений небезопасно выдавать общий резервный план.'
             });
         }
-        const advice = getFallbackDietAdvice(userData, bmiData);
+        const advice = getFallbackDietAdvice(userData, bmiData, req._healthEvaluation?.calculations);
         res.json({ success: true, advice, type: 'diet', bmiData, isFallback: true, chatHistory: [] });
     }
 });
