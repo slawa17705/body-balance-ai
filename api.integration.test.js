@@ -202,7 +202,7 @@ test('full-program API retries malformed AI JSON and never persists a partial pr
         const pushSubscribeResponse = await apiFetch(baseUrl + '/api/push-subscribe', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ subscription: pushSubscription, userData: payload?.userData || {} })
+            body: JSON.stringify({ subscription: pushSubscription, userData: {} })
         });
         assert.equal(pushSubscribeResponse.status, 200);
         const pushSubsFile = path.join(tempDir, 'push-subs.json');
