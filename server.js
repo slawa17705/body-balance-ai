@@ -297,7 +297,14 @@ function saveGeneratedPlan(req, advice) {
         version: PLAN_VERSION
     };
 
-    saveCache(cache);
+    try {
+        saveCache(cache);
+    } catch (error) {
+        const persistenceError = new Error('Не удалось сохранить сформированную программу в кэш.');
+        persistenceError.code = 'CACHE_WRITE_FAILED';
+        persistenceError.cause = error;
+        throw persistenceError;
+    }
 }
 
 
@@ -674,6 +681,9 @@ app.post('/api/trainer', validateProgramRequest, enforceTwoMonthLimit('trainer')
         res.json({ success: true, advice, type: 'trainer', bmiData, cached: false, daysLeft: 60, chatHistory: [] });
     } catch (error) {
         console.error('🔥 Ошибка /api/trainer:', error.response?.data || error.message);
+        if (error.code === 'CACHE_WRITE_FAILED') {
+            return res.status(503).json({ success: false, error: 'Программа сформирована, но не удалось сохранить её. Повторите запрос позже.' });
+        }
         if (hasExerciseRestrictions(req)) {
             return res.status(503).json({
                 success: false,
@@ -732,6 +742,9 @@ app.post('/api/diet', validateProgramRequest, enforceTwoMonthLimit('diet'), asyn
         res.json({ success: true, advice, type: 'diet', bmiData, cached: false, daysLeft: 60, chatHistory: [] });
     } catch (error) {
         console.error('🔥 Ошибка /api/diet:', error.response?.data || error.message);
+        if (error.code === 'CACHE_WRITE_FAILED') {
+            return res.status(503).json({ success: false, error: 'Программа сформирована, но не удалось сохранить её. Повторите запрос позже.' });
+        }
         if (hasExerciseRestrictions(req)) {
             return res.status(503).json({
                 success: false,
@@ -779,6 +792,9 @@ app.post('/api/energy', validateProgramRequest, enforceTwoMonthLimit('energy'), 
         res.json({ success: true, advice, type: 'energy', bmiData, cached: false, daysLeft: 60, chatHistory: [] });
     } catch (error) {
         console.error('🔥 Ошибка /api/energy:', error.response?.data || error.message);
+        if (error.code === 'CACHE_WRITE_FAILED') {
+            return res.status(503).json({ success: false, error: 'Программа сформирована, но не удалось сохранить её. Повторите запрос позже.' });
+        }
         if (hasExerciseRestrictions(req)) {
             return res.status(503).json({
                 success: false,
