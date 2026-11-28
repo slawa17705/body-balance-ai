@@ -292,7 +292,15 @@ function enforceTwoMonthLimit(specialistType) {
 
 function saveGeneratedPlan(req, advice) {
     if (!req._clientKey || !req._specialistType || !advice) return;
-    const cache = loadCache();
+    let cache;
+    try {
+        cache = loadCache();
+    } catch (cause) {
+        const readError = new Error('Не удалось прочитать кэш перед сохранением программы.');
+        readError.code = 'CACHE_READ_FAILED';
+        readError.cause = cause;
+        throw readError;
+    }
     const now = Date.now();
 
     if (!cache[req._clientKey]) {
@@ -563,7 +571,13 @@ app.post('/api/full-program', validateProgramRequest, async (req, res) => {
     const userData = req.body.userData;
     const lang = String(userData.lang || 'ru').toLowerCase();
     const bmiData = calculateBMIAndObesity(userData.weight, userData.height);
-    const initialCache = loadCache();
+    let initialCache;
+    try {
+        initialCache = loadCache();
+    } catch (error) {
+        console.error('Ошибка чтения кэша /api/full-program:', error.message);
+        return res.status(503).json({ success: false, error: 'Не удалось прочитать сохранённые программы. Повторите запрос позже.' });
+    }
     const planKey = getPlanPhysKey(req);
     const now = Date.now();
 
@@ -690,7 +704,7 @@ app.post('/api/trainer', validateProgramRequest, enforceTwoMonthLimit('trainer')
         res.json({ success: true, advice, type: 'trainer', bmiData, cached: false, daysLeft: 60, chatHistory: [] });
     } catch (error) {
         console.error('🔥 Ошибка /api/trainer:', error.response?.data || error.message);
-        if (error.code === 'CACHE_WRITE_FAILED') {
+        if (['CACHE_WRITE_FAILED', 'CACHE_READ_FAILED'].includes(error.code)) {
             return res.status(503).json({ success: false, error: 'Программа сформирована, но не удалось сохранить её. Повторите запрос позже.' });
         }
         if (hasExerciseRestrictions(req)) {
@@ -829,7 +843,13 @@ app.post('/api/daily-feedback', async (req, res) => {
         });
     }
 
-    const cache = loadCache();
+    let cache;
+    try {
+        cache = loadCache();
+    } catch (error) {
+        console.error('Ошибка чтения кэша /api/daily-feedback:', error.message);
+        return res.status(503).json({ success: false, error: 'Не удалось прочитать сохранённые данные. Повторите запрос позже.' });
+    }
     const clientKey = getClientFingerprint(req);
     if (!cache[clientKey]) cache[clientKey] = { createdAt: Date.now(), plans: {} };
     const userEntry = cache[clientKey];
@@ -938,7 +958,13 @@ app.post('/api/daily-feedback', async (req, res) => {
 app.post('/api/checkin-review', async (req, res) => {
     const { summary, userData } = req.body || {};
     const lang = String(userData?.lang || 'ru').toLowerCase();
-    const cache = loadCache();
+    let cache;
+    try {
+        cache = loadCache();
+    } catch (error) {
+        console.error('Ошибка чтения кэша /api/checkin-review:', error.message);
+        return res.status(503).json({ success: false, error: 'Не удалось прочитать сохранённые данные. Повторите запрос позже.' });
+    }
     const clientKey = getClientFingerprint(req);
     const now = Date.now();
 
