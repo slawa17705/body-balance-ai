@@ -2034,8 +2034,8 @@ if (shouldInvalidatePlanCache) {
                 function renderCheckinGrid() {
                     const grid = document.getElementById('checkin-grid');
                     const t = I18N[currentLang] || I18N.en;
-                    const state = getCheckinState();
-                    const hasPlan = ['trainer', 'diet', 'energy'].some((k) => Boolean(localStorage.getItem('bt_res_' + k)));
+                    const hasPlan = Object.keys(getSavedPlansMap()).length > 0;
+                    const state = hasPlan ? getCheckinState() : {};
                     if (hasPlan && !localStorage.getItem('bt_checkin_start')) {
                         localStorage.setItem('bt_checkin_start', String(Date.now()));
                     }
@@ -2079,9 +2079,9 @@ if (shouldInvalidatePlanCache) {
 
 
                 document.getElementById('checkin-review-btn').addEventListener('click', async () => {
-                    const state = getCheckinState();
                     const t = I18N[currentLang] || I18N.en;
-                    const hasPlan = ['trainer', 'diet', 'energy'].some((k) => Boolean(localStorage.getItem('bt_res_' + k)));
+                    const hasPlan = Object.keys(getSavedPlansMap()).length > 0;
+                    const state = hasPlan ? getCheckinState() : {};
                     const userData = getFormData();
                     if (!hasPlan || validateForm(userData)) {
                         showToast(currentLang === 'ru'
