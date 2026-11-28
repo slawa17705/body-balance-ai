@@ -4,6 +4,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
+test('service worker JavaScript parses without syntax errors', () => {
+    const source = fs.readFileSync(path.join(__dirname, 'public', 'sw.js'), 'utf8');
+    assert.doesNotThrow(() => new vm.Script(source, { filename: 'public/sw.js' }));
+});
+
 test('all inline JavaScript in the main page parses without syntax errors', () => {
     const html = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
     const scriptTags = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)];
