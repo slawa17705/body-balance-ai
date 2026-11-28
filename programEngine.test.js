@@ -146,7 +146,64 @@ test('rejects an invalid training structure after the allowed retry', async () =
                 ? JSON.stringify(invalidTrainer)
                 : JSON.stringify(dietFixture())
         }),
-        /минимум 3 тренировочных дня/
+        /ровно 3 тренировочных дня/
+    );
+});
+
+test('rejects more than three weekly training days', async () => {
+    const extraDayTrainer = trainerFixture();
+    extraDayTrainer.workoutDays.push(trainerFixture().workoutDays[0]);
+    await assert.rejects(
+        generateValidatedProgram({
+            userData: validUser,
+            userContext: 'Тестовый профиль',
+            langInstruction: 'Отвечай на русском языке.',
+            disclaimer: '',
+            askJsonAI: async (systemPrompt) => systemPrompt.includes('персональный тренер')
+                ? JSON.stringify(extraDayTrainer)
+                : JSON.stringify(dietFixture())
+        }),
+        /ровно 3 тренировочных дня/
+    );
+});
+
+test('rejects duplicated periods in the 60-day training cycle', async () => {
+    const duplicatedTrainer = trainerFixture();
+    duplicatedTrainer.periodization60Days[1].period = duplicatedTrainer.periodization60Days[0].period;
+    await assert.rejects(
+        generateValidatedProgram({
+            userData: validUser,
+            userContext: 'Тестовый профиль',
+            langInstruction: 'Отвечай на русском языке.',
+            disclaimer: '',
+            askJsonAI: async (systemPrompt) => systemPrompt.includes('персональный тренер')
+                ? JSON.stringify(duplicatedTrainer)
+                : JSON.stringify(dietFixture())
+        }),
+        /Периоды 60-дневного цикла не должны повторяться/
+    );
+});
+
+test('rejects a numeric calorie reduction for an underweight profile', async () => {
+    const underweightUser = { ...validUser, weight: 50 };
+    const evaluation = evaluateHealthAndTargets(underweightUser);
+    assert.equal(evaluation.ok, true);
+    assert.equal(evaluation.safety.blockAutoDeficit, true);
+    const unsafeDiet = dietFixture();
+    unsafeDiet.diet.dailyCaloriesAndMacros =
+        `${evaluation.calculations.targetKcal} ккал/день; уменьшить рацион на 300 калорий`;
+
+    await assert.rejects(
+        generateValidatedProgram({
+            userData: underweightUser,
+            userContext: 'Профиль с недостаточной массой тела',
+            langInstruction: 'Отвечай на русском языке.',
+            disclaimer: '',
+            askJsonAI: async (systemPrompt) => systemPrompt.includes('персональный тренер')
+                ? JSON.stringify(trainerFixture())
+                : JSON.stringify(unsafeDiet)
+        }),
+        /дефицит калорий при недостаточной массе тела/
     );
 });
 
