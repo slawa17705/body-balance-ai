@@ -299,12 +299,30 @@
         }
     });
 
-    const es = new EventSource('/api/chat-stream');
-    es.onmessage = () => {
-        if (savedPass && appBox.style.display === 'flex') {
+    function connectChatStream() {
+        const es = new EventSource('/api/chat-stream');
+        es.onmessage = () => {
+            if (savedPass && appBox.style.display === 'flex') loadChats();
+        };
+        es.onerror = () => {
+            es.close();
+            setTimeout(connectChatStream, 1500);
+        };
+    }
+    connectChatStream();
+
+    setInterval(() => {
+        if (savedPass && appBox.style.display === 'flex' && document.visibilityState === 'visible') {
             loadChats();
         }
-    };
+    }, 1500);
+
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && savedPass && appBox.style.display === 'flex') {
+            loadChats();
+        }
+    });
+
  document.getElementById('gen-vip-btn')?.addEventListener('click', async () => {
      const res = await fetch('/api/mentor/create-vip-code', {
          method: 'POST',
