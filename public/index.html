@@ -1091,6 +1091,87 @@
                     </div>
                 </div>
 
+                <!-- Уровень физической подготовки (3 карточки в ряд + подсказка ?) -->
+                <div class="form-group">
+                    <label style="display: flex; align-items: center; gap: 6px;">
+                        <span>Уровень физической подготовки</span>
+                        <span title="Помогает тренеру точно подобрать стартовый объём подходов, темп и сложность упражнений без перегрузки"
+                              onclick="alert('Помогает тренеру точно подобрать стартовый объём подходов, темп и сложность упражнений без перегрузки.')"
+                              style="display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 17px; border-radius: 50%; border: 1px solid currentColor; font-size: 11px; font-weight: 700; cursor: pointer; opacity: 0.85;">?</span>
+                    </label>
+                    <div class="radio-group" style="grid-template-columns: repeat(3, 1fr);">
+                        <label class="radio-option">
+                            <input type="radio" name="test-fitness-level" value="beginner" checked>
+                            <span class="radio-content" style="padding: 10px 6px;">
+                                <span class="radio-icon">🌱</span>
+                                <span class="radio-title" style="font-size: 12.5px;">Новичок</span>
+                                <span class="radio-desc" style="font-size: 10.5px;">Без опыта / перерыв</span>
+                            </span>
+                        </label>
+                        <label class="radio-option">
+                            <input type="radio" name="test-fitness-level" value="intermediate">
+                            <span class="radio-content" style="padding: 10px 6px;">
+                                <span class="radio-icon">🏃</span>
+                                <span class="radio-title" style="font-size: 12.5px;">Средний</span>
+                                <span class="radio-desc" style="font-size: 10.5px;">1–2 раза в неделю</span>
+                            </span>
+                        </label>
+                        <label class="radio-option">
+                            <input type="radio" name="test-fitness-level" value="advanced">
+                            <span class="radio-content" style="padding: 10px 6px;">
+                                <span class="radio-icon">🏆</span>
+                                <span class="radio-title" style="font-size: 12.5px;">Опытный</span>
+                                <span class="radio-desc" style="font-size: 10.5px;">Стаж от 1 года</span>
+                            </span>
+                        </label>
+                    </div>
+                    <div id="fitness-detail-wrap" style="display: none; margin-top: 8px;">
+                        <input type="text" id="test-fitness-detail" maxlength="200"
+                            placeholder="Уточните формат тренировок (зал, дом, бег, рабочие веса)..."
+                            style="font-size: 13px; padding: 9px 12px;">
+                    </div>
+                </div>
+
+                <!-- Опыт диет в прошлом (3 карточки в ряд + подсказка ?) -->
+                <div class="form-group">
+                    <label style="display: flex; align-items: center; gap: 6px;">
+                        <span>Опыт диет в прошлом</span>
+                        <span title="Защищает от замедления обмена веществ и срывов: при строгих диетах в прошлом диетолог строит более мягкий и сытный рацион"
+                              onclick="alert('Защищает от замедления обмена веществ и срывов: при строгих диетах в прошлом диетолог строит более мягкий и сытный рацион.')"
+                              style="display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 17px; border-radius: 50%; border: 1px solid currentColor; font-size: 11px; font-weight: 700; cursor: pointer; opacity: 0.85;">?</span>
+                    </label>
+                    <div class="radio-group" style="grid-template-columns: repeat(3, 1fr);">
+                        <label class="radio-option">
+                            <input type="radio" name="test-diet-history" value="none" checked>
+                            <span class="radio-content" style="padding: 10px 6px;">
+                                <span class="radio-icon">🍽️</span>
+                                <span class="radio-title" style="font-size: 12.5px;">Без диет</span>
+                                <span class="radio-desc" style="font-size: 10.5px;">Обычное питание</span>
+                            </span>
+                        </label>
+                        <label class="radio-option">
+                            <input type="radio" name="test-diet-history" value="yo-yo">
+                            <span class="radio-content" style="padding: 10px 6px;">
+                                <span class="radio-icon">🔄</span>
+                                <span class="radio-title" style="font-size: 12.5px;">Был откат</span>
+                                <span class="radio-desc" style="font-size: 10.5px;">Вес возвращался</span>
+                            </span>
+                        </label>
+                        <label class="radio-option">
+                            <input type="radio" name="test-diet-history" value="strict">
+                            <span class="radio-content" style="padding: 10px 6px;">
+                                <span class="radio-icon">⚠️</span>
+                                <span class="radio-title" style="font-size: 12.5px;">Жёсткие</span>
+                                <span class="radio-desc" style="font-size: 10.5px;">Голод / срывы</span>
+                            </span>
+                        </label>
+                    </div>
+                    <div id="diet-detail-wrap" style="display: none; margin-top: 8px;">
+                        <input type="text" id="test-diet-detail" maxlength="200"
+                            placeholder="Какие диеты пробовали и на чём чаще всего срывались?.."
+                            style="font-size: 13px; padding: 9px 12px;">
+                    </div>
+                </div>
 
 
                 <!-- Дополнительная информация / травмы (на всю ширину) -->
@@ -2609,7 +2690,7 @@ if (shouldInvalidatePlanCache) {
                 const modalTitle = document.getElementById('modal-title');
                 const modalBody = document.getElementById('modal-body');
 
-                function getFormData() {
+                 function getFormData() {
                     const genderEl = document.querySelector('input[name="test-gender"]:checked');
                     const activityEl = document.querySelector('input[name="test-activity"]:checked');
                     return {
@@ -2620,10 +2701,15 @@ if (shouldInvalidatePlanCache) {
                         height: parseInt(document.getElementById('test-height').value, 10) || 0,
                         activity: activityEl ? activityEl.value : 'low',
                         goal: document.getElementById('test-goal').value,
+                        fitnessLevel: document.querySelector('input[name="test-fitness-level"]:checked')?.value || 'beginner',
+                        fitnessDetail: document.getElementById('test-fitness-detail')?.value.trim() || '',
+                        dietHistory: document.querySelector('input[name="test-diet-history"]:checked')?.value || 'none',
+                        dietDetail: document.getElementById('test-diet-detail')?.value.trim() || '',
                         additionalInfo: document.getElementById('test-info').value.trim(),
                         lang: currentLang
                     };
                 }
+
 
                 function getPlanProfileKey(userData) {
                     const norm = (value) => String(value ?? '').trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 1000);
@@ -3486,6 +3572,12 @@ if (shouldInvalidatePlanCache) {
 
                 function saveUserProfileToStorage() {
                     applyGenderTheme();
+                    const fVal = document.querySelector('input[name="test-fitness-level"]:checked')?.value || 'beginner';
+                    const dVal = document.querySelector('input[name="test-diet-history"]:checked')?.value || 'none';
+                    const fWrap = document.getElementById('fitness-detail-wrap');
+                    const dWrap = document.getElementById('diet-detail-wrap');
+                    if (fWrap) fWrap.style.display = fVal !== 'beginner' ? 'block' : 'none';
+                    if (dWrap) dWrap.style.display = dVal !== 'none' ? 'block' : 'none';
                     try { localStorage.setItem(PROFILE_KEY, JSON.stringify(getFormData())); } catch (e) { }
                     renderArchive();
                     renderCheckinGrid();
