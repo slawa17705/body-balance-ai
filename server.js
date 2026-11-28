@@ -1692,6 +1692,26 @@ app.use((err, req, res, next) => {
 app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
+app.post('/api/admin-reset', (req, res) => {
+    if (!hasValidMentorSession(req)) {
+        return res.status(403).json({ success: false, error: 'Нет прав администратора.' });
+    }
+    const rawIp = String(req.ip || req.socket?.remoteAddress || 'unknown');
+    const sessionQuotaKey = getQuotaKey('__full_program_session_', req.coreClientKey);
+    const ipQuotaKey = getQuotaKey('__full_program_ip_', rawIp);
+    const sessionPlanKey = getQuotaKey('__full_program_saved_', req.coreClientKey);
+    const ipPlanKey = getQuotaKey('__full_program_ip_saved_', rawIp);
+    try {
+        updateCache((cache) => {
+            delete cache[sessionQuotaKey];
+            delete cache[ipQuotaKey];
+            delete cache[sessionPlanKey];
+            delete cache[ipPlanKey];
+        });
+    } catch (e) {}
+    res.clearCookie('bt_core_id', { path: '/' });
+    res.json({ success: true });
+});
 
 app.get('/health', (req, res) => {
     res.send('OK');
