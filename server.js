@@ -7,6 +7,7 @@ require('dotenv').config();
 const webpush = require('web-push');
 const { generateValidatedProgram, evaluateHealthAndTargets, calculatePulseZone } = require('./programEngine');
 const { createCacheStore } = require('./cacheStore');
+const { resolveAIConfig } = require('./aiConfig');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
@@ -209,9 +210,7 @@ function getUserPlanKey(req) {
         .slice(0, 32);
 }
 
-const AI_ENDPOINT = process.env.AI_ENDPOINT || ("https:" + "//" + "api." + "proxyapi.ru" + "/v1/chat/completions");
-const AI_MODEL = "gpt-4o";
-const QUOTE_MODEL = "deepseek-chat";
+const { endpoint: AI_ENDPOINT, model: AI_MODEL, quoteModel: QUOTE_MODEL } = resolveAIConfig(process.env);
 
 function getAiKey() {
     return process.env.PROXY_API_KEY || process.env.OPENROUTER_API_KEY || "";
@@ -220,7 +219,7 @@ function getAiKey() {
 app.get('/api/get-ai-key', (req, res) => {
     res.json({
         success: true,
-        useProxy: true,
+        useProxy: AI_ENDPOINT.includes('proxyapi.ru'),
         configured: Boolean(getAiKey()),
         model: AI_MODEL
     });
@@ -229,7 +228,7 @@ app.get('/api/get-ai-key', (req, res) => {
 async function askAI(systemPrompt, userPrompt, maxTokens = 2500, modelName = AI_MODEL) {
     const apiKey = getAiKey();
     if (!apiKey) {
-        throw new Error('API ключ PROXY_API_KEY не настроен на сервере');
+        throw new Error('Ключ AI-провайдера не настроен на сервере.');
     }
 
     const response = await axios.post(
