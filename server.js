@@ -119,7 +119,7 @@ const CACHE_FILE = path.join(CACHE_DIR, 'ai-cache.json');
 function loadCache() {
     try {
         const raw = fs.readFileSync(CACHE_FILE, 'utf8');
-        const parsed = JSON.parse(raw || '{}');
+        const parsed = JSON.parse(raw);
         if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
             throw new Error('Файл кэша должен содержать JSON-объект.');
         }
@@ -640,7 +640,9 @@ app.post('/api/full-program', validateProgramRequest, async (req, res) => {
         const status = isCacheFailure ? 503 : (/некоррект|необходимо указать|медицинск|противопоказан/i.test(error.message || '') ? 422 : 500);
         return res.status(status).json({
             success: false,
-            error: status === 422 ? error.message : 'Не удалось сформировать проверенную программу. Попробуйте ещё раз.'
+            error: isCacheFailure
+                ? 'Временная ошибка хранилища. Сохранённые данные не были заменены. Повторите запрос позже.'
+                : (status === 422 ? error.message : 'Не удалось сформировать проверенную программу. Попробуйте ещё раз.')
         });
     }
 });
@@ -956,7 +958,7 @@ app.post('/api/daily-feedback', async (req, res) => {
     } catch (error) {
         console.error('🔥 Ошибка /api/daily-feedback:', error.response?.data || error.message);
         if (error.code === 'CACHE_READ_FAILED' || error.cacheOperation === 'write') {
-            return res.status(503).json({ success: false, error: 'Не удалось сохранить разбор. Повторите запрос позже.' });
+            return res.status(503).json({ success: false, error: 'Не удалось прочитать или сохранить данные разбора. Повторите запрос позже.' });
         }
         res.status(500).json({
             success: false,
@@ -1040,7 +1042,7 @@ app.post('/api/checkin-review', async (req, res) => {
     } catch (error) {
         console.error('🔥 Ошибка /api/checkin-review:', error.response?.data || error.message);
         if (error.code === 'CACHE_READ_FAILED' || error.cacheOperation === 'write') {
-            return res.status(503).json({ success: false, error: 'Не удалось сохранить резюме. Повторите запрос позже.' });
+            return res.status(503).json({ success: false, error: 'Не удалось прочитать или сохранить данные резюме. Повторите запрос позже.' });
         }
         res.status(500).json({
             success: false,
