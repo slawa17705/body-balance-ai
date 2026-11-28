@@ -86,7 +86,12 @@ function validateTrainerJson(tr, safety) {
         if (typeof tr[field] !== 'string' || tr[field].trim().length < 20) return `В разделе тренировок отсутствует или слишком кратко заполнено поле: ${field}.`;
     }
     for (const day of tr.workoutDays) {
-        if (!day || typeof day.dayTitle !== 'string' || !Array.isArray(day.exercises) || day.exercises.length < 3 || day.exercises.length > 8) {
+        const isCardioOrRecoveryDay = /кардио|вынослив|восстанов|мобилит|растяжк|отдых/i.test(String(day?.dayTitle || '')) ||
+            (Array.isArray(day?.exercises) && day.exercises.some((ex) => /кардио|ходьб|велотренаж|эллипс|плаван|дыхательн|мобилит|растяжк|восстанов/i.test(String(ex?.name || ''))));
+        const minExercises = isCardioOrRecoveryDay ? 2 : 3;
+        const maxExercises = isCardioOrRecoveryDay ? 6 : 8;
+        if (!day || typeof day.dayTitle !== 'string' || !Array.isArray(day.exercises) ||
+            day.exercises.length < minExercises || day.exercises.length > maxExercises) {
             return `Некорректная структура тренировочного дня "${day?.dayTitle || ''}".`;
         }
         for (const ex of day.exercises) {
@@ -247,8 +252,9 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
         'Ты — персональный тренер системы «Баланс тела». Не упоминай фамилии авторов методик, не ставь диагнозы. Верни СТРОГО валидный JSON-объект без markdown-обёртки.',
         langInstruction,
         `Проверенные расчёты и медицинские флаги: ${systemDataSummary}`,
-        'Правила: Для женщин (без противопоказаний) приоритет Full Body 3 раза в неделю (ноги, ягодицы, спина, грудь, руки, кор — без танцев и аэробики). Для мужчин — 3-дневный сплит. Дорожка строго по accessTrack (home_no_equipment = без снарядов и без имитаций с полотенцем). При varicose, spineOrJoints или obesity исключить прыжки, становую с пола и приседания со штангой на плечах.',
-        'JSON-схема: { "profileAnalysis": "string", "strategyExplanation": "string", "weeklySchedule": "string", "warmup": "string", "workoutDays": [ { "dayTitle": "string", "exercises": [ { "name": "string", "setsAndReps": "string", "rest": "string", "equipment": "string", "targetMuscle": "string", "technique": "подробно: исходное положение, траектория, плавный темп, дыхание, частые ошибки" } ] } ], "periodization60Days": [ { "period": "Дни 1–7", "focus": "string", "trainingLoad": "string" }, { "period": "Дни 8–14", "focus": "string", "trainingLoad": "string" }, { "period": "Дни 15–21", "focus": "string", "trainingLoad": "string" }, { "period": "Дни 22–28", "focus": "string", "trainingLoad": "string" }, { "period": "Дни 29–35", "focus": "string", "trainingLoad": "string" }, { "period": "Дни 36–42", "focus": "string", "trainingLoad": "string" }, { "period": "Дни 43–49", "focus": "string", "trainingLoad": "string" }, { "period": "Дни 50–60", "focus": "string", "trainingLoad": "string" } ], "cardioProtocol": "string", "progressTracking": "string", "linkToDietAndSleep": "string" }'
+        'КРИТИЧЕСКОЕ ТРЕБОВАНИЕ СХЕМЫ: для ЛЮБОЙ цели пользователя, включая «Кардио и выносливость» (endurance) и «Оздоровление» (health), workoutDays — массив РОВНО из 3 тренировочных дней: День 1, День 2, День 3. Не добавляй четвёртый день и не заменяй тренировочные дни отдельными разделами. Каждый день содержит dayTitle и exercises. Даже кардио-, восстановительные и mobility-блоки оформляй как обычные объекты exercises с обязательными строковыми полями name, setsAndReps, rest, equipment, targetMuscle, technique; technique — подробное описание не менее 40 символов. Для кардио-дня допускается 2–6 таких объектов, для силового дня 3–8. Не используй отдельные строки, числа или объекты иной формы вместо этих объектов упражнений.',
+        'Правила безопасности и программы: Для женщин (без противопоказаний) приоритет Full Body 3 раза в неделю (ноги, ягодицы, спина, грудь, руки, кор — без танцев и аэробики). Для мужчин — 3-дневный сплит. Дорожка строго по accessTrack (home_no_equipment = без снарядов); ПОЛНОСТЬЮ ЗАПРЕЩЕНЫ тяги полотенцем и любые имитационные упражнения с полотенцем. При varicose, spineOrJoints или obesity исключить прыжки, становую с пола и приседания со штангой на плечах. Не предлагай нагрузку, противоречащую переданным медицинским флагам.',
+        'JSON-схема: workoutDays должен содержать строго три элемента с dayTitle «День 1», «День 2», «День 3»; в каждом exercises — массив объектов с обязательными строковыми полями name, setsAndReps, rest, equipment, targetMuscle, technique (никаких альтернативных структур для кардио). Полная схема: { "profileAnalysis": "string", "strategyExplanation": "string", "weeklySchedule": "string", "warmup": "string", "workoutDays": [ { "dayTitle": "День 1", "exercises": [ { "name": "string", "setsAndReps": "string", "rest": "string", "equipment": "string", "targetMuscle": "string", "technique": "подробно: исходное положение, траектория, плавный темп, дыхание, частые ошибки" } ] }, { "dayTitle": "День 2", "exercises": [ { "name": "кардио или упражнение", "setsAndReps": "string", "rest": "string", "equipment": "string", "targetMuscle": "string", "technique": "подробная безопасная техника" } ] }, { "dayTitle": "День 3", "exercises": [ { "name": "string", "setsAndReps": "string", "rest": "string", "equipment": "string", "targetMuscle": "string", "technique": "подробная безопасная техника" } ] } ], "periodization60Days": [ { "period": "Дни 1–7", "focus": "string", "trainingLoad": "string" }, { "period": "Дни 8–14", "focus": "string", "trainingLoad": "string" }, { "period": "Дни 15–21", "focus": "string", "trainingLoad": "string" }, { "period": "Дни 22–28", "focus": "string", "trainingLoad": "string" }, { "period": "Дни 29–35", "focus": "string", "trainingLoad": "string" }, { "period": "Дни 36–42", "focus": "string", "trainingLoad": "string" }, { "period": "Дни 43–49", "focus": "string", "trainingLoad": "string" }, { "period": "Дни 50–60", "focus": "string", "trainingLoad": "string" } ], "cardioProtocol": "string", "progressTracking": "string", "linkToDietAndSleep": "string" }'
     ].join('\n');
 
     const dietEnergySys = [
@@ -276,6 +282,21 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
                 const lastBrace = cleaned.lastIndexOf('}');
                 if (firstBrace < 0 || lastBrace <= firstBrace) throw new Error('Ответ модели не содержит JSON-объект.');
                 const parsed = JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
+                if (validatorFn === validateTrainerJson && Array.isArray(parsed.workoutDays) && parsed.workoutDays.length > 3) {
+                    const overflowDays = parsed.workoutDays.slice(3);
+                    const overflowCardio = overflowDays.filter((day) =>
+                        /кардио|вынослив|восстанов|мобилит|растяжк/i.test(String(day?.dayTitle || '')) ||
+                        (Array.isArray(day?.exercises) && day.exercises.some((ex) =>
+                            /кардио|ходьб|велотренаж|эллипс|плаван|дыхательн/i.test(String(ex?.name || ''))))
+                    );
+                    if (overflowCardio.length) {
+                        const summary = overflowCardio.flatMap((day) => (day.exercises || []).map((ex) =>
+                            `${ex.name || 'Кардио-блок'}: ${ex.setsAndReps || 'дозировка по самочувствию'}; отдых: ${ex.rest || 'по необходимости'}`
+                        )).join('. ');
+                        parsed.cardioProtocol = `${parsed.cardioProtocol || ''} Дополнительный кардио-протокол: ${summary}`.trim();
+                    }
+                    parsed.workoutDays = parsed.workoutDays.slice(0, 3);
+                }
                 lastErr = validatorFn(parsed, safety, calculations);
                 if (!lastErr) return parsed;
             } catch (error) {
