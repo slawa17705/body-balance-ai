@@ -63,3 +63,36 @@ test('refuses to overwrite a corrupt cache file', () => {
         fs.rmSync(dir, { recursive: true, force: true });
     }
 });
+
+test('releases the lock and does not persist a failed cache mutation', () => {
+    const dir = makeTempDir();
+    const cacheFile = path.join(dir, 'cache.json');
+    try {
+        const store = createCacheStore(cacheFile);
+        store.updateCache((cache) => { cache.stable = true; });
+        assert.throws(() => store.updateCache((cache) => {
+            cache.stable = false;
+            throw new Error('mutation aborted');
+        }), /mutation aborted/);
+        assert.equal(store.loadCache().stable, true);
+        assert.equal(fs.existsSync(store.lockFile), false);
+    } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+    }
+});
+
+test('recovers a stale lock left by a terminated process', () => {
+    const dir = makeTempDir();
+    const cacheFile = path.join(dir, 'cache.json');
+    try {
+        const store = createCacheStore(cacheFile, { staleLockMs: 1 });
+        fs.writeFileSync(store.lockFile, 'orphaned lock');
+        const stale = new Date(Date.now() - 5000);
+        fs.utimesSync(store.lockFile, stale, stale);
+        store.updateCache((cache) => { cache.recovered = true; });
+        assert.equal(store.loadCache().recovered, true);
+        assert.equal(fs.existsSync(store.lockFile), false);
+    } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+    }
+});
