@@ -191,6 +191,23 @@ test('full-program API retries malformed AI JSON and never persists a partial pr
         assert.equal(keyStatus.configured, true);
         assert.equal(JSON.stringify(keyStatus).includes('integration-test-key'), false, 'AI key must never be returned to the client');
 
+        const vapidFile = path.join(tempDir, 'vapid-keys.json');
+        if (fs.existsSync(vapidFile)) {
+            assert.equal(fs.statSync(vapidFile).mode & 0o777, 0o600, 'VAPID private keys must be stored with owner-only permissions');
+        }
+        const pushSubscription = {
+            endpoint: 'https://push.example.test/subscription/integration-001',
+            keys: { p256dh: 'test-public-key', auth: 'test-auth-key' }
+        };
+        const pushSubscribeResponse = await apiFetch(baseUrl + '/api/push-subscribe', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ subscription: pushSubscription, userData: payload?.userData || {} })
+        });
+        assert.equal(pushSubscribeResponse.status, 200);
+        const pushSubsFile = path.join(tempDir, 'push-subs.json');
+        assert.equal(fs.statSync(pushSubsFile).mode & 0o777, 0o600, 'push subscriptions must be stored with owner-only permissions');
+
         const csrfResponse = await apiFetch(baseUrl + '/api/full-program', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Origin: 'https://attacker.example' },
@@ -420,6 +437,18 @@ test('full-program API retries malformed AI JSON and never persists a partial pr
         assert.equal(secondVipMessages.isVip, true, 'the second independent session retains its own trial access');
         assert.deepEqual(secondVipMessages.messages.map((message) => message.text), ['Сообщение из второй сессии']);
 
+        const corruptPushStore = '{"broken":';
+        fs.writeFileSync(pushSubsFile, corruptPushStore);
+        const pushStoreFailure = await apiFetch(baseUrl + '/api/push-subscribe', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                subscription: { ...pushSubscription, endpoint: 'https://push.example.test/subscription/integration-002' },
+                userData: payload.userData
+            })
+        });
+        assert.equal(pushStoreFailure.status, 503, 'a corrupt push store must fail closed instead of silently resetting subscriptions');
+        assert.equal(fs.readFileSync(pushSubsFile, 'utf8'), corruptPushStore, 'a corrupt push store must never be overwritten with an empty object');
 
         const serverSource = fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8');
         assert.equal(serverSource.includes('getClientFingerprint'), false, 'no API route may trust the legacy x-device-id fingerprint');
