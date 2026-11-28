@@ -66,6 +66,18 @@ function dietFixture() {
     };
 }
 
+function createApiClient() {
+    let cookie = '';
+    return async (url, options = {}) => {
+        const headers = new Headers(options.headers || {});
+        if (cookie) headers.set('Cookie', cookie);
+        const response = await fetch(url, { ...options, headers });
+        const setCookie = response.headers.get('set-cookie');
+        if (setCookie) cookie = setCookie.split(';', 1)[0];
+        return response;
+    };
+}
+
 function getFreePort() {
     return new Promise((resolve, reject) => {
         const server = net.createServer();
@@ -159,8 +171,14 @@ test('full-program API retries malformed AI JSON and never persists a partial pr
 
     try {
         const baseUrl = `http://127.0.0.1:${appPort}`;
+        const apiFetch = createApiClient();
+        const secondApiFetch = createApiClient();
         await waitForHealth(baseUrl + '/health', child);
-        const keyStatusResponse = await fetch(baseUrl + '/api/get-ai-key');
+        const keyStatusResponse = await apiFetch(baseUrl + '/api/get-ai-key');
+        const issuedCookie = keyStatusResponse.headers.get('set-cookie') || '';
+        assert.match(issuedCookie, /bt_core_id=[a-f0-9]{64}/);
+        assert.match(issuedCookie, /HttpOnly/i);
+        assert.match(issuedCookie, /SameSite=Lax/i);
         const keyStatus = await keyStatusResponse.json();
         assert.equal(keyStatus.configured, true);
         assert.equal(JSON.stringify(keyStatus).includes('integration-test-key'), false, 'AI key must never be returned to the client');
@@ -179,7 +197,7 @@ test('full-program API retries malformed AI JSON and never persists a partial pr
             }
         };
 
-        const failedResponse = await fetch(baseUrl + '/api/full-program', {
+        const failedResponse = await apiFetch(baseUrl + '/api/full-program', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'x-device-id': 'integration-test-device-001' },
             body: JSON.stringify(payload)
@@ -191,7 +209,7 @@ test('full-program API retries malformed AI JSON and never persists a partial pr
         assert.equal(fs.existsSync(path.join(tempDir, 'ai-cache.json')), false, 'partial AI output must not be cached');
 
         malformedTrainer = false;
-        const successResponse = await fetch(baseUrl + '/api/full-program', {
+        const successResponse = await apiFetch(baseUrl + '/api/full-program', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'x-device-id': 'integration-test-device-001' },
             body: JSON.stringify(payload)
@@ -207,16 +225,21 @@ test('full-program API retries malformed AI JSON and never persists a partial pr
         const savedCache = JSON.parse(fs.readFileSync(path.join(tempDir, 'ai-cache.json'), 'utf8'));
         const planEntry = Object.values(savedCache).find((entry) => entry.plans?.trainer && entry.plans?.diet && entry.plans?.energy);
         assert.ok(planEntry, 'all three plans must be persisted together');
-        assert.equal(planEntry.plans.trainer.version, 13);
-        assert.equal(planEntry.plans.diet.version, 13);
-        assert.equal(planEntry.plans.energy.version, 13);
+        assert.equal(planEntry.plans.trainer.version, 14);
+        assert.equal(planEntry.plans.diet.version, 14);
+        assert.equal(planEntry.plans.energy.version, 14);
 
         const feedbackPayload = {
             dayNumber: 1,
             message: 'Самочувствие хорошее, нагрузка умеренная.',
             userData: payload.userData
         };
-        const feedbackRequests = await Promise.all([1, 2].map(() => fetch(baseUrl + '/api/daily-feedback', {
+
+        const checkinPayloadForIsolation = {
+            summary: 'Чужой отчёт не должен быть доступен другому профилю.',
+            userData: payload.userData
+        };
+        const feedbackRequests = await Promise.all([1, 2].map(() => apiFetch(baseUrl + '/api/daily-feedback', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'x-device-id': 'integration-test-device-001' },
             body: JSON.stringify(feedbackPayload)
@@ -231,7 +254,7 @@ test('full-program API retries malformed AI JSON and never persists a partial pr
             const routePayload = {
                 userData: { ...payload.userData, additionalInfo: `integration-route-${route}` }
             };
-            const response = await fetch(baseUrl + `/api/${route}`, {
+            const response = await apiFetch(baseUrl + `/api/${route}`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'x-device-id': 'integration-test-device-001' },
                 body: JSON.stringify(routePayload)
@@ -249,7 +272,30 @@ test('full-program API retries malformed AI JSON and never persists a partial pr
             'all standalone generation endpoints must call the AI provider'
         );
 
-        const cachedTrainerResponse = await fetch(baseUrl + '/api/trainer', {
+        const secondDailyResponse = await secondApiFetch(baseUrl + '/api/daily-feedback', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-device-id': 'integration-test-device-001' },
+            body: JSON.stringify(feedbackPayload)
+        });
+        assert.equal(secondDailyResponse.status, 400, 'a different server-issued identity must not read another client\'s plans');
+        const secondCheckinResponse = await secondApiFetch(baseUrl + '/api/checkin-review', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-device-id': 'integration-test-device-001' },
+            body: JSON.stringify(checkinPayloadForIsolation)
+        });
+        assert.equal(secondCheckinResponse.status, 400, 'check-in history must not be shared across identities');
+
+        const secondTrainerResponse = await secondApiFetch(baseUrl + '/api/trainer', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-device-id': 'integration-test-device-001' },
+            body: JSON.stringify({ userData: { ...payload.userData, additionalInfo: 'integration-route-trainer' } })
+        });
+        const secondTrainer = await secondTrainerResponse.json();
+        assert.equal(secondTrainerResponse.status, 200);
+        assert.equal(secondTrainer.cached, false, 'a forged matching x-device-id must not grant access to another client\'s cached plan');
+        assert.equal(aiCalls.trainer, 2, 'separate server-issued identities must generate separate plans');
+
+        const cachedTrainerResponse = await apiFetch(baseUrl + '/api/trainer', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'x-device-id': 'integration-test-device-001' },
             body: JSON.stringify({ userData: { ...payload.userData, additionalInfo: 'integration-route-trainer' } })
@@ -259,11 +305,8 @@ test('full-program API retries malformed AI JSON and never persists a partial pr
         assert.equal(cachedTrainer.cached, true);
         assert.equal(aiCalls.trainer, 1, 'a current plan must be served from cache without a second AI call');
 
-        const checkinPayload = {
-            summary: 'Выполнил план, питание соблюдал, сон был стабильным. Самочувствие хорошее.',
-            userData: payload.userData
-        };
-        const checkinResponse = await fetch(baseUrl + '/api/checkin-review', {
+
+        const checkinResponse = await apiFetch(baseUrl + '/api/checkin-review', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'x-device-id': 'integration-test-device-001' },
             body: JSON.stringify(checkinPayload)
@@ -275,7 +318,7 @@ test('full-program API retries malformed AI JSON and never persists a partial pr
         assert.match(checkinResult.review, /Пятидневный отчёт/);
         assert.equal(aiCalls.checkin, 1);
 
-        const cachedCheckinResponse = await fetch(baseUrl + '/api/checkin-review', {
+        const cachedCheckinResponse = await apiFetch(baseUrl + '/api/checkin-review', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'x-device-id': 'integration-test-device-001' },
             body: JSON.stringify(checkinPayload)
