@@ -765,7 +765,7 @@ app.post('/api/diet', validateProgramRequest, enforceTwoMonthLimit('diet'), asyn
         res.json({ success: true, advice, type: 'diet', bmiData, cached: false, daysLeft: 60, chatHistory: [] });
     } catch (error) {
         console.error('🔥 Ошибка /api/diet:', error.response?.data || error.message);
-        if (error.code === 'CACHE_WRITE_FAILED') {
+        if (['CACHE_WRITE_FAILED', 'CACHE_READ_FAILED'].includes(error.code)) {
             return res.status(503).json({ success: false, error: 'Программа сформирована, но не удалось сохранить её. Повторите запрос позже.' });
         }
         if (hasExerciseRestrictions(req)) {
@@ -815,7 +815,7 @@ app.post('/api/energy', validateProgramRequest, enforceTwoMonthLimit('energy'), 
         res.json({ success: true, advice, type: 'energy', bmiData, cached: false, daysLeft: 60, chatHistory: [] });
     } catch (error) {
         console.error('🔥 Ошибка /api/energy:', error.response?.data || error.message);
-        if (error.code === 'CACHE_WRITE_FAILED') {
+        if (['CACHE_WRITE_FAILED', 'CACHE_READ_FAILED'].includes(error.code)) {
             return res.status(503).json({ success: false, error: 'Программа сформирована, но не удалось сохранить её. Повторите запрос позже.' });
         }
         if (hasExerciseRestrictions(req)) {
