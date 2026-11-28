@@ -6,6 +6,7 @@ const path = require('path');
 const crypto = require('crypto');
 require('dotenv').config();
 const webpush = require('web-push');
+const { generateValidatedProgram, evaluateHealthAndTargets } = require('./programEngine');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
@@ -108,24 +109,27 @@ function getClientFingerprint(req) {
 // Эталонный ключ физиологии для планов (не зависит от имени «Вася/Петя» и точного возраста до года)
 function getPlanPhysKey(req) {
     const u = req.body?.userData || {};
-    const norm = (v) => String(v || '').trim().toLowerCase().replace(/\s+/g, ' ');
-    const ageNum = Number(u.age) || 0;
-    const ageBracket = ageNum > 0 ? Math.floor(ageNum / 5) * 5 : 0;
-
-    if (Number(u.height) > 0 && Number(u.weight) > 0) {
-        const physKey = [
-            norm(u.gender),
-            String(Number(u.height) || 0),
-            String(Math.round(Number(u.weight) || 0)),
-            String(ageBracket),
-            norm(u.goal),
-            norm(u.activity)
-        ].join('|');
-        return crypto.createHash('sha256').update('phys_' + physKey).digest('hex').slice(0, 24);
-    }
-    return getClientFingerprint(req);
+    const norm = (v) => String(v ?? '').trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 1000);
+    const profile = {
+        age: Number(u.age),
+        gender: norm(u.gender),
+        height: Number(u.height),
+        weight: Number(u.weight),
+        goal: norm(u.goal),
+        activity: norm(u.activity),
+        lang: norm(u.lang || 'ru'),
+        trainingFrequency: norm(u.training_frequency),
+        accessType: norm(u.access_type),
+        additionalInfo: norm(u.additionalInfo),
+        pregnancy: norm(u.pregnancy),
+        eatingDisorder: norm(u.eatingDisorder),
+        backPain: norm(u.has_back_pain)
+    };
+    return crypto.createHash('sha256')
+        .update('plan_v12|' + JSON.stringify(profile))
+        .digest('hex')
+        .slice(0, 32);
 }
-
 
 const AI_ENDPOINT = "https:" + "//" + "api." + "proxyapi.ru" + "/v1/chat/completions";
 const AI_MODEL = "gpt-4o";
@@ -172,7 +176,20 @@ async function askAI(systemPrompt, userPrompt, maxTokens = 2500, modelName = AI_
 
     return response.data.choices.at(0).message.content;
 }
-const PLAN_VERSION = 11;
+const PLAN_VERSION = 12;
+
+function validateProgramRequest(req, res, next) {
+    const userData = req.body?.userData;
+    if (!userData || typeof userData !== 'object' || Array.isArray(userData)) {
+        return res.status(400).json({ success: false, error: 'Не переданы корректные данные анкеты.' });
+    }
+    const evaluation = evaluateHealthAndTargets(userData);
+    if (!evaluation.ok) {
+        return res.status(422).json({ success: false, error: evaluation.error, safety: evaluation.safety || null });
+    }
+    req._healthEvaluation = evaluation;
+    next();
+}
 
 function enforceTwoMonthLimit(specialistType) {
     return (req, res, next) => {
@@ -463,9 +480,9 @@ function syncBasketWithMenu(rawAdvice) {
         return rawAdvice;
     }
 }
-app.post('/api/full-program', async (req, res) => {
-    const userData = req.body.userData || {};
-    const lang = String(userData?.lang || 'ru').toLowerCase();
+app.post('/api/full-program', validateProgramRequest, async (req, res) => {
+    const userData = req.body.userData;
+    const lang = String(userData.lang || 'ru').toLowerCase();
     const bmiData = calculateBMIAndObesity(userData.weight, userData.height);
     const cache = loadCache();
     const planKey = getPlanPhysKey(req);
@@ -490,67 +507,51 @@ app.post('/api/full-program', async (req, res) => {
             }
         });
     }
-try {
-        const systemPrompt = [
-            'Ты — единая система персонального сопровождения «Баланс тела»: элитный персональный тренер, клинический диетолог и специалист по восстановлению и сну.',
-            getLangInstruction(lang),
-            ANTI_FLUFF_RULES,
-            SHARED_RULES,
-            'ЗАДАЧА: Составь единую, полностью согласованную программу на 60 дней из ТРЁХ разделов. Обязательно раздели их точными строками-маркерами: ===TRAINER===, ===DIET===, ===ENERGY===. Никогда не упоминай фамилии авторов методик.',
-            '===TRAINER=== (Классический силовой тренинг: прогрессивная перегрузка, раздельный сплит, контроль негативной фазы 2–3 сек, связь «мозг — мышцы»):',
-            '• Учти стадию (Новичок/Средний/Опытный), дорожку (Зал или Дом без инвентаря — не смешивать, без бессмысленных тяг полотенца) и строгий фильтр безопасности при ИМТ > 30, 45+ или болях в спине/суставах.',
-            '• Пункты: 1) Спортивный расчёт профиля и принципы программы; 2) Свободный график (3 тренировки в неделю, пауза после еды); 3) Разминка (8–10 мин); 4) Каркас недельного цикла (День 1: Ноги+Спина+Кор, День 2: Грудь+Плечи+Трицепс, День 3: Задняя цепь+Верх спины+Задняя дельта+Бицепс+Кор — по 3–4 упражнения в день: название, подходы*повторения, отдых в сек, инвентарь); 5) Техника и связь мозг—мышцы (обязательно распиши КАЖДОЕ упражнение из всех трёх дней по 2 предложения); 6) Прогрессия; 7) Кардио и расчётная пульсовая зона из анкеты; 8) Связка с питанием и сном.',
-            '===DIET=== (Доказательная нутрициология):',
-            '• Медицинский фильтр при диабете/ЖКТ/почках/сердце/беременности. Без БЖУ-раскладок и формул. Минимум 1400 ккал (Ж) / 1800 ккал (М). Вода 30–35 мл/кг (до 3 л) и питьевые окна. Только обычные продукты из супермаркета, полный запрет свинины и деликатесов (киноа, кейл).',
-            '• Пункты: 1) 🎯 Итоговая норма на день; 2) 🫄 Правило трети желудка; 3) 🛒 Продуктовая корзина на 7 дней (г, кг, мл, л, шт.); 4) 🍽️ Меню на 7 дней (Понедельник:, Вторник:, Среда:, Четверг:, Пятница:, Суббота:, Воскресенье: — внутри каждого дня распиши Завтрак, Обед, Ужин и Перекус без привязки к часам, вес строго «продукт — X г/мл/шт.»); 5) 🍳 Щадящее приготовление; 6) 🔄 Протокол 5-й недели; 7) 🔗 Связка с программой.',
-            '===ENERGY=== (Хронобиология и сон):',
-            '• Медицинский фильтр (бессонница, апноэ, ночные смены). Якорный распорядок дня («после подъёма», «до сна») БЕЗ конкретных часов. Утренний свет, отсечка кофеина за 8–10 ч, экраны за 60–90 мин, спальня 18–20°C, 3 тренировки в неделю в любое окно, микроразминки каждые 90 мин.',
-            '• Пункты: 1) Оценка биоритмов; 2) Якорный распорядок дня; 3) Свободный график тренировок и кофеина; 4) Вечерний протокол сна; 5) Короткие техники восстановления; 6) Связка с тренировками и питанием.'
-        ].join('\n');
 
+    try {
+        const result = await generateValidatedProgram({
+            askJsonAI: async (systemPrompt, userPrompt) => {
+                const raw = await askAI(systemPrompt, userPrompt, 6500);
+                if (typeof raw !== 'string' || !raw.trim()) throw new Error('Модель вернула пустой ответ.');
+                return raw;
+            },
+            userData,
+            userContext: formatUserContext(userData, bmiData),
+            langInstruction: getLangInstruction(lang),
+            disclaimer: getDisclaimer(lang)
+        });
 
-
-        const userPrompt = `Составь полную согласованную программу из трёх блоков (===TRAINER===, ===DIET===, ===ENERGY===) для пользователя:\n\n${formatUserContext(userData, bmiData)}`;
-
-        const raw = await askAI(systemPrompt, userPrompt, 7500);
-        warnIfClockTimes(raw, '/api/full-program');
-
-        const afterTrainer = raw.split('===TRAINER===')[1] || '';
-        const trainerPart = (afterTrainer.split('===DIET===')[0] || '').trim();
-        const afterDiet = raw.split('===DIET===')[1] || '';
-        const dietRawPart = (afterDiet.split('===ENERGY===')[0] || '').trim();
-        const energyPart = (raw.split('===ENERGY===')[1] || '').trim();
-
-        if (!trainerPart || !dietRawPart || !energyPart) {
-            throw new Error('Неполный формат ответа от модели');
+        const plans = result.plans;
+        if (!plans || ['trainer', 'diet', 'energy'].some((key) => typeof plans[key] !== 'string' || !plans[key].trim())) {
+            throw new Error('Модуль проверки вернул неполный набор разделов.');
         }
 
-        const disclaimer = getDisclaimer(lang);
-        const trainerAdvice = trainerPart + disclaimer;
-        const dietAdvice = syncBasketWithMenu(dietRawPart) + disclaimer;
-        const energyAdvice = energyPart + disclaimer;
-
         if (!cache[planKey]) cache[planKey] = { createdAt: now, plans: {} };
-        cache[planKey].plans.trainer = { advice: trainerAdvice, timestamp: now, version: PLAN_VERSION };
-        cache[planKey].plans.diet = { advice: dietAdvice, timestamp: now, version: PLAN_VERSION };
-        cache[planKey].plans.energy = { advice: energyAdvice, timestamp: now, version: PLAN_VERSION };
+        cache[planKey].plans.trainer = { advice: plans.trainer, timestamp: now, version: PLAN_VERSION };
+        cache[planKey].plans.diet = { advice: plans.diet, timestamp: now, version: PLAN_VERSION };
+        cache[planKey].plans.energy = { advice: plans.energy, timestamp: now, version: PLAN_VERSION };
         saveCache(cache);
 
-        res.json({
+        return res.json({
             success: true,
             cached: false,
             daysLeft: 60,
             bmiData,
-            plans: { trainer: trainerAdvice, diet: dietAdvice, energy: energyAdvice }
+            plans,
+            calculations: result.calculations,
+            safety: result.safety
         });
     } catch (error) {
-        console.error('🔥 Ошибка /api/full-program:', error.response?.data || error.message);
-        res.status(500).json({ success: false, error: 'Не удалось сформировать комплексную программу. Попробуйте ещё раз.' });
+        console.error('Ошибка /api/full-program:', error.response?.data || error.message);
+        const status = /некоррект|необходимо указать|медицинск|противопоказан/i.test(error.message || '') ? 422 : 500;
+        return res.status(status).json({
+            success: false,
+            error: status === 422 ? error.message : 'Не удалось сформировать проверенную программу. Попробуйте ещё раз.'
+        });
     }
 });
 
-
-app.post('/api/trainer', enforceTwoMonthLimit('trainer'), async (req, res) => {
+app.post('/api/trainer', validateProgramRequest, enforceTwoMonthLimit('trainer'), async (req, res) => {
     const userData = req.body.userData || {};
     const lang = String(userData?.lang || 'ru').toLowerCase();
     const bmiData = calculateBMIAndObesity(userData.weight, userData.height);
@@ -613,7 +614,7 @@ app.post('/api/trainer', enforceTwoMonthLimit('trainer'), async (req, res) => {
 });
 
 
-app.post('/api/diet', enforceTwoMonthLimit('diet'), async (req, res) => {
+app.post('/api/diet', validateProgramRequest, enforceTwoMonthLimit('diet'), async (req, res) => {
     const userData = req.body.userData || {};
     const lang = String(userData?.lang || 'ru').toLowerCase();
     const bmiData = calculateBMIAndObesity(userData.weight, userData.height);
@@ -663,7 +664,7 @@ app.post('/api/diet', enforceTwoMonthLimit('diet'), async (req, res) => {
         res.json({ success: true, advice, type: 'diet', bmiData, isFallback: true, chatHistory: [] });
     }
 });
-app.post('/api/energy', enforceTwoMonthLimit('energy'), async (req, res) => {
+app.post('/api/energy', validateProgramRequest, enforceTwoMonthLimit('energy'), async (req, res) => {
     const userData = req.body.userData || {};
     const lang = String(userData?.lang || 'ru').toLowerCase();
     const bmiData = calculateBMIAndObesity(userData.weight, userData.height);
