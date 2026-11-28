@@ -1241,7 +1241,7 @@
         </div>
 
  <script>
-const CLIENT_PLAN_VERSION = '11';
+const CLIENT_PLAN_VERSION = '14';
      let myDeviceId = localStorage.getItem('bt_device_id');
 if (!myDeviceId || myDeviceId.length < 16) {
     myDeviceId = 'dev_' + Math.random().toString(36).slice(2) + Date.now().toString(36) + Math.random().toString(36).slice(2);
@@ -1255,11 +1255,12 @@ window.fetch = function(url, opts = {}) {
     return _origFetch.call(this, url, opts);
 };
 
-if (localStorage.getItem('bt_plan_ver') !== CLIENT_PLAN_VERSION) {
+const shouldInvalidatePlanCache = localStorage.getItem('bt_plan_ver') !== CLIENT_PLAN_VERSION;
+const invalidatedCycleKeys = ['bt_checkin_5d', 'bt_checkin_start', 'bt_daily_prompted'];
+if (shouldInvalidatePlanCache) {
     Object.keys(localStorage).forEach(k => {
-        if (k !== 'bt_device_id' && k !== 'bt_mentor_pass') localStorage.removeItem(k);
+        if (k.startsWith('bt_res_') || invalidatedCycleKeys.includes(k)) localStorage.removeItem(k);
     });
-    if (window.indexedDB) indexedDB.deleteDatabase('balans_tela_backup');
     localStorage.setItem('bt_plan_ver', CLIENT_PLAN_VERSION);
 }
 
@@ -1291,7 +1292,14 @@ if (localStorage.getItem('bt_plan_ver') !== CLIENT_PLAN_VERSION) {
                         const valsReq = store.getAll();
                         tx.oncomplete = () => {
                             keysReq.result.forEach((k, i) => {
-                                try { localStorage.setItem(k, valsReq.result[i]); } catch (e) { }
+                                try {
+                                    if (shouldInvalidatePlanCache && (k.startsWith('bt_res_') || invalidatedCycleKeys.includes(k))) return;
+                                    if (k.startsWith('bt_res_')) {
+                                        const savedPlan = JSON.parse(valsReq.result[i]);
+                                        if (Number(savedPlan.version) !== Number(CLIENT_PLAN_VERSION)) return;
+                                    }
+                                    localStorage.setItem(k, valsReq.result[i]);
+                                } catch (e) { }
                             });
                             if (keysReq.result.length > 0) {
                                 if (typeof renderArchive === 'function') renderArchive();
@@ -1303,6 +1311,10 @@ if (localStorage.getItem('bt_plan_ver') !== CLIENT_PLAN_VERSION) {
                         // Иначе синхронизируем текущие данные в IndexedDB
                         const tx = db.transaction(STORE_NAME, 'readwrite');
                         const store = tx.objectStore(STORE_NAME);
+                        if (shouldInvalidatePlanCache) {
+                            ['bt_res_trainer', 'bt_res_diet', 'bt_res_energy', ...invalidatedCycleKeys]
+                                .forEach((key) => store.delete(key));
+                        }
                         for (let i = 0; i < localStorage.length; i++) {
                             const k = localStorage.key(i);
                             store.put(localStorage.getItem(k), k);
@@ -1887,7 +1899,7 @@ if (localStorage.getItem('bt_plan_ver') !== CLIENT_PLAN_VERSION) {
                         if (!raw) return;
                         try {
                             const parsed = JSON.parse(raw);
-                            if (parsed.text && (Date.now() - parsed.time) < LOCK_MS) {
+                            if (parsed.text && parsed.version === Number(CLIENT_PLAN_VERSION) && parsed.profileKey === getPlanProfileKey(getFormData()) && (Date.now() - parsed.time) < LOCK_MS) {
                                 const days = Math.ceil((LOCK_MS - (Date.now() - parsed.time)) / 86400000);
                                 html += `<div style="background:#0f172a;padding:8px;border-radius:8px;margin-top:6px;border:1px solid #334155;">
                                 <div style="color:#f8fafc;font-weight:600;margin-bottom:6px;">${t.planNames[k]} (${days} d)</div>
@@ -1907,7 +1919,7 @@ if (localStorage.getItem('bt_plan_ver') !== CLIENT_PLAN_VERSION) {
                             const k = btn.dataset.k;
                             const act = btn.dataset.act;
                             const parsed = JSON.parse(localStorage.getItem('bt_res_' + k) || '{}');
-                            if (!parsed.text) return;
+                            if (!parsed.text || parsed.profileKey !== getPlanProfileKey(getFormData())) return;
                             toggleDrawer(false);
                             if (act === 'open') openResultModal(t.planNames[k], parsed.text, parsed.time);
                             if (act === 'txt') downloadPlanTxt(t.planNames[k], parsed.text);
@@ -2022,8 +2034,8 @@ if (localStorage.getItem('bt_plan_ver') !== CLIENT_PLAN_VERSION) {
                 function renderCheckinGrid() {
                     const grid = document.getElementById('checkin-grid');
                     const t = I18N[currentLang] || I18N.en;
-                    const state = getCheckinState();
-                    const hasPlan = ['trainer', 'diet', 'energy'].some((k) => Boolean(localStorage.getItem('bt_res_' + k)));
+                    const hasPlan = Object.keys(getSavedPlansMap()).length > 0;
+                    const state = hasPlan ? getCheckinState() : {};
                     if (hasPlan && !localStorage.getItem('bt_checkin_start')) {
                         localStorage.setItem('bt_checkin_start', String(Date.now()));
                     }
@@ -2067,9 +2079,9 @@ if (localStorage.getItem('bt_plan_ver') !== CLIENT_PLAN_VERSION) {
 
 
                 document.getElementById('checkin-review-btn').addEventListener('click', async () => {
-                    const state = getCheckinState();
                     const t = I18N[currentLang] || I18N.en;
-                    const hasPlan = ['trainer', 'diet', 'energy'].some((k) => Boolean(localStorage.getItem('bt_res_' + k)));
+                    const hasPlan = Object.keys(getSavedPlansMap()).length > 0;
+                    const state = hasPlan ? getCheckinState() : {};
                     const userData = getFormData();
                     if (!hasPlan || validateForm(userData)) {
                         showToast(currentLang === 'ru'
@@ -2393,9 +2405,30 @@ if (localStorage.getItem('bt_plan_ver') !== CLIENT_PLAN_VERSION) {
                     };
                 }
 
+                function getPlanProfileKey(userData) {
+                    const norm = (value) => String(value ?? '').trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 1000);
+                    return JSON.stringify({
+                        age: Number(userData.age),
+                        gender: norm(userData.gender),
+                        height: Number(userData.height),
+                        weight: Number(userData.weight),
+                        goal: norm(userData.goal),
+                        activity: norm(userData.activity),
+                        lang: norm(userData.lang || 'ru'),
+                        trainingFrequency: norm(userData.training_frequency),
+                        accessType: norm(userData.access_type),
+                        additionalInfo: norm(String(userData.additionalInfo || '').slice(0, 700)),
+                        pregnancy: norm(userData.pregnancy),
+                        eatingDisorder: norm(userData.eatingDisorder),
+                        backPain: norm(userData.has_back_pain),
+                        restingHr: Number(userData.restingHr),
+                        maxHeartRate: Number(userData.maxHeartRate)
+                    });
+                }
+
                 function validateForm(data) {
                     if (!data.name || data.name.length < 2) return currentLang === 'en' ? 'Enter your name.' : 'Введите ваше имя (минимум 2 символа).';
-                    if (!data.age || data.age < 10 || data.age > 100) return currentLang === 'en' ? 'Enter valid age (10-100).' : 'Введите корректный возраст (от 10 до 100 лет).';
+                    if (!data.age || data.age < 18 || data.age > 100) return currentLang === 'en' ? 'Enter valid age (18-100).' : 'Введите корректный возраст (от 18 до 100 лет).';
                     if (!data.weight || data.weight < 30 || data.weight > 250) return currentLang === 'en' ? 'Enter valid weight (30-250 kg).' : 'Введите корректный вес (от 30 до 250 кг).';
                     if (!data.height || data.height < 100 || data.height > 250) return currentLang === 'en' ? 'Enter valid height (100-250 cm).' : 'Введите корректный рост (от 100 до 250 см).';
                     return null;
@@ -2430,22 +2463,30 @@ if (localStorage.getItem('bt_plan_ver') !== CLIENT_PLAN_VERSION) {
                 async function runLockedRequest(url, key) {
                     const t = I18N[currentLang] || I18N.en;
                     const title = t.planNames[key];
-                    const saved = localStorage.getItem('bt_res_' + key);
+                    const userData = getFormData();
+                    const err = validateForm(userData);
+                    if (err) { showToast(err, true); return; }
 
+                    const profileKey = getPlanProfileKey(userData);
+                    const activeProfileKey = localStorage.getItem('bt_active_profile_key');
+                    if (activeProfileKey !== profileKey) {
+                        ['bt_res_trainer', 'bt_res_diet', 'bt_res_energy', 'bt_checkin_5d', 'bt_checkin_start', 'bt_daily_prompted']
+                            .forEach((storageKey) => localStorage.removeItem(storageKey));
+                        localStorage.setItem('bt_active_profile_key', profileKey);
+                    }
+
+                    const saved = localStorage.getItem('bt_res_' + key);
                     if (saved) {
                         try {
                             const parsed = JSON.parse(saved);
-                            if (parsed.text && parsed.version === 10 && (Date.now() - parsed.time) < LOCK_MS) {
+                            if (parsed.text && parsed.version === Number(CLIENT_PLAN_VERSION) &&
+                                parsed.profileKey === profileKey && (Date.now() - parsed.time) < LOCK_MS) {
                                 const days = Math.ceil((LOCK_MS - (Date.now() - parsed.time)) / 86400000);
                                 openResultModal(`${title} (${days} d)`, parsed.text, parsed.time);
                                 return;
                             }
                         } catch (e) { }
                     }
-
-                    const userData = getFormData();
-                    const err = validateForm(userData);
-                    if (err) { showToast(err, true); return; }
 
                     aiButtons.forEach((b) => { if (b) b.disabled = true; });
                     if (loaderText) loaderText.textContent = t.loading;
@@ -2466,7 +2507,8 @@ if (localStorage.getItem('bt_plan_ver') !== CLIENT_PLAN_VERSION) {
                                 localStorage.setItem('bt_res_' + k, JSON.stringify({
                                     text: data.plans[k],
                                     time: now,
-                                    version: 11
+                                    version: Number(CLIENT_PLAN_VERSION),
+                                    profileKey: profileKey
                                 }));
                             }
                         });
@@ -2512,7 +2554,7 @@ if (localStorage.getItem('bt_plan_ver') !== CLIENT_PLAN_VERSION) {
                         if (raw) {
                             try {
                                 const parsed = JSON.parse(raw);
-                                if (parsed && parsed.text) map[k] = parsed;
+                                if (parsed && parsed.text && parsed.version === Number(CLIENT_PLAN_VERSION) && parsed.profileKey === getPlanProfileKey(getFormData())) map[k] = parsed;
                             } catch (e) { }
                         }
                     });
@@ -2521,6 +2563,7 @@ if (localStorage.getItem('bt_plan_ver') !== CLIENT_PLAN_VERSION) {
 
                 function getCycleDayNumber() {
                     const plans = getSavedPlansMap();
+                    if (Object.keys(plans).length === 0) return 1;
                     let startTs = Number(localStorage.getItem('bt_checkin_start') || 0);
                     if (!startTs && Object.keys(plans).length > 0) {
                         const times = Object.values(plans).map((p) => Number(p.time || 0)).filter(Boolean);
@@ -3222,6 +3265,8 @@ if (localStorage.getItem('bt_plan_ver') !== CLIENT_PLAN_VERSION) {
                 function saveUserProfileToStorage() {
                     applyGenderTheme();
                     try { localStorage.setItem(PROFILE_KEY, JSON.stringify(getFormData())); } catch (e) { }
+                    renderArchive();
+                    renderCheckinGrid();
                 }
 
                 function restoreUserProfileFromStorage() {
@@ -3286,7 +3331,7 @@ if (localStorage.getItem('bt_plan_ver') !== CLIENT_PLAN_VERSION) {
                 }).catch(() => {});
             }
 
-            const APP_RELEASE = '2026-11-27-v8';
+            const APP_RELEASE = '2026-11-28-v9';
 
                 const savedRelease = localStorage.getItem('bt_release_ver');
                 const hasOldData = ['bt_res_trainer', 'bt_res_diet', 'bt_res_energy', 'bt_checkin_start']

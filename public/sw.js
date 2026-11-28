@@ -1,5 +1,5 @@
 // ==================== НАСТРОЙКИ КЭШИРОВАНИЯ ====================
-const CACHE_NAME = 'fitness-ai-v5';
+const CACHE_NAME = 'fitness-ai-v6';
 const STATIC_CACHE_URLS = [
     '/',
     '/index.html',
@@ -33,7 +33,7 @@ self.addEventListener('activate', event => {
         caches.keys().then(cacheNames => {
             return Promise.all(
                 cacheNames.map(cacheName => {
-                    if (cacheName !== CACHE_NAME) {
+                    if (cacheName.startsWith('fitness-ai-') && cacheName !== CACHE_NAME) {
                         console.log(`🗑️ Удаляем старый кэш: ${cacheName}`);
                         return caches.delete(cacheName);
                     }
@@ -78,7 +78,7 @@ async function handleStaticRequest(event) {
     try {
         const networkResponse = await fetch(event.request);
         if (networkResponse && networkResponse.ok) {
-            cache.put(event.request, networkResponse.clone());
+            await cache.put(event.request, networkResponse.clone());
         }
         return networkResponse;
     } catch (error) {
@@ -99,7 +99,10 @@ async function handleOtherRequest(event) {
     } catch (error) {
         const cache = await caches.open(CACHE_NAME);
         const cachedResponse = await cache.match(event.request);
-        return cachedResponse || fetch(event.request);
+        return cachedResponse || new Response('Оффлайн режим', {
+            status: 503,
+            headers: { 'Content-Type': 'text/plain' }
+        });
     }
 }
 
@@ -130,18 +133,26 @@ self.addEventListener('push', event => {
 
 self.addEventListener('notificationclick', event => {
     event.notification.close();
-    const targetUrl = (event.notification.data && event.notification.data.url) || '/';
+    const requestedUrl = (event.notification.data && event.notification.data.url) || '/';
+    let targetUrl = self.location.origin + '/';
+    try {
+        const parsedUrl = new URL(requestedUrl, self.location.origin);
+        if (parsedUrl.origin === self.location.origin) targetUrl = parsedUrl.href;
+    } catch (error) {}
 
     event.waitUntil(
         clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clientList => {
-            for (const client of clientList) {
-                if (client.url.includes(self.location.origin) && 'focus' in client) {
-                    return client.focus();
-                }
+            const appClient = clientList.find((client) => {
+                try { return new URL(client.url).origin === self.location.origin; }
+                catch (error) { return false; }
+            });
+            if (appClient) {
+                const navigate = typeof appClient.navigate === 'function'
+                    ? appClient.navigate(targetUrl)
+                    : Promise.resolve();
+                return Promise.resolve(navigate).then(() => appClient.focus());
             }
-            if (clients.openWindow) {
-                return clients.openWindow(targetUrl);
-            }
+            if (clients.openWindow) return clients.openWindow(targetUrl);
         })
     );
 });

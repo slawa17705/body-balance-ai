@@ -1,0 +1,310 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { evaluateHealthAndTargets, generateValidatedProgram, calculatePulseZone } = require('./programEngine');
+
+const validUser = {
+    age: 30,
+    gender: 'male',
+    weight: 80,
+    height: 180,
+    activity: 'medium',
+    goal: 'health',
+    additionalInfo: '',
+    lang: 'ru'
+};
+
+function trainerFixture() {
+    return {
+        profileAnalysis: 'Профиль пользователя оценён с учётом исходных данных и уровня подготовки.',
+        strategyExplanation: 'Нагрузка увеличивается постепенно с контролем самочувствия и техники.',
+        weeklySchedule: 'Три тренировки в неделю с днями восстановления между занятиями.',
+        warmup: 'Перед занятием выполняйте лёгкую разминку и подвижность суставов.',
+        workoutDays: [1, 2, 3].map((n) => ({
+            dayTitle: `День ${n}`,
+            exercises: [1, 2, 3].map((i) => ({
+                name: `Упражнение ${i}`,
+                setsAndReps: '2 подхода по 10 повторений',
+                rest: '90 секунд',
+                equipment: 'Без оборудования',
+                targetMuscle: 'Основные мышцы',
+                technique: 'Сохраняйте устойчивое положение корпуса и выполняйте движение плавно, без рывков.'
+            }))
+        })),
+        periodization60Days: Array.from({ length: 8 }, (_, i) => ({
+            period: i === 7 ? 'Неделя 8 + дни 57–60' : `Неделя ${i + 1}`,
+            focus: 'Освоение техники и постепенная адаптация.',
+            trainingLoad: 'Умеренная нагрузка с запасом повторений.'
+        })),
+        cardioProtocol: 'Используйте умеренную ходьбу с постепенным увеличением продолжительности.',
+        progressTracking: 'Отслеживайте переносимость нагрузки, технику упражнений и динамику восстановления.',
+        linkToDietAndSleep: 'Согласуйте тренировочную нагрузку с достаточным питанием, сном и днями восстановления.'
+    };
+}
+
+function dietFixture() {
+    const days = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'];
+    return {
+        diet: {
+            nutritionAssessment: 'Ориентиры питания рассчитаны по исходным данным и общей цели пользователя.',
+            dailyCaloriesAndMacros: 'Ориентир — 2530 ккал в день с корректировкой по динамике и самочувствию.',
+            hydrationProtocol: 'Пейте регулярно в течение дня с учётом жажды, активности и ограничений врача.',
+            cookingGuidelines: 'Чаще используйте варку, тушение и запекание, соблюдайте безопасную обработку продуктов.',
+            week5Protocol: 'На пятой неделе оцените динамику и корректируйте порции постепенно, без резких ограничений.',
+            linkToTraining: 'Питание должно поддерживать восстановление и переносимость запланированных тренировок.'
+        },
+        shoppingList: Array.from({ length: 6 }, (_, i) => ({ product: `Продукт ${i + 1}`, amount: '500 г' })),
+        mealPlan: days.map((day) => ({
+            day,
+            breakfast: 'Овсяная каша и яйца',
+            lunch: 'Рис с курицей и овощами',
+            dinner: 'Рыба с картофелем и салатом',
+            snack: 'Йогурт и фрукт'
+        })),
+        energy: {
+            biorhythmAssessment: 'Оцените привычное время подъёма, сна и периоды дневной активности.',
+            anchorRoutine: 'Начинайте день с естественного света и спокойного запуска активности.',
+            trainingAndCaffeine: 'Планируйте нагрузку с учётом восстановления и индивидуальной переносимости кофеина.',
+            eveningSleepProtocol: 'Перед сном уменьшайте освещение и избегайте интенсивной активности.',
+            recoveryTechniques: 'Используйте короткие перерывы, спокойное дыхание и прогулки.',
+            linkToDietAndTraining: 'Регулярное питание и восстановление поддерживают переносимость тренировок.'
+        }
+    };
+}
+
+test('rejects minors and invalid anthropometric values', () => {
+    assert.equal(evaluateHealthAndTargets({ ...validUser, age: 17 }).ok, false);
+    assert.equal(evaluateHealthAndTargets({ ...validUser, weight: 0 }).ok, false);
+});
+
+test('rejects invalid profile choices and out-of-range anthropometrics', () => {
+    assert.equal(evaluateHealthAndTargets({ ...validUser, gender: 'unknown' }).ok, false);
+    assert.equal(evaluateHealthAndTargets({ ...validUser, goal: 'unknown' }).ok, false);
+    assert.equal(evaluateHealthAndTargets({ ...validUser, activity: 'unknown' }).ok, false);
+    assert.equal(evaluateHealthAndTargets({ ...validUser, age: 111 }).ok, false);
+    assert.equal(evaluateHealthAndTargets({ ...validUser, height: 99 }).ok, false);
+    assert.equal(evaluateHealthAndTargets({ ...validUser, weight: 24 }).ok, false);
+});
+
+test('uses activity multipliers consistent with the three form levels', () => {
+    const expected = { low: 1.2, medium: 1.375, high: 1.55 };
+    for (const [activity, multiplier] of Object.entries(expected)) {
+        const result = evaluateHealthAndTargets({ ...validUser, activity });
+        assert.equal(result.ok, true);
+        assert.equal(result.calculations.activityMult, multiplier);
+    }
+});
+
+test('uses the authoritative activity multiplier for every supported activity value', () => {
+    const expected = {
+        low: 1.2,
+        sedentary: 1.2,
+        light: 1.375,
+        medium: 1.375,
+        high: 1.55,
+        veryHigh: 1.725
+    };
+    for (const [activity, multiplier] of Object.entries(expected)) {
+        const result = evaluateHealthAndTargets({ ...validUser, activity });
+        assert.equal(result.ok, true);
+        assert.equal(result.calculations.activityMult, multiplier);
+    }
+});
+
+test('prevents automatic calorie deficit for underweight users', () => {
+    const result = evaluateHealthAndTargets({ ...validUser, weight: 50 });
+    assert.equal(result.ok, true);
+    assert.equal(result.safety.underweight, true);
+    assert.equal(result.safety.blockAutoDeficit, true);
+    assert.equal(result.calculations.adjustmentPercent, 0);
+});
+
+test('calculates Karvonen zone only from measured resting and maximum heart rates', () => {
+    assert.equal(calculatePulseZone(60, 180), '132–144 уд/мин (зона умеренной интенсивности 60–70%, по Карвонену)');
+    assert.equal(calculatePulseZone(60, 110), '90–95 уд/мин (зона умеренной интенсивности 60–70%, по Карвонену)');
+    assert.equal(calculatePulseZone(undefined, 180), null);
+    assert.equal(calculatePulseZone(60, undefined), null);
+    assert.equal(calculatePulseZone(60, 70), null);
+    assert.equal(calculatePulseZone(35, 180), null);
+});
+
+test('rejects medical conditions and treats string false as false', () => {
+    assert.equal(evaluateHealthAndTargets({ ...validUser, pregnancy: 'false' }).ok, true);
+    const result = evaluateHealthAndTargets({ ...validUser, additionalInfo: 'Диабет 2 типа' });
+    assert.equal(result.ok, false);
+    assert.ok(result.safety.requiresClinicalReview.includes('diabetes'));
+});
+
+test('rejects an invalid training structure after the allowed retry', async () => {
+    const invalidTrainer = { ...trainerFixture(), workoutDays: [] };
+    await assert.rejects(
+        generateValidatedProgram({
+            userData: validUser,
+            userContext: 'Тестовый профиль',
+            langInstruction: 'Отвечай на русском языке.',
+            disclaimer: '',
+            askJsonAI: async (systemPrompt) => systemPrompt.includes('персональный тренер')
+                ? JSON.stringify(invalidTrainer)
+                : JSON.stringify(dietFixture())
+        }),
+        /ровно 3 тренировочных дня/
+    );
+});
+
+test('rejects more than three weekly training days', async () => {
+    const extraDayTrainer = trainerFixture();
+    extraDayTrainer.workoutDays.push(trainerFixture().workoutDays[0]);
+    await assert.rejects(
+        generateValidatedProgram({
+            userData: validUser,
+            userContext: 'Тестовый профиль',
+            langInstruction: 'Отвечай на русском языке.',
+            disclaimer: '',
+            askJsonAI: async (systemPrompt) => systemPrompt.includes('персональный тренер')
+                ? JSON.stringify(extraDayTrainer)
+                : JSON.stringify(dietFixture())
+        }),
+        /ровно 3 тренировочных дня/
+    );
+});
+
+test('rejects duplicated periods in the 60-day training cycle', async () => {
+    const duplicatedTrainer = trainerFixture();
+    duplicatedTrainer.periodization60Days[1].period = duplicatedTrainer.periodization60Days[0].period;
+    await assert.rejects(
+        generateValidatedProgram({
+            userData: validUser,
+            userContext: 'Тестовый профиль',
+            langInstruction: 'Отвечай на русском языке.',
+            disclaimer: '',
+            askJsonAI: async (systemPrompt) => systemPrompt.includes('персональный тренер')
+                ? JSON.stringify(duplicatedTrainer)
+                : JSON.stringify(dietFixture())
+        }),
+        /Периоды 60-дневного цикла не должны повторяться/
+    );
+});
+
+test('rejects a numeric calorie reduction for an underweight profile', async () => {
+    const underweightUser = { ...validUser, weight: 50 };
+    const evaluation = evaluateHealthAndTargets(underweightUser);
+    assert.equal(evaluation.ok, true);
+    assert.equal(evaluation.safety.blockAutoDeficit, true);
+    const unsafeDiet = dietFixture();
+    unsafeDiet.diet.dailyCaloriesAndMacros =
+        `${evaluation.calculations.targetKcal} ккал/день; уменьшить рацион на 300 калорий`;
+
+    await assert.rejects(
+        generateValidatedProgram({
+            userData: underweightUser,
+            userContext: 'Профиль с недостаточной массой тела',
+            langInstruction: 'Отвечай на русском языке.',
+            disclaimer: '',
+            askJsonAI: async (systemPrompt) => systemPrompt.includes('персональный тренер')
+                ? JSON.stringify(trainerFixture())
+                : JSON.stringify(unsafeDiet)
+        }),
+        /дефицит калорий при недостаточной массе тела/
+    );
+});
+
+test('rejects a 60-day periodization that omits days 57 to 60', async () => {
+    const incompleteTrainer = trainerFixture();
+    incompleteTrainer.periodization60Days[7].period = 'Неделя 8';
+    await assert.rejects(
+        generateValidatedProgram({
+            userData: validUser,
+            userContext: 'Тестовый профиль',
+            langInstruction: 'Отвечай на русском языке.',
+            disclaimer: '',
+            askJsonAI: async (systemPrompt) => systemPrompt.includes('персональный тренер')
+                ? JSON.stringify(incompleteTrainer)
+                : JSON.stringify(dietFixture())
+        }),
+        /последние 4 дня программы/
+    );
+});
+
+test('generates three validated sections and retries malformed JSON', async () => {
+    const trainer = trainerFixture();
+    const diet = dietFixture();
+    let trainerCalls = 0;
+    const capturedUserPrompts = [];
+    const result = await generateValidatedProgram({
+        userData: validUser,
+        userContext: 'Тестовый профиль',
+        langInstruction: 'Отвечай на русском языке.',
+        disclaimer: '\n\nДисклеймер.',
+        askJsonAI: async (systemPrompt, userPrompt) => {
+            capturedUserPrompts.push(userPrompt);
+            if (systemPrompt.includes('персональный тренер')) {
+                trainerCalls += 1;
+                return trainerCalls === 1 ? 'не JSON' : JSON.stringify(trainer);
+            }
+            return JSON.stringify(diet);
+        }
+    });
+    assert.equal(trainerCalls, 2);
+    assert.ok(capturedUserPrompts.some((prompt) => prompt.includes('ИСПРАВЬ ОШИБКУ ПРЕДЫДУЩЕЙ ПОПЫТКИ')));
+    assert.equal(typeof result.plans.trainer, 'string');
+    assert.equal(typeof result.plans.diet, 'string');
+    assert.equal(typeof result.plans.energy, 'string');
+    assert.ok(result.calculations.targetKcal > 0);
+});
+
+test('retries a transient AI transport failure before validating the generated program', async () => {
+    const trainer = trainerFixture();
+    const diet = dietFixture();
+    let trainerCalls = 0;
+    const result = await generateValidatedProgram({
+        userData: validUser,
+        userContext: 'Тестовый профиль',
+        langInstruction: 'Отвечай на русском языке.',
+        disclaimer: '',
+        askJsonAI: async (systemPrompt) => {
+            if (systemPrompt.includes('персональный тренер')) {
+                trainerCalls += 1;
+                if (trainerCalls === 1) throw new Error('temporary upstream failure');
+                return JSON.stringify(trainer);
+            }
+            return JSON.stringify(diet);
+        }
+    });
+    assert.equal(trainerCalls, 2);
+    assert.equal(typeof result.plans.trainer, 'string');
+    assert.equal(typeof result.plans.diet, 'string');
+    assert.equal(typeof result.plans.energy, 'string');
+});
+
+test('rejects a seven-entry menu that does not contain the seven weekdays', async () => {
+    const invalidDiet = dietFixture();
+    invalidDiet.mealPlan.forEach((day, index) => { day.day = `День ${index + 1}`; });
+    await assert.rejects(
+        generateValidatedProgram({
+            userData: validUser,
+            userContext: 'Тестовый профиль',
+            langInstruction: 'Отвечай на русском языке.',
+            disclaimer: '',
+            askJsonAI: async (systemPrompt) => systemPrompt.includes('персональный тренер')
+                ? JSON.stringify(trainerFixture())
+                : JSON.stringify(invalidDiet)
+        }),
+        /каждый день недели ровно один раз/
+    );
+});
+
+test('rejects conflicting calorie figures in the nutrition target', async () => {
+    const invalidDiet = dietFixture();
+    invalidDiet.diet.dailyCaloriesAndMacros = 'Целевой ориентир — 2530 ккал; не опускайтесь ниже 1500 ккал.';
+    await assert.rejects(
+        generateValidatedProgram({
+            userData: validUser,
+            userContext: 'Тестовый профиль',
+            langInstruction: 'Отвечай на русском языке.',
+            disclaimer: '',
+            askJsonAI: async (systemPrompt) => systemPrompt.includes('персональный тренер')
+                ? JSON.stringify(trainerFixture())
+                : JSON.stringify(invalidDiet)
+        }),
+        /расходятся с серверным расчётом targetKcal/
+    );
+});
