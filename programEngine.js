@@ -94,7 +94,7 @@ function validateTrainerJson(tr, safety) {
                 return 'В упражнении отсутствуют обязательные параметры нагрузки или инвентаря.';
             }
             const name = String(ex.name || '').toLowerCase();
-            if (/(?:тяга|тяг[аиу]|гребл)[^.!?]{0,50}полотенц|полотенц[^.!?]{0,50}(?:тяга|тяг[аиу]|гребл|имитац)|имитац[^.!?]{0,50}полотенц/i.test(name)) return 'Обнаружено запрещённое имитационное упражнение с полотенцем.';
+            if (/полотенц|towel/i.test(JSON.stringify(ex))) return 'Упражнения с полотенцем полностью запрещены: удалите любое упоминание полотенца из упражнения.';
             if ((safety.varicose || safety.spineOrJoints || safety.obesity) &&
                 /(прыжк|берпи|джампинг|плиометр|становая|приседания?\s+со\s+штангой|прыжков|jump|burpee|deadlift)/i.test(name)) {
                 return `Обнаружено потенциально рискованное упражнение (${ex.name}) при заявленных ограничениях.`;
@@ -247,7 +247,7 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
         'Ты — персональный тренер системы «Баланс тела». Не упоминай фамилии авторов методик, не ставь диагнозы. Верни СТРОГО валидный JSON-объект без markdown-обёртки.',
         langInstruction,
         `Проверенные расчёты и медицинские флаги: ${systemDataSummary}`,
-        'Правила: Для женщин (без противопоказаний) приоритет Full Body 3 раза в неделю (ноги, ягодицы, спина, грудь, руки, кор — без танцев и аэробики). Для мужчин — 3-дневный сплит. Дорожка строго по accessTrack (home_no_equipment = без снарядов и без имитаций с полотенцем). При varicose, spineOrJoints или obesity исключить прыжки, становую с пола и приседания со штангой на плечах.',
+        'Правила: Для женщин (без противопоказаний) приоритет Full Body 3 раза в неделю (ноги, ягодицы, спина, грудь, руки, кор — без танцев и аэробики). Для мужчин — 3-дневный сплит. Полотенца полностью запрещены как инвентарь и средство выполнения упражнений: не предлагай тяги, растяжки, скольжения, сопротивление или любые другие движения с полотенцем; не упоминай полотенце в названии, технике или инвентаре. Дорожка строго по accessTrack. При varicose, spineOrJoints или obesity исключить прыжки, становую с пола и приседания со штангой на плечах.',
         'JSON-схема: { "profileAnalysis": "string", "strategyExplanation": "string", "weeklySchedule": "string", "warmup": "string", "workoutDays": [ { "dayTitle": "string", "exercises": [ { "name": "string", "setsAndReps": "string", "rest": "string", "equipment": "string", "targetMuscle": "string", "technique": "подробно: исходное положение, траектория, плавный темп, дыхание, частые ошибки" } ] } ], "periodization60Days": [ { "period": "Дни 1–7", "focus": "string", "trainingLoad": "string" }, { "period": "Дни 8–14", "focus": "string", "trainingLoad": "string" }, { "period": "Дни 15–21", "focus": "string", "trainingLoad": "string" }, { "period": "Дни 22–28", "focus": "string", "trainingLoad": "string" }, { "period": "Дни 29–35", "focus": "string", "trainingLoad": "string" }, { "period": "Дни 36–42", "focus": "string", "trainingLoad": "string" }, { "period": "Дни 43–49", "focus": "string", "trainingLoad": "string" }, { "period": "Дни 50–60", "focus": "string", "trainingLoad": "string" } ], "cardioProtocol": "string", "progressTracking": "string", "linkToDietAndSleep": "string" }'
     ].join('\n');
 
