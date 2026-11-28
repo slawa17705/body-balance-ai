@@ -220,7 +220,7 @@ test('rejects a 60-day periodization that omits days 57 to 60', async () => {
                 ? JSON.stringify(incompleteTrainer)
                 : JSON.stringify(dietFixture())
         }),
-        /последние 4 дня программы/
+        /дни 1–60/
     );
 });
 
