@@ -16,7 +16,6 @@ jobs:
     timeout-minutes: 10
     env:
       PROXY_API_KEY: ${{ secrets.PROXY_API_KEY }}
-      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
       AI_ENDPOINT: ${{ vars.AI_ENDPOINT }}
       AI_MODEL: ${{ vars.AI_MODEL }}
       QUOTE_MODEL: ${{ vars.QUOTE_MODEL }}
