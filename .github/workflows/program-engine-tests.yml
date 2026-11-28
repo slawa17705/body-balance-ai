@@ -24,3 +24,23 @@ jobs:
         run: node --check programEngine.js
       - name: Run program engine tests
         run: npm test
+      - name: Install runtime dependencies
+        run: npm install --ignore-scripts --no-package-lock --no-audit --no-fund
+      - name: Smoke test HTTP server
+        run: |
+          PORT=4173 node server.js > /tmp/body-balance-server.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 20); do
+            if curl --silent --fail http://127.0.0.1:4173/health; then
+              echo "Server health endpoint OK"
+              exit 0
+            fi
+            if ! kill -0 "$SERVER_PID" 2>/dev/null; then
+              cat /tmp/body-balance-server.log
+              exit 1
+            fi
+            sleep 1
+          done
+          cat /tmp/body-balance-server.log
+          exit 1
