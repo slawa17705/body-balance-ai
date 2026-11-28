@@ -33,7 +33,7 @@ app.use((req, res, next) => {
     next();
 });
 app.use(express.json({ limit: '50kb' }));
-app.use(express.static('public', { dotfiles: 'deny' }));
+app.use(express.static(path.join(__dirname, 'public'), { dotfiles: 'deny' }));
 
 const rateLimitMap = new Map();
 const mentorAuthFailures = new Map();
@@ -118,7 +118,9 @@ app.use('/api/', (req, res, next) => {
     next();
 });
 
-// Cookie-authenticated state-changing API requests must originate from this exact origin.
+// Cookie-authenticated state-changing API requests must be same-origin.
+// Account for TLS termination at a trusted reverse proxy: req.protocol may be http
+// when the public browser origin is https, while the host remains identical.
 app.use('/api/', (req, res, next) => {
     if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) return next();
 
@@ -128,8 +130,14 @@ app.use('/api/', (req, res, next) => {
     if (source) {
         try {
             const sourceOrigin = new URL(source).origin;
-            const requestOrigin = new URL(`${req.protocol}://${req.get('host')}`).origin;
-            if (sourceOrigin !== requestOrigin) {
+            const requestHost = String(req.get('host') || '').toLowerCase();
+            const requestOrigin = new URL(`${req.protocol}://${requestHost}`).origin;
+            const secureRequestOrigin = requestHost ? `https://${requestHost}` : '';
+            const configuredPublicOrigin = process.env.PUBLIC_ORIGIN
+                ? new URL(process.env.PUBLIC_ORIGIN).origin
+                : `https://${canonicalHost}`;
+            const allowedOrigins = new Set([requestOrigin, secureRequestOrigin, configuredPublicOrigin].filter(Boolean));
+            if (!allowedOrigins.has(sourceOrigin)) {
                 return res.status(403).json({ success: false, error: 'Запрос отклонён: недопустимый источник.' });
             }
         } catch (error) {
