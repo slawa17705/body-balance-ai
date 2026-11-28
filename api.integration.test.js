@@ -278,6 +278,47 @@ test('full-program API retries malformed AI JSON and never persists a partial pr
         assert.equal(planEntry.plans.diet.version, 14);
         assert.equal(planEntry.plans.energy.version, 14);
 
+        // A changed questionnaire must not create another cache identity or evade the session/IP quota.
+        const changedProfileResponse = await apiFetch(baseUrl + '/api/full-program', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ userData: { ...payload.userData, weight: 91, height: 185, age: 35 } })
+        });
+        const changedProfileResult = await changedProfileResponse.json();
+        assert.equal(changedProfileResponse.status, 200);
+        assert.equal(changedProfileResult.cached, true);
+        assert.equal(changedProfileResult.quotaLimited, true);
+        assert.deepEqual(changedProfileResult.plans, successData.plans, 'quota response must return the session saved plan, not generate a new profile');
+
+        // A separate cookie session on the same IP is also subject to the IP quota.
+        const secondSessionQuotaResponse = await secondApiFetch(baseUrl + '/api/full-program', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ userData: { ...payload.userData, additionalInfo: 'different-session-same-ip' } })
+        });
+        const secondSessionQuota = await secondSessionQuotaResponse.json();
+        assert.equal(secondSessionQuotaResponse.status, 429);
+        assert.match(secondSessionQuota.error, /60 дней|60-day/i);
+
+        // The mentor password creates a short-lived signed HttpOnly session that bypasses quota.
+        const mentorApiFetch = createApiClient();
+        const mentorLoginResponse = await mentorApiFetch(baseUrl + '/api/mentor/chats', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ password: 'integration-mentor-password' })
+        });
+        assert.equal(mentorLoginResponse.status, 200);
+        assert.match(mentorLoginResponse.headers.get('set-cookie') || '', /bt_mentor_session=.*HttpOnly/i);
+        const mentorGenerationResponse = await mentorApiFetch(baseUrl + '/api/full-program', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ userData: { ...payload.userData, weight: 87, additionalInfo: 'mentor-test-profile' } })
+        });
+        const mentorGeneration = await mentorGenerationResponse.json();
+        assert.equal(mentorGenerationResponse.status, 200, JSON.stringify(mentorGeneration));
+        assert.equal(mentorGeneration.success, true);
+        assert.equal(mentorGeneration.cached, false, 'a valid mentor session must bypass generation quotas');
+
         const feedbackPayload = {
             dayNumber: 1,
             message: 'Самочувствие хорошее, нагрузка умеренная.',
