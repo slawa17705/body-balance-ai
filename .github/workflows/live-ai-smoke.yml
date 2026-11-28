@@ -1,0 +1,31 @@
+name: Live AI provider smoke test
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_cost:
+        description: "Confirm that this test sends real requests and may incur AI provider charges"
+        required: true
+        type: boolean
+        default: false
+
+jobs:
+  live-ai:
+    if: ${{ inputs.confirm_cost == true }}
+    runs-on: ubuntu-latest
+    env:
+      PROXY_API_KEY: ${{ secrets.PROXY_API_KEY }}
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      AI_ENDPOINT: ${{ vars.AI_ENDPOINT }}
+      AI_MODEL: ${{ vars.AI_MODEL }}
+      QUOTE_MODEL: ${{ vars.QUOTE_MODEL }}
+      PORT: 4174
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install runtime dependencies
+        run: npm install --ignore-scripts --no-package-lock --no-audit --no-fund
+      - name: Run real-provider full-program smoke test
+        run: npm run test:ai-live
