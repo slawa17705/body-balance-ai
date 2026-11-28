@@ -3079,43 +3079,9 @@ if (shouldInvalidatePlanCache) {
                     }
                 }
 
-                // Подбор залов в городе (открытие карт во встроенном браузере за 0 ₽)
-                const gymModal = document.getElementById('gym-finder-modal');
-                document.getElementById('open-gym-finder-btn')?.addEventListener('click', () => {
-                    if (gymModal) gymModal.classList.add('open');
-                });
-                document.getElementById('gym-finder-close')?.addEventListener('click', () => {
-                    if (gymModal) gymModal.classList.remove('open');
-                });
+                // Gym finder handlers are isolated in /client-compat.js to survive unrelated app-script failures.
 
-                function buildGymSearchQuery() {
-                    const city = document.getElementById('gym-city-input')?.value?.trim() || 'Москва';
-                    const u = getFormData();
-                    let spec = 'фитнес клуб тренажерный зал';
-                    if (u.additionalInfo && /(грыж|спин|позвоноч|сустав|колен|травм|реабилит)/i.test(u.additionalInfo)) {
-                        spec = 'фитнес клуб бассейн ЛФК реабилитация';
-                    } else if (u.goal === 'endurance') {
-                        spec = 'фитнес клуб кардио бассейн единоборства';
-                    } else if (u.goal === 'muscle-gain') {
-                        spec = 'тренажерный зал силовые тренажеры';
-                    }
-                    return `${spec} ${city}`;
-                }
-
-                document.getElementById('gym-search-yandex')?.addEventListener('click', () => {
-                    const q = encodeURIComponent(buildGymSearchQuery());
-                    if (gymModal) gymModal.classList.remove('open');
-                    window.open('https://' + 'yandex.ru/maps/?text=' + q, '_blank', 'noopener');
-                });
-
-                document.getElementById('gym-search-2gis')?.addEventListener('click', () => {
-                    const q = encodeURIComponent(buildGymSearchQuery());
-                    if (gymModal) gymModal.classList.remove('open');
-                    window.open('https://' + '2gis.ru/search/' + q, '_blank', 'noopener');
-                });
-
-
-            // Личный чат с VIP-наставником (строго внутри приложения, без сторонних мессенджеров)
+                // Личный чат с VIP-наставником (строго внутри приложения, без сторонних мессенджеров)
             const vipChatModal = document.getElementById('vip-chat-modal');
             const vipChatHistory = document.getElementById('vip-chat-history');
 
@@ -3409,6 +3375,7 @@ footer a, .footer a, [class*="footer"] a {
 </style>
 
         
+    <script src="/client-compat.js" defer></script>
 </body>
 
 </html>
