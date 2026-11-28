@@ -22,6 +22,9 @@ jobs:
         run: node --check server.js
       - name: Check program engine syntax
         run: node --check programEngine.js
+
+      - name: Check live AI smoke script syntax
+        run: node --check scripts/live-ai-smoke.js
       - name: Install runtime dependencies
         run: npm install --ignore-scripts --no-package-lock --no-audit --no-fund
       - name: Audit production dependencies
