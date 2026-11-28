@@ -110,8 +110,7 @@ app.use('/api/', (req, res, next) => {
     next();
 });
 
-// Core API identity is a server-issued, HttpOnly bearer cookie.
-// The legacy x-device-id header remains only for the deferred VIP subsystem.
+// API identity is a server-issued, HttpOnly bearer cookie; client-supplied device IDs are not trusted.
 app.use('/api/', (req, res, next) => {
     const cookieHeader = String(req.headers.cookie || '');
     const cookiePair = cookieHeader.split(';').map((part) => part.trim())
@@ -141,16 +140,6 @@ const CACHE_FILE = path.join(CACHE_DIR, 'ai-cache.json');
 
 const cacheStore = createCacheStore(CACHE_FILE);
 const { loadCache, updateCache } = cacheStore;
-
-// Legacy x-device-id fingerprint for deferred VIP routes only; core APIs use the server-issued HttpOnly cookie.
-function getClientFingerprint(req) {
-    const deviceId = String(req.headers['x-device-id'] || req.body?.deviceId || '').trim();
-    if (deviceId && deviceId.length >= 16) {
-        return crypto.createHash('sha256').update('dev_' + deviceId).digest('hex').slice(0, 24);
-    }
-    return 'anon_' + crypto.randomBytes(12).toString('hex');
-}
-
 
 // Эталонный ключ физиологии для планов (не зависит от имени «Вася/Петя» и точного возраста до года)
 function getPlanPhysKey(req) {
@@ -1302,7 +1291,7 @@ app.post('/api/vip-message', (req, res) => {
         return res.status(400).json({ success: false, error: 'Введите сообщение для наставника.' });
     }
 
-    const clientId = getClientFingerprint(req);
+    const clientId = req.coreClientKey;
     const access = getVipAccessStatus(clientId);
 if (!access.allowed) {
     return res.status(403).json({ success: false, needVip: true, error: 'Бесплатный 3-дневный тестовый период завершён. Введите VIP-код на 60 дней.' });
@@ -1345,7 +1334,7 @@ if (!access.allowed) {
 
 
 app.get('/api/vip-messages', (req, res) => {
-    const clientId = getClientFingerprint(req);
+    const clientId = req.coreClientKey;
     const chats = loadVipChats();
     const access = getVipAccessStatus(clientId);
     res.json({
@@ -1384,7 +1373,7 @@ app.post('/api/mentor/subscribe-push', (req, res) => {
     res.json({ success: true });
 });
 app.post('/api/vip-activate', (req, res) => {
-    const clientId = getClientFingerprint(req);
+    const clientId = req.coreClientKey;
     const rawCode = String(req.body?.code || '').trim().toUpperCase();
     const codes = loadVipCodes();
     const entry = codes[rawCode];
