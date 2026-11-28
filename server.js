@@ -213,7 +213,7 @@ function getUserPlanKey(req) {
 const { endpoint: AI_ENDPOINT, model: AI_MODEL, quoteModel: QUOTE_MODEL } = resolveAIConfig(process.env);
 
 function getAiKey() {
-    return process.env.PROXY_API_KEY || process.env.OPENROUTER_API_KEY || "";
+    return process.env.PROXY_API_KEY || "";
 }
 
 app.get('/api/get-ai-key', (req, res) => {
