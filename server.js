@@ -949,37 +949,37 @@ app.post('/api/daily-feedback', async (req, res) => {
 
         const reply = await askAI(systemPrompt, userPrompt, 400);
 
-        // Reload after the AI call: another request may have completed while this one awaited.
-        const latestCache = loadCache();
-        if (!latestCache[clientKey]) latestCache[clientKey] = { createdAt: Date.now(), plans: {} };
-        const latestUserEntry = latestCache[clientKey];
-        if (!Array.isArray(latestUserEntry.dailyFeedbacks)) latestUserEntry.dailyFeedbacks = [];
-
-        if (latestUserEntry.dailyFeedbacks.some((item) => item.date === todayStr)) {
+        // Re-check quota and persist under one cross-process lock to prevent duplicate daily reviews.
+        const commit = updateCache((latestCache) => {
+            if (!latestCache[clientKey]) latestCache[clientKey] = { createdAt: Date.now(), plans: {} };
+            const latestUserEntry = latestCache[clientKey];
+            if (!Array.isArray(latestUserEntry.dailyFeedbacks)) latestUserEntry.dailyFeedbacks = [];
+            if (latestUserEntry.dailyFeedbacks.some((item) => item.date === todayStr)) {
+                return { limited: 'daily' };
+            }
+            if (latestUserEntry.dailyFeedbacks.length >= MAX_DAILY_FEEDBACKS) {
+                return { limited: 'cycle' };
+            }
+            latestUserEntry.dailyFeedbacks.push({ date: todayStr });
+            return { used: latestUserEntry.dailyFeedbacks.length };
+        });
+        if (commit.limited === 'daily') {
             return res.status(429).json({
                 success: false,
-                error: lang !== 'ru'
-                    ? 'Today’s check-in has already been reviewed. Come back tomorrow!'
-                    : 'Разбор за сегодня уже получен. Возвращайтесь завтра!'
+                error: lang !== 'ru' ? 'Today’s check-in has already been reviewed. Come back tomorrow!' : 'Разбор за сегодня уже получен. Возвращайтесь завтра!'
             });
         }
-        if (latestUserEntry.dailyFeedbacks.length >= MAX_DAILY_FEEDBACKS) {
+        if (commit.limited === 'cycle') {
             return res.status(429).json({
                 success: false,
-                error: lang !== 'ru'
-                    ? 'All 5 daily check-ins for this cycle are used.'
-                    : 'Лимит из 5 ежедневных разборов за цикл исчерпан.'
+                error: lang !== 'ru' ? 'All 5 daily check-ins for this cycle are used.' : 'Лимит из 5 ежедневных разборов за цикл исчерпан.'
             });
         }
-
-        latestUserEntry.dailyFeedbacks.push({ date: todayStr });
-        saveCache(latestCache);
-
-        res.json({
+        return res.json({
             success: true,
             reply,
-            used: latestUserEntry.dailyFeedbacks.length,
-            remaining: MAX_DAILY_FEEDBACKS - latestUserEntry.dailyFeedbacks.length
+            used: commit.used,
+            remaining: MAX_DAILY_FEEDBACKS - commit.used
         });
     } catch (error) {
         console.error('🔥 Ошибка /api/daily-feedback:', error.response?.data || error.message);
@@ -1047,24 +1047,22 @@ app.post('/api/checkin-review', async (req, res) => {
         const userPrompt = `Профиль:\n${formatUserContext(userData || {}, bmiData)}\n\nОтчёт за 5 дней:\n${String(summary || '').slice(0, 1200)}`;
         const review = await askAI(systemPrompt, userPrompt, 500);
 
-        // Re-read after the AI call to avoid overwriting a review saved by a concurrent request.
-        const latestCache = loadCache();
-        if (!latestCache[clientKey]) latestCache[clientKey] = { createdAt: now, plans: {} };
-        const latestReview = latestCache[clientKey].lastCheckinReview;
-        if (latestReview && (Date.now() - latestReview.timestamp) < FIVE_DAYS_MS) {
-            const daysLeft = Math.ceil((FIVE_DAYS_MS - (Date.now() - latestReview.timestamp)) / (24 * 60 * 60 * 1000));
-            return res.json({ success: true, review: latestReview.text, cached: true, daysLeft });
-        }
-        latestCache[clientKey].lastCheckinReview = { text: review, timestamp: Date.now() };
-        latestCache[clientKey].dailyFeedbacks = [];
-        saveCache(latestCache);
-
-        res.json({
-            success: true,
-            review,
-            cached: false,
-            daysLeft: 5
+        // Commit the review and reset check-ins atomically against concurrent requests.
+        const commit = updateCache((latestCache) => {
+            if (!latestCache[clientKey]) latestCache[clientKey] = { createdAt: now, plans: {} };
+            const latestReview = latestCache[clientKey].lastCheckinReview;
+            if (latestReview && (Date.now() - latestReview.timestamp) < FIVE_DAYS_MS) {
+                return { cached: latestReview };
+            }
+            latestCache[clientKey].lastCheckinReview = { text: review, timestamp: Date.now() };
+            latestCache[clientKey].dailyFeedbacks = [];
+            return { cached: null };
         });
+        if (commit.cached) {
+            const daysLeft = Math.ceil((FIVE_DAYS_MS - (Date.now() - commit.cached.timestamp)) / (24 * 60 * 60 * 1000));
+            return res.json({ success: true, review: commit.cached.text, cached: true, daysLeft });
+        }
+        return res.json({ success: true, review, cached: false, daysLeft: 5 });
     } catch (error) {
         console.error('🔥 Ошибка /api/checkin-review:', error.response?.data || error.message);
         if (error.code === 'CACHE_READ_FAILED' || error.cacheOperation === 'write') {
