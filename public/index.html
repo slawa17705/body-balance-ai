@@ -2395,7 +2395,7 @@ if (localStorage.getItem('bt_plan_ver') !== CLIENT_PLAN_VERSION) {
 
                 function validateForm(data) {
                     if (!data.name || data.name.length < 2) return currentLang === 'en' ? 'Enter your name.' : 'Введите ваше имя (минимум 2 символа).';
-                    if (!data.age || data.age < 10 || data.age > 100) return currentLang === 'en' ? 'Enter valid age (10-100).' : 'Введите корректный возраст (от 10 до 100 лет).';
+                    if (!data.age || data.age < 18 || data.age > 100) return currentLang === 'en' ? 'Enter valid age (18-100).' : 'Введите корректный возраст (от 18 до 100 лет).';
                     if (!data.weight || data.weight < 30 || data.weight > 250) return currentLang === 'en' ? 'Enter valid weight (30-250 kg).' : 'Введите корректный вес (от 30 до 250 кг).';
                     if (!data.height || data.height < 100 || data.height > 250) return currentLang === 'en' ? 'Enter valid height (100-250 cm).' : 'Введите корректный рост (от 100 до 250 см).';
                     return null;
