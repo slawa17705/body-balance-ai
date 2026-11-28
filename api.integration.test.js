@@ -392,10 +392,10 @@ test('full-program API retries malformed AI JSON and never persists a partial pr
         assert.equal(secondVipMessagesResponse.status, 200);
         assert.equal(secondVipMessages.isVip, true, 'the second independent session retains its own trial access');
         assert.deepEqual(secondVipMessages.messages.map((message) => message.text), ['Сообщение из второй сессии']);
-        assert.equal(serverSource.includes('getClientFingerprint'), false, 'no API route may trust the legacy x-device-id fingerprint');
 
 
         const serverSource = fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8');
+        assert.equal(serverSource.includes('getClientFingerprint'), false, 'no API route may trust the legacy x-device-id fingerprint');
         const clientSource = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
         const serverVersion = Number(serverSource.match(/const PLAN_VERSION = (\d+);/)?.[1]);
         const clientVersion = Number(clientSource.match(/const CLIENT_PLAN_VERSION = '(\d+)';/)?.[1]);
