@@ -90,7 +90,7 @@ app.use('/api/', (req, res, next) => {
     const ip = String(rawIp).split(',').shift().trim();
     const now = Date.now();
     const windowMs = 60 * 1000;
-    const maxHits = 12;
+    const maxHits = Math.max(1, Number(process.env.API_RATE_LIMIT_MAX) || 12);
 
     const record = rateLimitMap.get(ip) || { count: 0, start: now };
     if (now - record.start > windowMs) {
