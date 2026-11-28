@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { resolveAIConfig } = require('./aiConfig');
 
-test('uses ProxyAPI defaults when PROXY_API_KEY is configured', () => {
+test('uses ProxyAPI endpoint and configured model defaults', () => {
     assert.deepEqual(resolveAIConfig({ PROXY_API_KEY: 'test-key' }), {
         endpoint: 'https://api.proxyapi.ru/v1/chat/completions',
         model: 'gpt-4o',
@@ -12,30 +12,26 @@ test('uses ProxyAPI defaults when PROXY_API_KEY is configured', () => {
     });
 });
 
-test('uses OpenRouter endpoint and model slugs with OPENROUTER_API_KEY', () => {
-    assert.deepEqual(resolveAIConfig({ OPENROUTER_API_KEY: 'test-key' }), {
-        endpoint: 'https://openrouter.ai/api/v1/chat/completions',
-        model: 'openai/gpt-4o',
-        quoteModel: 'deepseek/deepseek-chat'
+test('does not switch providers when an unrelated OpenRouter key is present', () => {
+    assert.deepEqual(resolveAIConfig({
+        PROXY_API_KEY: 'proxy-key',
+        OPENROUTER_API_KEY: 'unused-key'
+    }), {
+        endpoint: 'https://api.proxyapi.ru/v1/chat/completions',
+        model: 'gpt-4o',
+        quoteModel: 'deepseek-chat'
     });
 });
 
-test('prefers ProxyAPI when both provider keys are present', () => {
-    assert.equal(resolveAIConfig({
-        PROXY_API_KEY: 'proxy-key',
-        OPENROUTER_API_KEY: 'openrouter-key'
-    }).endpoint, 'https://api.proxyapi.ru/v1/chat/completions');
-});
-
-test('allows explicit endpoint and model overrides', () => {
+test('allows explicit ProxyAPI endpoint and model overrides', () => {
     assert.deepEqual(resolveAIConfig({
-        OPENROUTER_API_KEY: 'test-key',
-        AI_ENDPOINT: 'https://gateway.example.test/v1/chat/completions',
-        AI_MODEL: 'custom-main-model',
+        PROXY_API_KEY: 'test-key',
+        AI_ENDPOINT: 'https://api.proxyapi.ru/v1/chat/completions',
+        AI_MODEL: 'custom-proxy-model',
         QUOTE_MODEL: 'custom-quote-model'
     }), {
-        endpoint: 'https://gateway.example.test/v1/chat/completions',
-        model: 'custom-main-model',
+        endpoint: 'https://api.proxyapi.ru/v1/chat/completions',
+        model: 'custom-proxy-model',
         quoteModel: 'custom-quote-model'
     });
 });
