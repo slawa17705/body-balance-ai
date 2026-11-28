@@ -134,9 +134,14 @@ app.use('/api/', (req, res, next) => {
             const requestOrigin = new URL(`${req.protocol}://${requestHost}`).origin;
             const secureRequestOrigin = requestHost ? `https://${requestHost}` : '';
             const configuredPublicOrigin = process.env.PUBLIC_ORIGIN
-                ? new URL(process.env.PUBLIC_ORIGIN).origin
-                : `https://${canonicalHost}`;
-            const allowedOrigins = new Set([requestOrigin, secureRequestOrigin, configuredPublicOrigin].filter(Boolean));
+                ? new URL(process.env.PUBLIC_ORIGIN)
+                : new URL(`https://${canonicalHost}`);
+            const allowedConfiguredOrigin = configuredPublicOrigin.host.toLowerCase() === requestHost;
+            const allowedOrigins = new Set([
+                requestOrigin,
+                secureRequestOrigin,
+                ...(allowedConfiguredOrigin ? [configuredPublicOrigin.origin] : [])
+            ].filter(Boolean));
             if (!allowedOrigins.has(sourceOrigin)) {
                 return res.status(403).json({ success: false, error: 'Запрос отклонён: недопустимый источник.' });
             }
