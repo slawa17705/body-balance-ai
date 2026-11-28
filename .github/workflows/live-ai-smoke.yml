@@ -13,6 +13,7 @@ jobs:
   live-ai:
     if: ${{ inputs.confirm_cost == true }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     env:
       PROXY_API_KEY: ${{ secrets.PROXY_API_KEY }}
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
