@@ -6,6 +6,7 @@ const crypto = require('crypto');
 require('dotenv').config();
 const webpush = require('web-push');
 const { generateValidatedProgram, evaluateHealthAndTargets, calculatePulseZone } = require('./programEngine');
+const { createCacheStore } = require('./cacheStore');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
@@ -116,89 +117,9 @@ const CACHE_FILE = path.join(CACHE_DIR, 'ai-cache.json');
 // Keep the cache on startup. PLAN_VERSION checks invalidate stale plans safely at read time.
 
 
-function loadCache() {
-    try {
-        const raw = fs.readFileSync(CACHE_FILE, 'utf8');
-        const parsed = JSON.parse(raw);
-        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-            throw new Error('Файл кэша должен содержать JSON-объект.');
-        }
-        return parsed;
-    } catch (cause) {
-        if (cause.code === 'ENOENT') return {};
-        console.error('Ошибка чтения кэша:', cause.message);
-        const error = new Error('Не удалось прочитать кэш. Запись остановлена для защиты сохранённых программ.');
-        error.code = 'CACHE_READ_FAILED';
-        error.cause = cause;
-        throw error;
-    }
-}
-
-function saveCache(cacheObj) {
-    const tmpFile = `${CACHE_FILE}.${process.pid}.${crypto.randomBytes(6).toString('hex')}.tmp`;
-    try {
-        fs.writeFileSync(tmpFile, JSON.stringify(cacheObj, null, 2), { encoding: 'utf8', mode: 0o600 });
-        fs.renameSync(tmpFile, CACHE_FILE);
-        return true;
-    } catch (e) {
-        try { if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile); }
-        catch (cleanupError) { console.error('Не удалось удалить временный файл кэша:', cleanupError.message); }
-        console.error('Ошибка записи кэша:', e.message);
-        e.cacheOperation = 'write';
-        throw e;
-    }
-}
-
-// Serialize cache read-modify-write transactions across Node processes sharing CACHE_DIR.
-const CACHE_LOCK_FILE = `${CACHE_FILE}.lock`;
-function updateCache(mutator) {
-    let lockFd;
-    const waitCell = new Int32Array(new SharedArrayBuffer(4));
-    const lockTimeoutMs = 10000;
-    const startedAt = Date.now();
-    while (lockFd === undefined) {
-        try {
-            lockFd = fs.openSync(CACHE_LOCK_FILE, 'wx', 0o600);
-            try {
-                fs.writeFileSync(lockFd, JSON.stringify({ pid: process.pid, createdAt: Date.now() }));
-            } catch (writeError) {
-                try { fs.closeSync(lockFd); } catch (closeError) {}
-                lockFd = undefined;
-                try { fs.unlinkSync(CACHE_LOCK_FILE); } catch (unlinkError) {}
-                throw writeError;
-            }
-        } catch (error) {
-            if (error.code !== 'EEXIST') { error.cacheOperation = 'write'; throw error; }
-            try {
-                const stat = fs.statSync(CACHE_LOCK_FILE);
-                if (Date.now() - stat.mtimeMs > 30000) { fs.unlinkSync(CACHE_LOCK_FILE); continue; }
-            } catch (statError) {
-                if (statError.code === 'ENOENT') continue;
-                statError.cacheOperation = 'write';
-                throw statError;
-            }
-            if (Date.now() - startedAt >= lockTimeoutMs) {
-                const timeoutError = new Error('Истекло время ожидания блокировки кэша.');
-                timeoutError.cacheOperation = 'write';
-                throw timeoutError;
-            }
-            Atomics.wait(waitCell, 0, 0, 50);
-        }
-    }
-    try {
-        const latestCache = loadCache();
-        const result = mutator(latestCache);
-        saveCache(latestCache);
-        return result;
-    } catch (error) {
-        if (error.code !== 'CACHE_READ_FAILED') error.cacheOperation = 'write';
-        throw error;
-    } finally {
-        try { fs.closeSync(lockFd); } catch (error) {}
-        try { fs.unlinkSync(CACHE_LOCK_FILE); }
-        catch (error) { if (error.code !== 'ENOENT') console.error('Не удалось освободить блокировку кэша:', error.message); }
-    }
-}
+const { createCacheStore } = require('./cacheStore');
+const cacheStore = createCacheStore(CACHE_FILE);
+const { loadCache, saveCache, updateCache } = cacheStore;
 
 // Личный ключ пользователя для переписки с наставником и дневных разборов (никогда не пересекается между людьми)
 function getClientFingerprint(req) {
