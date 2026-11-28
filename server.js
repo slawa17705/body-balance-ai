@@ -285,6 +285,14 @@ function createMentorSessionToken(expiresAt) {
 }
 
 function hasValidMentorSession(req) {
+    const expectedPass = process.env.MENTOR_PASSWORD || '';
+    const suppliedHeader = String(req.get('x-mentor-key') || '');
+    if (expectedPass && suppliedHeader) {
+        const aPass = Buffer.from(expectedPass);
+        const bPass = Buffer.from(suppliedHeader);
+        if (aPass.length === bPass.length && crypto.timingSafeEqual(aPass, bPass)) return true;
+    }
+
     const secret = process.env.MENTOR_SESSION_SECRET || process.env.MENTOR_PASSWORD || '';
     if (!secret) return false;
     const pair = String(req.headers.cookie || '').split(';').map((part) => part.trim())
@@ -300,6 +308,7 @@ function hasValidMentorSession(req) {
     const b = Buffer.from(expected, 'hex');
     return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
+
 
 function setMentorSessionCookie(res, req) {
     const expiresAt = Date.now() + MENTOR_SESSION_TTL_MS;
