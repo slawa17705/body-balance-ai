@@ -174,9 +174,18 @@ async function askAI(systemPrompt, userPrompt, maxTokens = 2500, modelName = AI_
         }
     );
 
-    return response.data.choices.at(0).message.content;
+    const content = response?.data?.choices?.[0]?.message?.content;
+    if (typeof content !== 'string' || !content.trim()) {
+        throw new Error('AI API вернул пустой или некорректный ответ');
+    }
+    return content;
 }
 const PLAN_VERSION = 12;
+
+function hasExerciseRestrictions(req) {
+    const safety = req._healthEvaluation?.safety || {};
+    return Boolean(safety.varicose || safety.spineOrJoints || safety.obesity || safety.underweight);
+}
 
 function validateProgramRequest(req, res, next) {
     const userData = req.body?.userData;
@@ -608,6 +617,12 @@ app.post('/api/trainer', validateProgramRequest, enforceTwoMonthLimit('trainer')
         res.json({ success: true, advice, type: 'trainer', bmiData, cached: false, daysLeft: 60, chatHistory: [] });
     } catch (error) {
         console.error('🔥 Ошибка /api/trainer:', error.response?.data || error.message);
+        if (hasExerciseRestrictions(req)) {
+            return res.status(503).json({
+                success: false,
+                error: 'Не удалось сформировать проверенную рекомендацию. Для заявленных ограничений небезопасно выдавать общий резервный план.'
+            });
+        }
         const advice = getFallbackTrainerAdvice(userData, bmiData);
         res.json({ success: true, advice, type: 'trainer', bmiData, isFallback: true, chatHistory: [] });
     }
@@ -660,6 +675,12 @@ app.post('/api/diet', validateProgramRequest, enforceTwoMonthLimit('diet'), asyn
         res.json({ success: true, advice, type: 'diet', bmiData, cached: false, daysLeft: 60, chatHistory: [] });
     } catch (error) {
         console.error('🔥 Ошибка /api/diet:', error.response?.data || error.message);
+        if (hasExerciseRestrictions(req)) {
+            return res.status(503).json({
+                success: false,
+                error: 'Не удалось сформировать проверенную рекомендацию. Для заявленных ограничений небезопасно выдавать общий резервный план.'
+            });
+        }
         const advice = getFallbackDietAdvice(userData, bmiData);
         res.json({ success: true, advice, type: 'diet', bmiData, isFallback: true, chatHistory: [] });
     }
@@ -701,6 +722,12 @@ app.post('/api/energy', validateProgramRequest, enforceTwoMonthLimit('energy'), 
         res.json({ success: true, advice, type: 'energy', bmiData, cached: false, daysLeft: 60, chatHistory: [] });
     } catch (error) {
         console.error('🔥 Ошибка /api/energy:', error.response?.data || error.message);
+        if (hasExerciseRestrictions(req)) {
+            return res.status(503).json({
+                success: false,
+                error: 'Не удалось сформировать проверенную рекомендацию. Для заявленных ограничений небезопасно выдавать общий резервный план.'
+            });
+        }
         const advice = getFallbackEnergyAdvice(userData, bmiData);
         res.json({ success: true, advice, type: 'energy', bmiData, isFallback: true, chatHistory: [] });
     }
