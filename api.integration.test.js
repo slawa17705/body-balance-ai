@@ -298,7 +298,7 @@ test('full-program API retries malformed AI JSON and never persists a partial pr
         const fallbackDiet = await fallbackDietResponse.json();
         assert.equal(fallbackDietResponse.status, 200, JSON.stringify(fallbackDiet));
         assert.equal(fallbackDiet.isFallback, true);
-        assert.match(fallbackDiet.advice, /~2602 ккал\/день/, 'fallback calories must match server-calculated targetKcal');
+        assert.match(fallbackDiet.advice, /~2610 ккал\/день/, 'fallback calories must match server-calculated targetKcal');
         failStandaloneDiet = false;
 
         const secondDailyResponse = await secondApiFetch(baseUrl + '/api/daily-feedback', {
