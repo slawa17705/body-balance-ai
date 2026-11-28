@@ -520,6 +520,128 @@
             color: #451a03 !important;
             font-weight: 600 !important;
         }
+
+        /* Natural precious-material finish for the female theme.
+           Palette anchors: antique gold #6F480B, deep ruby #39000C,
+           graphite silver #555B66 and diamond white #FFFFFF. */
+        body.theme-royal-gold {
+            background:
+                radial-gradient(ellipse at 18% 8%, rgba(255,255,255,0.42), transparent 34%),
+                linear-gradient(145deg, #E1E3E6 0%, #AEB3BA 32%, #777E88 68%, #555B66 100%) !important;
+            background-attachment: fixed !important;
+            color: #FFFFFF !important;
+        }
+
+        body.theme-royal-gold .form-section {
+            background:
+                linear-gradient(112deg, transparent 0 34%, rgba(255,255,255,0.34) 42%, transparent 50%),
+                linear-gradient(145deg, #F8E7A1 0%, #D4AF37 22%, #A77B19 48%, #6F480B 76%, #B88B2E 100%) !important;
+            border: 1px solid rgba(255, 244, 196, 0.88) !important;
+            box-shadow:
+                0 22px 54px rgba(34, 26, 12, 0.34),
+                inset 0 1px 0 rgba(255,255,255,0.76),
+                inset 0 -2px 8px rgba(57, 34, 4, 0.34) !important;
+            color: #FFFFFF !important;
+        }
+
+        body.theme-royal-gold .form-section label,
+        body.theme-royal-gold #questionnaire-view > p,
+        body.theme-royal-gold #main-card-title,
+        body.theme-royal-gold .form-section h1,
+        body.theme-royal-gold .form-section h2,
+        body.theme-royal-gold .form-section h3,
+        body.theme-royal-gold .form-section p,
+        body.theme-royal-gold .form-section small,
+        body.theme-royal-gold .form-section strong {
+            color: #FFFFFF !important;
+            text-shadow: 0 1px 2px rgba(55, 36, 8, 0.58), 0 0 8px rgba(255,255,255,0.16) !important;
+        }
+
+        body.theme-royal-gold input[type="text"],
+        body.theme-royal-gold input[type="number"],
+        body.theme-royal-gold input[type="email"],
+        body.theme-royal-gold input[type="date"],
+        body.theme-royal-gold input[type="time"],
+        body.theme-royal-gold select,
+        body.theme-royal-gold textarea,
+        body.theme-royal-gold .radio-content,
+        body.theme-royal-gold #active-day-view > div,
+        body.theme-royal-gold #active-day-view > details,
+        body.theme-royal-gold #active-day-view label,
+        body.theme-royal-gold .drawer-card,
+        body.theme-royal-gold .review-box {
+            background:
+                linear-gradient(145deg, rgba(255,255,255,0.14), transparent 42%),
+                linear-gradient(155deg, rgba(57,0,12,0.88), rgba(57,0,12,0.74)) !important;
+            -webkit-backdrop-filter: blur(14px) saturate(135%) !important;
+            backdrop-filter: blur(14px) saturate(135%) !important;
+            border: 1px solid rgba(255, 210, 220, 0.58) !important;
+            box-shadow:
+                inset 0 1px 0 rgba(255,255,255,0.30),
+                inset 0 -1px 0 rgba(30,0,6,0.36),
+                0 8px 22px rgba(35,0,8,0.20) !important;
+            color: #FFFFFF !important;
+        }
+
+        body.theme-royal-gold input::placeholder,
+        body.theme-royal-gold textarea::placeholder {
+            color: rgba(255,255,255,0.78) !important;
+        }
+
+        body.theme-royal-gold .radio-title,
+        body.theme-royal-gold .radio-desc,
+        body.theme-royal-gold .drawer-card h4,
+        body.theme-royal-gold .drawer-header,
+        body.theme-royal-gold .drawer-close,
+        body.theme-royal-gold .drawer-btn,
+        body.theme-royal-gold .install-icon-btn,
+        body.theme-royal-gold #lbl-install,
+        body.theme-royal-gold .side-drawer a,
+        body.theme-royal-gold #active-day-view *,
+        body.theme-royal-gold #progress-pct-label,
+        body.theme-royal-gold #test-goal-arrow,
+        body.theme-royal-gold footer,
+        body.theme-royal-gold footer a {
+            color: #FFFFFF !important;
+            text-shadow: 0 1px 2px rgba(20,0,5,0.48), 0 0 7px rgba(255,255,255,0.14) !important;
+        }
+
+        body.theme-royal-gold .radio-option input:checked + .radio-content {
+            background:
+                linear-gradient(145deg, rgba(255,255,255,0.22), transparent 48%),
+                linear-gradient(155deg, #6A071B, #39000C) !important;
+            border-color: rgba(255,255,255,0.96) !important;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.42), 0 8px 22px rgba(35,0,8,0.32) !important;
+        }
+
+        body.theme-royal-gold .burger-btn,
+        body.theme-royal-gold .drawer-btn,
+        body.theme-royal-gold .install-icon-btn {
+            background: linear-gradient(145deg, rgba(255,255,255,0.16), rgba(57,0,12,0.88)) !important;
+            border-color: rgba(255,220,228,0.62) !important;
+        }
+
+        body.theme-royal-gold #progress-bar-fill {
+            background: linear-gradient(90deg, #6F480B, #D4AF37 48%, #FFF1C2) !important;
+        }
+
+        body.theme-royal-gold .seo-guide {
+            background: linear-gradient(145deg, rgba(57,0,12,0.88), rgba(57,0,12,0.76)) !important;
+            border-color: rgba(255,220,228,0.54) !important;
+            color: #FFFFFF !important;
+        }
+
+        body.theme-royal-gold .seo-guide *,
+        body.theme-royal-gold .seo-guide a,
+        body.theme-royal-gold .seo-guide summary {
+            color: #FFFFFF !important;
+        }
+
+        body.theme-royal-gold .app-header img {
+            filter: sepia(82%) saturate(250%) hue-rotate(2deg) brightness(1.02)
+                drop-shadow(0 5px 12px rgba(111,72,11,0.34)) !important;
+        }
+
     </style>
 
 
