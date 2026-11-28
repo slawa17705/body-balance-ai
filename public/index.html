@@ -1241,7 +1241,7 @@
         </div>
 
  <script>
-const CLIENT_PLAN_VERSION = '12';
+const CLIENT_PLAN_VERSION = '13';
      let myDeviceId = localStorage.getItem('bt_device_id');
 if (!myDeviceId || myDeviceId.length < 16) {
     myDeviceId = 'dev_' + Math.random().toString(36).slice(2) + Date.now().toString(36) + Math.random().toString(36).slice(2);
@@ -2466,7 +2466,7 @@ if (localStorage.getItem('bt_plan_ver') !== CLIENT_PLAN_VERSION) {
                                 localStorage.setItem('bt_res_' + k, JSON.stringify({
                                     text: data.plans[k],
                                     time: now,
-                                    version: 12
+                                    version: 13
                                 }));
                             }
                         });
