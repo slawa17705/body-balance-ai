@@ -192,6 +192,9 @@ function validateProgramRequest(req, res, next) {
     if (!userData || typeof userData !== 'object' || Array.isArray(userData)) {
         return res.status(400).json({ success: false, error: 'Не переданы корректные данные анкеты.' });
     }
+    const requestedLang = String(userData.lang || 'ru').toLowerCase().slice(0, 2);
+    userData.lang = Object.prototype.hasOwnProperty.call(LANG_NAMES, requestedLang) ? requestedLang : 'ru';
+    userData.additionalInfo = typeof userData.additionalInfo === 'string' ? userData.additionalInfo.slice(0, 700) : '';
     const evaluation = evaluateHealthAndTargets(userData);
     if (!evaluation.ok) {
         return res.status(422).json({ success: false, error: evaluation.error, safety: evaluation.safety || null });
