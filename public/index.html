@@ -680,8 +680,9 @@
                         с наставником.
                     </div>
                 </details>
+                <button type="button" id="edit-profile-btn" class="drawer-btn" style="width:100%;justify-content:center;margin:0 0 12px;background:rgba(56,189,248,0.12);border-color:rgba(56,189,248,0.4);color:#e0f2fe;font-weight:700;">✏️ Изменить параметры анкеты</button>
                 <div
-                    style="background: linear-gradient(135deg, rgba(14,165,233,0.16), rgba(16,185,129,0.14)); border: 1px solid rgba(56,189,248,0.35); border-radius: 14px; padding: 14px 16px; margin-bottom: 16px;">
+                    style="background: linear-gradient(135deg, rgba(14,165,233,0.16), rgba(16,185,129,0.14)); border: 1px solid rgba(56,189,248,0.35); border-radius: 14px; padding: 14px 16px; margin-bottom: 16px;"> border: 1px solid rgba(56,189,248,0.35); border-radius: 14px; padding: 14px 16px; margin-bottom: 16px;">
 
                     <div
                         style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
@@ -2699,8 +2700,11 @@ if (shouldInvalidatePlanCache) {
                     loadDailyQuoteUI(dayNum);
                 }
 
-
-
+                document.getElementById('edit-profile-btn')?.addEventListener('click', () => {
+                    forceFormMode = true;
+                    refreshMainScreenMode();
+                    document.getElementById('questionnaire-view')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                });
 
             function extractTodayDietView(fullText) {
                 const daysRu = ['Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота'];
