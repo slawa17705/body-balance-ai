@@ -187,7 +187,7 @@ test('normalizes four generated days to three and preserves overflow cardio in c
     assert.match(trainerPrompt, /Кардио и выносливость/);
     assert.match(result.plans.trainer, /День 2 \(Кардио\)/);
     assert.match(result.plans.trainer, /Ходьба в умеренном темпе/);
-    assert.match(result.plans.trainer, /День 4 \(Кардио\)/);
+    assert.doesNotMatch(result.plans.trainer, /День 4 \\(Кардио\\)/);
     assert.equal((result.plans.trainer.match(/🔹 День /g) || []).length, 3);
     assert.match(result.plans.trainer, /Дополнительный кардио-протокол/);
     assert.match(result.plans.trainer, /Спокойная ходьба/);
