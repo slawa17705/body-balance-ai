@@ -343,235 +343,24 @@
             line-height: 1.45;
         }
 
-        /* Женская тема: Бриллиантовый фон + Золотой логотип + Золотая карточка + Полупрозрачный коньячный янтарь #5222087a */
-    body.theme-royal-gold {
-        background: linear-gradient(145deg, #e5e7eb 0%, #9ca3af 35%, #6b7280 70%, #374151 100%) !important;
-        background-attachment: fixed !important;
-    }
-
+              /* Женская тема: Чистый блок с единым бордово-рубиновым цветом #3c0614 */
+        body.theme-royal-gold {
+            background: linear-gradient(145deg, #e5e7eb 0%, #71757c 35%, #4c4e52 70%, #31363d 100%) !important;
+            background-attachment: fixed !important;
+            color: #ffffff !important;
+        }
 
         body.theme-royal-gold .app-header img {
             filter: sepia(100%) saturate(420%) hue-rotate(8deg) brightness(1.06) drop-shadow(0 6px 16px rgba(146, 64, 14, 0.35)) !important;
-            transition: filter 0.35s ease !important;
         }
 
-        body.theme-royal-gold .form-section {
-            border: 2px solid #fffbeb !important;
-            box-shadow: 0 24px 60px rgba(120, 53, 15, 0.38), inset 0 0 0 2px rgba(254, 240, 138, 0.65) !important;
-            background: linear-gradient(155deg, #fef08a 0%, #f59e0b 38%, #d97706 78%, #b45309 100%) !important;
-            color: #291306 !important;
-        }
-
-        body.theme-royal-gold #main-card-title {
-            color: #3b1704 !important;
-            text-shadow: 0 1px 0 rgba(254, 240, 138, 0.8);
-        }
-
-        body.theme-royal-gold .form-section label,
-        body.theme-royal-gold #questionnaire-view>p {
-            color: #3b1704 !important;
-            font-weight: 600 !important;
-        }
-
-        body.theme-royal-gold .burger-btn {
-            background: #5222087a !important;
-            backdrop-filter: blur(6px) !important;
-            border-color: #fef08a !important;
-            color: #fffbeb !important;
-        }
-
-        /* Твой точный цвет #5222087a для всех внутренних полей и карточек выбора */
-        body.theme-royal-gold input[type="text"],
-        body.theme-royal-gold input[type="number"],
-        body.theme-royal-gold select,
-        body.theme-royal-gold textarea {
-            background: #5222087a !important;
-            backdrop-filter: blur(6px) !important;
-            border: 1.5px solid rgba(254, 240, 138, 0.8) !important;
-            color: #fffbeb !important;
-        }
-
-        body.theme-royal-gold input::placeholder,
-        body.theme-royal-gold textarea::placeholder {
-            color: rgba(255, 251, 235, 0.72) !important;
-        }
-
-        body.theme-royal-gold input:focus,
-        body.theme-royal-gold select:focus,
-        body.theme-royal-gold textarea:focus {
-            background: #522208a8 !important;
-            border-color: #ffffff !important;
-            box-shadow: 0 0 0 3px rgba(82, 34, 8, 0.35) !important;
-        }
-
-        body.theme-royal-gold .radio-content {
-            background: #5222087a !important;
-            backdrop-filter: blur(6px) !important;
-            border: 1.5px solid rgba(254, 240, 138, 0.72) !important;
-            color: #fffbeb !important;
-        }
-
-        body.theme-royal-gold .radio-title,
-        body.theme-royal-gold .radio-desc {
-            color: #fffbeb !important;
-        }
-
-        body.theme-royal-gold .radio-option input:checked+.radio-content {
-            background: #522208bd !important;
-            border: 2px solid #ffffff !important;
-            box-shadow: 0 6px 20px rgba(82, 34, 8, 0.4) !important;
-        }
-
-        /* Плашки на экране активного дня */
-        body.theme-royal-gold #active-day-view>div,
-        body.theme-royal-gold #active-day-view>details {
-            background: #5222087a !important;
-            backdrop-filter: blur(6px) !important;
-            border: 1.5px solid rgba(254, 240, 138, 0.78) !important;
-            color: #fffbeb !important;
-        }
-
-        body.theme-royal-gold #active-day-view summary,
-        body.theme-royal-gold #active-day-view span[style*="#38bdf8"] {
-            color: #fde68a !important;
-        }
-
-        body.theme-royal-gold #active-day-view label {
-            background: #5222087a !important;
-            border: 1.5px solid rgba(254, 240, 138, 0.72) !important;
-            color: #fffbeb !important;
-        }
-
-        body.theme-royal-gold #progress-bar-fill {
-            background: linear-gradient(90deg, #78350f, #fbbf24, #fef08a) !important;
-        }
-
-        body.theme-royal-gold #progress-pct-label,
-        body.theme-royal-gold #test-goal-arrow {
-            color: #fde68a !important;
-        }
-
-        body.theme-royal-gold .seo-guide {
-            background: rgba(255, 255, 255, 0.78) !important;
-            border-color: rgba(148, 163, 184, 0.5) !important;
-            color: #1e293b !important;
-        }
-
-        body.theme-royal-gold .seo-guide h2,
-        body.theme-royal-gold .seo-guide summary,
-        body.theme-royal-gold footer,
-        body.theme-royal-gold footer a {
-            color: #78350f !important;
-        }
-
-        /* Выдвижное меню (бургер) для женщин в том же цвете #5222087a */
-        body.theme-royal-gold .side-drawer {
-            background: linear-gradient(165deg, #fef08a 0%, #f59e0b 42%, #b45309 100%) !important;
-            border-right: 2px solid #fffbeb !important;
-            color: #291306 !important;
-        }
-
-        body.theme-royal-gold .drawer-header {
-            border-bottom: 1.5px solid rgba(120, 53, 15, 0.35) !important;
-            color: #291306 !important;
-        }
-
-        body.theme-royal-gold .drawer-close {
-            color: #78350f !important;
-        }
-
-        body.theme-royal-gold .drawer-card {
-            background: #5222087a !important;
-            backdrop-filter: blur(6px) !important;
-            border: 1.5px solid rgba(254, 240, 138, 0.78) !important;
-            color: #fffbeb !important;
-            box-shadow: 0 6px 18px rgba(82, 34, 8, 0.25) !important;
-        }
-
-        body.theme-royal-gold .drawer-card h4 {
-            color: #fde68a !important;
-        }
-
-        body.theme-royal-gold .drawer-btn,
-        body.theme-royal-gold .install-icon-btn {
-            background: #5222087a !important;
-            border: 1px solid rgba(254, 240, 138, 0.7) !important;
-            color: #fffbeb !important;
-        }
-
-        body.theme-royal-gold .drawer-btn:hover,
-        body.theme-royal-gold .install-icon-btn:hover,
-        body.theme-royal-gold #checkin-review-btn {
-            background: #522208bd !important;
-            border-color: #fde68a !important;
-        }
-
-        body.theme-royal-gold .review-box {
-            background: #522208bd !important;
-            color: #fffbeb !important;
-        }
-
-        body.theme-royal-gold .install-bar {
-            border-top: 1.5px solid rgba(120, 53, 15, 0.35) !important;
-        }
-
-        body.theme-royal-gold #lbl-install,
-        body.theme-royal-gold .side-drawer a[href="/privacy.html"] {
-            color: #451a03 !important;
-            font-weight: 600 !important;
-        }
-    
-        /* Precious-material finish: metallic gold, ruby glass, diamond-white lettering, silver backdrop.
-           Scoped strictly to the female theme; no markup, scripts, or application flows are changed. */
-        body.theme-royal-gold {
-            background-color: #9da3ab !important;
-            background-image:
-                radial-gradient(ellipse at 18% 7%, rgba(255,255,255,.92) 0%, rgba(255,255,255,0) 31%),
-                radial-gradient(ellipse at 88% 24%, rgba(238,242,247,.58) 0%, rgba(238,242,247,0) 34%),
-                radial-gradient(ellipse at 48% 92%, rgba(52,59,69,.34) 0%, rgba(52,59,69,0) 42%),
-                repeating-linear-gradient(112deg, rgba(255,255,255,.035) 0 1px, rgba(50,56,65,.025) 1px 3px),
-                linear-gradient(138deg, #f1f3f5 0%, #c9cdd2 20%, #8d949e 48%, #d7dbe0 72%, #747c87 100%) !important;
-            background-attachment: fixed !important;
-            color: #fff !important;
-        }
-
+        /* Золотой корпус главной карточки и шторки меню */
         body.theme-royal-gold .form-section,
         body.theme-royal-gold .side-drawer {
-            background-color: #b58b25 !important;
-            background-image:
-                linear-gradient(118deg, transparent 0 18%, rgba(255,255,255,.38) 22%, transparent 27% 48%, rgba(255,255,255,.22) 53%, transparent 58%),
-                repeating-linear-gradient(96deg, rgba(255,255,255,.045) 0 1px, rgba(72,48,8,.045) 1px 2px, transparent 2px 5px),
-                linear-gradient(145deg, #fff4bd 0%, #e8c85b 9%, #9d7418 22%, #f8e9a1 34%, #c49a2e 48%, #fff0a9 57%, #8a6413 73%, #dfb947 86%, #fff4c2 100%) !important;
+            background: linear-gradient(145deg, #fff4bd 0%, #e8c85b 18%, #c49a2e 50%, #dfb947 82%, #fff4c2 100%) !important;
             border: 2px solid #fff4c4 !important;
-            box-shadow:
-                0 24px 58px rgba(34,25,8,.34),
-                0 5px 16px rgba(255,246,196,.36),
-                inset 0 2px 2px rgba(255,255,255,.88),
-                inset 0 -5px 12px rgba(72,45,5,.34),
-                inset 0 0 0 1px rgba(126,88,10,.5) !important;
-            color: #fff !important;
-        }
-
-        body.theme-royal-gold .form-section {
-            position: relative;
-            isolation: isolate;
-        }
-
-        body.theme-royal-gold .form-section::before {
-            content: "";
-            position: absolute;
-            inset: 5px;
-            border: 1px solid rgba(255,250,220,.58);
-            border-radius: inherit;
-            pointer-events: none;
-            z-index: -1;
-        }
-
-        body.theme-royal-gold .form-section *,
-        body.theme-royal-gold .side-drawer *,
-        body.theme-royal-gold .seo-guide,
-        body.theme-royal-gold .seo-guide * {
-            text-shadow: 0 1px 1px rgba(16,22,32,.42), 0 0 7px rgba(255,255,255,.2) !important;
+            box-shadow: 0 24px 58px rgba(34, 25, 8, 0.34) !important;
+            color: #ffffff !important;
         }
 
         body.theme-royal-gold #main-card-title,
@@ -580,21 +369,13 @@
         body.theme-royal-gold .radio-title,
         body.theme-royal-gold .radio-desc,
         body.theme-royal-gold .drawer-header,
-        body.theme-royal-gold .drawer-card h4,
-        body.theme-royal-gold footer,
-        body.theme-royal-gold footer a,
-        body.theme-royal-gold .seo-guide,
-        body.theme-royal-gold .seo-guide h2,
-        body.theme-royal-gold .seo-guide summary {
-            color: #fff !important;
-            -webkit-text-fill-color: #fff !important;
-            text-shadow:
-                0 1px 0 rgba(255,255,255,.9),
-                0 -1px 0 rgba(115,130,151,.32),
-                0 0 5px rgba(255,255,255,.62),
-                0 2px 5px rgba(18,24,34,.48) !important;
+        body.theme-royal-gold .drawer-card h4 {
+            color: #ffffff !important;
+            -webkit-text-fill-color: #ffffff !important;
+            text-shadow: 0 1px 3px rgba(20, 0, 5, 0.55) !important;
         }
 
+        /* Единый цвет #3c0614 (стекло) для ВСЕХ внутренних блоков, полей и кнопок */
         body.theme-royal-gold input[type="text"],
         body.theme-royal-gold input[type="number"],
         body.theme-royal-gold input[type="email"],
@@ -611,123 +392,63 @@
         body.theme-royal-gold #active-day-view label,
         body.theme-royal-gold .ai-button,
         body.theme-royal-gold .burger-btn {
-            background-color: rgba(67,0,17,.88) !important;
-            background-image:
-                linear-gradient(132deg, rgba(255,255,255,.2) 0%, rgba(255,255,255,.045) 16%, transparent 38%),
-                linear-gradient(155deg, rgba(130,8,35,.96) 0%, rgba(79,0,20,.96) 46%, rgba(39,0,12,.98) 100%) !important;
-            border: 1px solid rgba(255,225,230,.78) !important;
-            color: #fff !important;
-            -webkit-text-fill-color: #fff !important;
-            box-shadow:
-                0 5px 14px rgba(35,0,10,.28),
-                inset 0 1px 1px rgba(255,255,255,.52),
-                inset 0 -3px 7px rgba(12,0,4,.34) !important;
-            -webkit-backdrop-filter: blur(12px) saturate(145%) !important;
-            backdrop-filter: blur(12px) saturate(145%) !important;
+            background: #3c061499 !important;
+            background-image: none !important;
+            backdrop-filter: blur(10px) !important;
+            -webkit-backdrop-filter: blur(10px) !important;
+            border: 1px solid rgba(255, 225, 230, 0.72) !important;
+            color: #ffffff !important;
+            -webkit-text-fill-color: #ffffff !important;
         }
 
-        body.theme-royal-gold input::placeholder,
-        body.theme-royal-gold textarea::placeholder {
-            color: rgba(255,239,242,.76) !important;
-            -webkit-text-fill-color: rgba(255,239,242,.76) !important;
-        }
-
-        body.theme-royal-gold select option {
-            background: #4b0014 !important;
-            color: #fff !important;
-        }
-
+        /* Выбранная (активная) карточка и фокус — более плотный #3c0614e6 */
+        body.theme-royal-gold .radio-option input:checked + .radio-content,
         body.theme-royal-gold input:focus,
         body.theme-royal-gold select:focus,
-        body.theme-royal-gold textarea:focus {
-            border-color: #fff !important;
-            box-shadow:
-                0 0 0 2px rgba(255,255,255,.62),
-                0 0 18px rgba(255,230,236,.58),
-                inset 0 1px 2px rgba(255,255,255,.42) !important;
+        body.theme-royal-gold textarea:focus,
+        body.theme-royal-gold .drawer-btn:hover,
+        body.theme-royal-gold .install-icon-btn:hover {
+            background: #3c0614e6 !important;
+            background-image: none !important;
+            border: 1.5px solid #ffffff !important;
+            box-shadow: 0 4px 16px rgba(60, 6, 20, 0.55) !important;
             outline: none !important;
         }
 
-        body.theme-royal-gold .radio-option input:checked + .radio-content,
-        body.theme-royal-gold .drawer-btn:hover,
-        body.theme-royal-gold .install-icon-btn:hover,
-        body.theme-royal-gold #checkin-review-btn,
-        body.theme-royal-gold .ai-button:active {
-            background-image:
-                linear-gradient(125deg, rgba(255,255,255,.32), transparent 42%),
-                linear-gradient(145deg, #a20d36 0%, #65001d 48%, #31000d 100%) !important;
-            border-color: #fff !important;
-            box-shadow:
-                0 0 0 1px rgba(255,255,255,.4),
-                0 7px 20px rgba(39,0,10,.42),
-                inset 0 2px 2px rgba(255,255,255,.5) !important;
+        body.theme-royal-gold select option {
+            background: #3c0614 !important;
+            color: #ffffff !important;
         }
 
         body.theme-royal-gold .modal-content {
-            background:
-                linear-gradient(145deg, #fff1b8 0%, #d2a83c 24%, #8e6718 52%, #e7c45e 78%, #fff0b0 100%) !important;
+            background: linear-gradient(145deg, #fff1b8 0%, #d2a83c 45%, #fff0b0 100%) !important;
             border: 2px solid #fff4c8 !important;
-            box-shadow: 0 22px 60px rgba(20,15,8,.5), inset 0 1px 2px #fff !important;
-            color: #fff !important;
-        }
-
-        body.theme-royal-gold .modal-header,
-        body.theme-royal-gold .modal-body,
-        body.theme-royal-gold .modal-footer {
-            color: #fff !important;
+            color: #ffffff !important;
         }
 
         body.theme-royal-gold .modal-btn,
         body.theme-royal-gold .modal-close,
         body.theme-royal-gold .drawer-close {
-            background:
-                linear-gradient(135deg, rgba(255,255,255,.24), transparent 35%),
-                linear-gradient(150deg, #a20d36, #4a0014) !important;
-            border: 1px solid rgba(255,255,255,.82) !important;
-            color: #fff !important;
-            -webkit-text-fill-color: #fff !important;
-            text-shadow: 0 0 6px rgba(255,255,255,.68), 0 2px 3px rgba(20,0,5,.6) !important;
+            background: #3c0614d9 !important;
+            border: 1px solid rgba(255, 225, 230, 0.8) !important;
+            color: #ffffff !important;
+            -webkit-text-fill-color: #ffffff !important;
+        }
+    </style>
+        /* Чёткий, нежирный шрифт внутри блоков без двоения и теней */
+        body.theme-royal-gold .radio-title,
+        body.theme-royal-gold .radio-desc,
+        body.theme-royal-gold input,
+        body.theme-royal-gold select,
+        body.theme-royal-gold textarea,
+        body.theme-royal-gold .drawer-card,
+        body.theme-royal-gold .drawer-btn,
+        body.theme-royal-gold .ai-button,
+        body.theme-royal-gold #active-day-view {
+            font-weight: 400 !important;
+            text-shadow: none !important;
         }
 
-        body.theme-royal-gold #progress-bar-fill {
-            background:
-                linear-gradient(90deg, #80570d 0%, #f9e7a0 22%, #b88720 48%, #fff3bd 68%, #9b7018 100%) !important;
-            box-shadow: 0 0 10px rgba(255,239,176,.65), inset 0 1px 1px rgba(255,255,255,.9) !important;
-        }
-
-        body.theme-royal-gold #progress-pct-label,
-        body.theme-royal-gold #test-goal-arrow,
-        body.theme-royal-gold #active-day-view summary,
-        body.theme-royal-gold #active-day-view span[style*="#38bdf8"] {
-            color: #fff !important;
-            -webkit-text-fill-color: #fff !important;
-        }
-
-        @supports not ((backdrop-filter: blur(1px))) {
-            body.theme-royal-gold input,
-            body.theme-royal-gold select,
-            body.theme-royal-gold textarea,
-            body.theme-royal-gold .radio-content,
-            body.theme-royal-gold .drawer-card,
-            body.theme-royal-gold .drawer-btn {
-                background-color: #4b0014 !important;
-            }
-        }
-
-        @media (prefers-reduced-motion: no-preference) {
-            body.theme-royal-gold .form-section,
-            body.theme-royal-gold .side-drawer,
-            body.theme-royal-gold .radio-content,
-            body.theme-royal-gold .drawer-btn,
-            body.theme-royal-gold .ai-button {
-                transition: box-shadow .25s ease, filter .25s ease, transform .25s ease !important;
-            }
-            body.theme-royal-gold .drawer-btn:hover,
-            body.theme-royal-gold .ai-button:hover {
-                filter: brightness(1.12) saturate(1.08);
-            }
-        }
-</style>
 
 
 </head>
