@@ -285,7 +285,7 @@ function calculatePulseZone(restingHr, maxHeartRate) {
     const max = Number(maxHeartRate);
     // Karvonen requires measured resting and maximum heart rates; do not infer max HR from age.
     if (!Number.isFinite(rest) || rest < 40 || rest > 100 ||
-        !Number.isFinite(max) || max < 120 || max > 230 || max <= rest + 20) return null;
+        !Number.isFinite(max) || max < 80 || max > 230 || max <= rest + 20) return null;
     const low = Math.round((max - rest) * 0.60 + rest);
     const high = Math.round((max - rest) * 0.70 + rest);
     return `${low}–${high} уд/мин (зона умеренной интенсивности 60–70%, по Карвонену)`;
