@@ -255,7 +255,12 @@ test('full-program API retries malformed AI JSON and never persists a partial pr
         assert.equal(failedResponse.status, 500);
         assert.equal(failedData.success, false);
         assert.equal(String(failedData.error).includes('not valid JSON'), false, 'upstream details must not leak to clients');
-        assert.equal(fs.existsSync(path.join(tempDir, 'ai-cache.json')), false, 'partial AI output must not be cached');
+        const cacheAfterFailedGeneration = JSON.parse(fs.readFileSync(path.join(tempDir, 'ai-cache.json'), 'utf8'));
+        assert.equal(
+            Object.values(cacheAfterFailedGeneration).some((entry) => entry.plans?.trainer || entry.plans?.diet || entry.plans?.energy),
+            false,
+            'partial AI output must not be cached; only quota reservation metadata may exist'
+        );
 
         malformedTrainer = false;
         const successResponse = await apiFetch(baseUrl + '/api/full-program', {
