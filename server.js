@@ -239,7 +239,7 @@ async function askAI(systemPrompt, userPrompt, maxTokens = 2500, modelName = AI_
                 { role: 'system', content: systemPrompt },
                 { role: 'user', content: userPrompt }
             ],
-            max_tokens: maxTokens,
+            max_tokens: modelName === 'deepseek-chat' ? Math.min(Number(maxTokens) || 2500, 7000) : maxTokens,
             temperature: 0.7
         },
         {
@@ -600,8 +600,8 @@ app.post('/api/full-program', validateProgramRequest, async (req, res) => {
 
     try {
         const result = await generateValidatedProgram({
-            askJsonAI: async (systemPrompt, userPrompt) => {
-                const raw = await askAI(systemPrompt, userPrompt, 6500);
+            askJsonAI: async (systemPrompt, userPrompt, requestedMaxTokens = 6500) => {
+                const raw = await askAI(systemPrompt, userPrompt, Math.min(requestedMaxTokens, 7000), AI_MODEL);
                 if (typeof raw !== 'string' || !raw.trim()) throw new Error('Модель вернула пустой ответ.');
                 return raw;
             },
