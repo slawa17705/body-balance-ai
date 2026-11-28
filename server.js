@@ -258,6 +258,91 @@ async function askAI(systemPrompt, userPrompt, maxTokens = 2500, modelName = AI_
     return content;
 }
 const PLAN_VERSION = 14;
+const FULL_PROGRAM_QUOTA = 2;
+const FULL_PROGRAM_WINDOW_MS = TWO_MONTHS_MS;
+const MENTOR_SESSION_COOKIE = 'bt_mentor_session';
+const MENTOR_SESSION_TTL_MS = 12 * 60 * 60 * 1000;
+
+function createMentorSessionToken(expiresAt) {
+    const secret = process.env.MENTOR_SESSION_SECRET || process.env.MENTOR_PASSWORD || '';
+    if (!secret) return '';
+    const payload = String(expiresAt);
+    const signature = crypto.createHmac('sha256', secret).update('mentor-session-v1:' + payload).digest('hex');
+    return payload + '.' + signature;
+}
+
+function hasValidMentorSession(req) {
+    const secret = process.env.MENTOR_SESSION_SECRET || process.env.MENTOR_PASSWORD || '';
+    if (!secret) return false;
+    const pair = String(req.headers.cookie || '').split(';').map((part) => part.trim())
+        .find((part) => part.startsWith(MENTOR_SESSION_COOKIE + '='));
+    if (!pair) return false;
+    const token = pair.slice(MENTOR_SESSION_COOKIE.length + 1);
+    const [expiresText, suppliedSignature] = token.split('.');
+    const expiresAt = Number(expiresText);
+    if (!Number.isSafeInteger(expiresAt) || expiresAt <= Date.now() || expiresAt > Date.now() + MENTOR_SESSION_TTL_MS + 60000 ||
+        !/^[a-f0-9]{64}$/i.test(suppliedSignature || '')) return false;
+    const expected = createMentorSessionToken(expiresAt).split('.')[1];
+    const a = Buffer.from(suppliedSignature, 'hex');
+    const b = Buffer.from(expected, 'hex');
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+function setMentorSessionCookie(res, req) {
+    const expiresAt = Date.now() + MENTOR_SESSION_TTL_MS;
+    const token = createMentorSessionToken(expiresAt);
+    if (!token) return;
+    const secure = req.secure ? '; Secure' : '';
+    res.append('Set-Cookie', MENTOR_SESSION_COOKIE + '=' + token +
+        '; Path=/api; HttpOnly; SameSite=Strict; Max-Age=' +
+        Math.floor(MENTOR_SESSION_TTL_MS / 1000) + secure);
+}
+
+function getQuotaKey(prefix, value) {
+    return prefix + crypto.createHash('sha256').update(String(value)).digest('hex').slice(0, 32);
+}
+
+function reserveFullProgramGeneration(req) {
+    const now = Date.now();
+    const sessionQuotaKey = getQuotaKey('__full_program_session_', req.coreClientKey);
+    const rawIp = String(req.ip || req.socket?.remoteAddress || 'unknown');
+    const ipQuotaKey = getQuotaKey('__full_program_ip_', rawIp);
+    const sessionPlanKey = getQuotaKey('__full_program_saved_', req.coreClientKey);
+    let result;
+    updateCache((cache) => {
+        const saved = cache[sessionPlanKey];
+        if (saved?.expiresAt > now && saved.plan) {
+            result = { allowed: false, savedPlan: saved.plan, daysLeft: Math.ceil((saved.expiresAt - now) / 86400000) };
+            return;
+        }
+        const readActive = (key) => {
+            const record = cache[key];
+            if (!record || now - record.windowStartedAt >= FULL_PROGRAM_WINDOW_MS) {
+                return { windowStartedAt: now, count: 0 };
+            }
+            return record;
+        };
+        const sessionRecord = readActive(sessionQuotaKey);
+        const ipRecord = readActive(ipQuotaKey);
+        if (sessionRecord.count >= FULL_PROGRAM_QUOTA || ipRecord.count >= FULL_PROGRAM_QUOTA) {
+            result = { allowed: false, daysLeft: Math.max(1, Math.ceil((FULL_PROGRAM_WINDOW_MS - (now - Math.min(sessionRecord.windowStartedAt, ipRecord.windowStartedAt))) / 86400000)) };
+            return;
+        }
+        sessionRecord.count += 1;
+        ipRecord.count += 1;
+        cache[sessionQuotaKey] = sessionRecord;
+        cache[ipQuotaKey] = ipRecord;
+        result = { allowed: true, sessionPlanKey, expiresAt: now + FULL_PROGRAM_WINDOW_MS };
+    });
+    return result;
+}
+
+function saveFullProgramForSession(sessionPlanKey, plan, expiresAt) {
+    updateCache((cache) => {
+        cache[sessionPlanKey] = { plan, createdAt: Date.now(), expiresAt };
+    });
+}
+
 
 function hasExerciseRestrictions(req) {
     const safety = req._healthEvaluation?.safety || {};
@@ -565,6 +650,26 @@ function syncBasketWithMenu(rawAdvice) {
     }
 }
 app.post('/api/full-program', validateProgramRequest, async (req, res) => {
+    const mentorBypass = hasValidMentorSession(req);
+    let quotaReservation = null;
+    if (!mentorBypass) {
+        try {
+            quotaReservation = reserveFullProgramGeneration(req);
+        } catch (error) {
+            console.error('Ошибка проверки квоты /api/full-program:', error.message);
+            return res.status(503).json({ success: false, error: 'Не удалось проверить лимит генераций. Повторите запрос позже.' });
+        }
+        if (!quotaReservation.allowed) {
+            if (quotaReservation.savedPlan) {
+                return res.json({ ...quotaReservation.savedPlan, success: true, cached: true, quotaLimited: true, daysLeft: quotaReservation.daysLeft });
+            }
+            return res.status(429).json({
+                success: false,
+                error: 'Цикл на 60 дней уже активен. Повторная генерация будет доступна после завершения текущего периода.',
+                daysLeft: quotaReservation.daysLeft
+            });
+        }
+    }
     const userData = req.body.userData;
     const lang = String(userData.lang || 'ru').toLowerCase();
     const bmiData = calculateBMIAndObesity(userData.weight, userData.height);
@@ -616,7 +721,7 @@ app.post('/api/full-program', validateProgramRequest, async (req, res) => {
             throw new Error('Модуль проверки вернул неполный набор разделов.');
         }
 
-        // Commit all validated sections as one cross-process cache transaction.
+        // Persist profile cache and a session-wide snapshot independent of questionnaire values.
         updateCache((latestCache) => {
             if (!latestCache[planKey]) latestCache[planKey] = { createdAt: now, plans: {} };
             if (!latestCache[planKey].plans || typeof latestCache[planKey].plans !== 'object') latestCache[planKey].plans = {};
@@ -625,6 +730,14 @@ app.post('/api/full-program', validateProgramRequest, async (req, res) => {
             latestCache[planKey].plans.diet = { advice: plans.diet, timestamp: savedAt, version: PLAN_VERSION };
             latestCache[planKey].plans.energy = { advice: plans.energy, timestamp: savedAt, version: PLAN_VERSION };
         });
+        if (!mentorBypass && quotaReservation?.sessionPlanKey) {
+            saveFullProgramForSession(quotaReservation.sessionPlanKey, {
+                bmiData,
+                plans,
+                calculations: result.calculations,
+                safety: result.safety
+            }, quotaReservation.expiresAt);
+        }
 
         return res.json({
             success: true,
@@ -1421,6 +1534,7 @@ app.post('/api/mentor/chats', (req, res) => {
     if (!verifyMentorPassword(req)) {
         return res.status(403).json({ success: false, error: 'Неверный пароль наставника' });
     }
+    setMentorSessionCookie(res, req);
     res.json({ success: true, chats: Object.values(loadVipChats()) });
 });
 app.post('/api/mentor/clear-chats', (req, res) => {
