@@ -162,7 +162,8 @@ test('full-program API retries malformed AI JSON and never persists a partial pr
             AI_ENDPOINT: `http://127.0.0.1:${aiPort}/v1/chat/completions`,
             PROXY_API_KEY: 'integration-test-key',
             TRUST_PROXY: 'false',
-            API_RATE_LIMIT_MAX: '100'
+            API_RATE_LIMIT_MAX: '100',
+            MENTOR_PASSWORD: 'integration-mentor-password'
         },
         stdio: ['ignore', 'pipe', 'pipe']
     });
@@ -333,6 +334,66 @@ test('full-program API retries malformed AI JSON and never persists a partial pr
         assert.equal(cachedCheckinResponse.status, 200);
         assert.equal(cachedCheckin.cached, true);
         assert.equal(aiCalls.checkin, 1, 'a recent check-in review must be served from cache');
+
+        // VIP routes must use the same server-issued cookie identity as the core API.
+        // A forged matching x-device-id must neither share chats nor transfer an activated code.
+        const mentorCodeResponse = await fetch(baseUrl + '/api/mentor/create-vip-code', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ password: 'integration-mentor-password' })
+        });
+        const mentorCodeResult = await mentorCodeResponse.json();
+        assert.equal(mentorCodeResponse.status, 200, JSON.stringify(mentorCodeResult));
+        assert.equal(mentorCodeResult.success, true);
+
+        const vipHeaders = { 'Content-Type': 'application/json', 'x-device-id': 'integration-test-device-001' };
+        const activateVipResponse = await apiFetch(baseUrl + '/api/vip-activate', {
+            method: 'POST',
+            headers: vipHeaders,
+            body: JSON.stringify({ code: mentorCodeResult.code })
+        });
+        const activateVipResult = await activateVipResponse.json();
+        assert.equal(activateVipResponse.status, 200, JSON.stringify(activateVipResult));
+        assert.equal(activateVipResult.success, true);
+
+        const secondActivateResponse = await secondApiFetch(baseUrl + '/api/vip-activate', {
+            method: 'POST',
+            headers: vipHeaders,
+            body: JSON.stringify({ code: mentorCodeResult.code })
+        });
+        assert.equal(secondActivateResponse.status, 403, 'the same forged x-device-id must not transfer a VIP code to another cookie session');
+
+        const firstVipMessageResponse = await apiFetch(baseUrl + '/api/vip-message', {
+            method: 'POST',
+            headers: vipHeaders,
+            body: JSON.stringify({ message: 'Сообщение из первой сессии', userData: { name: 'Первый клиент' }, dayNumber: 1 })
+        });
+        const firstVipMessageResult = await firstVipMessageResponse.json();
+        assert.equal(firstVipMessageResponse.status, 200, JSON.stringify(firstVipMessageResult));
+        assert.equal(firstVipMessageResult.success, true);
+
+        const secondVipMessageResponse = await secondApiFetch(baseUrl + '/api/vip-message', {
+            method: 'POST',
+            headers: vipHeaders,
+            body: JSON.stringify({ message: 'Сообщение из второй сессии', userData: { name: 'Второй клиент' }, dayNumber: 1 })
+        });
+        const secondVipMessageResult = await secondVipMessageResponse.json();
+        assert.equal(secondVipMessageResponse.status, 200, JSON.stringify(secondVipMessageResult));
+        assert.equal(secondVipMessageResult.success, true);
+
+        const firstVipMessagesResponse = await apiFetch(baseUrl + '/api/vip-messages', { headers: vipHeaders });
+        const firstVipMessages = await firstVipMessagesResponse.json();
+        assert.equal(firstVipMessagesResponse.status, 200);
+        assert.equal(firstVipMessages.isVip, true);
+        assert.deepEqual(firstVipMessages.messages.map((message) => message.text), ['Сообщение из первой сессии']);
+
+        const secondVipMessagesResponse = await secondApiFetch(baseUrl + '/api/vip-messages', { headers: vipHeaders });
+        const secondVipMessages = await secondVipMessagesResponse.json();
+        assert.equal(secondVipMessagesResponse.status, 200);
+        assert.equal(secondVipMessages.isVip, true, 'the second independent session retains its own trial access');
+        assert.deepEqual(secondVipMessages.messages.map((message) => message.text), ['Сообщение из второй сессии']);
+        assert.equal(serverSource.includes('getClientFingerprint'), false, 'no API route may trust the legacy x-device-id fingerprint');
+
 
         const serverSource = fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8');
         const clientSource = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
