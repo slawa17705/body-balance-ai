@@ -1,5 +1,4 @@
 const express = require('express');
-const cors = require('cors');
 const axios = require('axios');
 const fs = require('fs');
 const path = require('path');
@@ -13,15 +12,14 @@ const PORT = process.env.PORT || 3000;
 const trustProxySetting = process.env.TRUST_PROXY;
 app.set('trust proxy', trustProxySetting === 'true' ? 1 :
     (trustProxySetting && /^\d+$/.test(trustProxySetting) ? Number(trustProxySetting) : false));
+const canonicalHost = String(process.env.CANONICAL_HOST || 'balans-tela.ru').toLowerCase();
 app.use((req, res, next) => {
-    if (req.headers.host && req.headers.host.startsWith('www.')) {
-        const cleanHost = req.headers.host.slice(4);
-        return res.redirect(301, 'https://' + cleanHost + req.originalUrl);
+    const requestHost = String(req.headers.host || '').toLowerCase().split(':')[0];
+    if (requestHost === 'www.' + canonicalHost) {
+        return res.redirect(301, 'https://' + canonicalHost + req.originalUrl);
     }
     next();
 });
-
-app.use(cors());
 app.use(express.json({ limit: '50kb' }));
 app.use(express.static('public', { dotfiles: 'deny' }));
 
@@ -1297,7 +1295,7 @@ app.post('/api/vip-activate', (req, res) => {
 
 app.post('/api/mentor/create-vip-code', (req, res) => {
     if (!verifyMentorPassword(req)) return res.status(403).json({ success: false, error: 'Неверный пароль' });
-    const code = 'VIP-' + crypto.randomBytes(3).toString('hex').toUpperCase();
+    const code = 'VIP-' + crypto.randomBytes(8).toString('hex').toUpperCase();
     const codes = loadVipCodes();
     codes[code] = { code, createdAt: Date.now(), clientId: null, expiresAt: 0 };
     saveVipCodes(codes);
