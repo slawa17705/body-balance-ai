@@ -23,7 +23,7 @@ test('does not switch providers when an unrelated OpenRouter key is present', ()
     });
 });
 
-test('allows explicit ProxyAPI endpoint and model overrides', () => {
+test('keeps DeepSeek as the primary model even when AI_MODEL is overridden', () => {
     assert.deepEqual(resolveAIConfig({
         PROXY_API_KEY: 'test-key',
         AI_ENDPOINT: 'https://api.proxyapi.ru/v1/chat/completions',
@@ -31,7 +31,7 @@ test('allows explicit ProxyAPI endpoint and model overrides', () => {
         QUOTE_MODEL: 'custom-quote-model'
     }), {
         endpoint: 'https://api.proxyapi.ru/v1/chat/completions',
-        model: 'custom-proxy-model',
+        model: 'deepseek-chat',
         quoteModel: 'custom-quote-model'
     });
 });
