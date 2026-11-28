@@ -1,8 +1,8 @@
 node_modules/
-.env
+.env*
+!.env.example
 ai-cache.json
 .vercel
-.env*.local
 
 # Runtime data and secrets (never commit local or production state)
 push-subs.json
