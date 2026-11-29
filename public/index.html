@@ -844,20 +844,26 @@ body.theme-royal-gold .day-card {
 body.theme-royal-gold .day-card::after {
     content: "";
     position: absolute;
-    inset: -45%;
+    top: -35%;
+    left: -35%;
+    width: 170%;
+    height: 170%;
     pointer-events: none;
     z-index: 1;
     background: radial-gradient(
-        circle at var(--glare-x) var(--glare-y),
-        rgba(255, 255, 255, 0.52) 0%,
-        rgba(255, 248, 215, 0.24) 24%,
-        rgba(255, 255, 255, 0) 58%
+        circle at 50% 45%,
+        rgba(255, 255, 255, 0.55) 0%,
+        rgba(255, 248, 215, 0.26) 22%,
+        rgba(255, 255, 255, 0) 54%
     );
     mix-blend-mode: screen;
-    will-change: background;
-    -webkit-transform: translate3d(0, 0, 0);
-    transform: translate3d(0, 0, 0);
+    will-change: transform;
+    -webkit-transition: none !important;
+    transition: none !important;
+    -webkit-transform: translate3d(var(--gx, 0px), var(--gy, 0px), 0);
+    transform: translate3d(var(--gx, 0px), var(--gy, 0px), 0);
 }
+
 
 
 /* === 1. МУЖСКАЯ (СИНЯЯ) ТЕМА: ТЁМНО-СИНИЕ ПОЛЯ И БЕЛЫЙ ТЕКСТ === */
