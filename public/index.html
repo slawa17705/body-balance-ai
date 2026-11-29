@@ -635,15 +635,17 @@
             inset: 0;
             pointer-events: none;
             z-index: 1;
-            background: radial-gradient(
-                circle 260px at var(--mx, 78%) var(--my, 14%),
-                rgba(255, 255, 255, 0.42) 0%,
-                rgba(255, 255, 255, 0.12) 32%,
-                transparent 70%
+            background: linear-gradient(
+                115deg,
+                transparent calc(var(--mx, 65%) - 26%),
+                rgba(255, 255, 255, 0.12) calc(var(--mx, 65%) - 12%),
+                rgba(255, 255, 255, 0.46) var(--mx, 65%),
+                rgba(255, 255, 255, 0.12) calc(var(--mx, 65%) + 12%),
+                transparent calc(var(--mx, 65%) + 26%)
             );
             mix-blend-mode: overlay;
-            transition: opacity 0.25s ease;
         }
+
 
         .form-section > *,
         .modal-content > * {
@@ -653,7 +655,7 @@
     </style>
 
         
-    </style>
+  
 
 
 
