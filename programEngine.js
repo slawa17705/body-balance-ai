@@ -7,9 +7,10 @@ function evaluateHealthAndTargets(userData) {
     if (!Number.isFinite(w) || !Number.isFinite(h) || !Number.isFinite(a) || w < 25 || w > 350 || h < 100 || h > 250 || a > 110) {
         return { ok: false, error: 'Некорректные антропометрические показатели (рост, вес или возраст).' };
     }
-    if (a < 18) {
-        return { ok: false, error: 'Автоматическая персональная программа доступна только совершеннолетним пользователям (18+).' };
+    if (a < 16) {
+        return { ok: false, error: 'Автоматическая персональная программа доступна пользователям от 16 лет.' };
     }
+
     if (!['male', 'female'].includes(userData?.gender)) {
         return { ok: false, error: 'Необходимо указать пол для расчёта программы.' };
     }
@@ -59,9 +60,13 @@ function evaluateHealthAndTargets(userData) {
 
     let adjustment = 0;
     if (!blockAutoDeficit) {
-        if (userData?.goal === 'weight-loss') adjustment = -0.15;
-        else if (userData?.goal === 'muscle-gain') adjustment = 0.10;
+        if (userData?.goal === 'weight-loss') {
+            adjustment = userData?.dietHistory === 'yo-yo' ? -0.10 : -0.15;
+        } else if (userData?.goal === 'muscle-gain') {
+            adjustment = 0.10;
+        }
     }
+
     const targetKcal = Math.round(tdee * (1 + adjustment));
 
     let accessTrack = 'home_no_equipment';
@@ -253,7 +258,8 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
         langInstruction,
         `Проверенные расчёты и медицинские флаги: ${systemDataSummary}`,
         'КРИТИЧЕСКОЕ ТРЕБОВАНИЕ СХЕМЫ: для ЛЮБОЙ цели пользователя, включая «Кардио и выносливость» (endurance) и «Оздоровление» (health), workoutDays — массив РОВНО из 3 тренировочных дней: День 1, День 2, День 3. Не добавляй четвёртый день и не заменяй тренировочные дни отдельными разделами. Каждый день содержит dayTitle и exercises. Даже кардио-, восстановительные и mobility-блоки оформляй как обычные объекты exercises с обязательными строковыми полями name, setsAndReps, rest, equipment, targetMuscle, technique; technique — подробное описание не менее 40 символов. Для кардио-дня допускается 2–6 таких объектов, для силового дня 3–8. Не используй отдельные строки, числа или объекты иной формы вместо этих объектов упражнений.',
-        'Правила безопасности и программы: Для женщин (без противопоказаний) приоритет Full Body 3 раза в неделю (ноги, ягодицы, спина, грудь, руки, кор — без танцев и аэробики). Для мужчин — 3-дневный сплит. Дорожка строго по accessTrack (home_no_equipment = без снарядов); ПОЛНОСТЬЮ ЗАПРЕЩЕНЫ тяги полотенцем и любые имитационные упражнения с полотенцем. При varicose, spineOrJoints или obesity исключить прыжки, становую с пола и приседания со штангой на плечах. Не предлагай нагрузку, противоречащую переданным медицинским флагам.',
+        'Правила безопасности и программы: Обязательно учитывай указанный в профиле уровень физической подготовки (Новичок / Средний / Опытный) и уточнения пользователя по формату и инвентарю. Для женщин (без противопоказаний) приоритет Full Body 3 раза в неделю (ноги, ягодицы, спина, грудь, руки, кор — без танцев и аэробики). Для мужчин — 3-дневный сплит. Дорожка строго по accessTrack (home_no_equipment = без снарядов); ПОЛНОСТЬЮ ЗАПРЕЩЕНЫ тяги полотенцем и любые имитационные упражнения с полотенцем. В weeklySchedule запрещены жёсткие часы — заниматься можно в любое удобное время с паузой 1,5–2 часа после еды. При varicose, spineOrJoints или obesity исключить прыжки, становую с пола и приседания со штангой на плечах. Не предлагай нагрузку, противоречащую переданным медицинским флагам.',
+
         'JSON-схема: workoutDays должен содержать строго три элемента с dayTitle «День 1», «День 2», «День 3»; в каждом exercises — массив объектов с обязательными строковыми полями name, setsAndReps, rest, equipment, targetMuscle, technique (никаких альтернативных структур для кардио). Полная схема: { "profileAnalysis": "string", "strategyExplanation": "string", "weeklySchedule": "string", "warmup": "string", "workoutDays": [ { "dayTitle": "День 1", "exercises": [ { "name": "string", "setsAndReps": "string", "rest": "string", "equipment": "string", "targetMuscle": "string", "technique": "подробно: исходное положение, траектория, плавный темп, дыхание, частые ошибки" } ] }, { "dayTitle": "День 2", "exercises": [ { "name": "кардио или упражнение", "setsAndReps": "string", "rest": "string", "equipment": "string", "targetMuscle": "string", "technique": "подробная безопасная техника" } ] }, { "dayTitle": "День 3", "exercises": [ { "name": "string", "setsAndReps": "string", "rest": "string", "equipment": "string", "targetMuscle": "string", "technique": "подробная безопасная техника" } ] } ], "periodization60Days": [ { "period": "Дни 1–7", "focus": "string", "trainingLoad": "string" }, { "period": "Дни 8–14", "focus": "string", "trainingLoad": "string" }, { "period": "Дни 15–21", "focus": "string", "trainingLoad": "string" }, { "period": "Дни 22–28", "focus": "string", "trainingLoad": "string" }, { "period": "Дни 29–35", "focus": "string", "trainingLoad": "string" }, { "period": "Дни 36–42", "focus": "string", "trainingLoad": "string" }, { "period": "Дни 43–49", "focus": "string", "trainingLoad": "string" }, { "period": "Дни 50–60", "focus": "string", "trainingLoad": "string" } ], "cardioProtocol": "string", "progressTracking": "string", "linkToDietAndSleep": "string" }'
     ].join('\n');
 
@@ -261,7 +267,8 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
         'Ты — специалист по доказательному питанию и восстановлению системы «Баланс тела». Не упоминай фамилии авторов. Верни СТРОГО валидный JSON-объект без markdown-обёртки.',
         langInstruction,
         `Проверенные расчёты и медицинские флаги: ${systemDataSummary}`,
-        'Правила: Используй targetKcal из расчётов; если blockAutoDeficit=true — не назначай дефицит калорий. Исключи свинину, бекон, сало и деликатесы (киноа, кейл). Меню на все 7 дней (Понедельник — Воскресенье) из вкусных домашних блюд (омлеты, сырники, супы, запечённая птица/рыба, тефтели, плов, салаты — не сухая грудка с гречкой каждый день), вес строго «продукт — X г/мл/шт.» с указанием сырой/готовый. ShoppingList должен точно покрывать все 7 дней меню. В energy — якорный распорядок дня без жёстких часов.',
+        'Правила: Используй targetKcal из расчётов; если blockAutoDeficit=true — не назначай дефицит калорий. Если в профиле указано, что в прошлом уже были диеты (эффект йо-йо), сделай упор на высокую сытность каждого приёма пищи (белок + клетчатка + сложные углеводы) для защиты от срывов и адаптации обмена веществ. Исключи свинину, бекон, сало и деликатесы (киноа, кейл). В mealPlan запрещены конкретные часы приёма пищи — только по голоду и правилу трети желудка. Меню на все 7 дней (Понедельник — Воскресенье) из вкусных домашних блюд (омлеты, сырники, супы, запечённая птица/рыба, тефтели, плов, салаты — не сухая грудка с гречкой каждый день), вес строго «продукт — X г/мл/шт.» с указанием сырой/готовый. ShoppingList должен точно покрывать все 7 дней меню. В energy — якорный распорядок дня без жёстких часов.',
+
         'JSON-схема: { "diet": { "nutritionAssessment": "string", "dailyCaloriesAndMacros": "string", "hydrationProtocol": "string", "cookingGuidelines": "string", "week5Protocol": "string", "linkToTraining": "string" }, "shoppingList": [ { "product": "string", "amount": "string", "note": "string" } ], "mealPlan": [ { "day": "Понедельник ... Воскресенье", "breakfast": "string", "lunch": "string", "dinner": "string", "snack": "string" } ], "energy": { "biorhythmAssessment": "string", "anchorRoutine": "string", "trainingAndCaffeine": "string", "eveningSleepProtocol": "string", "recoveryTechniques": "string", "linkToDietAndTraining": "string" } }'
     ].join('\n');
 
