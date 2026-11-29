@@ -729,6 +729,45 @@
 }
 
 /* Чёткий контраст внутри золотой темы для всех окон (уведомления, рекомендации из бургера, наставник) */
+        /* === ЕДИНЫЙ КОНТРАСТНЫЙ ФОН ПОД ТЕКСТОМ ВНУТРИ ВСЕХ МОДАЛЬНЫХ ОКОН (МУЖСКАЯ И ЖЕНСКАЯ ТЕМЫ) === */
+body:not(.theme-royal-gold) .modal-body {
+    background: #071936 !important;
+    border: 1px solid rgba(140, 200, 255, 0.35) !important;
+    border-radius: 14px !important;
+    padding: 14px !important;
+    color: #ffffff !important;
+    text-shadow: none !important;
+}
+
+body:not(.theme-royal-gold) .modal-body h3,
+body:not(.theme-royal-gold) .modal-body p,
+body:not(.theme-royal-gold) .modal-body li,
+body:not(.theme-royal-gold) .modal-body strong {
+    color: #ffffff !important;
+    text-shadow: none !important;
+}
+
+body.theme-royal-gold .modal-body {
+    background: #4a041a !important;
+    border: 1px solid rgba(255, 215, 225, 0.45) !important;
+    border-radius: 14px !important;
+    padding: 14px !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+    text-shadow: none !important;
+}
+
+body.theme-royal-gold .modal-body h3,
+body.theme-royal-gold .modal-body p,
+body.theme-royal-gold .modal-body li,
+body.theme-royal-gold .modal-body strong,
+body.theme-royal-gold .modal-body span {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+    text-shadow: none !important;
+}
+
+
 body.theme-royal-gold .modal-content h2,
 body.theme-royal-gold .modal-content h3,
 body.theme-royal-gold .modal-content p,
