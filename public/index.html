@@ -1095,7 +1095,7 @@ body.theme-royal-gold .form-section h3 {
                     <span>📋 План на сегодня (Тренировка • Питание • Режим)</span>
                 </button>
 
-                <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 8px;">
+                <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 16px;">
                     <button type="button" id="open-gym-finder-btn" class="drawer-btn"
                         style="margin-top: 0; justify-content: center; gap: 6px; font-weight: 600;">
                         <span>🏋️ Залы в городе</span>
@@ -1106,8 +1106,35 @@ body.theme-royal-gold .form-section h3 {
                     </button>
                 </div>
 
-
+                <!-- 3 галочки закрытия дня (после отметки всех трёх открывается наставник) -->
+                <div
+                    style="background: rgba(15,23,42,0.65); border: 1px solid rgba(148,163,184,0.2); border-radius: 14px; padding: 14px;">
+                    <div style="font-size: 13px; font-weight: 600; color: #e2e8f0; margin-bottom: 10px;">
+                        ✅ Отметка сегодняшнего дня (нажми для диалога с наставником):
+                    </div>
+                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center;">
+                        <label
+                            style="background: rgba(30,41,59,0.8); border: 1px solid rgba(148,163,184,0.2); border-radius: 10px; padding: 10px 6px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px;">
+                            <input type="checkbox" id="today-cb-0"
+                                style="width: 20px; height: 20px; accent-color: #10b981; cursor: pointer;">
+                            <span>🏋️ Фитнес</span>
+                        </label>
+                        <label
+                            style="background: rgba(30,41,59,0.8); border: 1px solid rgba(148,163,184,0.2); border-radius: 10px; padding: 10px 6px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px;">
+                            <input type="checkbox" id="today-cb-1"
+                                style="width: 20px; height: 20px; accent-color: #10b981; cursor: pointer;">
+                            <span>🥗 Питание</span>
+                        </label>
+                        <label
+                            style="background: rgba(30,41,59,0.8); border: 1px solid rgba(148,163,184,0.2); border-radius: 10px; padding: 10px 6px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px;">
+                            <input type="checkbox" id="today-cb-2"
+                                style="width: 20px; height: 20px; accent-color: #10b981; cursor: pointer;">
+                            <span>😴 Сон</span>
+                        </label>
+                    </div>
+                </div>
             </div>
+
 
             <div id="questionnaire-view">
 
@@ -2367,6 +2394,8 @@ if (shouldInvalidatePlanCache) {
                     mentorInput.placeholder = isRu
                         ? 'Например: сегодня всё зашло легко, хочется добавить нагрузки / или наоборот: устал, спина ноет...'
                         : 'For example: felt too easy today, ready for more / or: tired, lower back feels tight...';
+                    mentorInput.style.display = 'block';
+                    mentorSendBtn.style.display = 'inline-flex';
                     mentorInput.value = '';
                     mentorReply.style.display = 'none';
                     mentorReply.innerHTML = '';
@@ -2410,11 +2439,19 @@ if (shouldInvalidatePlanCache) {
                             })
                         });
 
-                        const data = await res.json();
+                         const data = await res.json();
                         if (!res.ok || !data.success) throw new Error(data.error || 'Error');
 
-                        mentorReply.innerHTML = formatMarkdownToHTML(data.reply);
+                        const usedQ = Number(data.todayUsed || 1);
+                        const remQ = Number(data.todayRemaining ?? (2 - usedQ));
+                        const badgeHtml = `<div style="font-size:12px;opacity:0.85;margin-bottom:6px;">Вопрос ${usedQ} из 2 на сегодня${remQ > 0 ? ' (остался ещё 1 вопрос)' : ' (лимит вопросов на сегодня исчерпан)'}</div>`;
+                        mentorReply.innerHTML = badgeHtml + formatMarkdownToHTML(data.reply);
                         mentorInput.value = '';
+
+                        if (remQ <= 0) {
+                            mentorInput.style.display = 'none';
+                            mentorSendBtn.style.display = 'none';
+                        }
                     } catch (e) {
                         mentorReply.textContent = e.message;
                     } finally {
@@ -3137,12 +3174,24 @@ if (shouldInvalidatePlanCache) {
             function extractTodayDietView(fullText) {
                 const daysRu = ['Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота'];
                 const todayName = daysRu[new Date().getDay()];
-                const dayRegex = new RegExp(`(?:^|\\n)\\s*(?:\\*\\*|#{1,4})?\\s*${todayName}[:\\*\\s\\n]([\\s\\S]*?)(?=\\n\\s*(?:\\*\\*|#{1,4})?\\s*(?:Понедельник|Вторник|Среда|Четверг|Пятница|Суббота|Воскресенье)[:\\*\\s]|\\n\\s*5\\.\\s*🍳|\\n\\s*---|$)`, 'i');
+                const dayRegex = new RegExp(`(?:^|\\n)\\s*(?:\\*\\*|#{1,4})?\\s*${todayName}[:\\*\\s\\n]([\\s\\S]*?)(?=\\n\\s*(?:\\*\\*|#{1,4})?\\s*(?:Понедельник|Вторник|Среда|Четверг|Пятница|Суббота|Воскресенье)[:\\*\\s]|\\n\\s*5[.)]\\s*🍳|\\n\\s*---|$)`, 'i');
                 const match = fullText.match(dayRegex);
                 if (!match) return null;
-                const normMatch = fullText.match(/1\.\s*🎯[\s\S]*?(?=\n\s*2\.\s*🫄|$)/i);
-                const normHeader = normMatch ? normMatch.at(0).trim() + '\n\n' : '';
-                return `${normHeader}### 📅 Рацион на сегодня (${todayName}):\n${match.at(1).trim()}`;
+
+                const dayMenu = match.at(1).trim();
+                const productsToday = dayMenu
+                    .split('\n')
+                    .map((l) => l.replace(/^[•*\-\s]*(?:Завтрак|Обед|Ужин|Перекус|Дневная еда)[:\s-]*/i, '').trim())
+                    .filter(Boolean)
+                    .map((l) => `• ${l}`)
+                    .join('\n');
+
+                return [
+                    `### 🥗 Продукты и блюда на сегодня (${todayName})`,
+                    `Ешьте в удобное время, ориентируясь только на чувство голода, в пределах указанных порций.`,
+                    `### 🛒 Продукты на 1 день:\n${productsToday}`,
+                    `### 🍽️ Рекомендованные блюда на сегодня:\n${dayMenu}`
+                ].join('\n\n');
             }
 
             function extractTodayTrainerView(fullText) {
@@ -3151,58 +3200,28 @@ if (shouldInvalidatePlanCache) {
                 const trainMap = { 1: 1, 3: 2, 5: 3 };
                 const activeTrainNum = trainMap[dayInWeek];
 
+                const timeHint = `Занимайтесь в комфортное для вас время без привязки к расписанию. Лучшие физиологичные окна для тренировки — **16:00–18:00** или **17:00–19:00**.`;
+
                 if (!activeTrainNum) {
-                    const cardioMatch = fullText.match(/7\.\s*❤️[\s\S]*?(?=\n\s*8\.\s*🔗|\n\s*---|$)/i);
+                    const cardioMatch = fullText.match(/6[.)]\s*Кардио[\s\S]*?(?=\n\s*7[.)]\s*|\n\s*---|$)/i);
                     const cardioText = cardioMatch ? cardioMatch.at(0).trim() : '• Лёгкая ходьба 20–30 минут в комфортном темпе, суставная разминка и полноценный сон.';
-                    return `### 🌿 Сегодня день восстановления (День ${dayInWeek} недели)\n\nПо графику 3 базовых тренировок в неделю сегодня отдых от силовых нагрузок.\n\n${cardioText}`;
+                    return `### 🌿 Сегодня день восстановления\n\n${timeHint}\n\nПо графику 3 базовых тренировок в неделю сегодня отдых от силовых нагрузок.\n\n${cardioText}`;
                 }
 
-                const dayRegex = new RegExp(`(?:День|Day)\\s*${activeTrainNum}[^\\n]*([\\s\\S]*?)(?=(?:День|Day)\\s*${activeTrainNum + 1}|5\\.\\s*|Раздел\\s*«Техника»|$)`, 'i');
+                const dayRegex = new RegExp(`(?:🔹\\s*)?(?:День|Day)\\s*${activeTrainNum}[^\\n]*([\\s\\S]*?)(?=(?:🔹\\s*)?(?:День|Day)\\s*${activeTrainNum + 1}|5[.)]\\s*|Раздел\\s*«Техника»|$)`, 'i');
                 const dayMatch = fullText.match(dayRegex);
                 if (!dayMatch) return null;
 
-                const warmupMatch = fullText.match(/3\.\s*🔥[\s\S]*?(?=\n\s*4\.\s*|$)/i);
-                const techMatch = fullText.match(/(?:5\.\s*)?Раздел\s*«Техника»[\s\S]*?(?=\n\s*6\.\s*|$)/i);
+                const warmupMatch = fullText.match(/3[.)]\s*Разминка[\s\S]*?(?=\n\s*4[.)]\s*|$)/i);
 
                 return [
-                    `### 🏋️ Тренировка на сегодня (День ${activeTrainNum} цикла)`,
+                    `### 🏋️ Тренировка на сегодня`,
+                    timeHint,
                     warmupMatch ? warmupMatch.at(0).trim() : '',
-                    `**Упражнения на сегодня:**\n${dayMatch.at(0).trim()}`,
-                    techMatch ? techMatch.at(0).trim() : ''
+                    `**План на сегодня:**\n${dayMatch.at(0).trim()}`
                 ].filter(Boolean).join('\n\n');
             }
 
-            function openTodayFocusedPlan(key, extractorFn) {
-                const t = I18N[currentLang] || I18N.en;
-                const title = t.planNames[key];
-                const saved = localStorage.getItem('bt_res_' + key);
-                if (!saved) {
-                    runLockedRequest('/api/' + key, key);
-                    return;
-                }
-                try {
-                    const parsed = JSON.parse(saved);
-                    if (!parsed.text || parsed.version !== 14 || (Date.now() - parsed.time) >= LOCK_MS) {
-                        runLockedRequest('/api/' + key, key);
-                        return;
-                    }
-                    const focused = extractorFn(parsed.text);
-                    if (!focused) {
-                        openResultModal(title, parsed.text, parsed.time);
-                        return;
-                    }
-                    openResultModal(`${title} • Сегодня`, focused, parsed.time);
-                    const fullBtn = document.createElement('button');
-                    fullBtn.type = 'button';
-                    fullBtn.className = 'drawer-btn';
-                    fullBtn.style.cssText = 'margin-top:16px;justify-content:center;background:rgba(56,189,248,0.18);border-color:#38bdf8;font-weight:700;';
-                    fullBtn.textContent = '📋 Показать всю неделю целиком';
-                    fullBtn.onclick = () => openResultModal(title, parsed.text, parsed.time);
-                    modalBody.appendChild(fullBtn);
-                } catch (e) {
-                    runLockedRequest('/api/' + key, key);
-                }
-            }
 
             function openUnifiedTodayPlan(initialTab = 'trainer') {
                 const plans = getSavedPlansMap();
