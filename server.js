@@ -5,7 +5,7 @@ const path = require('path');
 const crypto = require('crypto');
 require('dotenv').config();
 const webpush = require('web-push');
-const { generateValidatedProgram, evaluateHealthAndTargets, calculatePulseZone } = require('./programEngine');
+const { generateValidatedProgram, generateWeeklyDietPlan, evaluateHealthAndTargets, calculatePulseZone } = require('./programEngine');
 const { createCacheStore } = require('./cacheStore');
 const { resolveAIConfig } = require('./aiConfig');
 const app = express();
@@ -888,6 +888,100 @@ app.post('/api/full-program', validateProgramRequest, async (req, res) => {
             error: isCacheFailure
                 ? 'Временная ошибка хранилища. Сохранённые данные не были заменены. Повторите запрос позже.'
                 : (status === 422 ? error.message : 'Не удалось сформировать проверенную программу. Попробуйте ещё раз.')
+        });
+    }
+});
+
+function extractDishesFromDietText(dietText) {
+    const dishes = [];
+    const lines = String(dietText || '').split('\n');
+    for (const line of lines) {
+        const m = line.match(/^[•*\-\s]*(?:Завтрак|Обед|Ужин|Breakfast|Lunch|Dinner):\s*(.+)$/i);
+        const dishRaw = m ? m.at(1) : '';
+        if (dishRaw) {
+            const clean = dishRaw.replace(/\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
+            if (clean.length >= 4) dishes.push(clean.slice(0, 90));
+        }
+    }
+    return dishes;
+}
+
+app.post('/api/' + 'diet-week', validateProgramRequest, async (req, res) => {
+    const userData = req.body.userData;
+    const weekNumber = Math.min(9, Math.max(2, parseInt(req.body?.weekNumber, 10) || 2));
+    const lang = String(userData.lang || 'ru').toLowerCase();
+    const bmiData = calculateBMIAndObesity(userData.weight, userData.height);
+    const planKey = getUserPlanKey(req);
+    const now = Date.now();
+
+    let cache = {};
+    try {
+        cache = loadCache();
+    } catch (error) {
+        return res.status(503).json({ success: false, error: 'Не удалось прочитать сохранённые программы.' });
+    }
+
+    const entry = cache[planKey] || {};
+    const existingWeek = entry.weeklyDiets ? entry.weeklyDiets[String(weekNumber)] : null;
+    if (existingWeek && existingWeek.version === PLAN_VERSION && (now - existingWeek.timestamp) < TWO_MONTHS_MS) {
+        return res.json({
+            success: true,
+            cached: true,
+            weekNumber,
+            dietText: existingWeek.dietText
+        });
+    }
+
+    const previousDishesSet = new Set();
+    if (entry.plans?.diet?.advice) {
+        extractDishesFromDietText(entry.plans.diet.advice).forEach((d) => previousDishesSet.add(d));
+    }
+    if (entry.weeklyDiets && typeof entry.weeklyDiets === 'object') {
+        for (const [wKey, wVal] of Object.entries(entry.weeklyDiets)) {
+            if (Number(wKey) !== weekNumber && wVal?.dietText) {
+                extractDishesFromDietText(wVal.dietText).forEach((d) => previousDishesSet.add(d));
+            }
+        }
+    }
+
+    try {
+        const weekResult = await generateWeeklyDietPlan({
+            askJsonAI: async (systemPrompt, userPrompt, requestedMaxTokens = 4500) => {
+                const raw = await askAI(systemPrompt, userPrompt, Math.min(requestedMaxTokens, 6500), AI_MODEL);
+                if (typeof raw !== 'string' || !raw.trim()) throw new Error('Модель вернула пустой ответ.');
+                return raw;
+            },
+            userData,
+            userContext: formatUserContext(userData, bmiData),
+            langInstruction: getLangInstruction(lang),
+            weekNumber,
+            previousDishes: [...previousDishesSet]
+        });
+
+        const fullDietText = weekResult.dietText + getDisclaimer(lang);
+        updateCache((latestCache) => {
+            if (!latestCache[planKey]) latestCache[planKey] = { createdAt: now, plans: {} };
+            if (!latestCache[planKey].weeklyDiets || typeof latestCache[planKey].weeklyDiets !== 'object') {
+                latestCache[planKey].weeklyDiets = {};
+            }
+            latestCache[planKey].weeklyDiets[String(weekNumber)] = {
+                dietText: fullDietText,
+                timestamp: Date.now(),
+                version: PLAN_VERSION
+            };
+        });
+
+        return res.json({
+            success: true,
+            cached: false,
+            weekNumber,
+            dietText: fullDietText
+        });
+    } catch (error) {
+        console.error(`Ошибка /api/diet-week (неделя ${weekNumber}):`, error.message);
+        return res.status(500).json({
+            success: false,
+            error: error.message || `Не удалось сформировать меню на Неделю ${weekNumber}. Попробуйте ещё раз.`
         });
     }
 });
