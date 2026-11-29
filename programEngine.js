@@ -474,6 +474,113 @@ async function generateWeeklyDietPlan({ askJsonAI, userData, userContext, langIn
     throw new Error(`Ошибка генерации меню недели ${weekNum}: ${lastErr}`);
 }
 
+function validateTrainerStageJson(tr, safety) {
+    if (!tr || !Array.isArray(tr.workoutDays) || tr.workoutDays.length !== 3) {
+        return 'Этап должен содержать ровно 3 тренировочных дня (День 1, День 2, День 3).';
+    }
+    if (typeof tr.stageFocus !== 'string' || tr.stageFocus.trim().length < 15) {
+        return 'Отсутствует описание задачи этапа (stageFocus).';
+    }
+    for (const day of tr.workoutDays) {
+        if (!day || typeof day.dayTitle !== 'string' || !Array.isArray(day.exercises) || day.exercises.length < 3 || day.exercises.length > 8) {
+            return `Некорректное количество упражнений в дне "${day?.dayTitle || ''}" (нужно от 3 до 8).`;
+        }
+        for (const ex of day.exercises) {
+            if (!ex || ['name', 'setsAndReps', 'rest', 'equipment', 'targetMuscle'].some((k) => typeof ex[k] !== 'string' || !ex[k].trim())) {
+                return 'В упражнении отсутствуют обязательные параметры нагрузки или инвентаря.';
+            }
+            const name = String(ex.name || '').toLowerCase();
+            if (/тяга\s+полотенц|имитаци/i.test(name)) return 'Обнаружено запрещённое упражнение с полотенцем.';
+            if ((safety.varicose || safety.spineOrJoints || safety.obesity) &&
+                /(прыжк|берпи|джампинг|плиометр|становая|приседания?\s+со\s+штангой|jump|burpee|deadlift)/i.test(name)) {
+                return `Обнаружено травмоопасное упражнение (${ex.name}) при указанных ограничениях.`;
+            }
+            if (typeof ex.technique !== 'string' || ex.technique.trim().length < 40) {
+                return `Не расписана подробная техника для упражнения: ${ex.name}`;
+            }
+        }
+    }
+    return null;
+}
+
+async function generateTrainingStagePlan({ askJsonAI, userData, userContext, langInstruction, stageNumber, previousExercises = [] }) {
+    const evalRes = evaluateHealthAndTargets(userData);
+    if (!evalRes.ok) throw new Error(evalRes.error);
+
+    const { safety, calculations } = evalRes;
+    const stageNum = stageNumber === 3 ? 3 : 2;
+    const weeksLabel = stageNum === 2 ? 'Недели 4–6 (Дни 22–42)' : 'Недели 7–9 (Дни 43–60)';
+    const stageGoal = stageNum === 2
+        ? 'Смена углов проработки мышц, прорыв адаптации и плавное повышение объёма/интенсивности'
+        : 'Пик формы, детализация мышечного тонуса, выносливость и закрепление результата к 60-му дню';
+
+    const cleanPrev = Array.isArray(previousExercises)
+        ? previousExercises.map((e) => String(e || '').trim()).filter(Boolean).slice(-45)
+        : [];
+
+    const isFemale = userData?.gender === 'female';
+    const genderMethodRule = isFemale
+        ? 'МЕТОДИКА ДЛЯ ЖЕНЩИН (Женская система Вейдера + функциональные дополнения): прицельная проработка ягодичных мышц под новыми углами, внутренней и внешней поверхности бедра, линии талии и осанки в сочетании с глубоким кором, укреплением тазового дна, лёгкой аэробной динамикой (без прыжков при ограничениях) и обязательным финальным блоком стретчинга на гибкость в каждом тренировочном дне. Не назначай мужской бодибилдерский сплит («День груди/плеч»), если женщина прямо не указала «Набор мышечной массы».'
+        : 'МЕТОДИКА ДЛЯ МУЖЧИН (Классическая система Джо Вейдера): сплит на 3 дня (День 1: Ноги + Спина + Кор; День 2: Грудь + Плечи + Трицепс; День 3: Спина + Задняя дельта + Бицепс + Кор) со сменой углов воздействия на мышцы, приоритетом отстающих групп и контролем негативной фазы 2–3 сек.';
+
+    const sys = [
+        'Ты — персональный тренер системы «Баланс тела». Не упоминай фамилии авторов в тексте для пользователя и не используй канцеляризм «ОДА» (пиши «спина и суставы»). Верни СТРОГО валидный JSON-объект без markdown-обёртки.',
+        langInstruction,
+        `Проверенные расчёты и медицинские флаги: ${JSON.stringify({ safety, calculations })}`,
+        `ЗАДАЧА: Составь НОВЫЙ 3-дневный тренировочный комплекс на Этап ${stageNum} из 3 (${weeksLabel}). Фокус этапа: ${stageGoal}.`,
+        genderMethodRule,
+        'СПОРТИВНАЯ СПЕЦИАЛИЗАЦИЯ (если в анкете указан вид спорта — бокс, самбо, борьба, футбол, хоккей, теннис, бег, плавание и др.): обязательно учитывай специфику этого вида спорта и укрепляй целевые мышечные группы.',
+        cleanPrev.length > 0
+            ? `ОБНОВЛЕНИЕ УПРАЖНЕНИЙ: пользователь уже выполнял эти упражнения на прошлом этапе — замени их на другие эффективные варианты и углы под тот же инвентарь (${calculations.accessTrack}), чтобы мышцы получили новый стимул:\n- ${cleanPrev.join('\n- ')}`
+            : 'Подбери разнообразные, технически чёткие упражнения строго под доступный инвентарь.',
+        'БИОМЕХАНИКА БЕЗОПАСНОСТИ: 1) При болях в коленях или лишнем весе — полуприсед у стены только с углом 120–130° или подъём со стула (запрещён угол 90°). 2) При грыжах/болях в спине — пресс лёжа только с согнутыми в коленях ногами и подкладкой под плечи и голову на 10–15°. 3) Запрещены прыжки при варикозе/ожирении/спине и любые упражнения с полотенцем.',
+        'ЕДИНОЕ ОФОРМЛЕНИЕ ВСЕХ УПРАЖНЕНИЙ: каждое упражнение для любого пола оформляется как объект с полями name, setsAndReps, rest, equipment, targetMuscle, technique (не менее 40 символов: исходное положение, траектория, темп, дыхание).',
+        'JSON-схема: { "stageFocus": "краткое описание цели этапа и изменений в 2–3 предложениях", "warmup": "разминка 8–10 минут под этот этап", "workoutDays": [ { "dayTitle": "День 1", "exercises": [ { "name": "string", "setsAndReps": "string", "rest": "string", "equipment": "string", "targetMuscle": "string", "technique": "string" } ] }, { "dayTitle": "День 2", "exercises": [] }, { "dayTitle": "День 3", "exercises": [] } ] }'
+    ].join('\n');
+
+    const usr = `Составь 3-дневный комплекс упражнений на Этап ${stageNum} (${weeksLabel}) для профиля:\n\n${userContext}`;
+
+    let lastErr = null;
+    for (let attempt = 1; attempt <= 2; attempt++) {
+        const promptWithFix = lastErr ? `${usr}\n\nИСПРАВЬ ОШИБКУ ПРЕДЫДУЩЕЙ ПОПЫТКИ: ${lastErr}` : usr;
+        try {
+            const raw = await askJsonAI(sys, promptWithFix, 4800);
+            const cleaned = String(raw || '').trim()
+                .replace(/^\uFEFF/, '')
+                .replace(/^\x60{3}(?:json)?\s*/i, '')
+                .replace(/\s*\x60{3}$/, '');
+            const firstBrace = cleaned.indexOf('{');
+            const lastBrace = cleaned.lastIndexOf('}');
+            if (firstBrace < 0 || lastBrace <= firstBrace) throw new Error('Ответ модели не содержит JSON-объект.');
+            const parsed = JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
+            lastErr = validateTrainerStageJson(parsed, safety);
+            if (!lastErr) {
+                const lines = [
+                    `1) 🎯 Фокус Этапа ${stageNum} из 3 (${weeksLabel}):\n${parsed.stageFocus}`,
+                    `3) Разминка (8–10 мин):\n${parsed.warmup || 'Суставная разминка сверху вниз и плавный разогрев целевых мышц.'}`,
+                    `4) Каркас тренировочного цикла (Этап ${stageNum} • ${weeksLabel}):`
+                ];
+                parsed.workoutDays.forEach((d, idx) => {
+                    lines.push(`\n🔹 ${d.dayTitle || `День ${idx + 1}`}:`);
+                    d.exercises.forEach((ex, i) => {
+                        lines.push(
+                            `${i + 1}. ${ex.name} — ${ex.setsAndReps} | Отдых: ${ex.rest} | Инвентарь: ${ex.equipment} | Группа: ${ex.targetMuscle}\n` +
+                            `   Техника и дыхание: ${ex.technique}`
+                        );
+                    });
+                });
+                return {
+                    stageNumber: stageNum,
+                    trainerText: lines.join('\n\n')
+                };
+            }
+        } catch (err) {
+            lastErr = err.message || 'Не удалось разобрать JSON тренировочного этапа.';
+        }
+    }
+    throw new Error(`Ошибка генерации тренировочного Этапа ${stageNum}: ${lastErr}`);
+}
+
 function calculatePulseZone(restingHr, maxHeartRate) {
     const rest = Number(restingHr);
     const max = Number(maxHeartRate);
@@ -485,6 +592,7 @@ function calculatePulseZone(restingHr, maxHeartRate) {
     return `${low}–${high} уд/мин (зона умеренной интенсивности 60–70%, по Карвонену)`;
 }
 
-module.exports = { generateValidatedProgram, generateWeeklyDietPlan, evaluateHealthAndTargets, calculatePulseZone };
+module.exports = { generateValidatedProgram, generateWeeklyDietPlan, generateTrainingStagePlan, evaluateHealthAndTargets, calculatePulseZone };
+
 
 
