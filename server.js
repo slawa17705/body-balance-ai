@@ -1871,24 +1871,30 @@ app.post('/api/' + 'club-message', async (req, res) => {
 
     clubRateLimit.set(clientId, now);
 
+    const isAdminSender = hasValidMentorSession(req);
     let authorName = String(req.body?.userName || '').trim().slice(0, 32);
     let dayNum = Math.min(60, Math.max(1, parseInt(req.body?.dayNumber, 10) || 1));
     let gender = req.body?.gender === 'female' ? 'female' : 'male';
 
-    try {
-        const profiles = userProfilesStore.loadCache();
-        const p = profiles[clientId];
-        if (p) {
-            if (p.name) authorName = p.name;
-            if (p.gender) gender = p.gender;
-            if (p.hasProgram && p.cycleStart) {
-                const diff = Math.floor((now - Number(p.cycleStart)) / (24 * 60 * 60 * 1000)) + 1;
-                dayNum = Math.min(60, Math.max(1, diff));
+    if (isAdminSender) {
+        authorName = '👑 Наставник «Баланс тела»';
+    } else {
+        try {
+            const profiles = userProfilesStore.loadCache();
+            const p = profiles[clientId];
+            if (p) {
+                if (p.name) authorName = p.name;
+                if (p.gender) gender = p.gender;
+                if (p.hasProgram && p.cycleStart) {
+                    const diff = Math.floor((now - Number(p.cycleStart)) / (24 * 60 * 60 * 1000)) + 1;
+                    dayNum = Math.min(60, Math.max(1, diff));
+                }
             }
-        }
-    } catch (e) {}
+        } catch (e) {}
+    }
 
     if (!authorName) authorName = gender === 'female' ? 'Участница' : 'Участник';
+
 
     const msgObj = {
         id: 'm_' + now + '_' + crypto.randomBytes(3).toString('hex'),
@@ -1964,18 +1970,21 @@ app.post('/api/mentor/' + 'club-ban', (req, res) => {
 
 // ==================== СТАТИСТИКА ЮЗЕРОВ И ПРИНУДИТЕЛЬНЫЙ СБРОС ПО ID ====================
 app.post('/api/' + 'client-ping', (req, res) => {
+    const isAdmin = hasValidMentorSession(req);
     const { userData, cycleStart, hasLocalProgram } = req.body || {};
-    upsertUserMeta(req, {
-        userData,
-        cycleStart,
-        hasProgram: Boolean(hasLocalProgram)
-    });
+    if (!isAdmin) {
+        upsertUserMeta(req, {
+            userData,
+            cycleStart,
+            hasProgram: Boolean(hasLocalProgram)
+        });
+    }
     let resetAt = 0;
     try {
         const profiles = userProfilesStore.loadCache();
         resetAt = Number(profiles[req.coreClientKey]?.resetAt || 0);
     } catch (e) {}
-    res.json({ success: true, clientId: req.coreClientKey, resetAt });
+    res.json({ success: true, isAdmin, clientId: req.coreClientKey, resetAt });
 });
 
 app.post('/api/mentor/' + 'users-stats', (req, res) => {
