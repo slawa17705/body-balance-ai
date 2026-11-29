@@ -957,7 +957,25 @@ body.theme-royal-gold .form-section,
 body.theme-royal-gold .side-drawer {
     background-image: linear-gradient(135deg, #2b1400 0%, #7a4500 45%, #a86205 75%, #361b00 100%) !important;
 }
+
+/* Бейдж ID в левом верхнем углу в стиле мужской и женской тем */
+body:not(.theme-royal-gold) #user-id-badge {
+    background: #092347 !important;
+    border: 1px solid rgba(186, 230, 253, 0.45) !important;
+    border-top: 1.5px solid rgba(255, 255, 255, 0.75) !important;
+    box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.35), 0 4px 12px rgba(2, 8, 22, 0.55) !important;
+    color: #ffffff !important;
+}
+
+body.theme-royal-gold #user-id-badge {
+    background: #590620 !important;
+    border: 1px solid rgba(255, 210, 220, 0.55) !important;
+    border-top: 1.5px solid rgba(255, 255, 255, 0.85) !important;
+    box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.45), 0 4px 12px rgba(40, 2, 14, 0.5) !important;
+    color: #ffffff !important;
+}
     </style>
+
 
         
   
@@ -1083,7 +1101,11 @@ body.theme-royal-gold .side-drawer {
 
 
     <div class="container">
-        <header class="app-header" style="padding: 6px 16px 15px; margin-bottom: 0 !important;">
+        <header class="app-header" style="position: relative; padding: 6px 16px 15px; margin-bottom: 0 !important;">
+            <button type="button" id="user-id-badge" title="Нажмите, чтобы скопировать ваш ID"
+                style="display: none; position: absolute; top: 8px; left: 12px; z-index: 20; padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; letter-spacing: 0.3px; cursor: pointer;">
+                ID: ••••••••
+            </button>
             <div style="display: flex; justify-content: center;">
                 <img src="/icon-512.png" alt="Баланс тела"
                     style="width: 112px; height: 112px; object-fit: contain; display: block;">
@@ -1093,6 +1115,7 @@ body.theme-royal-gold .side-drawer {
                 Баланс Тела
             </h1>
         </header>
+
 
 
 
@@ -4056,12 +4079,73 @@ if (shouldInvalidatePlanCache) {
                     });
                 }
 
+                const userIdBadge = document.getElementById('user-id-badge');
+                let fullServerClientId = localStorage.getItem('bt_server_cid') || '';
+
+                function updateTopIdBadge(cid) {
+                    if (!userIdBadge || !cid) return;
+                    fullServerClientId = cid;
+                    localStorage.setItem('bt_server_cid', cid);
+                    userIdBadge.textContent = 'ID: ' + cid.slice(0, 8);
+                    userIdBadge.style.display = 'inline-block';
+                }
+
+                if (fullServerClientId) updateTopIdBadge(fullServerClientId);
+
+                userIdBadge?.addEventListener('click', async () => {
+                    if (!fullServerClientId) return;
+                    try {
+                        await navigator.clipboard.writeText(fullServerClientId);
+                        showToast('Ваш ID скопирован: ' + fullServerClientId.slice(0, 8));
+                    } catch (e) {
+                        showToast('Ваш ID: ' + fullServerClientId);
+                    }
+                });
+
+                async function syncClientMetaAndReset() {
+                    try {
+                        const savedPlans = getSavedPlansMap();
+                        const hasLocalProgram = Object.keys(savedPlans).length > 0;
+                        const cycleStart = Number(localStorage.getItem('bt_checkin_start') || 0);
+                        const res = await fetch('/api/client-ping', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                userData: getFormData(),
+                                cycleStart,
+                                hasLocalProgram
+                            })
+                        });
+                        const data = await res.json();
+                        if (!data?.success) return;
+
+                        if (data.clientId) updateTopIdBadge(data.clientId);
+
+                        const serverResetAt = Number(data.resetAt || 0);
+                        const ackResetAt = Number(localStorage.getItem('bt_reset_ack') || 0);
+                        if (serverResetAt > 0 && serverResetAt > ackResetAt) {
+                            const savedPapa = localStorage.getItem('bt_papa_key');
+                            localStorage.clear();
+                            localStorage.setItem('bt_reset_ack', String(serverResetAt));
+                            if (savedPapa) localStorage.setItem('bt_papa_key', savedPapa);
+                            if (window.indexedDB) {
+                                try { indexedDB.deleteDatabase('balans_tela_backup'); } catch (e) {}
+                            }
+                            window.location.reload();
+                        }
+                    } catch (e) {}
+                }
+
+                syncClientMetaAndReset();
+                setInterval(syncClientMetaAndReset, 60000);
+
                 if ('serviceWorker' in navigator) {
                     window.addEventListener('load', () => {
                         navigator.serviceWorker.register('/sw.js').catch(() => { });
                     });
                 }
             });
+
 
         </script>
 
