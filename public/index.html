@@ -857,12 +857,14 @@ body.theme-royal-gold .day-card::after {
         rgba(255, 255, 255, 0) 54%
     );
     mix-blend-mode: screen;
+    opacity: 1;
     will-change: transform;
     -webkit-transition: none !important;
     transition: none !important;
-    -webkit-transform: translate3d(var(--gx, 0px), var(--gy, 0px), 0);
-    transform: translate3d(var(--gx, 0px), var(--gy, 0px), 0);
+    -webkit-transform: translate3d(var(--gx, 18px), var(--gy, -14px), 0);
+    transform: translate3d(var(--gx, 18px), var(--gy, -14px), 0);
 }
+
 
 
 
@@ -4778,6 +4780,8 @@ footer a, .footer a, [class*="footer"] a {
 (function initUniversalMirrorGlare() {
     const root = document.documentElement;
     let gyroActive = false;
+    let lastGamma = null;
+    let lastBeta = null;
 
     function setGlareOffset(nx, ny) {
         const cx = Math.max(-1, Math.min(1, nx));
@@ -4789,8 +4793,14 @@ footer a, .footer a, [class*="footer"] a {
     function handleOrientation(e) {
         if (e.gamma === null || e.beta === null) return;
         gyroActive = true;
+        if (lastGamma !== null && lastBeta !== null) {
+            if (Math.abs(e.gamma - lastGamma) < 1.5 && Math.abs(e.beta - lastBeta) < 1.5) return;
+        }
+        lastGamma = e.gamma;
+        lastBeta = e.beta;
         setGlareOffset(e.gamma / 20, (e.beta - 42) / 22);
     }
+
 
     function enableSensors() {
         if (typeof DeviceOrientationEvent !== 'undefined' &&
