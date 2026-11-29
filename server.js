@@ -239,56 +239,6 @@ app.use('/api/', (req, res, next) => {
     next();
 });
 
-const userProfilesStore = createCacheStore(USER_PROFILES_FILE);
-
-function upsertUserMeta(req, extra = {}) {
-    try {
-        const clientId = req.coreClientKey;
-        if (!clientId) return;
-        const now = Date.now();
-        const rawIp = String(req.ip || req.socket?.remoteAddress || 'unknown').split(',').shift().trim();
-        const u = extra.userData || req.body?.userData || null;
-
-        userProfilesStore.updateCache((profiles) => {
-            const prev = profiles[clientId] || {
-                clientId,
-                firstSeenAt: now,
-                status: 'visited',
-                hasProgram: false,
-                resetAt: 0
-            };
-            prev.lastSeenAt = now;
-            if (rawIp && rawIp !== 'unknown') prev.lastIp = rawIp;
-
-            if (u && typeof u === 'object') {
-                if (u.name && String(u.name).trim()) prev.name = String(u.name).trim().slice(0, 40);
-                if (u.gender === 'male' || u.gender === 'female') prev.gender = u.gender;
-                if (Number(u.age) > 0) prev.age = Number(u.age);
-                if (u.goal) prev.goal = String(u.goal).slice(0, 32);
-                if (Number(u.weight) > 0) prev.weight = Number(u.weight);
-                if (Number(u.height) > 0) prev.height = Number(u.height);
-            }
-
-            if (extra.planKey) prev.lastPlanKey = extra.planKey;
-            if (extra.hasProgram) {
-                prev.hasProgram = true;
-                prev.status = 'active';
-                if (!prev.cycleStart) prev.cycleStart = extra.cycleStart || now;
-            } else if (Number(extra.cycleStart) > 0 && !prev.cycleStart) {
-                prev.cycleStart = Number(extra.cycleStart);
-            }
-
-            profiles[clientId] = prev;
-        });
-    } catch (e) {}
-}
-
-app.use('/api/', (req, res, next) => {
-    if (!req.path.startsWith('/mentor/')) {
-        upsertUserMeta(req, { cycleStart: req.body?.cycleStart });
-    }
-    next();
-});
 
 
 // Эталонный ключ физиологии для планов (не зависит от имени «Вася/Петя» и точного возраста до года)
@@ -2116,11 +2066,6 @@ app.post('/api/mentor/' + 'reset-user', (req, res) => {
 
     res.json({ success: true, clientId: targetId, resetAt });
 });
-
-
-app.get('/api/cache-stats', (req, res) => {
-
-
 
 
 app.get('/api/vip-messages', (req, res) => {
