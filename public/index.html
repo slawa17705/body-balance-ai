@@ -817,8 +817,8 @@ body.theme-royal-gold .modal-content [style*="background"] * {
 }
 
 .mirror-surface,
-body.theme-royal-gold .form-section,
-body.theme-royal-gold .modal-content,
+.form-section,
+.side-drawer,
 body.theme-royal-gold .day-card {
     position: relative;
     overflow: hidden;
@@ -827,32 +827,26 @@ body.theme-royal-gold .day-card {
 }
 
 .mirror-surface::after,
-body.theme-royal-gold .form-section::after,
-body.theme-royal-gold .modal-content::after,
+.form-section::after,
+.side-drawer::after,
 body.theme-royal-gold .day-card::after {
     content: "";
     position: absolute;
-    inset: -50%;
+    inset: -45%;
     pointer-events: none;
     z-index: 1;
-    background: -webkit-radial-gradient(
-        circle at var(--glare-x) var(--glare-y),
-        rgba(255, 255, 255, 0.42) 0%,
-        rgba(255, 245, 200, 0.18) 28%,
-        rgba(255, 255, 255, 0) 65%
-    );
     background: radial-gradient(
         circle at var(--glare-x) var(--glare-y),
-        rgba(255, 255, 255, 0.42) 0%,
-        rgba(255, 245, 200, 0.18) 28%,
-        rgba(255, 255, 255, 0) 65%
+        rgba(255, 255, 255, 0.52) 0%,
+        rgba(255, 248, 215, 0.24) 24%,
+        rgba(255, 255, 255, 0) 58%
     );
     mix-blend-mode: screen;
+    will-change: background;
     -webkit-transform: translate3d(0, 0, 0);
     transform: translate3d(0, 0, 0);
-    -webkit-transition: background 0.12s ease-out;
-    transition: background 0.12s ease-out;
 }
+
 
 /* === 1. МУЖСКАЯ (СИНЯЯ) ТЕМА: ТЁМНО-СИНИЕ ПОЛЯ И БЕЛЫЙ ТЕКСТ === */
 body:not(.theme-royal-gold) .form-section input,
@@ -4775,14 +4769,17 @@ footer a, .footer a, [class*="footer"] a {
         root.style.setProperty('--glare-y', y.toFixed(1) + '%');
     }
 
-    // 1. Реакция на гироскоп (работает в Chrome, Huawei, Android и iOS)
+    // 1. Мгновенная реакция на гироскоп (работает в Safari iOS, Chrome, Huawei и Android)
     function handleOrientation(e) {
         if (e.gamma === null || e.beta === null) return;
         gyroActive = true;
-        const x = 50 + (e.gamma / 45) * 45;
-        const y = 50 + ((e.beta - 45) / 45) * 45;
+        const x = 50 + (e.gamma / 22) * 48;
+        const y = 50 + ((e.beta - 42) / 24) * 48;
+        root.style.setProperty('--mx', Math.max(5, Math.min(95, x)).toFixed(1) + '%');
+        root.style.setProperty('--my', Math.max(5, Math.min(95, y)).toFixed(1) + '%');
         setGlare(x, y);
     }
+
 
     // Запрос разрешения для iOS Safari и привязка события при первом касании экрана
     function enableSensors() {
