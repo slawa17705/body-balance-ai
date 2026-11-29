@@ -235,9 +235,19 @@ function upsertUserMeta(req, extra = {}) {
 app.use('/api/', (req, res, next) => {
     if (!req.path.startsWith('/mentor/')) {
         upsertUserMeta(req, { cycleStart: req.body?.cycleStart });
+        const protectedPaths = ['/full-program', '/trainer', '/diet', '/energy', '/club-message', '/vip-message', '/daily-feedback'];
+        if (protectedPaths.includes(req.path) && !hasValidMentorSession(req)) {
+            try {
+                const profiles = userProfilesStore.loadCache();
+                if (profiles[req.coreClientKey]?.isBanned) {
+                    return res.status(403).json({ success: false, error: 'Доступ к сервису ограничен администратором.' });
+                }
+            } catch (e) {}
+        }
     }
     next();
 });
+
 
 // Подтягиваем всех прошлых пользователей из push-subs.json, vip-chats.json и ai-cache.json
 function backfillLegacyUsers() {
@@ -2208,10 +2218,12 @@ app.post('/api/mentor/' + 'users-stats', (req, res) => {
             cycleStart: p.cycleStart || 0,
             dayNumber,
             hasProgram: Boolean(p.hasProgram),
-            status: p.hasProgram ? 'active' : 'visited',
+            isBanned: Boolean(p.isBanned),
+            status: p.isBanned ? 'banned' : (p.hasProgram ? 'active' : 'visited'),
             resetAt: p.resetAt || 0
         };
     }).sort((a, b) => (b.lastSeenAt || 0) - (a.lastSeenAt || 0));
+
 
     const summary = {
         totalVisited: list.length,
@@ -2270,8 +2282,52 @@ app.post('/api/mentor/' + 'reset-user', (req, res) => {
     res.json({ success: true, clientId: targetId, resetAt });
 });
 
+app.post('/api/mentor/' + 'ban-user', (req, res) => {
+    if (!verifyMentorPassword(req)) {
+        return res.status(403).json({ success: false, error: 'Неверный пароль наставника' });
+    }
+    const targetId = String(req.body?.clientId || '').trim();
+    const unban = Boolean(req.body?.unban);
+    if (!targetId) {
+        return res.status(400).json({ success: false, error: 'Укажите clientId пользователя.' });
+    }
+
+    const now = Date.now();
+    try {
+        userProfilesStore.updateCache((profiles) => {
+            if (!profiles[targetId]) {
+                profiles[targetId] = { clientId: targetId, firstSeenAt: now, lastSeenAt: now };
+            }
+            profiles[targetId].isBanned = !unban;
+            if (!unban) {
+                profiles[targetId].status = 'banned';
+            } else {
+                profiles[targetId].status = profiles[targetId].hasProgram ? 'active' : 'visited';
+            }
+        });
+    } catch (e) {}
+
+    try {
+        clubChatStore.updateCache((stored) => {
+            if (!Array.isArray(stored.bannedIds)) stored.bannedIds = [];
+            if (unban) {
+                stored.bannedIds = stored.bannedIds.filter((id) => id !== targetId);
+            } else {
+                if (!stored.bannedIds.includes(targetId)) stored.bannedIds.push(targetId);
+                if (Array.isArray(stored.messages)) {
+                    stored.messages = stored.messages.filter((m) => m.clientId !== targetId);
+                }
+            }
+        });
+    } catch (e) {}
+
+    broadcastChatEvent({ type: 'club_update' });
+    res.json({ success: true, clientId: targetId, isBanned: !unban });
+});
+
 
 app.get('/api/vip-messages', (req, res) => {
+
     const clientId = req.coreClientKey;
     const chats = loadVipChats();
     const access = getVipAccessStatus(clientId);
