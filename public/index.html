@@ -338,10 +338,94 @@
             cursor: pointer;
         }
 
-        #test-info {
+         #test-info {
             min-height: 92px;
             line-height: 1.45;
         }
+
+        /* Мужская тема: Чистое сапфировое зеркало */
+        body:not(.theme-royal-gold) {
+            background: linear-gradient(145deg, #1e293b 0%, #0f172a 45%, #060b14 100%) !important;
+            background-attachment: fixed !important;
+        }
+
+        body:not(.theme-royal-gold) .form-section,
+        body:not(.theme-royal-gold) .side-drawer,
+        body:not(.theme-royal-gold) .modal-content {
+            background-color: #2563eb !important;
+            background-image:
+                linear-gradient(135deg,
+                    #1749a6 0%,
+                    #3b82f6 24%,
+                    #e0f2fe 38%,
+                    #2563eb 52%,
+                    #1d4ed8 74%,
+                    #bae6fd 90%,
+                    #1e56c2 100%) !important;
+            border: 1.5px solid #e0f2fe !important;
+            border-right-color: #133c8a !important;
+            border-bottom-color: #0f3070 !important;
+            box-shadow:
+                inset 0 2px 5px rgba(224, 242, 254, 0.9),
+                inset 0 -3px 7px rgba(15, 44, 105, 0.6),
+                inset 2px 0 5px rgba(186, 230, 253, 0.7),
+                inset -2px 0 5px rgba(19, 55, 130, 0.55),
+                0 20px 48px rgba(4, 15, 42, 0.55) !important;
+            color: #ffffff !important;
+        }
+
+        /* Глянцевый тёмный сапфир для полей и кнопок */
+        body:not(.theme-royal-gold) input[type="text"],
+        body:not(.theme-royal-gold) input[type="number"],
+        body:not(.theme-royal-gold) input[type="email"],
+        body:not(.theme-royal-gold) input[type="password"],
+        body:not(.theme-royal-gold) select,
+        body:not(.theme-royal-gold) textarea,
+        body:not(.theme-royal-gold) .radio-content,
+        body:not(.theme-royal-gold) .drawer-card,
+        body:not(.theme-royal-gold) .drawer-btn,
+        body:not(.theme-royal-gold) .install-icon-btn,
+        body:not(.theme-royal-gold) .review-box,
+        body:not(.theme-royal-gold) .seo-guide,
+        body:not(.theme-royal-gold) #active-day-view > div,
+        body:not(.theme-royal-gold) #active-day-view > details,
+        body:not(.theme-royal-gold) #active-day-view label,
+        body:not(.theme-royal-gold) .burger-btn {
+            background: #092347 !important;
+            background-image: none !important;
+            opacity: 1 !important;
+            border: 1px solid rgba(186, 230, 253, 0.45) !important;
+            border-top: 1.5px solid rgba(255, 255, 255, 0.75) !important;
+            box-shadow:
+                inset 0 2px 3px rgba(255, 255, 255, 0.35),
+                inset 0 -4px 8px rgba(2, 8, 22, 0.8),
+                0 6px 14px rgba(3, 12, 34, 0.45) !important;
+            color: #ffffff !important;
+            -webkit-text-fill-color: #ffffff !important;
+        }
+
+        /* Нажатые карточки и фокус — матовый сапфир с белой рамкой */
+        body:not(.theme-royal-gold) .radio-option input:checked + .radio-content,
+        body:not(.theme-royal-gold) input:not([type="radio"]):focus,
+        body:not(.theme-royal-gold) select:focus,
+        body:not(.theme-royal-gold) textarea:focus,
+        body:not(.theme-royal-gold) .drawer-btn:hover,
+        body:not(.theme-royal-gold) .install-icon-btn:hover {
+            background: #092347 !important;
+            background-image: none !important;
+            opacity: 1 !important;
+            border: 2px solid #ffffff !important;
+            box-shadow: inset 0 3px 8px rgba(2, 8, 22, 0.85) !important;
+            outline: none !important;
+        }
+
+        body:not(.theme-royal-gold) select option {
+            background: #092347 !important;
+            color: #ffffff !important;
+        }
+
+              /* Женская тема: Чистый блок с единым бордово-рубиновым цветом #590620 */
+
 
               /* Женская тема: Чистый блок с единым бордово-рубиновым цветом #590620 */
         body.theme-royal-gold {
