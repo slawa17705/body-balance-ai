@@ -2191,15 +2191,32 @@ app.post('/api/' + 'client-ping', (req, res) => {
     res.json({ success: true, isAdmin, clientId: req.coreClientKey, resetAt });
 });
 
+function pruneAnonymousVisits() {
+    try {
+        const cutoff = Date.now() - 15 * 60 * 1000;
+        userProfilesStore.updateCache((profiles) => {
+            for (const [cid, p] of Object.entries(profiles)) {
+                if (!p) { delete profiles[cid]; continue; }
+                const noName = !p.name || String(p.name).trim() === '' || p.name === 'Без имени';
+                if (!p.hasProgram && !p.isBanned && noName && Number(p.lastSeenAt || 0) < cutoff) {
+                    delete profiles[cid];
+                }
+            }
+        });
+    } catch (e) {}
+}
+
 app.post('/api/mentor/' + 'users-stats', (req, res) => {
     if (!verifyMentorPassword(req)) {
         return res.status(403).json({ success: false, error: 'Неверный пароль наставника' });
     }
     setMentorSessionCookie(res, req);
+    pruneAnonymousVisits();
     let profiles = {};
     try { profiles = userProfilesStore.loadCache(); } catch (e) {}
 
     const now = Date.now();
+
     const todayStr = new Date(now).toISOString().slice(0, 10);
     const list = Object.values(profiles).map((p) => {
         let dayNumber = null;
