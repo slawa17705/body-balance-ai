@@ -1032,6 +1032,7 @@ app.post('/api/energy', validateProgramRequest, enforceTwoMonthLimit('energy'), 
 });
 const FIVE_DAYS_MS = 5 * 24 * 60 * 60 * 1000;
 const MAX_DAILY_FEEDBACKS = 5;
+const MAX_QUESTIONS_PER_DAY = 2;
 
 app.post('/api/daily-feedback', async (req, res) => {
     const { dayNumber, message, userData } = req.body || {};
@@ -1058,7 +1059,6 @@ app.post('/api/daily-feedback', async (req, res) => {
     const plansObj = userEntry?.plans || {};
     const planKeys = Object.keys(plansObj);
 
-
     if (planKeys.length === 0 || !userData?.name || !userData?.weight || !userData?.height) {
         return res.status(400).json({
             success: false,
@@ -1073,16 +1073,19 @@ app.post('/api/daily-feedback', async (req, res) => {
     }
 
     const todayStr = new Date().toISOString().slice(0, 10);
-    if (userEntry.dailyFeedbacks.some((item) => item.date === todayStr)) {
+    const todayQuestionsCount = userEntry.dailyFeedbacks.filter((item) => item.date === todayStr).length;
+
+    if (todayQuestionsCount >= MAX_QUESTIONS_PER_DAY) {
         return res.status(429).json({
             success: false,
             error: lang !== 'ru'
-                ? 'Today’s check-in has already been reviewed. Come back tomorrow!'
-                : 'Разбор за сегодня уже получен. Возвращайтесь завтра!'
+                ? 'Today’s limit of 2 mentor questions is reached. Come back tomorrow!'
+                : 'Лимит на сегодня (2 вопроса наставнику) исчерпан. Отдыхайте и возвращайтесь завтра!'
         });
     }
 
-    if (userEntry.dailyFeedbacks.length >= MAX_DAILY_FEEDBACKS) {
+    const uniqueDaysUsed = new Set(userEntry.dailyFeedbacks.map((item) => item.date)).size;
+    if (todayQuestionsCount === 0 && uniqueDaysUsed >= MAX_DAILY_FEEDBACKS) {
         return res.status(429).json({
             success: false,
             error: lang !== 'ru'
@@ -1103,36 +1106,42 @@ app.post('/api/daily-feedback', async (req, res) => {
             getLangInstruction(lang),
             ANTI_FLUFF_RULES,
             SHARED_RULES,
-            'ЗАДАЧА ЕЖЕДНЕВНОГО РАЗБОРА:',
-            '• Сравни самочувствие и отзыв пользователя за сегодняшний день с его текущим планом.',
-            '• Если пользователь жалуется, что нагрузка слишком лёгкая — похвали и предложи конкретную точечную прогрессию на завтра (добавить подход, сократить паузы отдыха или чуть скорректировать темп).',
-            '• Если пользователь пишет, что тяжело, нет сил, болят суставы/мышцы или голодно — прояви эмпатию, успокой и дай щадящую адаптацию на завтра (снизить объём, добавить восстановление/МФР), не ломая основной цикл.',
-            '• Если есть конкретный вопрос по плану — ответь точно и по делу.',
-            '• Пиши тепло, по-человечески, без канцелярита, 2–4 структурированных абзаца.'
+            'ЗАДАЧА ЕЖЕДНЕВНОГО РАЗБОРА (СТРОГО ПО ДЕЛУ):',
+            '• Отвечай максимально ёмко и конкретно — ровно 3–4 законченных предложения без длинных вступлений, списков на пол-экрана и болтовни.',
+            '• Сравни самочувствие и вопрос пользователя за сегодняшний день с его текущим планом.',
+            '• Если нагрузка лёгкая — предложи конкретную точечную прогрессию на завтра.',
+            '• Если тяжело, нет сил, болезнь (грипп/простуда) или болят суставы/спина — поддержи и дай чёткую щадящую коррекцию на завтра.',
+            '• Не задавай встречных вопросов: у пользователя максимум 2 вопроса за день, всегда логически завершай последнюю фразу.'
         ].join('\n');
 
-        const userPrompt = `Профиль клиента:\n${formatUserContext(userData, bmiData)}\n\nВыданные планы клиента:\n${plansContext}\n\nДень цикла: День ${day} из 5\nОтзыв и вопросы клиента за сегодня:\n${cleanMessage}`;
+        const userPrompt = `Профиль клиента:\n${formatUserContext(userData, bmiData)}\n\nВыданные планы клиента:\n${plansContext}\n\nДень цикла: День ${day} из 5 (Вопрос ${todayQuestionsCount + 1} из ${MAX_QUESTIONS_PER_DAY} за сегодня)\nОтзыв и вопрос клиента:\n${cleanMessage}`;
 
-        const reply = await askAI(systemPrompt, userPrompt, 400);
+        const reply = await askAI(systemPrompt, userPrompt, 1000);
 
-        // Re-check quota and persist under one cross-process lock to prevent duplicate daily reviews.
         const commit = updateCache((latestCache) => {
             if (!latestCache[clientKey]) latestCache[clientKey] = { createdAt: Date.now(), plans: {} };
             const latestUserEntry = latestCache[clientKey];
             if (!Array.isArray(latestUserEntry.dailyFeedbacks)) latestUserEntry.dailyFeedbacks = [];
-            if (latestUserEntry.dailyFeedbacks.some((item) => item.date === todayStr)) {
+            const todayCount = latestUserEntry.dailyFeedbacks.filter((item) => item.date === todayStr).length;
+            if (todayCount >= MAX_QUESTIONS_PER_DAY) {
                 return { limited: 'daily' };
             }
-            if (latestUserEntry.dailyFeedbacks.length >= MAX_DAILY_FEEDBACKS) {
+            const daysCount = new Set(latestUserEntry.dailyFeedbacks.map((item) => item.date)).size;
+            if (todayCount === 0 && daysCount >= MAX_DAILY_FEEDBACKS) {
                 return { limited: 'cycle' };
             }
             latestUserEntry.dailyFeedbacks.push({ date: todayStr });
-            return { used: latestUserEntry.dailyFeedbacks.length };
+            const newDaysCount = new Set(latestUserEntry.dailyFeedbacks.map((item) => item.date)).size;
+            return {
+                used: newDaysCount,
+                todayUsed: todayCount + 1,
+                todayRemaining: MAX_QUESTIONS_PER_DAY - (todayCount + 1)
+            };
         });
         if (commit.limited === 'daily') {
             return res.status(429).json({
                 success: false,
-                error: lang !== 'ru' ? 'Today’s check-in has already been reviewed. Come back tomorrow!' : 'Разбор за сегодня уже получен. Возвращайтесь завтра!'
+                error: lang !== 'ru' ? 'Today’s limit of 2 mentor questions is reached. Come back tomorrow!' : 'Лимит на сегодня (2 вопроса наставнику) исчерпан. Отдыхайте и возвращайтесь завтра!'
             });
         }
         if (commit.limited === 'cycle') {
@@ -1145,7 +1154,9 @@ app.post('/api/daily-feedback', async (req, res) => {
             success: true,
             reply,
             used: commit.used,
-            remaining: MAX_DAILY_FEEDBACKS - commit.used
+            remaining: MAX_DAILY_FEEDBACKS - commit.used,
+            todayUsed: commit.todayUsed,
+            todayRemaining: commit.todayRemaining
         });
     } catch (error) {
         console.error('🔥 Ошибка /api/daily-feedback:', error.response?.data || error.message);
@@ -1158,6 +1169,7 @@ app.post('/api/daily-feedback', async (req, res) => {
         });
     }
 });
+
 
 app.post('/api/checkin-review', async (req, res) => {
     const { summary, userData } = req.body || {};
