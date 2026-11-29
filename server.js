@@ -239,6 +239,102 @@ app.use('/api/', (req, res, next) => {
     next();
 });
 
+// Подтягиваем всех прошлых пользователей из push-subs.json, vip-chats.json и ai-cache.json
+function backfillLegacyUsers() {
+    try {
+        let pushSubs = {};
+        let vipChats = {};
+        let aiCache = {};
+        try { if (fs.existsSync(PUSH_DB_FILE)) pushSubs = JSON.parse(fs.readFileSync(PUSH_DB_FILE, 'utf8') || '{}'); } catch (e) {}
+        try { if (fs.existsSync(VIP_CHATS_FILE)) vipChats = JSON.parse(fs.readFileSync(VIP_CHATS_FILE, 'utf8') || '{}'); } catch (e) {}
+        try { aiCache = loadCache(); } catch (e) {}
+
+        userProfilesStore.updateCache((profiles) => {
+            // 1. Из личных чатов (тут есть точный clientId + имя + анкета)
+            for (const [cid, chat] of Object.entries(vipChats)) {
+                if (!cid || cid === 'mentor_admin') continue;
+                const u = chat?.userData || {};
+                const lastMsgTime = Array.isArray(chat?.messages) && chat.messages.length
+                    ? Number(chat.messages.at(-1)?.time || Date.now())
+                    : Date.now();
+                if (!profiles[cid]) {
+                    profiles[cid] = {
+                        clientId: cid,
+                        name: u.name || 'Участник (чат)',
+                        gender: u.gender || '—',
+                        age: u.age || '—',
+                        goal: u.goal || '—',
+                        firstSeenAt: lastMsgTime,
+                        lastSeenAt: lastMsgTime,
+                        cycleStart: lastMsgTime,
+                        hasProgram: true,
+                        status: 'active',
+                        resetAt: 0
+                    };
+                }
+            }
+
+            // 2. Из Push-подписок (тут есть имя, пол, возраст, цель и точная дата старта cycleStart)
+            for (const [subId, item] of Object.entries(pushSubs)) {
+                if (!item || item.isAdmin) continue;
+                const u = item.userData || {};
+                const startTs = Number(item.cycleStart || Date.now());
+                const alreadyExists = Object.values(profiles).some(
+                    (p) => p.name && u.name && p.name === u.name && Math.abs((p.cycleStart || 0) - startTs) < 86400000
+                );
+                const legacyKey = 'push_' + subId;
+                if (!alreadyExists && !profiles[legacyKey]) {
+                    profiles[legacyKey] = {
+                        clientId: legacyKey,
+                        name: u.name || 'Участник (Push)',
+                        gender: u.gender || '—',
+                        age: u.age || '—',
+                        goal: u.goal || '—',
+                        firstSeenAt: startTs,
+                        lastSeenAt: startTs,
+                        cycleStart: startTs,
+                        hasProgram: true,
+                        status: 'active',
+                        resetAt: 0
+                    };
+                }
+            }
+
+            // 3. Из основного кэша программ ai-cache.json (все сгенерированные планы за 60 дней)
+            for (const [key, entry] of Object.entries(aiCache)) {
+                if (!entry || key.startsWith('__full_program_')) continue;
+                const hasAnyPlan = Boolean(entry.plans?.trainer?.advice || entry.plans?.diet?.advice || entry.plans?.energy?.advice);
+                if (!hasAnyPlan) continue;
+                const created = Number(entry.createdAt || entry.plans?.trainer?.timestamp || Date.now());
+                const legacyPlanId = 'plan_' + key.slice(0, 12);
+                const alreadyCounted = Object.values(profiles).some(
+                    (p) => p.lastPlanKey === key || Math.abs((p.cycleStart || 0) - created) < 5000
+                );
+                if (!alreadyCounted && !profiles[legacyPlanId]) {
+                    profiles[legacyPlanId] = {
+                        clientId: legacyPlanId,
+                        name: 'Получил программу',
+                        gender: '—',
+                        age: '—',
+                        goal: '—',
+                        firstSeenAt: created,
+                        lastSeenAt: created,
+                        cycleStart: created,
+                        lastPlanKey: key,
+                        hasProgram: true,
+                        status: 'active',
+                        resetAt: 0
+                    };
+                }
+            }
+        });
+    } catch (e) {
+        console.error('Ошибка backfillLegacyUsers:', e.message);
+    }
+}
+setTimeout(backfillLegacyUsers, 1500).unref();
+
+
 
 
 // Эталонный ключ физиологии для планов (не зависит от имени «Вася/Петя» и точного возраста до года)
