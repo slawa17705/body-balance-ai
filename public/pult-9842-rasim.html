@@ -61,8 +61,13 @@
         .users-table th, .users-table td { padding: 9px 10px; border-bottom: 1px solid #0f172a; white-space: nowrap; }
         .users-table th { background: #131c31; color: #94a3b8; font-weight: 700; position: sticky; top: 0; }
         .badge-active { background: rgba(16,185,129,0.18); color: #34d399; border: 1px solid rgba(16,185,129,0.4); padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; }
-        .badge-visited { background: rgba(148,163,184,0.15); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.3); padding: 2px 7px; border-radius: 999px; font-size: 11px; }
+                .badge-visited { background: rgba(148,163,184,0.15); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.3); padding: 2px 7px; border-radius: 999px; font-size: 11px; }
+        .club-mod-pane { display: none; flex: 1; flex-direction: column; background: #0f172a; width: 100%; min-width: 0; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 12px; gap: 10px; }
+        .club-mod-card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+        .club-mod-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: #94a3b8; }
+        .club-mod-actions { display: flex; gap: 6px; margin-top: 4px; }
         @media (max-width: 720px) {
+
             .sidebar { width: 100%; max-width: 100vw; border-right: none; }
             .chat-pane { display: none; width: 100%; max-width: 100vw; }
             .layout.mobile-chat-open .sidebar { display: none; }
@@ -80,6 +85,7 @@
 <div class="topbar">
     <h1>🏅 Пульт наставника</h1>
 <div id="top-actions" style="display:none;gap:6px;">
+    <button type="button" id="toggle-club-tab-btn" class="btn" style="background:#0d9488;">🤝 Клуб</button>
     <button type="button" id="toggle-users-tab-btn" class="btn" style="background:#6366f1;">👥 Юзеры</button>
     <button type="button" id="gen-vip-btn" class="btn btn-green">🎟️ VIP-код</button>
     <button type="button" id="mentor-push-btn" class="btn btn-warn">🔔 Уведомления</button>
@@ -149,7 +155,7 @@
 
         <input type="text" id="users-filter-input" placeholder="🔍 Фильтр по имени или ID..." style="font-size:13px;padding:8px 10px;">
 
-        <div class="table-wrap">
+         <div class="table-wrap">
             <table class="users-table">
                 <thead>
                     <tr>
@@ -169,7 +175,19 @@
             </table>
         </div>
     </div>
+
+    <div id="club-mod-pane" class="club-mod-pane">
+        <div class="manual-reset-bar">
+            <input type="text" id="manual-ban-id" placeholder="Вставьте clientId для бана..." style="font-size:13px;padding:8px 10px;">
+            <button type="button" id="manual-ban-btn" class="btn" style="background:#dc2626;">🚫 Бан по ID</button>
+        </div>
+        <div id="club-banned-box" style="display:none;background:#1e293b;border:1px solid #475569;border-radius:12px;padding:10px;font-size:12.5px;"></div>
+        <div id="club-mod-list" style="display:flex;flex-direction:column;gap:8px;">
+            <div class="empty-state">Загрузка сообщений клуба...</div>
+        </div>
+    </div>
 </div>
+
 
 <script>
     const goalLabels = {
@@ -413,18 +431,118 @@
         }
     };
 
+    let clubViewActive = false;
+    const clubModPane = document.getElementById('club-mod-pane');
+    const toggleClubTabBtn = document.getElementById('toggle-club-tab-btn');
+
+    function setAdminTab(mode) {
+        usersViewActive = mode === 'users';
+        clubViewActive = mode === 'club';
+
+        layoutEl.style.display = mode === 'chats' ? 'flex' : 'none';
+        usersPane.style.display = mode === 'users' ? 'flex' : 'none';
+        clubModPane.style.display = mode === 'club' ? 'flex' : 'none';
+
+        if (toggleUsersTabBtn) toggleUsersTabBtn.textContent = usersViewActive ? '💬 Чаты' : '👥 Юзеры';
+        if (toggleClubTabBtn) toggleClubTabBtn.textContent = clubViewActive ? '💬 Чаты' : '🤝 Клуб';
+
+        if (usersViewActive) loadUsersStats();
+        if (clubViewActive) loadClubMod();
+    }
+
+    async function loadClubMod() {
+        try {
+            const res = await fetch('/api/mentor/club-messages', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ password: savedPass })
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) return;
+
+            const bannedBox = document.getElementById('club-banned-box');
+            const bannedIds = data.bannedIds || [];
+            if (bannedBox) {
+                if (bannedIds.length === 0) {
+                    bannedBox.style.display = 'none';
+                } else {
+                    bannedBox.style.display = 'block';
+                    bannedBox.innerHTML = `<div style="font-weight:700;color:#fca5a5;margin-bottom:6px;">🚫 Заблокированы в клубе (${bannedIds.length}):</div>` +
+                        bannedIds.map(bid => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;border-top:1px solid #334155;">
+                            <span style="font-family:monospace;color:#cbd5e1;">${esc(bid)}</span>
+                            <button type="button" class="btn btn-green" style="padding:3px 8px;font-size:11px;" onclick="toggleClubBan('${esc(bid)}', true)">✅ Разбанить</button>
+                        </div>`).join('');
+                }
+            }
+
+            const listEl = document.getElementById('club-mod-list');
+            const msgs = (data.messages || []).slice().reverse();
+            if (!listEl) return;
+            if (msgs.length === 0) {
+                listEl.innerHTML = '<div class="empty-state">В общем чате клуба пока нет сообщений</div>';
+                return;
+            }
+
+            listEl.innerHTML = msgs.map(m => {
+                const fullCid = esc(m.clientId || '');
+                const shortCid = fullCid.slice(0, 8);
+                return `<div class="club-mod-card">
+                    <div class="club-mod-head">
+                        <span><strong style="color:#38bdf8;">${esc(m.authorName || 'Участник')}</strong> • День ${Number(m.dayNumber) || 1}/60 • <span title="${fullCid}" style="font-family:monospace;cursor:pointer;" onclick="navigator.clipboard?.writeText('${fullCid}')">ID: ${shortCid}</span></span>
+                        <span>${formatTime(m.time)}</span>
+                    </div>
+                    <div style="font-size:14px;color:#f8fafc;line-height:1.45;word-break:break-word;">${esc(m.text)}</div>
+                    <div class="club-mod-actions">
+                        <button type="button" class="btn" style="background:#475569;padding:4px 9px;font-size:11.5px;" onclick="deleteClubMsg('${esc(m.id)}')">🗑️ Удалить</button>
+                        <button type="button" class="btn" style="background:#dc2626;padding:4px 9px;font-size:11.5px;" onclick="toggleClubBan('${fullCid}', false)">🚫 Бан</button>
+                    </div>
+                </div>`;
+            }).join('');
+        } catch (e) {}
+    }
+
+    window.deleteClubMsg = async function(msgId) {
+        if (!confirm('Удалить это сообщение из общего чата?')) return;
+        try {
+            const res = await fetch('/api/mentor/club-delete', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ password: savedPass, msgId })
+            });
+            const data = await res.json();
+            if (data.success) await loadClubMod();
+        } catch (e) {}
+    };
+
+    window.toggleClubBan = async function(clientId, unban) {
+        const cleanId = String(clientId || '').trim();
+        if (!cleanId) return alert('Укажите clientId');
+        const q = unban
+            ? `Разбанить пользователя ${cleanId.slice(0, 8)}...?`
+            : `Забанить пользователя ${cleanId.slice(0, 8)}... и удалить все его сообщения из клуба?`;
+        if (!confirm(q)) return;
+
+        try {
+            const res = await fetch('/api/mentor/club-ban', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ password: savedPass, clientId: cleanId, unban: Boolean(unban) })
+            });
+            const data = await res.json();
+            if (data.success) await loadClubMod();
+        } catch (e) {}
+    };
+
     toggleUsersTabBtn?.addEventListener('click', () => {
-        usersViewActive = !usersViewActive;
-        if (usersViewActive) {
-            layoutEl.style.display = 'none';
-            usersPane.style.display = 'flex';
-            toggleUsersTabBtn.textContent = '💬 Чаты';
-            loadUsersStats();
-        } else {
-            usersPane.style.display = 'none';
-            layoutEl.style.display = 'flex';
-            toggleUsersTabBtn.textContent = '👥 Юзеры';
-        }
+        setAdminTab(usersViewActive ? 'chats' : 'users');
+    });
+    toggleClubTabBtn?.addEventListener('click', () => {
+        setAdminTab(clubViewActive ? 'chats' : 'club');
+    });
+
+    document.getElementById('manual-ban-btn')?.addEventListener('click', () => {
+        const val = document.getElementById('manual-ban-id')?.value.trim() || '';
+        window.toggleClubBan(val, false);
     });
 
     document.getElementById('manual-reset-btn')?.addEventListener('click', () => {
@@ -436,7 +554,9 @@
     document.getElementById('refresh-btn').addEventListener('click', () => {
         loadChats();
         if (usersViewActive) loadUsersStats();
+        if (clubViewActive) loadClubMod();
     });
+
     searchInput.addEventListener('input', renderUserList);
 
 
@@ -467,9 +587,17 @@
 
     function connectChatStream() {
         const es = new EventSource('/api/chat-stream');
-        es.onmessage = () => {
-            if (savedPass && appBox.style.display === 'flex') loadChats();
+        es.onmessage = (ev) => {
+            if (!savedPass || appBox.style.display !== 'flex') return;
+            let payload = {};
+            try { payload = JSON.parse(ev.data || '{}'); } catch (e) {}
+            if (payload.type === 'club_update') {
+                if (clubViewActive) loadClubMod();
+                return;
+            }
+            loadChats();
         };
+
         es.onerror = () => {
             es.close();
             setTimeout(connectChatStream, 1500);
