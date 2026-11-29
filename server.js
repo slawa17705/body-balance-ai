@@ -2296,8 +2296,49 @@ app.post('/api/mentor/' + 'reset-user', (req, res) => {
         });
     } catch (e) {}
 
-    res.json({ success: true, clientId: targetId, resetAt });
+        res.json({ success: true, clientId: targetId, resetAt });
 });
+
+app.post('/api/mentor/' + 'delete-user', (req, res) => {
+    if (!verifyMentorPassword(req)) {
+        return res.status(403).json({ success: false, error: 'Неверный пароль наставника' });
+    }
+    const targetId = String(req.body?.clientId || '').trim();
+    if (!targetId) {
+        return res.status(400).json({ success: false, error: 'Укажите clientId пользователя.' });
+    }
+
+    let targetProfile = null;
+    try {
+        const profiles = userProfilesStore.loadCache();
+        targetProfile = profiles[targetId] || null;
+    } catch (e) {}
+
+    const sessionQuotaKey = getQuotaKey('__full_program_session_', targetId);
+    const sessionPlanKey = getQuotaKey('__full_program_saved_', targetId);
+    const ipQuotaKey = targetProfile?.lastIp ? getQuotaKey('__full_program_ip_', targetProfile.lastIp) : null;
+    const ipPlanKey = targetProfile?.lastIp ? getQuotaKey('__full_program_ip_saved_', targetProfile.lastIp) : null;
+
+    try {
+        updateCache((cache) => {
+            delete cache[sessionQuotaKey];
+            delete cache[sessionPlanKey];
+            if (ipQuotaKey) delete cache[ipQuotaKey];
+            if (ipPlanKey) delete cache[ipPlanKey];
+            if (targetProfile?.lastPlanKey) delete cache[targetProfile.lastPlanKey];
+            delete cache[targetId];
+        });
+    } catch (e) {}
+
+    try {
+        userProfilesStore.updateCache((profiles) => {
+            delete profiles[targetId];
+        });
+    } catch (e) {}
+
+    res.json({ success: true, clientId: targetId });
+});
+
 
 app.post('/api/mentor/' + 'ban-user', (req, res) => {
     if (!verifyMentorPassword(req)) {
