@@ -3429,20 +3429,63 @@ if (shouldInvalidatePlanCache) {
                 }
 
 
-            function extractTodayDietView(fullText) {
+            function getCycleWeekNumber() {
+                const dayNum = getCycleDayNumber();
+                return Math.min(9, Math.max(1, Math.ceil(dayNum / 7)));
+            }
+
+            function getSavedWeekDietText(weekNum) {
+                const plans = getSavedPlansMap();
+                if (weekNum <= 1) return plans.diet?.text || '';
+                const profileKey = getPlanProfileKey(getFormData());
+                const raw = localStorage.getItem('bt_diet_week_' + weekNum);
+                if (!raw) return '';
+                try {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && parsed.text && parsed.version === Number(CLIENT_PLAN_VERSION) && parsed.profileKey === profileKey) {
+                        return parsed.text;
+                    }
+                } catch (e) {}
+                return '';
+            }
+
+            async function fetchOrLoadWeekDiet(weekNum) {
+                const existing = getSavedWeekDietText(weekNum);
+                if (existing) return existing;
+                const userData = getFormData();
+                const profileKey = getPlanProfileKey(userData);
+                const res = await fetch('/api/' + 'diet-week', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ userData, weekNumber: weekNum })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.success || !data.dietText) {
+                    throw new Error(data.error || `Не удалось загрузить Неделю ${weekNum}`);
+                }
+                localStorage.setItem('bt_diet_week_' + weekNum, JSON.stringify({
+                    text: data.dietText,
+                    time: Date.now(),
+                    version: Number(CLIENT_PLAN_VERSION),
+                    profileKey
+                }));
+                return data.dietText;
+            }
+
+            function extractTodayDietView(fullText, weekNum = 1) {
                 const daysRu = ['Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота'];
-                const todayName = daysRu[new Date().getDay()];
+                const todayName = daysRu.at(new Date().getDay()) || 'Понедельник';
                 const dayRegex = new RegExp(`(?:^|\\n)\\s*(?:📅\\s*)?(?:\\*\\*|#{1,4})?\\s*${todayName}[:\\*\\s\\n]([\\s\\S]*?)(?=\\n\\s*(?:📅\\s*)?(?:\\*\\*|#{1,4})?\\s*(?:Понедельник|Вторник|Среда|Четверг|Пятница|Суббота|Воскресенье)[:\\*\\s]|\\n\\s*5[.)]\\s*🍳|\\n\\s*---|$)`, 'i');
                 const match = fullText.match(dayRegex);
                 if (!match) return null;
 
                 const dayMenu = match.at(1).trim();
-
-                const normMatch = fullText.match(/1[.)]\s*🎯[^\n]*\n([\s\S]*?)(?=\n\s*2[.)]\s*|$)/i);
-                const waterMatch = fullText.match(/2[.)]\s*💧[^\n]*\n([\s\S]*?)(?=\n\s*3[.)]\s*|$)/i);
+                const baseWeek1Text = getSavedPlansMap().diet?.text || fullText;
+                const normMatch = baseWeek1Text.match(/1[.)]\s*🎯[^\n]*\n([\s\S]*?)(?=\n\s*2[.)]\s*|$)/i);
+                const waterMatch = baseWeek1Text.match(/2[.)]\s*💧[^\n]*\n([\s\S]*?)(?=\n\s*3[.)]\s*|$)/i);
                 const normSummary = [
-                    normMatch ? normMatch.at(1).trim().split('\n').slice(-1) : '',
-                    waterMatch ? waterMatch.at(1).trim().split('\n') : ''
+                    normMatch ? normMatch.at(1).trim().split('\n').slice(-1).at(0) : '',
+                    waterMatch ? waterMatch.at(1).trim().split('\n').at(0) : ''
                 ].filter(Boolean).join(' • ');
 
                 const productsToday = dayMenu
@@ -3453,13 +3496,14 @@ if (shouldInvalidatePlanCache) {
                     .join('\n');
 
                 return [
-                    `### 🥗 Питание на сегодня (${todayName})`,
+                    `### 🥗 Питание на сегодня (${todayName} • Неделя ${weekNum} из 9)`,
                     normSummary ? `**Ориентир дня:** ${normSummary}` : '',
                     `Ешьте в удобное время, ориентируясь только на чувство голода, в пределах указанных порций.`,
                     `### 🛒 Продукты на 1 день:\n${productsToday}`,
                     `### 🍽️ Рекомендованные блюда на сегодня:\n${dayMenu}`
                 ].filter(Boolean).join('\n\n');
             }
+
 
 
             function extractTodayTrainerView(fullText) {
@@ -3512,8 +3556,9 @@ if (shouldInvalidatePlanCache) {
                 const trainerWithNote = trainerMd +
                     `\n\n> 💡 **Важно:** вся программа носит рекомендательный характер. Если у вас уже есть свои привычные тренировки, подобранные лично под вас — смело занимайтесь по ним.`;
 
-                const dietMd = plans.diet?.text
-                    ? (extractTodayDietView(plans.diet.text) || plans.diet.text)
+                let selectedDietWeek = getCycleWeekNumber();
+                const week1Md = plans.diet?.text
+                    ? (extractTodayDietView(plans.diet.text, 1) || plans.diet.text)
                     : 'План питания на сегодня формируется.';
 
                 const currentSched = localStorage.getItem('bt_train_schedule') || 'mwf';
@@ -3546,6 +3591,42 @@ if (shouldInvalidatePlanCache) {
                 const contentEl = document.getElementById('today-tab-content');
                 const tabButtons = modalBody.querySelectorAll('.today-tab-btn');
 
+                async function renderDietWeekInTab(wNum) {
+                    selectedDietWeek = wNum;
+                    const weekBtnsHtml = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((w) => {
+                        const isCur = w === selectedDietWeek;
+                        const bg = isCur ? activeBg : idleBg;
+                        const brd = isCur ? '#ffffff' : 'rgba(255,255,255,0.32)';
+                        return `<button type="button" class="diet-week-btn" data-week="${w}" style="padding:5px 8px;border-radius:8px;border:1px solid ${brd};background:${bg};color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;">Нед. ${w}</button>`;
+                    }).join('');
+
+                    const headerBar = `<div style="margin-bottom:12px;">
+                        <div style="font-size:11.5px;opacity:0.85;margin-bottom:6px;">📅 Выберите неделю рациона (все 9 недель без повторов блюд):</div>
+                        <div style="display:flex;flex-wrap:wrap;gap:5px;">${weekBtnsHtml}</div>
+                    </div>`;
+
+                    const cachedText = getSavedWeekDietText(wNum);
+                    if (cachedText) {
+                        const md = extractTodayDietView(cachedText, wNum) || cachedText;
+                        contentEl.innerHTML = headerBar + formatMarkdownToHTML(md);
+                    } else {
+                        contentEl.innerHTML = headerBar + `<div style="padding:18px;text-align:center;opacity:0.9;">⏳ Составляем уникальное меню на Неделю ${wNum} без повторов прошлых блюд...</div>`;
+                        try {
+                            const freshText = await fetchOrLoadWeekDiet(wNum);
+                            if (selectedDietWeek === wNum) {
+                                const md = extractTodayDietView(freshText, wNum) || freshText;
+                                contentEl.innerHTML = headerBar + formatMarkdownToHTML(md);
+                            }
+                        } catch (err) {
+                            contentEl.innerHTML = headerBar + `<div style="padding:12px;color:#fca5a5;">⚠️ ${escapeHTML(err.message)}</div>`;
+                        }
+                    }
+
+                    contentEl.querySelectorAll('.diet-week-btn').forEach((wb) => {
+                        wb.addEventListener('click', () => renderDietWeekInTab(Number(wb.dataset.week)));
+                    });
+                }
+
                 function switchTodayTab(tabName) {
                     tabButtons.forEach((b) => {
                         const isActive = b.dataset.tab === tabName;
@@ -3553,10 +3634,11 @@ if (shouldInvalidatePlanCache) {
                         b.style.borderColor = isActive ? '#ffffff' : 'rgba(255,255,255,0.35)';
                     });
                     if (tabName === 'trainer') contentEl.innerHTML = formatMarkdownToHTML(trainerWithNote);
-                    if (tabName === 'diet') contentEl.innerHTML = formatMarkdownToHTML(dietMd);
+                    if (tabName === 'diet') renderDietWeekInTab(selectedDietWeek);
                     if (tabName === 'routine') contentEl.innerHTML = formatMarkdownToHTML(routineMd);
                     modalBody.scrollTop = 0;
                 }
+
 
 
                 tabButtons.forEach((b) => b.addEventListener('click', () => switchTodayTab(b.dataset.tab)));
@@ -3577,8 +3659,10 @@ if (shouldInvalidatePlanCache) {
                     if (!body || !shopModal) return;
 
                     const plans = getSavedPlansMap();
-                    const dietText = plans.diet?.text || '';
+                    const activeWeek = getCycleWeekNumber();
+                    const dietText = getSavedWeekDietText(activeWeek) || plans.diet?.text || '';
                     if (!dietText) {
+
                         body.innerHTML = '<p style="color:#94a3b8;">Сначала сформируйте план «Питание и КБЖУ», и здесь автоматически появится готовый список покупок для магазина.</p>';
                         shopModal.classList.add('open');
                         return;
