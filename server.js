@@ -5,7 +5,7 @@ const path = require('path');
 const crypto = require('crypto');
 require('dotenv').config();
 const webpush = require('web-push');
-const { generateValidatedProgram, generateWeeklyDietPlan, evaluateHealthAndTargets, calculatePulseZone } = require('./programEngine');
+const { generateValidatedProgram, generateWeeklyDietPlan, generateTrainingStagePlan, evaluateHealthAndTargets, calculatePulseZone } = require('./programEngine');
 const { createCacheStore } = require('./cacheStore');
 const { resolveAIConfig } = require('./aiConfig');
 const app = express();
@@ -1083,7 +1083,104 @@ app.post('/api/' + 'diet-week', validateProgramRequest, async (req, res) => {
     }
 });
 
+function extractExercisesFromTrainerText(trainerText) {
+    const exercises = [];
+    const lines = String(trainerText || '').split('\n');
+    for (const line of lines) {
+        const m = line.match(/^\s*\d+[.)]\s*([^—|]+?)\s*(?:—|\|)/);
+        const rawName = m ? m.at(1) : '';
+        if (rawName) {
+            const clean = rawName.replace(/\s+/g, ' ').trim();
+            if (clean.length >= 4 && !/^(?:Спортивный|Тренировочный|Разминка|Каркас|Прогрессия|Кардио|Контроль|Связка|Фокус)/i.test(clean)) {
+                exercises.push(clean.slice(0, 80));
+            }
+        }
+    }
+    return exercises;
+}
+
+app.post('/api/' + 'training-stage', validateProgramRequest, async (req, res) => {
+    const userData = req.body.userData;
+    const stageNumber = Number(req.body?.stageNumber) === 3 ? 3 : 2;
+    const lang = String(userData.lang || 'ru').toLowerCase();
+    const bmiData = calculateBMIAndObesity(userData.weight, userData.height);
+    const planKey = getUserPlanKey(req);
+    const now = Date.now();
+
+    let cache = {};
+    try {
+        cache = loadCache();
+    } catch (error) {
+        return res.status(503).json({ success: false, error: 'Не удалось прочитать сохранённые программы.' });
+    }
+
+    const entry = cache[planKey] || {};
+    const existingStage = entry.trainingStages ? entry.trainingStages[String(stageNumber)] : null;
+    if (existingStage && existingStage.version === PLAN_VERSION && (now - existingStage.timestamp) < TWO_MONTHS_MS) {
+        return res.json({
+            success: true,
+            cached: true,
+            stageNumber,
+            trainerText: existingStage.trainerText
+        });
+    }
+
+    const prevExercisesSet = new Set();
+    if (entry.plans?.trainer?.advice) {
+        extractExercisesFromTrainerText(entry.plans.trainer.advice).forEach((ex) => prevExercisesSet.add(ex));
+    }
+    if (entry.trainingStages && typeof entry.trainingStages === 'object') {
+        for (const [sKey, sVal] of Object.entries(entry.trainingStages)) {
+            if (Number(sKey) !== stageNumber && sVal?.trainerText) {
+                extractExercisesFromTrainerText(sVal.trainerText).forEach((ex) => prevExercisesSet.add(ex));
+            }
+        }
+    }
+
+    try {
+        const stageResult = await generateTrainingStagePlan({
+            askJsonAI: async (systemPrompt, userPrompt, requestedMaxTokens = 4800) => {
+                const raw = await askAI(systemPrompt, userPrompt, Math.min(requestedMaxTokens, 6500), AI_MODEL);
+                if (typeof raw !== 'string' || !raw.trim()) throw new Error('Модель вернула пустой ответ.');
+                return raw;
+            },
+            userData,
+            userContext: formatUserContext(userData, bmiData),
+            langInstruction: getLangInstruction(lang),
+            stageNumber,
+            previousExercises: [...prevExercisesSet]
+        });
+
+        const fullTrainerText = stageResult.trainerText + getDisclaimer(lang);
+        updateCache((latestCache) => {
+            if (!latestCache[planKey]) latestCache[planKey] = { createdAt: now, plans: {} };
+            if (!latestCache[planKey].trainingStages || typeof latestCache[planKey].trainingStages !== 'object') {
+                latestCache[planKey].trainingStages = {};
+            }
+            latestCache[planKey].trainingStages[String(stageNumber)] = {
+                trainerText: fullTrainerText,
+                timestamp: Date.now(),
+                version: PLAN_VERSION
+            };
+        });
+
+        return res.json({
+            success: true,
+            cached: false,
+            stageNumber,
+            trainerText: fullTrainerText
+        });
+    } catch (error) {
+        console.error(`Ошибка /api/training-stage (этап ${stageNumber}):`, error.message);
+        return res.status(500).json({
+            success: false,
+            error: error.message || `Не удалось сформировать комплекс Этапа ${stageNumber}. Попробуйте ещё раз.`
+        });
+    }
+});
+
 app.post('/api/trainer', validateProgramRequest, enforceTwoMonthLimit('trainer'), async (req, res) => {
+
     const userData = req.body.userData || {};
     const lang = String(userData?.lang || 'ru').toLowerCase();
     const bmiData = calculateBMIAndObesity(userData.weight, userData.height);
