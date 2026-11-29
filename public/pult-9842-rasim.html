@@ -50,6 +50,18 @@
             .messages-area { padding: 16px; }
             .msg-client, .msg-mentor { max-width: 78%; }
         }
+        .users-pane { display: none; flex: 1; flex-direction: column; background: #0f172a; width: 100%; min-width: 0; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 12px; gap: 12px; }
+        .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        .stat-card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 10px 8px; text-align: center; }
+        .stat-val { font-size: 20px; font-weight: 800; color: #38bdf8; }
+        .stat-lbl { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+        .manual-reset-bar { display: flex; gap: 6px; background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 8px; }
+        .table-wrap { background: #1e293b; border: 1px solid #334155; border-radius: 12px; overflow-x: auto; }
+        .users-table { width: 100%; border-collapse: collapse; font-size: 12.5px; text-align: left; }
+        .users-table th, .users-table td { padding: 9px 10px; border-bottom: 1px solid #0f172a; white-space: nowrap; }
+        .users-table th { background: #131c31; color: #94a3b8; font-weight: 700; position: sticky; top: 0; }
+        .badge-active { background: rgba(16,185,129,0.18); color: #34d399; border: 1px solid rgba(16,185,129,0.4); padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+        .badge-visited { background: rgba(148,163,184,0.15); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.3); padding: 2px 7px; border-radius: 999px; font-size: 11px; }
         @media (max-width: 720px) {
             .sidebar { width: 100%; max-width: 100vw; border-right: none; }
             .chat-pane { display: none; width: 100%; max-width: 100vw; }
@@ -60,6 +72,7 @@
     </style>
 
 
+
 </head>
 
 <body>
@@ -67,11 +80,13 @@
 <div class="topbar">
     <h1>🏅 Пульт наставника</h1>
 <div id="top-actions" style="display:none;gap:6px;">
+    <button type="button" id="toggle-users-tab-btn" class="btn" style="background:#6366f1;">👥 Юзеры</button>
     <button type="button" id="gen-vip-btn" class="btn btn-green">🎟️ VIP-код</button>
     <button type="button" id="mentor-push-btn" class="btn btn-warn">🔔 Уведомления</button>
     <button type="button" id="clear-chats-btn" class="btn" style="background:#dc2626;">🗑️ Очистить</button>
     <button type="button" id="refresh-btn" class="btn">🔄</button>
 </div>
+
 
 
 </div>
@@ -110,7 +125,52 @@
             </div>
         </div>
     </div>
+
+    <div id="users-pane" class="users-pane">
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-val" id="stat-total-visited">0</div>
+                <div class="stat-lbl">Всего зашло</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-val" id="stat-with-program" style="color:#10b981;">0</div>
+                <div class="stat-lbl">Получили программу</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-val" id="stat-active-today" style="color:#f59e0b;">0</div>
+                <div class="stat-lbl">Активны сегодня</div>
+            </div>
+        </div>
+
+        <div class="manual-reset-bar">
+            <input type="text" id="manual-reset-id" placeholder="Вставьте clientId для сброса..." style="font-size:13px;padding:8px 10px;">
+            <button type="button" id="manual-reset-btn" class="btn" style="background:#dc2626;">🔄 Сбросить по ID</button>
+        </div>
+
+        <input type="text" id="users-filter-input" placeholder="🔍 Фильтр по имени или ID..." style="font-size:13px;padding:8px 10px;">
+
+        <div class="table-wrap">
+            <table class="users-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Имя</th>
+                        <th>Пол / Возр.</th>
+                        <th>Цель</th>
+                        <th>Старт</th>
+                        <th>День</th>
+                        <th>Статус</th>
+                        <th>Действие</th>
+                    </tr>
+                </thead>
+                <tbody id="users-table-body">
+                    <tr><td colspan="8" style="text-align:center;color:#94a3b8;padding:16px;">Загрузка...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
 </div>
+
 <script>
     const goalLabels = {
         'weight-loss': 'Снижение веса',
@@ -271,8 +331,114 @@
         savedPass = document.getElementById('mentor-pass').value.trim();
         if (savedPass) loadChats();
     });
-    document.getElementById('refresh-btn').addEventListener('click', loadChats);
+    let usersViewActive = false;
+    let allUsersStats = [];
+    const usersPane = document.getElementById('users-pane');
+    const toggleUsersTabBtn = document.getElementById('toggle-users-tab-btn');
+
+    function renderUsersStatsTable() {
+        const tbody = document.getElementById('users-table-body');
+        if (!tbody) return;
+        const q = (document.getElementById('users-filter-input')?.value || '').trim().toLowerCase();
+        const filtered = allUsersStats.filter(u => {
+            if (!q) return true;
+            return String(u.name || '').toLowerCase().includes(q) || String(u.clientId || '').toLowerCase().includes(q);
+        });
+
+        if (filtered.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#94a3b8;padding:16px;">Пользователи не найдены</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = filtered.map(u => {
+            const shortId = esc(String(u.clientId || '').slice(0, 8));
+            const fullId = esc(String(u.clientId || ''));
+            const gText = u.gender === 'female' ? 'Ж' : (u.gender === 'male' ? 'М' : '—');
+            const startStr = u.cycleStart ? new Date(u.cycleStart).toLocaleDateString('ru-RU') : '—';
+            const dayStr = u.dayNumber ? `${u.dayNumber} / 60` : '—';
+            const statusHtml = u.hasProgram
+                ? '<span class="badge-active">Активен</span>'
+                : '<span class="badge-visited">Визит</span>';
+
+            return `<tr>
+                <td title="${fullId}" style="font-family:monospace;color:#38bdf8;cursor:pointer;" onclick="navigator.clipboard?.writeText('${fullId}')">${shortId}</td>
+                <td><strong>${esc(u.name || 'Без имени')}</strong></td>
+                <td>${gText} / ${esc(u.age)}</td>
+                <td>${esc(goalLabels[u.goal] || u.goal || '—')}</td>
+                <td>${startStr}</td>
+                <td>${dayStr}</td>
+                <td>${statusHtml}</td>
+                <td><button type="button" class="btn" style="background:#dc2626;padding:4px 8px;font-size:11px;" onclick="resetUserById('${fullId}')">🔄 Сбросить</button></td>
+            </tr>`;
+        }).join('');
+    }
+
+    async function loadUsersStats() {
+        try {
+            const res = await fetch('/api/mentor/users-stats', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ password: savedPass })
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) return;
+            document.getElementById('stat-total-visited').textContent = data.summary?.totalVisited ?? 0;
+            document.getElementById('stat-with-program').textContent = data.summary?.withProgram ?? 0;
+            document.getElementById('stat-active-today').textContent = data.summary?.activeToday ?? 0;
+            allUsersStats = data.users || [];
+            renderUsersStatsTable();
+        } catch (e) {}
+    }
+
+    window.resetUserById = async function(clientId) {
+        const cleanId = String(clientId || '').trim();
+        if (!cleanId) return alert('Введите clientId пользователя');
+        if (!confirm(`Полностью сбросить программы, лимиты и счётчики пользователя ${cleanId.slice(0, 8)}...?`)) return;
+
+        try {
+            const res = await fetch('/api/mentor/reset-user', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ password: savedPass, clientId: cleanId })
+            });
+            const data = await res.json();
+            if (data.success) {
+                alert('✅ Пользователь сброшен! При следующем открытии его приложение очистит кэш.');
+                await loadUsersStats();
+            } else {
+                alert(data.error || 'Ошибка сброса');
+            }
+        } catch (e) {
+            alert('Ошибка сети');
+        }
+    };
+
+    toggleUsersTabBtn?.addEventListener('click', () => {
+        usersViewActive = !usersViewActive;
+        if (usersViewActive) {
+            layoutEl.style.display = 'none';
+            usersPane.style.display = 'flex';
+            toggleUsersTabBtn.textContent = '💬 Чаты';
+            loadUsersStats();
+        } else {
+            usersPane.style.display = 'none';
+            layoutEl.style.display = 'flex';
+            toggleUsersTabBtn.textContent = '👥 Юзеры';
+        }
+    });
+
+    document.getElementById('manual-reset-btn')?.addEventListener('click', () => {
+        const val = document.getElementById('manual-reset-id')?.value.trim() || '';
+        window.resetUserById(val);
+    });
+    document.getElementById('users-filter-input')?.addEventListener('input', renderUsersStatsTable);
+
+    document.getElementById('refresh-btn').addEventListener('click', () => {
+        loadChats();
+        if (usersViewActive) loadUsersStats();
+    });
     searchInput.addEventListener('input', renderUserList);
+
 
     document.getElementById('mentor-push-btn')?.addEventListener('click', async () => {
         try {
