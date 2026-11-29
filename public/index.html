@@ -3027,9 +3027,14 @@ if (shouldInvalidatePlanCache) {
                         localStorage.setItem('bt_checkin_start', String(startTs));
                     }
                     if (!startTs) return 1;
-                    const day = Math.floor((Date.now() - startTs) / 86400000) + 1;
+                    const startMidnight = new Date(startTs);
+                    startMidnight.setHours(0, 0, 0, 0);
+                    const todayMidnight = new Date();
+                    todayMidnight.setHours(0, 0, 0, 0);
+                    const day = Math.floor((todayMidnight - startMidnight) / 86400000) + 1;
                     return Math.min(60, Math.max(1, day));
                 }
+
 
                 let welcomeAutoTimer = null;
 
@@ -3855,9 +3860,15 @@ if (shouldInvalidatePlanCache) {
 
 
 
-                if (new URLSearchParams(window.location.search).get('open') === 'vip_chat') {
+                const openParam = new URLSearchParams(window.location.search).get('open');
+                if (openParam === 'vip_chat') {
                     openVipChatModal();
+                } else if (openParam === 'today' && Object.keys(getSavedPlansMap()).length > 0) {
+                    openUnifiedTodayPlan('trainer');
+                } else if (openParam === 'drawer') {
+                    toggleDrawer(true);
                 }
+
 
 
 
