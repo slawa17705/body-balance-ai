@@ -343,7 +343,7 @@
             line-height: 1.45;
         }
 
-              /* Женская тема: Чистый блок с единым бордово-рубиновым цветом #3c0614 */
+              /* Женская тема: Чистый блок с единым бордово-рубиновым цветом #590620 */
         body.theme-royal-gold {
             background: linear-gradient(145deg, #e5e7eb 0%, #71757c 35%, #4c4e52 70%, #31363d 100%) !important;
             background-attachment: fixed !important;
@@ -354,14 +354,24 @@
             filter: sepia(100%) saturate(420%) hue-rotate(8deg) brightness(1.06) drop-shadow(0 6px 16px rgba(146, 64, 14, 0.35)) !important;
         }
 
-        /* Золотой корпус главной карточки и шторки меню */
+        /* Объёмный 3D-металл (шлифованное золото с фаской и микро-текстурой) */
         body.theme-royal-gold .form-section,
         body.theme-royal-gold .side-drawer {
-            background: linear-gradient(145deg, #fff4bd 0%, #e8c85b 18%, #c49a2e 50%, #dfb947 82%, #fff4c2 100%) !important;
-            border: 2px solid #fff4c4 !important;
-            box-shadow: 0 24px 58px rgba(34, 25, 8, 0.34) !important;
+            background-color: #c99d3b !important;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://w3.org id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.09'/%3E%3C/svg%3E") !important;
+            border-top: 2px solid #fff2b2 !important;
+            border-left: 2px solid #f2d179 !important;
+            border-right: 2px solid #8a6214 !important;
+            border-bottom: 3px solid #6e4c0b !important;
+            box-shadow:
+                inset 0 2px 4px rgba(255, 248, 205, 0.85),
+                inset 0 -4px 8px rgba(74, 49, 4, 0.65),
+                inset 3px 0 6px rgba(255, 243, 185, 0.45),
+                inset -3px 0 6px rgba(84, 56, 5, 0.5),
+                0 22px 50px rgba(0, 0, 0, 0.55) !important;
             color: #ffffff !important;
         }
+
 
         body.theme-royal-gold #main-card-title,
         body.theme-royal-gold .form-section label,
@@ -375,7 +385,7 @@
             text-shadow: 0 1px 3px rgba(20, 0, 5, 0.55) !important;
         }
 
-        /* Единый цвет #3c0614 (стекло) для ВСЕХ внутренних блоков, полей и кнопок */
+        /* Единый цвет #590620 (стекло) для ВСЕХ внутренних блоков, полей и кнопок */
         body.theme-royal-gold input[type="text"],
         body.theme-royal-gold input[type="number"],
         body.theme-royal-gold input[type="email"],
@@ -392,7 +402,7 @@
         body.theme-royal-gold #active-day-view label,
         body.theme-royal-gold .ai-button,
         body.theme-royal-gold .burger-btn {
-            background: #3c0614 !important;
+            background: #590620 !important;
             background-image: none !important;
             backdrop-filter: blur(10px) !important;
             -webkit-backdrop-filter: blur(10px) !important;
@@ -401,35 +411,45 @@
             -webkit-text-fill-color: #ffffff !important;
         }
 
-        /* Выбранная (активная) карточка и фокус — более плотный #3c0614e6 */
+        /* Выбранная (активная) карточка и фокус — матовый рубин #590620 */
         body.theme-royal-gold .radio-option input:checked + .radio-content,
         body.theme-royal-gold input:focus,
         body.theme-royal-gold select:focus,
         body.theme-royal-gold textarea:focus,
         body.theme-royal-gold .drawer-btn:hover,
         body.theme-royal-gold .install-icon-btn:hover {
-            background: #3c0614e6 !important;
+            background: #590620 !important;
             background-image: none !important;
             border: 1.5px solid #ffffff !important;
-            box-shadow: 0 4px 16px rgba(60, 6, 20, 0.55) !important;
+            box-shadow: none !important;
             outline: none !important;
         }
 
+
         body.theme-royal-gold select option {
-            background: #3c0614 !important;
+            background: #590620 !important;
             color: #ffffff !important;
         }
 
         body.theme-royal-gold .modal-content {
-            background: linear-gradient(145deg, #fff1b8 0%, #d2a83c 45%, #fff0b0 100%) !important;
-            border: 2px solid #fff4c8 !important;
+            background-color: #c99d3b !important;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://w3.org id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.09'/%3E%3C/svg%3E") !important;
+            border-top: 2px solid #fff2b2 !important;
+            border-left: 2px solid #f2d179 !important;
+            border-right: 2px solid #8a6214 !important;
+            border-bottom: 3px solid #6e4c0b !important;
+            box-shadow:
+                inset 0 2px 4px rgba(255, 248, 205, 0.85),
+                inset 0 -4px 8px rgba(74, 49, 4, 0.65),
+                0 26px 60px rgba(0, 0, 0, 0.72) !important;
             color: #ffffff !important;
         }
+
 
         body.theme-royal-gold .modal-btn,
         body.theme-royal-gold .modal-close,
         body.theme-royal-gold .drawer-close {
-            background: #3c0614d9 !important;
+            background: #590620 !important;
             border: 1px solid rgba(255, 225, 230, 0.8) !important;
             color: #ffffff !important;
             -webkit-text-fill-color: #ffffff !important;
@@ -751,10 +771,11 @@
 
                 <!-- Возраст, Вес, Рост (в 3 колонки через .inputs-grid) -->
                 <div class="inputs-grid" style="align-items: end;">
-                    <div class="form-group">
+                                        <div class="form-group">
                         <label for="test-age">Возраст (лет)</label>
-                        <input type="number" id="test-age" placeholder="30" min="10" max="100">
+                        <input type="number" id="test-age" placeholder="30" min="16" max="75">
                     </div>
+
 
                     <div class="form-group">
                         <label for="test-weight">Вес (кг)</label>
@@ -851,29 +872,27 @@
                     <div class="radio-group" style="grid-template-columns: repeat(3, 1fr);">
                         <label class="radio-option">
                             <input type="radio" name="test-fitness-level" value="beginner" checked>
-                            <span class="radio-content" style="padding: 10px 6px;">
-                                <span class="radio-icon">🌱</span>
+                            <span class="radio-content" style="padding: 7px 6px; min-height: auto;">
                                 <span class="radio-title" style="font-size: 12.5px;">Новичок</span>
                                 <span class="radio-desc" style="font-size: 10.5px;">Без опыта / перерыв</span>
                             </span>
                         </label>
                         <label class="radio-option">
                             <input type="radio" name="test-fitness-level" value="intermediate">
-                            <span class="radio-content" style="padding: 10px 6px;">
-                                <span class="radio-icon">🏃</span>
+                            <span class="radio-content" style="padding: 7px 6px; min-height: auto;">
                                 <span class="radio-title" style="font-size: 12.5px;">Средний</span>
                                 <span class="radio-desc" style="font-size: 10.5px;">1–2 раза в неделю</span>
                             </span>
                         </label>
                         <label class="radio-option">
                             <input type="radio" name="test-fitness-level" value="advanced">
-                            <span class="radio-content" style="padding: 10px 6px;">
-                                <span class="radio-icon">🏆</span>
+                            <span class="radio-content" style="padding: 7px 6px; min-height: auto;">
                                 <span class="radio-title" style="font-size: 12.5px;">Опытный</span>
                                 <span class="radio-desc" style="font-size: 10.5px;">Стаж от 1 года</span>
                             </span>
                         </label>
                     </div>
+
                     <div id="fitness-detail-wrap" style="display: none; margin-top: 8px;">
                         <input type="text" id="test-fitness-detail" maxlength="200"
                             placeholder="Уточните формат тренировок (зал, дом, бег, рабочие веса)..."
@@ -892,19 +911,18 @@
                     <div class="radio-group two-cols">
                         <label class="radio-option" style="position: relative; cursor: pointer;">
                             <input type="radio" name="test-diet-history" value="none" checked style="position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; z-index: 2;">
-                            <span class="radio-content">
-                                <span class="radio-icon">🍽️</span>
-                                <span class="radio-title">Нет, не было</span>
+                            <span class="radio-content" style="padding: 8px 10px; min-height: auto;">
+                                <span class="radio-title" style="font-size: 13px;">Нет, не было</span>
                             </span>
                         </label>
                         <label class="radio-option" style="position: relative; cursor: pointer;">
                             <input type="radio" name="test-diet-history" value="yo-yo" style="position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; z-index: 2;">
-                            <span class="radio-content">
-                                <span class="radio-icon">🔄</span>
-                                <span class="radio-title">Да, были</span>
+                            <span class="radio-content" style="padding: 8px 10px; min-height: auto;">
+                                <span class="radio-title" style="font-size: 13px;">Да, были</span>
                             </span>
                         </label>
                     </div>
+
                 </div>
 
 
@@ -3374,10 +3392,30 @@ if (shouldInvalidatePlanCache) {
                 restoreUserProfileFromStorage();
                 saveUserProfileToStorage();
 
+                const ageInputEl = document.getElementById('test-age');
+                if (ageInputEl) {
+                    ageInputEl.addEventListener('change', () => {
+                        const val = parseInt(ageInputEl.value, 10);
+                        if (val && val < 18) {
+                            ageInputEl.value = 18;
+                            showToast('Минимальный возраст для программы — 18 лет');
+                        }
+                    });
+                }
+
                 applyGenderTheme();
                 applyLanguage(currentLang);
                 refreshMainScreenMode();
                 checkDaySixCertificate();
+
+                if (Object.keys(getSavedPlansMap()).length > 0 && 'Notification' in window) {
+                    if (Notification.permission === 'granted') {
+                        subscribeUserToWebPush();
+                    } else if (Notification.permission === 'default') {
+                        document.addEventListener('click', () => subscribeUserToWebPush(), { once: true });
+                    }
+                }
+
 
 
 
@@ -3448,24 +3486,7 @@ if (shouldInvalidatePlanCache) {
             });
 
         </script>
-<script>
-(function() {
-    function syncSubmitBtnTheme() {
-        const isFemale = document.querySelector('[data-gender="female"].active, .gender-btn.active[data-value="female"]') ||
-            /женск|female/i.test(document.querySelector('.gender-card.active, .gender-option.active')?.textContent || '');
-        document.querySelectorAll('button').forEach(btn => {
-            if (btn.textContent && btn.textContent.includes('Составить программу')) {
-                btn.style.background = isFemale
-                    ? 'linear-gradient(135deg, #d97706, #b45309)'
-                    : 'linear-gradient(135deg, #0284c7, #10b981)';
-            }
-        });
-    }
-    document.addEventListener('click', () => setTimeout(syncSubmitBtnTheme, 50));
-    window.addEventListener('load', syncSubmitBtnTheme);
-    setTimeout(syncSubmitBtnTheme, 300);
-})();
-</script>
+
 <style>
 footer, .footer, [class*="footer"] {
     color: rgba(255, 255, 255, 0.82) !important;
