@@ -3256,11 +3256,19 @@ if (shouldInvalidatePlanCache) {
             function extractTodayDietView(fullText) {
                 const daysRu = ['Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота'];
                 const todayName = daysRu[new Date().getDay()];
-                const dayRegex = new RegExp(`(?:^|\\n)\\s*(?:\\*\\*|#{1,4})?\\s*${todayName}[:\\*\\s\\n]([\\s\\S]*?)(?=\\n\\s*(?:\\*\\*|#{1,4})?\\s*(?:Понедельник|Вторник|Среда|Четверг|Пятница|Суббота|Воскресенье)[:\\*\\s]|\\n\\s*5[.)]\\s*🍳|\\n\\s*---|$)`, 'i');
+                const dayRegex = new RegExp(`(?:^|\\n)\\s*(?:📅\\s*)?(?:\\*\\*|#{1,4})?\\s*${todayName}[:\\*\\s\\n]([\\s\\S]*?)(?=\\n\\s*(?:📅\\s*)?(?:\\*\\*|#{1,4})?\\s*(?:Понедельник|Вторник|Среда|Четверг|Пятница|Суббота|Воскресенье)[:\\*\\s]|\\n\\s*5[.)]\\s*🍳|\\n\\s*---|$)`, 'i');
                 const match = fullText.match(dayRegex);
                 if (!match) return null;
 
                 const dayMenu = match.at(1).trim();
+
+                const normMatch = fullText.match(/1[.)]\s*🎯[^\n]*\n([\s\S]*?)(?=\n\s*2[.)]\s*|$)/i);
+                const waterMatch = fullText.match(/2[.)]\s*💧[^\n]*\n([\s\S]*?)(?=\n\s*3[.)]\s*|$)/i);
+                const normSummary = [
+                    normMatch ? normMatch.at(1).trim().split('\n').slice(-1) : '',
+                    waterMatch ? waterMatch.at(1).trim().split('\n') : ''
+                ].filter(Boolean).join(' • ');
+
                 const productsToday = dayMenu
                     .split('\n')
                     .map((l) => l.replace(/^[•*\-\s]*(?:Завтрак|Обед|Ужин|Перекус|Дневная еда)[:\s-]*/i, '').trim())
@@ -3269,12 +3277,14 @@ if (shouldInvalidatePlanCache) {
                     .join('\n');
 
                 return [
-                    `### 🥗 Продукты и блюда на сегодня (${todayName})`,
+                    `### 🥗 Питание на сегодня (${todayName})`,
+                    normSummary ? `**Ориентир дня:** ${normSummary}` : '',
                     `Ешьте в удобное время, ориентируясь только на чувство голода, в пределах указанных порций.`,
                     `### 🛒 Продукты на 1 день:\n${productsToday}`,
                     `### 🍽️ Рекомендованные блюда на сегодня:\n${dayMenu}`
-                ].join('\n\n');
+                ].filter(Boolean).join('\n\n');
             }
+
 
             function extractTodayTrainerView(fullText) {
                 const cycleDay = getCycleDayNumber();
@@ -3335,12 +3345,16 @@ if (shouldInvalidatePlanCache) {
                     `• **Главное условие результата:** приложение настоятельно рекомендует придерживаться заданного режима и не лениться — именно регулярность без срывов даст **видимый результат уже на 61-й день**.`
                 ].join('\n\n');
 
+                const stickyBg = isGold ? '#4a041a' : '#071936';
+
                 modalTitle.textContent = `📋 План на сегодня • День ${dayNum}`;
                 modalBody.innerHTML = `
-                    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:14px;">
-                        <button type="button" class="today-tab-btn" data-tab="trainer" style="padding:9px 6px;border-radius:10px;border:1px solid rgba(255,255,255,0.45);background:${idleBg};color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;">🏋️ Тренировка</button>
-                        <button type="button" class="today-tab-btn" data-tab="diet" style="padding:9px 6px;border-radius:10px;border:1px solid rgba(255,255,255,0.45);background:${idleBg};color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;">🥗 Питание</button>
-                        <button type="button" class="today-tab-btn" data-tab="routine" style="padding:9px 6px;border-radius:10px;border:1px solid rgba(255,255,255,0.45);background:${idleBg};color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;">⚡ Режим</button>
+                    <div style="position:sticky;top:-14px;z-index:15;background:${stickyBg};padding:10px 0 12px;margin:-14px 0 10px;border-bottom:1px solid rgba(255,255,255,0.18);">
+                        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
+                            <button type="button" class="today-tab-btn" data-tab="trainer" style="padding:9px 6px;border-radius:10px;border:1px solid rgba(255,255,255,0.45);background:${idleBg};color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;">🏋️ Тренировка</button>
+                            <button type="button" class="today-tab-btn" data-tab="diet" style="padding:9px 6px;border-radius:10px;border:1px solid rgba(255,255,255,0.45);background:${idleBg};color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;">🥗 Питание</button>
+                            <button type="button" class="today-tab-btn" data-tab="routine" style="padding:9px 6px;border-radius:10px;border:1px solid rgba(255,255,255,0.45);background:${idleBg};color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;">⚡ Режим</button>
+                        </div>
                     </div>
                     <div id="today-tab-content"></div>
                 `;
@@ -3357,7 +3371,9 @@ if (shouldInvalidatePlanCache) {
                     if (tabName === 'trainer') contentEl.innerHTML = formatMarkdownToHTML(trainerWithNote);
                     if (tabName === 'diet') contentEl.innerHTML = formatMarkdownToHTML(dietMd);
                     if (tabName === 'routine') contentEl.innerHTML = formatMarkdownToHTML(routineMd);
+                    modalBody.scrollTop = 0;
                 }
+
 
                 tabButtons.forEach((b) => b.addEventListener('click', () => switchTodayTab(b.dataset.tab)));
                 switchTodayTab(initialTab);
