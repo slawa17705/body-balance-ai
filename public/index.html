@@ -355,26 +355,39 @@
         }
 
 
-        /* Зеркальное полированное золото с 3D-фаской и микрошлифовкой */
+        /* Зеркальное хромированное золото по всей площади (эффект полированного слитка) */
         body.theme-royal-gold .form-section,
         body.theme-royal-gold .side-drawer,
         body.theme-royal-gold .modal-content {
-            background-color: #6b4400 !important;
+            background-color: #4a2800 !important;
             background-image:
-                url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E"),
-                linear-gradient(135deg, #3d2500 0%, #8a5804 18%, #e3b234 32%, #fff3b0 37%, #9e6706 46%, #452a00 68%, #c9921a 86%, #ffe98a 93%, #4a2e00 100%) !important;
-            border-top: 2px solid #fff7c2 !important;
-            border-left: 2px solid #e6b43c !important;
-            border-right: 2px solid #3d2400 !important;
-            border-bottom: 3px solid #291800 !important;
+                linear-gradient(125deg,
+                    #2b1600 0%,
+                    #7a4800 12%,
+                    #d99214 21%,
+                    #fffbe6 25%,
+                    #f5c242 29%,
+                    #5c3400 38%,
+                    #261300 52%,
+                    #8f5500 66%,
+                    #ffe885 74%,
+                    #fffdf0 77%,
+                    #c9820e 82%,
+                    #3d2000 94%,
+                    #1f0f00 100%) !important;
+            border-top: 2px solid #fffbe6 !important;
+            border-left: 2px solid #f7ca54 !important;
+            border-right: 2px solid #2b1600 !important;
+            border-bottom: 3px solid #1a0d00 !important;
             box-shadow:
-                inset 0 2px 5px rgba(255, 248, 195, 0.9),
-                inset 0 -5px 10px rgba(30, 16, 0, 0.85),
-                inset 3px 0 7px rgba(255, 232, 140, 0.5),
-                inset -3px 0 7px rgba(40, 22, 0, 0.7),
-                0 24px 54px rgba(0, 0, 0, 0.72) !important;
+                inset 0 2px 5px rgba(255, 251, 230, 0.95),
+                inset 0 -5px 10px rgba(20, 10, 0, 0.9),
+                inset 3px 0 7px rgba(255, 238, 155, 0.6),
+                inset -3px 0 7px rgba(30, 15, 0, 0.8),
+                0 24px 54px rgba(0, 0, 0, 0.78) !important;
             color: #ffffff !important;
         }
+
 
 
 
