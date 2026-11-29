@@ -570,7 +570,7 @@
             text-shadow: none !important;
         }
 
-        body.theme-royal-gold input[type="text"],
+         body.theme-royal-gold input[type="text"],
         body.theme-royal-gold input[type="number"],
         body.theme-royal-gold input[type="email"],
         body.theme-royal-gold input[type="password"],
@@ -587,18 +587,29 @@
         body.theme-royal-gold #active-day-view label,
         body.theme-royal-gold .ai-button,
         body.theme-royal-gold .burger-btn {
-            background: #590620 !important;
-            background-image: none !important;
+            background-color: #590620 !important;
+            background-image: linear-gradient(
+                135deg,
+                #330211 0%,
+                #6e0828 24%,
+                #b81d4c 36%,
+                #ffd6e2 40%,
+                #800a2f 48%,
+                #3b0314 72%,
+                #9e143e 90%,
+                #470419 100%
+            ) !important;
             opacity: 1 !important;
-            border: 1px solid rgba(255, 210, 220, 0.45) !important;
-            border-top: 1.5px solid rgba(255, 255, 255, 0.85) !important;
+            border: 1px solid rgba(255, 210, 220, 0.5) !important;
+            border-top: 1.5px solid #ffd6e2 !important;
             box-shadow:
-                inset 0 2px 3px rgba(255, 255, 255, 0.45),
-                inset 0 -4px 8px rgba(15, 0, 5, 0.75),
-                0 6px 14px rgba(40, 2, 14, 0.42) !important;
+                inset 0 2px 4px rgba(255, 230, 238, 0.55),
+                inset 0 -4px 8px rgba(15, 0, 5, 0.85),
+                0 6px 14px rgba(40, 2, 14, 0.5) !important;
             color: #ffffff !important;
             -webkit-text-fill-color: #ffffff !important;
         }
+
 
         body.theme-royal-gold .radio-option input:checked + .radio-content,
         body.theme-royal-gold input:focus,
@@ -628,8 +639,20 @@
             overflow: hidden !important;
         }
 
+        .radio-content,
+        .ai-button,
+        .burger-btn,
+        .drawer-btn {
+            position: relative !important;
+            overflow: hidden !important;
+        }
+
         .form-section::before,
-        .modal-content::before {
+        .modal-content::before,
+        .radio-content::before,
+        .ai-button::before,
+        .burger-btn::before,
+        .drawer-btn::before {
             content: "";
             position: absolute;
             inset: 0;
@@ -645,6 +668,7 @@
             );
             mix-blend-mode: overlay;
         }
+
 
 
         .form-section > *,
