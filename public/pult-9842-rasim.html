@@ -49,7 +49,9 @@
         .stat-lbl { font-size: 11px; color: #94a3b8; margin-top: 2px; }
               .manual-reset-bar { display: flex; gap: 6px; background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 8px; }
         .acc-list { display: flex; flex-direction: column; gap: 6px; }
-        .acc-item { background: #1e293b; border: 1px solid #334155; border-radius: 11px; overflow: hidden; }
+               .acc-swipe-wrap { position: relative; border-radius: 11px; overflow: hidden; background: #dc2626; }
+        .acc-swipe-del { position: absolute; top: 0; right: 0; bottom: 0; width: 92px; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 13px; cursor: pointer; user-select: none; }
+        .acc-item { position: relative; z-index: 2; background: #1e293b; border: 1px solid #334155; border-radius: 11px; overflow: hidden; transition: transform 0.2s ease; touch-action: pan-y; }
         .acc-item.open { border-color: #38bdf8; }
         .acc-head { padding: 11px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; user-select: none; }
         .acc-head-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
@@ -506,9 +508,11 @@
             const banBtnHtml = u.isBanned
                 ? `<button type="button" class="btn btn-green" onclick="banUserById('${safeFullId}', true)">✅ Разбанить</button>`
                 : `<button type="button" class="btn" style="background:#7f1d1d;" onclick="banUserById('${safeFullId}', false)">🚫 Забанить навсегда</button>`;
-
-            return `<div class="acc-item ${isOpen ? 'open' : ''}">
+            return `<div class="acc-swipe-wrap" data-swipe-id="${safeFullId}">
+                <div class="acc-swipe-del" onclick="deleteUserById('${safeFullId}')">🗑️ Удалить</div>
+                <div class="acc-item ${isOpen ? 'open' : ''}">
                 <div class="acc-head" onclick="toggleUserAccordion('${safeFullId}')">
+
                     <div class="acc-head-left">
                         <span style="font-size:12px;color:#94a3b8;">${isOpen ? '▼' : '▶'}</span>
                         <span class="acc-name">${esc(u.name || 'Без имени')}</span>
@@ -526,13 +530,15 @@
                     <div style="font-size:11.5px;color:#94a3b8;word-break:break-all;cursor:pointer;" onclick="navigator.clipboard?.writeText('${safeFullId}')">
                         <strong>Полный ID (нажми для копии):</strong> <span style="font-family:monospace;color:#38bdf8;">${safeFullId}</span>
                     </div>
-                    <div class="acc-actions">
+                                        <div class="acc-actions">
                         <button type="button" class="btn" style="background:#dc2626;" onclick="resetUserById('${safeFullId}')">🔄 Сбросить</button>
                         ${banBtnHtml}
                     </div>
                 </div>
-            </div>`;
+            </div></div>`;
         }).join('');
+        bindUserSwipeHandlers();
+
 
         if (pagEl) {
             if (totalPages <= 1) {
@@ -606,13 +612,73 @@
             } else {
                 alert(data.error || 'Ошибка');
             }
+               } catch (e) {
+            alert('Ошибка сети');
+        }
+    };
+
+    window.deleteUserById = async function(clientId) {
+        const cleanId = String(clientId || '').trim();
+        if (!cleanId) return;
+        if (!confirm(`Удалить пользователя ${cleanId.slice(0, 8)}... из списка и базы навсегда?`)) return;
+        try {
+            const res = await fetch('/api/mentor/' + 'delete-user', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ password: savedPass, clientId: cleanId })
+            });
+            const data = await res.json();
+            if (data.success) {
+                await loadUsersStats();
+            } else {
+                alert(data.error || 'Ошибка удаления');
+            }
         } catch (e) {
             alert('Ошибка сети');
         }
     };
 
+    function bindUserSwipeHandlers() {
+        document.querySelectorAll('.acc-swipe-wrap').forEach((wrap) => {
+            const card = wrap.querySelector('.acc-item');
+            const cid = wrap.dataset.swipeId;
+            if (!card || !cid) return;
+            let startX = 0, currentX = 0, swiping = false;
+
+            card.addEventListener('touchstart', (e) => {
+                if (!e.touches || !e.touches[0]) return;
+                startX = e.touches[0].clientX;
+                currentX = startX;
+                swiping = true;
+                card.style.transition = 'none';
+            }, { passive: true });
+
+            card.addEventListener('touchmove', (e) => {
+                if (!swiping || !e.touches || !e.touches[0]) return;
+                currentX = e.touches[0].clientX;
+                const dx = currentX - startX;
+                if (dx < 0) {
+                    card.style.transform = `translateX(${Math.max(-110, dx)}px)`;
+                }
+            }, { passive: true });
+
+            card.addEventListener('touchend', () => {
+                if (!swiping) return;
+                swiping = false;
+                card.style.transition = 'transform 0.2s ease';
+                const dx = currentX - startX;
+                if (dx < -75) {
+                    card.style.transform = 'translateX(-92px)';
+                } else {
+                    card.style.transform = 'translateX(0)';
+                }
+            });
+        });
+    }
+
 
     async function loadClubMod() {
+
         try {
             const res = await fetch('/api/mentor/' + 'club-messages', {
                 method: 'POST',
