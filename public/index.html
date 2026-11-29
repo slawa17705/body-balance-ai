@@ -4778,28 +4778,20 @@ footer a, .footer a, [class*="footer"] a {
 (function initUniversalMirrorGlare() {
     const root = document.documentElement;
     let gyroActive = false;
-    let phase = 0;
 
-    function setGlare(xPercent, yPercent) {
-        const x = Math.max(5, Math.min(95, xPercent));
-        const y = Math.max(5, Math.min(95, yPercent));
-        root.style.setProperty('--glare-x', x.toFixed(1) + '%');
-        root.style.setProperty('--glare-y', y.toFixed(1) + '%');
+    function setGlareOffset(nx, ny) {
+        const cx = Math.max(-1, Math.min(1, nx));
+        const cy = Math.max(-1, Math.min(1, ny));
+        root.style.setProperty('--gx', (cx * 95).toFixed(1) + 'px');
+        root.style.setProperty('--gy', (cy * 95).toFixed(1) + 'px');
     }
 
-    // 1. Мгновенная реакция на гироскоп (работает в Safari iOS, Chrome, Huawei и Android)
     function handleOrientation(e) {
         if (e.gamma === null || e.beta === null) return;
         gyroActive = true;
-        const x = 50 + (e.gamma / 22) * 48;
-        const y = 50 + ((e.beta - 42) / 24) * 48;
-        root.style.setProperty('--mx', Math.max(5, Math.min(95, x)).toFixed(1) + '%');
-        root.style.setProperty('--my', Math.max(5, Math.min(95, y)).toFixed(1) + '%');
-        setGlare(x, y);
+        setGlareOffset(e.gamma / 20, (e.beta - 42) / 22);
     }
 
-
-    // Запрос разрешения для iOS Safari и привязка события при первом касании экрана
     function enableSensors() {
         if (typeof DeviceOrientationEvent !== 'undefined' &&
             typeof DeviceOrientationEvent.requestPermission === 'function') {
@@ -4816,36 +4808,27 @@ footer a, .footer a, [class*="footer"] a {
     }
 
     window.addEventListener('deviceorientation', handleOrientation, true);
-    document.addEventListener('touchstart', enableSensors, { once: true, passive: true });
 
-    // 2. Реакция на движение пальца и прокрутку (работает в 100% мобильных браузеров)
-    document.addEventListener('touchmove', function(e) {
-        if (!e.touches || !e.touches[0]) return;
-        const t = e.touches[0];
-        const x = (t.clientX / window.innerWidth) * 100;
-        const y = (t.clientY / window.innerHeight) * 100;
-        setGlare(x, y);
-    }, { passive: true });
-
-    window.addEventListener('scroll', function() {
+    document.addEventListener('mousemove', function(e) {
         if (gyroActive) return;
-        const y = 30 + (window.scrollY % 400) / 10;
-        setGlare(50 + Math.sin(window.scrollY * 0.01) * 25, y);
+        setGlareOffset((e.clientX / window.innerWidth - 0.5) * 2, (e.clientY / window.innerHeight - 0.5) * 2);
     }, { passive: true });
 
-    // 3. Плавное зеркальное дыхание блика, если телефон лежит неподвижно или Chrome блокирует датчики
-    function ambientLoop() {
-        if (!gyroActive) {
-            phase += 0.025;
-            const x = 50 + Math.sin(phase) * 32;
-            const y = 40 + Math.cos(phase * 0.7) * 22;
-            setGlare(x, y);
-        }
-        requestAnimationFrame(ambientLoop);
-    }
-    requestAnimationFrame(ambientLoop);
+    document.addEventListener('touchstart', function(e) {
+        enableSensors();
+        if (!e.touches || !e.touches.at(0)) return;
+        const t = e.touches.at(0);
+        setGlareOffset((t.clientX / window.innerWidth - 0.5) * 2, (t.clientY / window.innerHeight - 0.5) * 2);
+    }, { passive: true });
+
+    document.addEventListener('touchmove', function(e) {
+        if (!e.touches || !e.touches.at(0)) return;
+        const t = e.touches.at(0);
+        setGlareOffset((t.clientX / window.innerWidth - 0.5) * 2, (t.clientY / window.innerHeight - 0.5) * 2);
+    }, { passive: true });
 })();
 </script>
+
     
     
 </body>
