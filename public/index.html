@@ -922,9 +922,15 @@ body.theme-royal-gold .form-section h3 {
     text-shadow: 0 1px 3px rgba(20, 0, 5, 0.75) !important;
 }
 
-/* 2. Плотный тёмный фон без «молнии» под текстом внутри всех модальных окон */
+/* 2. Плотный тёмный фон без «молнии» и белых бликов под текстом внутри всех модальных окон */
+body.theme-royal-gold .modal-content::after,
+body.theme-royal-gold .modal-content::before {
+    display: none !important;
+}
+
 body:not(.theme-royal-gold) .modal-content .modal-body {
     background: #071936 !important;
+    background-image: none !important;
     border: 1px solid rgba(140, 200, 255, 0.35) !important;
     border-radius: 14px !important;
     padding: 14px !important;
@@ -937,15 +943,19 @@ body:not(.theme-royal-gold) .modal-content .modal-body * {
 
 body.theme-royal-gold .modal-content .modal-body {
     background: #4a041a !important;
+    background-color: #4a041a !important;
+    background-image: none !important;
     border: 1px solid rgba(255, 215, 225, 0.45) !important;
     border-radius: 14px !important;
     padding: 14px !important;
+    opacity: 1 !important;
 }
 body.theme-royal-gold .modal-content .modal-body * {
     color: #ffffff !important;
     -webkit-text-fill-color: #ffffff !important;
     text-shadow: none !important;
 }
+
 
 /* 3. Убираем резкую белую «молнию» на карточке анкеты и в боковом меню в обеих темах */
 body:not(.theme-royal-gold) .form-section,
