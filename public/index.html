@@ -912,14 +912,52 @@ body.theme-royal-gold input:-webkit-autofill:focus {
     -webkit-text-fill-color: #ffffff !important;
 }
 
+/* 1. Белые контрастные подписи на золотой анкете */
 body.theme-royal-gold .form-section label,
 body.theme-royal-gold .form-section p,
 body.theme-royal-gold .form-section h2,
 body.theme-royal-gold .form-section h3 {
-    color: #2a030f !important;
-    -webkit-text-fill-color: #2a030f !important;
-    text-shadow: 0 1px 0 rgba(255, 250, 220, 0.75) !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+    text-shadow: 0 1px 3px rgba(20, 0, 5, 0.75) !important;
 }
+
+/* 2. Плотный тёмный фон без «молнии» под текстом внутри всех модальных окон */
+body:not(.theme-royal-gold) .modal-content .modal-body {
+    background: #071936 !important;
+    border: 1px solid rgba(140, 200, 255, 0.35) !important;
+    border-radius: 14px !important;
+    padding: 14px !important;
+}
+body:not(.theme-royal-gold) .modal-content .modal-body * {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+    text-shadow: none !important;
+}
+
+body.theme-royal-gold .modal-content .modal-body {
+    background: #4a041a !important;
+    border: 1px solid rgba(255, 215, 225, 0.45) !important;
+    border-radius: 14px !important;
+    padding: 14px !important;
+}
+body.theme-royal-gold .modal-content .modal-body * {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+    text-shadow: none !important;
+}
+
+/* 3. Убираем резкую белую «молнию» на карточке анкеты и в боковом меню в обеих темах */
+body:not(.theme-royal-gold) .form-section,
+body:not(.theme-royal-gold) .side-drawer {
+    background-image: linear-gradient(135deg, #020b1c 0%, #082759 45%, #0d3b82 75%, #031029 100%) !important;
+}
+
+body.theme-royal-gold .form-section,
+body.theme-royal-gold .side-drawer {
+    background-image: linear-gradient(135deg, #2b1400 0%, #7a4500 45%, #a86205 75%, #361b00 100%) !important;
+}
+    </style>
 
         
     </style>
