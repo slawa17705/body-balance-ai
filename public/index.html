@@ -3287,17 +3287,19 @@ if (shouldInvalidatePlanCache) {
 
 
             function extractTodayTrainerView(fullText) {
-                const cycleDay = getCycleDayNumber();
-                const dayInWeek = ((cycleDay - 1) % 7) + 1;
-                const trainMap = { 1: 1, 3: 2, 5: 3 };
-                const activeTrainNum = trainMap[dayInWeek];
+                const scheduleMode = localStorage.getItem('bt_train_schedule') || 'mwf'; // 'mwf' (Пн-Ср-Пт) или 'tts' (Вт-Чт-Сб)
+                const jsDay = new Date().getDay(); // 0=Вс, 1=Пн, 2=Вт, 3=Ср, 4=Чт, 5=Пт, 6=Сб
+                const mapMwf = { 1: 1, 3: 2, 5: 3 };
+                const mapTts = { 2: 1, 4: 2, 6: 3 };
+                const activeTrainNum = scheduleMode === 'tts' ? mapTts[jsDay] : mapMwf[jsDay];
 
-                const timeHint = `Занимайтесь в комфортное для вас время без привязки к расписанию. Лучшие физиологичные окна для тренировки — **16:00–18:00** или **17:00–19:00**.`;
+                const scheduleLabel = scheduleMode === 'tts' ? 'Вт • Чт • Сб' : 'Пн • Ср • Пт';
+                const timeHint = `График тренировок через день: **${scheduleLabel}** (переключить можно в разделе «Режим»). Занимайтесь в комфортное время без жёстких часов (лучшие окна — **16:00–18:00** или **17:00–19:00**).`;
 
                 if (!activeTrainNum) {
                     const cardioMatch = fullText.match(/6[.)]\s*Кардио[\s\S]*?(?=\n\s*7[.)]\s*|\n\s*---|$)/i);
                     const cardioText = cardioMatch ? cardioMatch.at(0).trim() : '• Лёгкая ходьба 20–30 минут в комфортном темпе, суставная разминка и полноценный сон.';
-                    return `### 🌿 Сегодня день восстановления\n\n${timeHint}\n\nПо графику 3 базовых тренировок в неделю сегодня отдых от силовых нагрузок.\n\n${cardioText}`;
+                    return `### 🌿 Сегодня день восстановления (по графику ${scheduleLabel})\n\n${timeHint}\n\nМежду тренировками через день мышцам и суставам нужно восстановление — сегодня отдых от силовых нагрузок.\n\n${cardioText}`;
                 }
 
                 const dayRegex = new RegExp(`(?:🔹\\s*)?(?:День|Day)\\s*${activeTrainNum}[^\\n]*([\\s\\S]*?)(?=(?:🔹\\s*)?(?:День|Day)\\s*${activeTrainNum + 1}|5[.)]\\s*|Раздел\\s*«Техника»|$)`, 'i');
@@ -3307,12 +3309,13 @@ if (shouldInvalidatePlanCache) {
                 const warmupMatch = fullText.match(/3[.)]\s*Разминка[\s\S]*?(?=\n\s*4[.)]\s*|$)/i);
 
                 return [
-                    `### 🏋️ Тренировка на сегодня`,
+                    `### 🏋️ Тренировка на сегодня (Тренировка ${activeTrainNum} из 3 • ${scheduleLabel})`,
                     timeHint,
                     warmupMatch ? warmupMatch.at(0).trim() : '',
                     `**План на сегодня:**\n${dayMatch.at(0).trim()}`
                 ].filter(Boolean).join('\n\n');
             }
+
 
 
             function openUnifiedTodayPlan(initialTab = 'trainer') {
@@ -3337,13 +3340,18 @@ if (shouldInvalidatePlanCache) {
                     ? (extractTodayDietView(plans.diet.text) || plans.diet.text)
                     : 'План питания на сегодня формируется.';
 
+                const currentSched = localStorage.getItem('bt_train_schedule') || 'mwf';
+                const schedName = currentSched === 'tts' ? 'Вт • Чт • Сб' : 'Пн • Ср • Пт';
                 const routineMd = [
                     `### ⚡ Рекомендательный ритм дня (День ${dayNum} из 60)`,
+                    `• **Тренировки через день:** между занятиями обязателен день отдыха для восстановления мышц и связок (например, Пн • Ср • Пт, Вт • Чт • Сб или свой график на 3–4 занятия в неделю).`,
                     `• **Без жёстких рамок:** все рекомендации по времени сна, еды и активности носят ориентировочный характер и мягко подстраиваются под ваш реальный день.`,
                     `• **Питание по голоду:** ешьте тогда, когда действительно проголодались, останавливаясь до чувства тяжести.`,
                     `• **Тренировки в удобное окно:** занимайтесь в комфортное время (оптимально — 16:00–18:00 или 17:00–19:00) или по своей личной программе.`,
                     `• **Главное условие результата:** приложение настоятельно рекомендует придерживаться заданного режима и не лениться — именно регулярность без срывов даст **видимый результат уже на 61-й день**.`
                 ].join('\n\n');
+
+
 
                 const stickyBg = isGold ? '#4a041a' : '#071936';
 
