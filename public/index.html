@@ -974,7 +974,104 @@ body.theme-royal-gold #user-id-badge {
     box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.45), 0 4px 12px rgba(40, 2, 14, 0.5) !important;
     color: #ffffff !important;
 }
+
+/* Полноэкранный чат «Клуб единомышленников» в обеих темах */
+#club-chat-modal {
+    padding: 0 !important;
+    overflow: hidden !important;
+}
+#club-chat-modal .club-fullscreen {
+    width: 100%;
+    height: 100dvh;
+    max-width: 100%;
+    margin: 0;
+    border-radius: 0;
+    border: none;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+body:not(.theme-royal-gold) #club-chat-modal .club-fullscreen {
+    background: linear-gradient(160deg, #020b1c 0%, #071d42 50%, #031029 100%) !important;
+    color: #ffffff !important;
+}
+body.theme-royal-gold #club-chat-modal .club-fullscreen {
+    background: linear-gradient(160deg, #241100 0%, #5c3300 48%, #2b1400 100%) !important;
+    color: #ffffff !important;
+}
+.club-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 14px;
+    flex-shrink: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+}
+body:not(.theme-royal-gold) .club-topbar,
+body:not(.theme-royal-gold) .club-composer {
+    background: #071936 !important;
+}
+body.theme-royal-gold .club-topbar,
+body.theme-royal-gold .club-composer {
+    background: #4a041a !important;
+}
+.club-feed {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 14px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.club-msg-other {
+    align-self: flex-start;
+    max-width: 85%;
+    padding: 10px 13px;
+    border-radius: 14px 14px 14px 4px;
+    font-size: 14px;
+    line-height: 1.45;
+    word-break: break-word;
+}
+.club-msg-mine {
+    align-self: flex-end;
+    max-width: 85%;
+    padding: 10px 13px;
+    border-radius: 14px 14px 4px 14px;
+    font-size: 14px;
+    line-height: 1.45;
+    word-break: break-word;
+}
+body:not(.theme-royal-gold) .club-msg-other {
+    background: #092347 !important;
+    border: 1px solid rgba(186, 230, 253, 0.35) !important;
+    color: #ffffff !important;
+}
+body:not(.theme-royal-gold) .club-msg-mine {
+    background: #0284c7 !important;
+    border: 1px solid rgba(224, 242, 254, 0.65) !important;
+    color: #ffffff !important;
+}
+body.theme-royal-gold .club-msg-other {
+    background: #590620 !important;
+    border: 1px solid rgba(255, 210, 220, 0.45) !important;
+    color: #ffffff !important;
+}
+body.theme-royal-gold .club-msg-mine {
+    background: #8f1138 !important;
+    border: 1px solid rgba(255, 240, 200, 0.75) !important;
+    color: #ffffff !important;
+}
+.club-composer {
+    display: flex;
+    gap: 8px;
+    padding: 10px 12px calc(12px + env(safe-area-inset-bottom));
+    border-top: 1px solid rgba(255, 255, 255, 0.2);
+    flex-shrink: 0;
+}
     </style>
+
 
 
         
@@ -1060,9 +1157,19 @@ body.theme-royal-gold #user-id-badge {
             </button>
         </div>
 
+        <!-- 4.5. Общий чат участников «Клуб единомышленников» -->
+        <div class="drawer-card">
+            <h4>🤝 Сообщество</h4>
+            <button type="button" class="drawer-btn" id="open-club-chat-btn" style="font-weight: 600;">
+                <span>💬 Клуб единомышленников</span>
+                <i class="fas fa-users"></i>
+            </button>
+        </div>
+
         <!-- 5. Обратная связь (WhatsApp) -->
         <div class="drawer-card">
             <h4 id="lbl-feedback">💬 Обратная связь</h4>
+
             <button type="button" class="drawer-btn" id="whatsapp-btn"
                 style="background: #15803d; border-color: #22c55e;">
                 <span id="lbl-wa">Написать пожелания в WhatsApp</span>
@@ -1767,8 +1874,54 @@ body.theme-royal-gold #user-id-badge {
             </div>
         </div>
 
+        <!-- Полноэкранный блок: Общий чат «Клуб единомышленников» -->
+        <div class="modal" id="club-chat-modal" aria-hidden="true" style="z-index: 10058;">
+            <div class="club-fullscreen">
+                <div class="club-topbar">
+                    <button type="button" id="club-chat-close" class="drawer-btn"
+                        style="width: auto; margin: 0; padding: 7px 12px; font-weight: 700;">
+                        ← Назад / Закрыть
+                    </button>
+                    <div style="text-align: right; min-width: 0;">
+                        <div style="font-weight: 700; font-size: 14.5px; color: #ffffff;">🤝 Клуб единомышленников</div>
+                        <div style="font-size: 11px; opacity: 0.82;">Спорт • Питание • Рецепты • Здоровье</div>
+                    </div>
+                </div>
+
+                <div id="club-legal-gate" style="padding: 16px; margin: auto 14px; border-radius: 16px; background: rgba(15, 23, 42, 0.88); border: 1px solid rgba(255, 255, 255, 0.28); color: #f8fafc; font-size: 13px; line-height: 1.55;">
+                    <div style="font-weight: 700; font-size: 15px; margin-bottom: 8px;">⚖️ Правила общения и уведомление (РФ)</div>
+                    <p style="margin: 0 0 8px 0;">
+                        1. <strong>Ответственность автора:</strong> каждый участник несёт личную ответственность за размещаемые сообщения в соответствии с законодательством Российской Федерации (ФЗ-149 «Об информации...», КоАП РФ, УК РФ).
+                    </p>
+                    <p style="margin: 0 0 8px 0;">
+                        2. <strong>Строгая модерация:</strong> в клубе разрешено общение <em>только о спорте, питании, рецептах, режиме и здоровье</em>. Мат, оскорбления, политика, реклама, ссылки и продажа любых товаров/БАДов автоматически блокируются.
+                    </p>
+                    <p style="margin: 0 0 12px 0;">
+                        3. <strong>Хранение истории:</strong> сообщения участников сохраняются на сервере проекта для работы чата, модерации и обеспечения безопасности пользователей.
+                    </p>
+                    <button type="button" id="club-accept-rules-btn" class="drawer-btn"
+                        style="width: 100%; justify-content: center; font-weight: 700; padding: 11px;">
+                        ✅ Ознакомлен(а), войти в чат клуба
+                    </button>
+                </div>
+
+                <div id="club-feed" class="club-feed" style="display: none;"></div>
+
+                <div id="club-composer" class="club-composer" style="display: none;">
+                    <input type="text" id="club-msg-input" maxlength="450"
+                        placeholder="Поделитесь рецептом, успехом или поддержкой..."
+                        style="flex: 1; padding: 10px 12px; border-radius: 10px; font-size: 14px;">
+                    <button type="button" id="club-msg-send" class="drawer-btn"
+                        style="width: auto; margin: 0; padding: 10px 16px; font-weight: 700;">
+                        Отправить
+                    </button>
+                </div>
+            </div>
+        </div>
+
  <script>
 const CLIENT_PLAN_VERSION = '14';
+
      const urlPapa = new URLSearchParams(window.location.search).get('papa');
 if (urlPapa) {
     localStorage.setItem('bt_papa_key', urlPapa.trim());
@@ -3821,9 +3974,137 @@ if (shouldInvalidatePlanCache) {
             });
 
 
+            const clubModal = document.getElementById('club-chat-modal');
+            const clubLegalGate = document.getElementById('club-legal-gate');
+            const clubFeedEl = document.getElementById('club-feed');
+            const clubComposerEl = document.getElementById('club-composer');
+            const CLUB_RULES_KEY = 'bt_club_rules_ok_v1';
+
+            function renderClubMessages(messages, myClientId) {
+                if (!clubFeedEl) return;
+                if (!Array.isArray(messages) || messages.length === 0) {
+                    clubFeedEl.innerHTML = '<div style="margin:auto;text-align:center;opacity:0.75;font-size:13.5px;">Пока сообщений нет. Напишите первым — поддержите участников клуба!</div>';
+                    return;
+                }
+                const wasAtBottom = clubFeedEl.scrollHeight - clubFeedEl.scrollTop - clubFeedEl.clientHeight < 60;
+                clubFeedEl.innerHTML = messages.map((m) => {
+                    const isMine = myClientId && m.clientId === myClientId;
+                    const cls = isMine ? 'club-msg-mine' : 'club-msg-other';
+                    const timeStr = new Date(m.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                    const meta = `${escapeHTML(m.authorName || 'Участник')} • День ${Number(m.dayNumber) || 1} из 60`;
+                    return `<div class="${cls}">
+                        <div style="font-size:11px;font-weight:700;opacity:0.85;margin-bottom:3px;">${meta} • ${timeStr}</div>
+                        <div>${escapeHTML(m.text)}</div>
+                    </div>`;
+                }).join('');
+                if (wasAtBottom) clubFeedEl.scrollTop = clubFeedEl.scrollHeight;
+            }
+
+            async function loadClubMessages() {
+                try {
+                    const res = await fetch('/api/club-messages');
+                    const data = await res.json();
+                    if (!data?.success) return;
+                    if (data.isBanned) {
+                        clubComposerEl.style.display = 'none';
+                        showToast('Отправка сообщений ограничена модератором', true);
+                    }
+                    renderClubMessages(data.messages, data.myClientId);
+                } catch (e) {}
+            }
+
+            function enterClubChatView() {
+                const accepted = localStorage.getItem(CLUB_RULES_KEY) === '1';
+                if (!accepted) {
+                    clubLegalGate.style.display = 'block';
+                    clubFeedEl.style.display = 'none';
+                    clubComposerEl.style.display = 'none';
+                    return;
+                }
+                clubLegalGate.style.display = 'none';
+                clubFeedEl.style.display = 'flex';
+                clubComposerEl.style.display = 'flex';
+                loadClubMessages().then(() => {
+                    if (clubFeedEl) clubFeedEl.scrollTop = clubFeedEl.scrollHeight;
+                });
+            }
+
+            function openClubChatModal() {
+                toggleDrawer(false);
+                if (!clubModal) return;
+                clubModal.classList.add('open');
+                clubModal.setAttribute('aria-hidden', 'false');
+                document.body.style.overflow = 'hidden';
+                enterClubChatView();
+            }
+
+            function closeClubChatModal() {
+                if (!clubModal) return;
+                clubModal.classList.remove('open');
+                clubModal.setAttribute('aria-hidden', 'true');
+                document.body.style.overflow = '';
+            }
+
+            document.getElementById('open-club-chat-btn')?.addEventListener('click', openClubChatModal);
+            document.getElementById('club-chat-close')?.addEventListener('click', closeClubChatModal);
+            document.getElementById('club-accept-rules-btn')?.addEventListener('click', () => {
+                localStorage.setItem(CLUB_RULES_KEY, '1');
+                enterClubChatView();
+            });
+
+            async function sendClubMessage() {
+                const inp = document.getElementById('club-msg-input');
+                const sendBtn = document.getElementById('club-msg-send');
+                const text = inp?.value?.trim() || '';
+                if (!text) return;
+
+                const form = getFormData();
+                if (sendBtn) sendBtn.disabled = true;
+                try {
+                    const res = await fetch('/api/club-message', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            text,
+                            userName: form.name,
+                            gender: form.gender,
+                            dayNumber: getCycleDayNumber()
+                        })
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.success) {
+                        showToast(data.error || 'Сообщение не прошло модерацию', true);
+                        return;
+                    }
+                    inp.value = '';
+                    renderClubMessages(data.messages, data.message?.clientId);
+                    if (clubFeedEl) clubFeedEl.scrollTop = clubFeedEl.scrollHeight;
+                } catch (e) {
+                    showToast('Ошибка сети при отправке', true);
+                } finally {
+                    if (sendBtn) sendBtn.disabled = false;
+                }
+            }
+
+            document.getElementById('club-msg-send')?.addEventListener('click', sendClubMessage);
+            document.getElementById('club-msg-input')?.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    sendClubMessage();
+                }
+            });
+
             function connectUserChatStream() {
                 const userEs = new EventSource('/api/' + 'chat-stream');
-                userEs.onmessage = () => {
+                userEs.onmessage = (ev) => {
+                    let payload = {};
+                    try { payload = JSON.parse(ev.data || '{}'); } catch (e) {}
+                    if (payload.type === 'club_update') {
+                        if (clubModal?.classList.contains('open') && localStorage.getItem(CLUB_RULES_KEY) === '1') {
+                            loadClubMessages();
+                        }
+                        return;
+                    }
                     if (vipChatModal?.classList.contains('open')) openVipChatModal();
                 };
                 userEs.onerror = () => {
@@ -3832,6 +4113,7 @@ if (shouldInvalidatePlanCache) {
                 };
             }
             connectUserChatStream();
+
 
 
 
