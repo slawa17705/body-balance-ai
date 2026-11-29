@@ -272,14 +272,17 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
 
 
 
+    const regionHint = detectUserRegion(userData);
     const dietEnergySys = [
         'Ты — специалист по доказательному питанию и восстановлению системы «Баланс тела». Не упоминай фамилии авторов и не используй канцеляризм «опорно-двигательного аппарата» (пиши «спины и суставов»). Верни СТРОГО валидный JSON-объект без markdown-обёртки.',
         langInstruction,
         `Проверенные расчёты и медицинские флаги: ${systemDataSummary}`,
+        regionHint,
         'Правила: Используй targetKcal из расчётов; если blockAutoDeficit=true — не назначай дефицит калорий. Если в профиле указано, что в прошлом уже были диеты (эффект йо-йо), сделай упор на высокую сытность каждого приёма пищи (белок + клетчатка + сложные углеводы) для защиты от срывов и адаптации обмена веществ. Исключи свинину, бекон, сало и деликатесы (киноа, кейл, спаржа). Разнообразь овощи: не ставь брокколи чаще 2 раз в неделю, чередуй доступные овощи (белокочанная/пекинская капуста, кабачок, морковь, свёкла, огурцы, томаты, стручковая фасоль), а в поле note каждой позиции shoppingList ОБЯЗАТЕЛЬНО указывай равноценную замену 1:1 по весу (например: «замена: белокочанная капуста или кабачок в том же весе»). Для яиц в меню всегда указывай термический способ приготовления (вкрутую, «в мешочек» или паровой омлет без жарки в масле; сырые яйца запрещены). В mealPlan и во всех полях energy КАТЕГОРИЧЕСКИ ЗАПРЕЩЕНЫ конкретные часы (никаких 7:00, 13:00, 15:00, 19:00, 22:00) — только якоря дня (после подъёма, по голоду и правилу трети желудка, за 3 часа до сна). Меню на все 7 дней (Понедельник — Воскресенье) из вкусных домашних блюд, вес строго «продукт — X г/мл/шт.» с указанием сырой/готовый.',
 
         'JSON-схема: { "diet": { "nutritionAssessment": "string", "dailyCaloriesAndMacros": "string", "hydrationProtocol": "string", "cookingGuidelines": "string", "week5Protocol": "string", "linkToTraining": "string" }, "shoppingList": [ { "product": "string", "amount": "string", "note": "string" } ], "mealPlan": [ { "day": "Понедельник ... Воскресенье", "breakfast": "string", "lunch": "string", "dinner": "string", "snack": "string" } ], "energy": { "biorhythmAssessment": "string", "anchorRoutine": "string", "trainingAndCaffeine": "string", "eveningSleepProtocol": "string", "recoveryTechniques": "string", "linkToDietAndTraining": "string" } }'
     ].join('\n');
+
 
 
     const userPrompt = `Составь индивидуальную программу на 60 дней строго по JSON-схеме. Периодизация ОБЯЗАТЕЛЬНО должна содержать ровно 8 непересекающихся интервалов: дни 1–7, 8–14, 15–21, 22–28, 29–35, 36–42, 43–49 и 50–60. Не создавай девятый период и не пропускай дни. Для каждого интервала заполни period, focus и trainingLoad. Для профиля:\n\n${userContext}`;
@@ -336,6 +339,141 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
 }
 
 
+function detectUserRegion(userData) {
+    const lang = String(userData?.lang || 'ru').toLowerCase();
+    const info = String(userData?.additionalInfo || '').toLowerCase();
+    let regionName = 'Россия и страны СНГ';
+    let localFoods = 'гречка, овсянка, перловка, рис, картофель, курица, индейка, говядина, минтай, горбуша, треска, скумбрия, яйца, творог, кефир, сметана 10–15%, белокочанная и пекинская капуста, кабачок, морковь, свёкла, огурцы, томаты, яблоки, сезонные ягоды';
+
+    if (lang === 'kk' || /(казахстан|алматы|астана|шымкент)/i.test(info)) {
+        regionName = 'Казахстан и Центральная Азия';
+        localFoods = 'говядина, конина постная, курица, индейка, судак, сазан, гречка, рис, перловка, овсянка, творог, айран, кефир, кабачок, тыква, морковь, капуста, огурцы, томаты, яблоки';
+    } else if (lang === 'uz' || /(узбекистан|ташкент|самарканд)/i.test(info)) {
+        regionName = 'Узбекистан и Центральная Азия';
+        localFoods = 'говядина, курица, индейка, речная рыба, маш, нут, рис, гречка, овсянка, катык, творог, тыква, баклажан, кабачок, морковь, редька, томаты, огурцы, зелень, яблоки, гранат';
+    } else if (lang === 'tr' || /(турци|стамбул|анталия|turkey)/i.test(info)) {
+        regionName = 'Турция и Средиземноморье';
+        localFoods = 'курица, индейка, говядина, дорада, сибас, скумбрия, чечевица, нут, булгур, рис, йогурт натуральный, творожный сыр (лор), кабачок, баклажан, перец, томаты, огурцы, шпинат, оливки, яблоки, цитрусовые';
+    } else if (['de', 'fr', 'it', 'es', 'pt'].includes(lang) || /(герман|франц|итал|испан|европ|europe)/i.test(info)) {
+        regionName = 'Европа';
+        localFoods = 'курица, индейка, говядина, треска, хек, скумбрия, овсянка, бурый рис, цельнозерновая паста, чечевица, натуральный йогурт, творог/кварк, кабачок, морковь, капуста, томаты, огурцы, шпинат, яблоки, груши';
+    } else if (lang === 'en') {
+        regionName = 'Международный / англоязычный регион';
+        localFoods = 'chicken breast, turkey, lean beef, cod, salmon/mackerel, oats, brown rice, buckwheat, whole-wheat pasta, eggs, Greek yogurt, cottage cheese, zucchini, cabbage, carrots, cucumbers, tomatoes, green beans, apples, berries';
+    }
+
+    return `РЕГИОНАЛЬНАЯ АДАПТАЦИЯ ПРОДУКТОВ (${regionName}): подбирай привычные, недорогие и легко доступные в обычных магазинах этого региона продукты (${localFoods}). Для каждого продукта в корзине указывай равноценную замену 1:1 по весу из того же региона.`;
+}
+
+function validateWeeklyDietOnlyJson(de, safety) {
+    if (!de || !Array.isArray(de.mealPlan) || de.mealPlan.length !== 7) {
+        return 'Меню недели должно содержать ровно 7 дней (Понедельник — Воскресенье).';
+    }
+    const seenDays = new Set();
+    for (const day of de.mealPlan) {
+        if (!day || typeof day.day !== 'string' || !day.day.trim()) return 'У одного из дней меню отсутствует название.';
+        const dayKey = day.day.trim().toLowerCase();
+        if (seenDays.has(dayKey)) return `День меню "${day.day}" повторяется.`;
+        seenDays.add(dayKey);
+        const str = JSON.stringify(day).toLowerCase();
+        if (/(свинин|бекон|сало|свиной|pork|bacon)/i.test(str)) return 'В меню обнаружены продукты из свинины.';
+        if (['breakfast', 'lunch', 'dinner', 'snack'].some((key) => typeof day[key] !== 'string' || !day[key].trim())) {
+            return `В дне "${day.day}" не хватает приёмов пищи.`;
+        }
+    }
+    const russianWeek = ['понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота', 'воскресенье'];
+    const englishWeek = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+    if (![russianWeek, englishWeek].some((week) => week.every((day) => seenDays.has(day)))) {
+        return 'Меню должно содержать каждый день недели ровно один раз.';
+    }
+    if (!Array.isArray(de.shoppingList) || de.shoppingList.length < 6 ||
+        de.shoppingList.some((item) => !item || typeof item.product !== 'string' || !item.product.trim() || typeof item.amount !== 'string' || !item.amount.trim())) {
+        return 'Продуктовая корзина недели пуста или содержит неполные позиции.';
+    }
+    if (/(свинин|бекон|сало|свиной|pork|bacon)/i.test(JSON.stringify(de.shoppingList))) {
+        return 'В продуктовой корзине обнаружены продукты из свинины.';
+    }
+    if (/\b\d{1,2}[:.]\d{2}\b/.test(JSON.stringify(de.mealPlan))) {
+        return 'В меню недели запрещены конкретные часы (например, 8:00 или 19:00).';
+    }
+    return null;
+}
+
+async function generateWeeklyDietPlan({ askJsonAI, userData, userContext, langInstruction, weekNumber, previousDishes = [] }) {
+    const evalRes = evaluateHealthAndTargets(userData);
+    if (!evalRes.ok) throw new Error(evalRes.error);
+
+    const { safety, calculations } = evalRes;
+    const weekNum = Math.min(9, Math.max(1, parseInt(weekNumber, 10) || 2));
+    const regionHint = detectUserRegion(userData);
+    const systemDataSummary = JSON.stringify({ safety, calculations });
+
+    const cleanPrev = Array.isArray(previousDishes)
+        ? previousDishes.map((d) => String(d || '').trim()).filter(Boolean).slice(-60)
+        : [];
+
+    const sys = [
+        'Ты — специалист по доказательному питанию системы «Баланс тела». Не упоминай фамилии авторов и не используй канцеляризм «опорно-двигательного аппарата». Верни СТРОГО валидный JSON-объект без markdown-обёртки.',
+        langInstruction,
+        `Проверенные расчёты и медицинские флаги: ${systemDataSummary}`,
+        regionHint,
+        `ЗАДАЧА: Составь НОВОЕ меню на Неделю ${weekNum} из 9 (дни ${(weekNum - 1) * 7 + 1}–${weekNum * 7} программы) и продуктовую корзину на 7 дней.`,
+        cleanPrev.length > 0
+            ? `СТРОГИЙ ЗАПРЕТ ПОВТОРОВ БЛЮД: пользователь уже ел эти блюда в прошлые недели — НЕ повторяй их, придумай новые сочетания круп, белка, способов приготовления и овощей:\n- ${cleanPrev.join('\n- ')}`
+            : 'Обеспечь максимальное кулинарное разнообразие на все 7 дней без однотипных гарниров и овощей подряд.',
+        'Правила: Используй targetKcal из расчётов; если blockAutoDeficit=true — не назначай дефицит калорий. Исключи свинину, бекон, сало и деликатесы (киноа, кейл, спаржа). Брокколи — не чаще 1–2 раз в неделю, чередуй разные региональные овощи. В поле note каждой позиции shoppingList ОБЯЗАТЕЛЬНО указывай равноценную замену 1:1 по весу. Для яиц всегда указывай термическую готовность (вкрутую, «в мешочек», паровой омлет). В mealPlan КАТЕГОРИЧЕСКИ ЗАПРЕЩЕНЫ конкретные часы — только приёмы пищи без времени. Вес строго «продукт — X г/мл/шт.» с указанием сырой/готовый.',
+        'JSON-схема: { "weekSummary": "краткий фокус недели в 1–2 предложениях", "shoppingList": [ { "product": "string", "amount": "string", "note": "string" } ], "mealPlan": [ { "day": "Понедельник ... Воскресенье", "breakfast": "string", "lunch": "string", "dinner": "string", "snack": "string" } ] }'
+    ].join('\n');
+
+    const usr = `Составь меню на Неделю ${weekNum} из 9 (7 дней без повторов прошлых блюд) для профиля:\n\n${userContext}`;
+
+    let lastErr = null;
+    for (let attempt = 1; attempt <= 2; attempt++) {
+        const promptWithFix = lastErr ? `${usr}\n\nИСПРАВЬ ОШИБКУ ПРЕДЫДУЩЕЙ ПОПЫТКИ: ${lastErr}` : usr;
+        try {
+            const raw = await askJsonAI(sys, promptWithFix, 4500);
+            const cleaned = String(raw || '').trim()
+                .replace(/^\uFEFF/, '')
+                .replace(/^\x60{3}(?:json)?\s*/i, '')
+                .replace(/\s*\x60{3}$/, '');
+            const firstBrace = cleaned.indexOf('{');
+            const lastBrace = cleaned.lastIndexOf('}');
+            if (firstBrace < 0 || lastBrace <= firstBrace) throw new Error('Ответ модели не содержит JSON-объект.');
+            const parsed = JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
+            lastErr = validateWeeklyDietOnlyJson(parsed, safety);
+            if (!lastErr) {
+                const lines = [
+                    `📅 **Меню на Неделю ${weekNum} из 9** (Дни ${(weekNum - 1) * 7 + 1}–${weekNum * 7})`,
+                    parsed.weekSummary ? `${parsed.weekSummary}` : '',
+                    `3) 🛒 Продуктовая корзина на Неделю ${weekNum} (с заменами 1:1):`
+                ].filter(Boolean);
+                parsed.shoppingList.forEach((item) => {
+                    lines.push(`• ${item.product} — ${item.amount}${item.note ? ` (${item.note})` : ''}`);
+                });
+                lines.push(`\n4) 🍽️ Меню на 7 дней (Неделя ${weekNum}):`);
+                parsed.mealPlan.forEach((m) => {
+                    lines.push(
+                        `\n📅 ${m.day}:\n` +
+                        `• Завтрак: ${m.breakfast}\n` +
+                        `• Обед: ${m.lunch}\n` +
+                        `• Ужин: ${m.dinner}\n` +
+                        `• Перекус: ${m.snack || 'По голоду'}`
+                    );
+                });
+                return {
+                    weekNumber: weekNum,
+                    dietText: lines.join('\n\n'),
+                    mealPlan: parsed.mealPlan,
+                    shoppingList: parsed.shoppingList
+                };
+            }
+        } catch (err) {
+            lastErr = err.message || 'Не удалось разобрать JSON недели.';
+        }
+    }
+    throw new Error(`Ошибка генерации меню недели ${weekNum}: ${lastErr}`);
+}
+
 function calculatePulseZone(restingHr, maxHeartRate) {
     const rest = Number(restingHr);
     const max = Number(maxHeartRate);
@@ -347,5 +485,6 @@ function calculatePulseZone(restingHr, maxHeartRate) {
     return `${low}–${high} уд/мин (зона умеренной интенсивности 60–70%, по Карвонену)`;
 }
 
-module.exports = { generateValidatedProgram, evaluateHealthAndTargets, calculatePulseZone };
+module.exports = { generateValidatedProgram, generateWeeklyDietPlan, evaluateHealthAndTargets, calculatePulseZone };
+
 
