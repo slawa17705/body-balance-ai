@@ -239,6 +239,57 @@ app.use('/api/', (req, res, next) => {
     next();
 });
 
+const userProfilesStore = createCacheStore(USER_PROFILES_FILE);
+
+function upsertUserMeta(req, extra = {}) {
+    try {
+        const clientId = req.coreClientKey;
+        if (!clientId) return;
+        const now = Date.now();
+        const rawIp = String(req.ip || req.socket?.remoteAddress || 'unknown').split(',').shift().trim();
+        const u = extra.userData || req.body?.userData || null;
+
+        userProfilesStore.updateCache((profiles) => {
+            const prev = profiles[clientId] || {
+                clientId,
+                firstSeenAt: now,
+                status: 'visited',
+                hasProgram: false,
+                resetAt: 0
+            };
+            prev.lastSeenAt = now;
+            if (rawIp && rawIp !== 'unknown') prev.lastIp = rawIp;
+
+            if (u && typeof u === 'object') {
+                if (u.name && String(u.name).trim()) prev.name = String(u.name).trim().slice(0, 40);
+                if (u.gender === 'male' || u.gender === 'female') prev.gender = u.gender;
+                if (Number(u.age) > 0) prev.age = Number(u.age);
+                if (u.goal) prev.goal = String(u.goal).slice(0, 32);
+                if (Number(u.weight) > 0) prev.weight = Number(u.weight);
+                if (Number(u.height) > 0) prev.height = Number(u.height);
+            }
+
+            if (extra.planKey) prev.lastPlanKey = extra.planKey;
+            if (extra.hasProgram) {
+                prev.hasProgram = true;
+                prev.status = 'active';
+                if (!prev.cycleStart) prev.cycleStart = extra.cycleStart || now;
+            } else if (Number(extra.cycleStart) > 0 && !prev.cycleStart) {
+                prev.cycleStart = Number(extra.cycleStart);
+            }
+
+            profiles[clientId] = prev;
+        });
+    } catch (e) {}
+}
+
+app.use('/api/', (req, res, next) => {
+    if (!req.path.startsWith('/mentor/')) {
+        upsertUserMeta(req, { cycleStart: req.body?.cycleStart });
+    }
+    next();
+});
+
 
 // Эталонный ключ физиологии для планов (не зависит от имени «Вася/Петя» и точного возраста до года)
 function getPlanPhysKey(req) {
@@ -1797,6 +1848,279 @@ if (!access.allowed) {
 
     res.json({ success: true, messages: chats[clientId].messages });
 });
+
+
+// ==================== ОБЩИЙ ЧАТ «КЛУБ ЕДИНОМЫШЛЕННИКОВ» ====================
+const CLUB_CHAT_FILE = path.join(CACHE_DIR, 'club-chat.json');
+const clubChatStore = createCacheStore(CLUB_CHAT_FILE);
+const clubRateLimit = new Map();
+
+async function moderateClubMessage(text) {
+    if (/(https?:\/\/|www\.|t\.me\/|telegram\.me\/|wa\.me\/|vk\.com\/|@[a-z0-9_]{3,}|\.[a-z]{2,4}\/)/i.test(text)) {
+        return { allowed: false, reason: 'Ссылки и упоминания сторонних ресурсов запрещены.' };
+    }
+    const sys = [
+        'Ты — строгий модератор закрытого фитнес-клуба «Баланс тела».',
+        'Ответь СТРОГО одним словом: ALLOW или BLOCK.',
+        'BLOCK ставь, если в тексте есть: любой мат (включая завуалированный), оскорбления, грубость, политика, новости, религия, ссылки, реклама, продажа товаров/БАДов или флуд не про ЗОЖ.',
+        'ALLOW ставь ТОЛЬКО если сообщение про спорт, тренировки, питание, рецепты, здоровье, восстановление или поддержку участников.'
+    ].join('\n');
+
+    try {
+        const verdict = await askAI(sys, `Сообщение участника:\n${text}`, 20, QUOTE_MODEL);
+        const clean = String(verdict || '').trim().toUpperCase();
+        if (clean.startsWith('ALLOW')) return { allowed: true };
+        return { allowed: false, reason: 'Сообщение отклонено модератором: разрешены только темы спорта, питания, рецептов и здоровья.' };
+    } catch (e) {
+        return { allowed: false, reason: 'Сервис модерации временно недоступен. Попробуйте позже.' };
+    }
+}
+
+app.get('/api/' + 'club-messages', (req, res) => {
+    const clientId = req.coreClientKey;
+    let data = { messages: [], bannedIds: [] };
+    try {
+        const stored = clubChatStore.loadCache();
+        data.messages = Array.isArray(stored.messages) ? stored.messages.slice(-100) : [];
+        data.bannedIds = Array.isArray(stored.bannedIds) ? stored.bannedIds : [];
+    } catch (e) {}
+    res.json({
+        success: true,
+        myClientId: clientId,
+        isBanned: data.bannedIds.includes(clientId),
+        messages: data.messages
+    });
+});
+
+app.post('/api/' + 'club-message', async (req, res) => {
+    const clientId = req.coreClientKey;
+    const rawText = String(req.body?.text || '').trim().replace(/\s+/g, ' ').slice(0, 450);
+    if (!rawText || rawText.length < 2) {
+        return res.status(400).json({ success: false, error: 'Введите текст сообщения.' });
+    }
+
+    const now = Date.now();
+    const lastTs = clubRateLimit.get(clientId) || 0;
+    if (now - lastTs < 8000) {
+        return res.status(429).json({ success: false, error: 'Подождите 8 секунд перед следующим сообщением.' });
+    }
+
+    let isBanned = false;
+    try {
+        const stored = clubChatStore.loadCache();
+        isBanned = Array.isArray(stored.bannedIds) && stored.bannedIds.includes(clientId);
+    } catch (e) {}
+    if (isBanned) {
+        return res.status(403).json({ success: false, error: 'Доступ к отправке сообщений ограничен администратором.' });
+    }
+
+    const mod = await moderateClubMessage(rawText);
+    if (!mod.allowed) {
+        return res.status(400).json({ success: false, error: mod.reason });
+    }
+
+    clubRateLimit.set(clientId, now);
+
+    let authorName = String(req.body?.userName || '').trim().slice(0, 32);
+    let dayNum = Math.min(60, Math.max(1, parseInt(req.body?.dayNumber, 10) || 1));
+    let gender = req.body?.gender === 'female' ? 'female' : 'male';
+
+    try {
+        const profiles = userProfilesStore.loadCache();
+        const p = profiles[clientId];
+        if (p) {
+            if (p.name) authorName = p.name;
+            if (p.gender) gender = p.gender;
+            if (p.hasProgram && p.cycleStart) {
+                const diff = Math.floor((now - Number(p.cycleStart)) / (24 * 60 * 60 * 1000)) + 1;
+                dayNum = Math.min(60, Math.max(1, diff));
+            }
+        }
+    } catch (e) {}
+
+    if (!authorName) authorName = gender === 'female' ? 'Участница' : 'Участник';
+
+    const msgObj = {
+        id: 'm_' + now + '_' + crypto.randomBytes(3).toString('hex'),
+        clientId,
+        authorName,
+        gender,
+        dayNumber: dayNum,
+        text: rawText,
+        time: now
+    };
+
+    let updatedMessages = [];
+    try {
+        clubChatStore.updateCache((stored) => {
+            if (!Array.isArray(stored.messages)) stored.messages = [];
+            if (!Array.isArray(stored.bannedIds)) stored.bannedIds = [];
+            stored.messages.push(msgObj);
+            if (stored.messages.length > 120) stored.messages = stored.messages.slice(-120);
+            updatedMessages = stored.messages.slice(-100);
+        });
+    } catch (e) {
+        return res.status(503).json({ success: false, error: 'Не удалось сохранить сообщение.' });
+    }
+
+    broadcastChatEvent({ type: 'club_update' });
+    res.json({ success: true, message: msgObj, messages: updatedMessages });
+});
+
+app.post('/api/mentor/' + 'club-messages', (req, res) => {
+    if (!verifyMentorPassword(req)) return res.status(403).json({ success: false, error: 'Неверный пароль' });
+    let stored = { messages: [], bannedIds: [] };
+    try { stored = clubChatStore.loadCache(); } catch (e) {}
+    res.json({
+        success: true,
+        messages: Array.isArray(stored.messages) ? stored.messages.slice(-120) : [],
+        bannedIds: Array.isArray(stored.bannedIds) ? stored.bannedIds : []
+    });
+});
+
+app.post('/api/mentor/' + 'club-delete', (req, res) => {
+    if (!verifyMentorPassword(req)) return res.status(403).json({ success: false, error: 'Неверный пароль' });
+    const msgId = String(req.body?.msgId || '').trim();
+    if (!msgId) return res.status(400).json({ success: false, error: 'Не указан ID' });
+    try {
+        clubChatStore.updateCache((stored) => {
+            if (Array.isArray(stored.messages)) stored.messages = stored.messages.filter((m) => m.id !== msgId);
+        });
+    } catch (e) {}
+    broadcastChatEvent({ type: 'club_update' });
+    res.json({ success: true });
+});
+
+app.post('/api/mentor/' + 'club-ban', (req, res) => {
+    if (!verifyMentorPassword(req)) return res.status(403).json({ success: false, error: 'Неверный пароль' });
+    const targetId = String(req.body?.clientId || '').trim();
+    const unban = Boolean(req.body?.unban);
+    if (!targetId) return res.status(400).json({ success: false, error: 'Не указан clientId' });
+    try {
+        clubChatStore.updateCache((stored) => {
+            if (!Array.isArray(stored.bannedIds)) stored.bannedIds = [];
+            if (unban) {
+                stored.bannedIds = stored.bannedIds.filter((id) => id !== targetId);
+            } else {
+                if (!stored.bannedIds.includes(targetId)) stored.bannedIds.push(targetId);
+                if (Array.isArray(stored.messages)) stored.messages = stored.messages.filter((m) => m.clientId !== targetId);
+            }
+        });
+    } catch (e) {}
+    broadcastChatEvent({ type: 'club_update' });
+    res.json({ success: true });
+});
+
+
+// ==================== СТАТИСТИКА ЮЗЕРОВ И ПРИНУДИТЕЛЬНЫЙ СБРОС ПО ID ====================
+app.post('/api/' + 'client-ping', (req, res) => {
+    const { userData, cycleStart, hasLocalProgram } = req.body || {};
+    upsertUserMeta(req, {
+        userData,
+        cycleStart,
+        hasProgram: Boolean(hasLocalProgram)
+    });
+    let resetAt = 0;
+    try {
+        const profiles = userProfilesStore.loadCache();
+        resetAt = Number(profiles[req.coreClientKey]?.resetAt || 0);
+    } catch (e) {}
+    res.json({ success: true, clientId: req.coreClientKey, resetAt });
+});
+
+app.post('/api/mentor/' + 'users-stats', (req, res) => {
+    if (!verifyMentorPassword(req)) {
+        return res.status(403).json({ success: false, error: 'Неверный пароль наставника' });
+    }
+    setMentorSessionCookie(res, req);
+    let profiles = {};
+    try { profiles = userProfilesStore.loadCache(); } catch (e) {}
+
+    const now = Date.now();
+    const todayStr = new Date(now).toISOString().slice(0, 10);
+    const list = Object.values(profiles).map((p) => {
+        let dayNumber = null;
+        if (p.hasProgram && p.cycleStart) {
+            const diffDays = Math.floor((now - Number(p.cycleStart)) / (24 * 60 * 60 * 1000)) + 1;
+            dayNumber = Math.min(60, Math.max(1, diffDays));
+        }
+        return {
+            clientId: p.clientId,
+            name: p.name || 'Без имени',
+            gender: p.gender || '—',
+            age: p.age || '—',
+            goal: p.goal || '—',
+            firstSeenAt: p.firstSeenAt || 0,
+            lastSeenAt: p.lastSeenAt || 0,
+            cycleStart: p.cycleStart || 0,
+            dayNumber,
+            hasProgram: Boolean(p.hasProgram),
+            status: p.hasProgram ? 'active' : 'visited',
+            resetAt: p.resetAt || 0
+        };
+    }).sort((a, b) => (b.lastSeenAt || 0) - (a.lastSeenAt || 0));
+
+    const summary = {
+        totalVisited: list.length,
+        withProgram: list.filter((u) => u.hasProgram).length,
+        activeToday: list.filter((u) => u.lastSeenAt && new Date(u.lastSeenAt).toISOString().slice(0, 10) === todayStr).length
+    };
+
+    res.json({ success: true, summary, users: list });
+});
+
+app.post('/api/mentor/' + 'reset-user', (req, res) => {
+    if (!verifyMentorPassword(req)) {
+        return res.status(403).json({ success: false, error: 'Неверный пароль наставника' });
+    }
+    const targetId = String(req.body?.clientId || '').trim();
+    if (!targetId) {
+        return res.status(400).json({ success: false, error: 'Укажите clientId пользователя.' });
+    }
+
+    let targetProfile = null;
+    try {
+        const profiles = userProfilesStore.loadCache();
+        targetProfile = profiles[targetId] || null;
+    } catch (e) {}
+
+    const sessionQuotaKey = getQuotaKey('__full_program_session_', targetId);
+    const sessionPlanKey = getQuotaKey('__full_program_saved_', targetId);
+    const ipQuotaKey = targetProfile?.lastIp ? getQuotaKey('__full_program_ip_', targetProfile.lastIp) : null;
+    const ipPlanKey = targetProfile?.lastIp ? getQuotaKey('__full_program_ip_saved_', targetProfile.lastIp) : null;
+
+    try {
+        updateCache((cache) => {
+            delete cache[sessionQuotaKey];
+            delete cache[sessionPlanKey];
+            if (ipQuotaKey) delete cache[ipQuotaKey];
+            if (ipPlanKey) delete cache[ipPlanKey];
+            if (targetProfile?.lastPlanKey) delete cache[targetProfile.lastPlanKey];
+            delete cache[targetId];
+        });
+    } catch (e) {}
+
+    const resetAt = Date.now();
+    try {
+        userProfilesStore.updateCache((profiles) => {
+            if (!profiles[targetId]) {
+                profiles[targetId] = { clientId: targetId, firstSeenAt: resetAt, lastSeenAt: resetAt };
+            }
+            profiles[targetId].hasProgram = false;
+            profiles[targetId].status = 'reset';
+            profiles[targetId].cycleStart = 0;
+            profiles[targetId].lastPlanKey = '';
+            profiles[targetId].resetAt = resetAt;
+        });
+    } catch (e) {}
+
+    res.json({ success: true, clientId: targetId, resetAt });
+});
+
+
+app.get('/api/cache-stats', (req, res) => {
+
+
 
 
 app.get('/api/vip-messages', (req, res) => {
