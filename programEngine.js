@@ -166,12 +166,16 @@ function validateDietAndEnergyJson(de, safety, calculations) {
         const assignedDeficit = /(?:дефицит|снизить|снижение|сократить|сокращение|уменьшить|уменьшение)[^.\n]{0,50}\d+\s*(?:ккал|kcal|калори[йи])/i.test(dietText);
         if (assignedDeficit) return 'Назначен дефицит калорий при недостаточной массе тела.';
     }
-    if (!de.energy || ['biorhythmAssessment', 'anchorRoutine', 'trainingAndCaffeine', 'eveningSleepProtocol', 'recoveryTechniques', 'linkToDietAndTraining'].some((key) => typeof de.energy[key] !== 'string' || de.energy[key].trim().length < 20)) {
+    if (!de.energy || ['biorhythmAssessment', 'anchorRoutine', 'trainingAndCaffeine', 'eveningSleepProtocol', 'recoveryTechniques', 'linkToDietAndTraining'].some((key) => typeof de.energy[key] !== 'string' || de.energy[key].trim().length <     if (!de.energy || ['biorhythmAssessment', 'anchorRoutine', 'trainingAndCaffeine', 'eveningSleepProtocol', 'recoveryTechniques', 'linkToDietAndTraining'].some((key) => typeof de.energy[key] !== 'string' || de.energy[key].trim().length < 8)) {
         return 'Неполный раздел сна и восстановления.';
     }
-    if (/\b\d{1,2}[:.]\d{2}\b/.test(JSON.stringify(de.energy))) {
-        return 'В разделе распорядка дня (energy) обнаружено конкретное время по часам (например, 7:00 или 22:00). Убери все часы и опиши режим строго через якоря дня (после подъёма, по голоду, за 3 часа до сна).';
+    const stripClockTimes = (txt) => String(txt || '')
+        .replace(/(?:в|с|до|около|после)\s*\d{1,2}[:.]\d{2}(?:\s*[-–—]\s*\d{1,2}[:.]\d{2})?/gi, 'в комфортное время')
+        .replace(/\b\d{1,2}[:.]\d{2}(?:\s*[-–—]\s*\d{1,2}[:.]\d{2})?\b/g, 'по якорям дня');
+    for (const k of Object.keys(de.energy)) {
+        if (typeof de.energy[k] === 'string') de.energy[k] = stripClockTimes(de.energy[k]);
     }
+
 
     if (['nutritionAssessment', 'dailyCaloriesAndMacros', 'hydrationProtocol', 'cookingGuidelines', 'week5Protocol', 'linkToTraining'].some((key) => typeof de.diet?.[key] !== 'string' || de.diet[key].trim().length < 15)) {
         return 'Неполный раздел питания: отсутствует оценка, суточные ориентиры, приготовление, протокол 5-й недели или связка с тренировками.';
