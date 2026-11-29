@@ -343,11 +343,25 @@
             line-height: 1.45;
         }
 
+        html, body {
+            display: block !important;
+            min-height: 100% !important;
+            height: auto !important;
+            margin-top: 0 !important;
+            padding-top: 0 !important;
+        }
+
+        .container {
+            margin-top: 0 !important;
+            padding-top: 6px !important;
+        }
+
         /* Мужская тема: Чистое сапфировое зеркало */
         body:not(.theme-royal-gold) {
             background: linear-gradient(145deg, #1e293b 0%, #0f172a 45%, #060b14 100%) !important;
             background-attachment: fixed !important;
         }
+
 
         /* Сапфировое зеркало (глубокий контрастный вариант в пару к золоту) */
         body:not(.theme-royal-gold) .form-section,
