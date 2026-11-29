@@ -1414,7 +1414,9 @@ app.post('/api/daily-quote', async (req, res) => {
     res.json({ success: true, quote, dayNumber: dayNum });
 });
 
-// Утреннее ненавязчивое Push-уведомление в 10:00–11:00 на все 60 дней (только если ещё не заходил сегодня)
+// Двухразовая умная Push-рассылка на все 60 дней:
+// 1) Днём в 13:30–14:00 (если пользователь ещё не заходил сегодня) — цитата и план дня
+// 2) Вечером в 21:30–22:00 — пожелание спокойного сна и напоминание заглянуть в план на завтра в бургере
 let pushJobRunning = false;
 setInterval(async () => {
     if (pushJobRunning) return;
@@ -1424,39 +1426,74 @@ setInterval(async () => {
         const nowUtc = Date.now();
 
         for (const [id, item] of Object.entries(initialSubs)) {
-            if (!item?.subscription?.endpoint) continue;
+            if (!item?.subscription?.endpoint || item.isAdmin) continue;
 
             const offsetMs = (Number(item.tzOffset) || -180) * 60 * 1000;
             const localDate = new Date(nowUtc - offsetMs);
             const localHour = localDate.getUTCHours();
+            const localMinute = localDate.getUTCMinutes();
+            const localMinutesTotal = localHour * 60 + localMinute;
             const localDateStr = localDate.toISOString().slice(0, 10);
-            if (localHour !== 10) continue;
 
-            const dayNum = Math.floor((nowUtc - (item.cycleStart || nowUtc)) / (24 * 60 * 60 * 1000)) + 1;
+            // Окно 1: 13:30–14:05 (810–845 мин) | Окно 2: 21:30–22:05 (1290–1325 мин)
+            let slot = null;
+            if (localMinutesTotal >= 13 * 60 + 30 && localMinutesTotal <= 14 * 60 + 5) {
+                slot = 'afternoon';
+            } else if (localMinutesTotal >= 21 * 60 + 30 && localMinutesTotal <= 22 * 60 + 5) {
+                slot = 'evening';
+            }
+            if (!slot) continue;
+
+            // Считаем номер дня цикла по календарным суткам (обновляется ровно после 00:00 ночи)
+            const startLocalDate = new Date((item.cycleStart || nowUtc) - offsetMs);
+            const startMidnightUtc = Date.UTC(startLocalDate.getUTCFullYear(), startLocalDate.getUTCMonth(), startLocalDate.getUTCDate());
+            const todayMidnightUtc = Date.UTC(localDate.getUTCFullYear(), localDate.getUTCMonth(), localDate.getUTCDate());
+            const dayNum = Math.floor((todayMidnightUtc - startMidnightUtc) / (24 * 60 * 60 * 1000)) + 1;
             if (dayNum < 1 || dayNum > 60) continue;
 
-            const logKey = `quote_${localDateStr}`;
+            const logKey = `${slot}_${localDateStr}`;
             let currentSubs = loadPushSubs();
             let current = currentSubs[id];
             if (!current?.subscription?.endpoint ||
                 current.subscription.endpoint !== item.subscription.endpoint ||
-                current.lastSeenDate === localDateStr || current.sentLog?.[logKey]) continue;
+                current.sentLog?.[logKey]) continue;
 
-            const quote = await generateDailyQuote(item.userData, dayNum);
+            // Дневной пуш не отправляем, если человек уже заходил сегодня
+            if (slot === 'afternoon' && current.lastSeenDate === localDateStr) continue;
 
-            // Re-read after the asynchronous AI call: a user may have opened the app or
-            // changed their push subscription while the quote was being generated.
+            let pushPayload;
+            if (slot === 'afternoon') {
+                const quote = await generateDailyQuote(item.userData, dayNum);
+                pushPayload = {
+                    title: `☀️ Баланс тела • День ${dayNum} из 60`,
+                    body: quote,
+                    url: '/?open=today'
+                };
+            } else {
+                const userName = String(item.userData?.name || '').trim();
+                const isFemale = item.userData?.gender === 'female';
+                const greeting = userName
+                    ? `Спокойной ночи, ${userName}!`
+                    : (isFemale ? 'Спокойной ночи, красавица!' : 'Спокойной ночи!');
+                const nextDayHint = dayNum < 60
+                    ? `Загляните в меню (бургер) в план на неделю, чтобы посмотреть завтрашний День ${dayNum + 1} — в личном кабинете он откроется сразу после 00:00 ночи.`
+                    : `Вы завершили 60-дневный цикл! Отдыхайте и восстанавливайтесь.`;
+
+                pushPayload = {
+                    title: `🌙 ${greeting}`,
+                    body: nextDayHint,
+                    url: '/?open=drawer'
+                };
+            }
+
+            // Повторная проверка перед отправкой на случай, если подписка изменилась
             currentSubs = loadPushSubs();
             current = currentSubs[id];
             if (!current?.subscription?.endpoint ||
                 current.subscription.endpoint !== item.subscription.endpoint ||
-                current.lastSeenDate === localDateStr || current.sentLog?.[logKey]) continue;
+                current.sentLog?.[logKey]) continue;
+            if (slot === 'afternoon' && current.lastSeenDate === localDateStr) continue;
 
-            const pushPayload = {
-                title: `☀️ Баланс тела • День ${dayNum} из 60`,
-                body: quote,
-                url: '/?open=today'
-            };
             try {
                 await webpush.sendNotification(current.subscription, JSON.stringify(pushPayload));
                 updatePushSubs((latestSubs) => {
@@ -1487,7 +1524,8 @@ setInterval(async () => {
     } finally {
         pushJobRunning = false;
     }
-}, 15 * 60 * 1000).unref();
+}, 5 * 60 * 1000).unref();
+
 
 // ==================== ВСТРОЕННЫЙ ЧАТ НАСТАВНИКА (БЕЗ СТОРОННИХ МЕССЕНДЖЕРОВ) ====================
 const VIP_CHATS_FILE = path.join(CACHE_DIR, 'vip-chats.json');
