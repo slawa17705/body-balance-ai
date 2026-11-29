@@ -47,13 +47,26 @@
         .stat-card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 10px 8px; text-align: center; }
         .stat-val { font-size: 20px; font-weight: 800; color: #38bdf8; }
         .stat-lbl { font-size: 11px; color: #94a3b8; margin-top: 2px; }
-        .manual-reset-bar { display: flex; gap: 6px; background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 8px; }
-        .table-wrap { background: #1e293b; border: 1px solid #334155; border-radius: 12px; overflow-x: auto; }
-        .users-table { width: 100%; border-collapse: collapse; font-size: 12.5px; text-align: left; }
-        .users-table th, .users-table td { padding: 9px 10px; border-bottom: 1px solid #0f172a; white-space: nowrap; }
-        .users-table th { background: #131c31; color: #94a3b8; font-weight: 700; position: sticky; top: 0; }
-        .badge-active { background: rgba(16,185,129,0.18); color: #34d399; border: 1px solid rgba(16,185,129,0.4); padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; }
-        .badge-visited { background: rgba(148,163,184,0.15); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.3); padding: 2px 7px; border-radius: 999px; font-size: 11px; }
+              .manual-reset-bar { display: flex; gap: 6px; background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 8px; }
+        .acc-list { display: flex; flex-direction: column; gap: 6px; }
+        .acc-item { background: #1e293b; border: 1px solid #334155; border-radius: 11px; overflow: hidden; }
+        .acc-item.open { border-color: #38bdf8; }
+        .acc-head { padding: 11px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; user-select: none; }
+        .acc-head-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+        .acc-name { font-weight: 700; font-size: 14px; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .acc-id { font-family: monospace; font-size: 12px; color: #38bdf8; flex-shrink: 0; }
+        .acc-body { display: none; padding: 10px 12px 12px; border-top: 1px solid #0f172a; background: #162033; font-size: 13px; color: #cbd5e1; flex-direction: column; gap: 8px; }
+        .acc-item.open .acc-body { display: flex; }
+        .acc-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; font-size: 12.5px; }
+        .acc-actions { display: flex; gap: 8px; margin-top: 4px; }
+        .acc-actions .btn { flex: 1; padding: 8px 10px; font-size: 12.5px; }
+        .pagination-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 8px 0 16px; }
+        .page-btn { background: #1e293b; color: #cbd5e1; border: 1px solid #334155; border-radius: 8px; padding: 6px 11px; font-size: 13px; font-weight: 700; cursor: pointer; }
+        .page-btn.active { background: #0284c7; color: #fff; border-color: #38bdf8; }
+        .badge-active { background: rgba(16,185,129,0.18); color: #34d399; border: 1px solid rgba(16,185,129,0.4); padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+        .badge-visited { background: rgba(148,163,184,0.15); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.3); padding: 2px 7px; border-radius: 999px; font-size: 11px; flex-shrink: 0; }
+        .badge-banned { background: rgba(239,68,68,0.2); color: #fca5a5; border: 1px solid rgba(239,68,68,0.45); padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+
         .club-mod-card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
         .club-mod-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: #94a3b8; }
         .club-mod-actions { display: flex; gap: 6px; margin-top: 4px; }
@@ -149,33 +162,15 @@
             </div>
         </div>
 
-        <div class="manual-reset-bar">
-            <input type="text" id="manual-reset-id" placeholder="Вставьте clientId для сброса..." style="font-size:13px;padding:8px 10px;">
-            <button type="button" id="manual-reset-btn" class="btn" style="background:#dc2626;">🔄 Сбросить по ID</button>
+         <input type="text" id="users-filter-input" placeholder="🔍 Поиск по имени или ID..." style="font-size:13px;padding:8px 10px;flex-shrink:0;">
+
+        <div id="users-accordion-list" class="acc-list">
+            <div class="empty-state">Загрузка списка участников...</div>
         </div>
 
-        <input type="text" id="users-filter-input" placeholder="🔍 Фильтр по имени или ID..." style="font-size:13px;padding:8px 10px;">
-
-        <div class="table-wrap">
-            <table class="users-table">
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>Имя</th>
-                        <th>Пол / Возр.</th>
-                        <th>Цель</th>
-                        <th>Старт</th>
-                        <th>День</th>
-                        <th>Статус</th>
-                        <th>Действие</th>
-                    </tr>
-                </thead>
-                <tbody id="users-table-body">
-                    <tr><td colspan="8" style="text-align:center;color:#94a3b8;padding:16px;">Загрузка...</td></tr>
-                </tbody>
-            </table>
-        </div>
+        <div id="users-pagination" class="pagination-bar"></div>
     </div>
+
 
     <div id="club-mod-pane" class="club-mod-pane">
         <div class="manual-reset-bar">
@@ -455,9 +450,27 @@
         if (usersViewActive) loadUsersStats();
         if (clubViewActive) loadClubMod();
     }
+    let expandedUserId = null;
+    let usersCurrentPage = 1;
+    const USERS_PER_PAGE = 15;
+
+    window.toggleUserAccordion = function(clientId) {
+        expandedUserId = (expandedUserId === clientId) ? null : clientId;
+        renderUsersStatsTable();
+    };
+
+    window.goUsersPage = function(pageNum) {
+        usersCurrentPage = pageNum;
+        expandedUserId = null;
+        renderUsersStatsTable();
+        if (usersPane) usersPane.scrollTop = 0;
+    };
+
     function renderUsersStatsTable() {
-        const tbody = document.getElementById('users-table-body');
-        if (!tbody) return;
+        const listEl = document.getElementById('users-accordion-list');
+        const pagEl = document.getElementById('users-pagination');
+        if (!listEl) return;
+
         const q = (document.getElementById('users-filter-input')?.value || '').trim().toLowerCase();
         const filtered = allUsersStats.filter(u => {
             if (!q) return true;
@@ -465,31 +478,73 @@
         });
 
         if (filtered.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#94a3b8;padding:16px;">Пользователи не найдены</td></tr>';
+            listEl.innerHTML = '<div class="empty-state">Участники не найдены</div>';
+            if (pagEl) pagEl.innerHTML = '';
             return;
         }
 
-        tbody.innerHTML = filtered.map(u => {
-            const shortId = esc(String(u.clientId || '').slice(0, 8));
-            const fullId = esc(String(u.clientId || ''));
-            const gText = u.gender === 'female' ? 'Ж' : (u.gender === 'male' ? 'М' : '—');
-            const startStr = u.cycleStart ? new Date(u.cycleStart).toLocaleDateString('ru-RU') : '—';
-            const dayStr = u.dayNumber ? `${u.dayNumber} / 60` : '—';
-            const statusHtml = u.hasProgram
-                ? '<span class="badge-active">Активен</span>'
-                : '<span class="badge-visited">Визит</span>';
+        const totalPages = Math.max(1, Math.ceil(filtered.length / USERS_PER_PAGE));
+        if (usersCurrentPage > totalPages) usersCurrentPage = totalPages;
+        const startIdx = (usersCurrentPage - 1) * USERS_PER_PAGE;
+        const pageSlice = filtered.slice(startIdx, startIdx + USERS_PER_PAGE);
 
-            return `<tr>
-                <td title="${fullId}" style="font-family:monospace;color:#38bdf8;cursor:pointer;" onclick="navigator.clipboard?.writeText('${fullId}')">${shortId}</td>
-                <td><strong>${esc(u.name || 'Без имени')}</strong></td>
-                <td>${gText} / ${esc(u.age)}</td>
-                <td>${esc(goalLabels[u.goal] || u.goal || '—')}</td>
-                <td>${startStr}</td>
-                <td>${dayStr}</td>
-                <td>${statusHtml}</td>
-                <td><button type="button" class="btn" style="background:#dc2626;padding:4px 8px;font-size:11px;" onclick="resetUserById('${fullId}')">🔄 Сбросить</button></td>
-            </tr>`;
+        listEl.innerHTML = pageSlice.map(u => {
+            const fullId = String(u.clientId || '');
+            const safeFullId = esc(fullId);
+            const shortId = esc(fullId.slice(0, 8));
+            const isOpen = expandedUserId === fullId;
+            const gText = u.gender === 'female' ? 'Ж' : (u.gender === 'male' ? 'М' : '—');
+            const regDateStr = u.cycleStart
+                ? new Date(u.cycleStart).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+                : 'Ещё не получал';
+            const dayStr = u.dayNumber ? `День ${u.dayNumber} из 60` : '—';
+
+            let statusHtml = '<span class="badge-visited">Визит</span>';
+            if (u.isBanned) statusHtml = '<span class="badge-banned">Забанен</span>';
+            else if (u.hasProgram) statusHtml = '<span class="badge-active">Активен</span>';
+
+            const banBtnHtml = u.isBanned
+                ? `<button type="button" class="btn btn-green" onclick="banUserById('${safeFullId}', true)">✅ Разбанить</button>`
+                : `<button type="button" class="btn" style="background:#7f1d1d;" onclick="banUserById('${safeFullId}', false)">🚫 Забанить навсегда</button>`;
+
+            return `<div class="acc-item ${isOpen ? 'open' : ''}">
+                <div class="acc-head" onclick="toggleUserAccordion('${safeFullId}')">
+                    <div class="acc-head-left">
+                        <span style="font-size:12px;color:#94a3b8;">${isOpen ? '▼' : '▶'}</span>
+                        <span class="acc-name">${esc(u.name || 'Без имени')}</span>
+                        <span class="acc-id">#${shortId}</span>
+                    </div>
+                    ${statusHtml}
+                </div>
+                <div class="acc-body">
+                    <div class="acc-grid">
+                        <div><strong>Получил план:</strong><br>${regDateStr}</div>
+                        <div><strong>Прогресс:</strong><br>${dayStr}</div>
+                        <div><strong>Пол / Возраст:</strong><br>${gText} / ${esc(u.age)}</div>
+                        <div><strong>Цель:</strong><br>${esc(goalLabels[u.goal] || u.goal || '—')}</div>
+                    </div>
+                    <div style="font-size:11.5px;color:#94a3b8;word-break:break-all;cursor:pointer;" onclick="navigator.clipboard?.writeText('${safeFullId}')">
+                        <strong>Полный ID (нажми для копии):</strong> <span style="font-family:monospace;color:#38bdf8;">${safeFullId}</span>
+                    </div>
+                    <div class="acc-actions">
+                        <button type="button" class="btn" style="background:#dc2626;" onclick="resetUserById('${safeFullId}')">🔄 Сбросить</button>
+                        ${banBtnHtml}
+                    </div>
+                </div>
+            </div>`;
         }).join('');
+
+        if (pagEl) {
+            if (totalPages <= 1) {
+                pagEl.innerHTML = '';
+            } else {
+                let btns = '';
+                for (let p = 1; p <= totalPages; p++) {
+                    btns += `<button type="button" class="page-btn ${p === usersCurrentPage ? 'active' : ''}" onclick="goUsersPage(${p})">${p}</button>`;
+                }
+                pagEl.innerHTML = btns;
+            }
+        }
     }
 
     async function loadUsersStats() {
@@ -511,9 +566,8 @@
 
     window.resetUserById = async function(clientId) {
         const cleanId = String(clientId || '').trim();
-        if (!cleanId) return alert('Введите clientId пользователя');
-        if (!confirm(`Полностью сбросить программы, лимиты и счётчики пользователя ${cleanId.slice(0, 8)}...?`)) return;
-
+        if (!cleanId) return;
+        if (!confirm(`Сбросить программы и лимиты пользователя ${cleanId.slice(0, 8)}...?`)) return;
         try {
             const res = await fetch('/api/mentor/' + 'reset-user', {
                 method: 'POST',
@@ -522,7 +576,7 @@
             });
             const data = await res.json();
             if (data.success) {
-                alert('✅ Пользователь сброшен! При следующем открытии его приложение очистит кэш.');
+                alert('✅ Пользователь сброшен!');
                 await loadUsersStats();
             } else {
                 alert(data.error || 'Ошибка сброса');
@@ -531,6 +585,32 @@
             alert('Ошибка сети');
         }
     };
+
+    window.banUserById = async function(clientId, unban) {
+        const cleanId = String(clientId || '').trim();
+        if (!cleanId) return;
+        const msg = unban
+            ? `Разбанить пользователя ${cleanId.slice(0, 8)}... и вернуть ему доступ к сайту и клубу?`
+            : `Забанить пользователя ${cleanId.slice(0, 8)}... навсегда (закрыть генерацию программ, клуб и чаты)?`;
+        if (!confirm(msg)) return;
+        try {
+            const res = await fetch('/api/mentor/' + 'ban-user', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ password: savedPass, clientId: cleanId, unban: Boolean(unban) })
+            });
+            const data = await res.json();
+            if (data.success) {
+                alert(unban ? '✅ Пользователь разбанен.' : '🚫 Пользователь забанен навсегда.');
+                await loadUsersStats();
+            } else {
+                alert(data.error || 'Ошибка');
+            }
+        } catch (e) {
+            alert('Ошибка сети');
+        }
+    };
+
 
     async function loadClubMod() {
         try {
