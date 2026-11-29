@@ -84,7 +84,8 @@
 
 <div class="topbar">
     <h1>🏅 Пульт наставника</h1>
-<div id="top-actions" style="display:none;gap:6px;">
+<div id="top-actions" style="display:none;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+    <button type="button" id="back-to-cabinet-btn" class="btn" style="background:#d97706;">👑 В кабинет</button>
     <button type="button" id="toggle-club-tab-btn" class="btn" style="background:#0d9488;">🤝 Клуб</button>
     <button type="button" id="toggle-users-tab-btn" class="btn" style="background:#6366f1;">👥 Юзеры</button>
     <button type="button" id="gen-vip-btn" class="btn btn-green">🎟️ VIP-код</button>
@@ -92,6 +93,7 @@
     <button type="button" id="clear-chats-btn" class="btn" style="background:#dc2626;">🗑️ Очистить</button>
     <button type="button" id="refresh-btn" class="btn">🔄</button>
 </div>
+
 
 
 
@@ -533,9 +535,16 @@
         } catch (e) {}
     };
 
+    document.getElementById('back-to-cabinet-btn')?.addEventListener('click', () => {
+        if (savedPass) localStorage.setItem('bt_papa_key', savedPass);
+        localStorage.removeItem('bt_admin_test_mode');
+        window.location.href = '/';
+    });
+
     toggleUsersTabBtn?.addEventListener('click', () => {
         setAdminTab(usersViewActive ? 'chats' : 'users');
     });
+
     toggleClubTabBtn?.addEventListener('click', () => {
         setAdminTab(clubViewActive ? 'chats' : 'club');
     });
