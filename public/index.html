@@ -1239,7 +1239,8 @@
 
                     <div class="form-group">
                         <label for="test-height">Рост (см)</label>
-                        <input type="number" id="test-height" placeholder="175" min="100" max="250">
+                        <input type="number" id="test-height" placeholder="175" min="100" max="250" step="1" onfocus="if(!this.value) this.value='175';">
+
                     </div>
                 </div>
 
@@ -3505,12 +3506,14 @@ if (shouldInvalidatePlanCache) {
                     adminResetBtn.addEventListener('click', async () => {
                         const savedPapa = localStorage.getItem('bt_papa_key');
                         try { await fetch('/api/admin-reset', { method: 'POST' }); } catch (e) {}
-                        localStorage.clear();
+                                               localStorage.clear();
                         if (savedPapa) localStorage.setItem('bt_papa_key', savedPapa);
+                        localStorage.setItem('bt_admin_test_mode', '1');
                         if (window.indexedDB) {
                             try { indexedDB.deleteDatabase('balans_tela_backup'); } catch (e) {}
                         }
-                        window.location.reload();
+                        window.location.href = '/';
+
                     });
                 }
 
