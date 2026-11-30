@@ -195,8 +195,8 @@ async function resolveIpLocation(ip) {
     const cleanIp = String(ip || '').replace(/^::ffff:/, '').trim();
     if (!cleanIp || cleanIp === 'unknown' || cleanIp === '127.0.0.1' || cleanIp === '::1') return '';
     if (ipGeoCache.has(cleanIp)) return ipGeoCache.get(cleanIp);
-    try {
-        const resp = await axios.get(`http://ip-api.com{encodeURIComponent(cleanIp)}?lang=ru&fields=status,country,city`, { timeout: 2500 });
+        const resp = await axios.get('http://ip-api.com' + encodeURIComponent(cleanIp) + '?lang=ru&fields=status,country,city', { timeout: 2500 });
+
         if (resp?.data?.status === 'success') {
             const loc = [resp.data.country, resp.data.city].filter(Boolean).join(', ');
             if (loc) {
@@ -361,8 +361,9 @@ function backfillLegacyUsers() {
                 const alreadyCounted = Object.values(profiles).some(
                     (p) => p.lastPlanKey === key || Math.abs((p.cycleStart || 0) - created) < 5000
                 );
-                if (!alreadyCounted && !profiles[legacyPlanId]) {
+                if (!alreadyCounted && !profiles[legacyPlanId] && !profiles[legacyPlanId]?.isDeleted) {
                     profiles[legacyPlanId] = {
+
                         clientId: legacyPlanId,
                         name: 'Получил программу',
                         gender: '—',
