@@ -1068,37 +1068,38 @@
                 </button>
             </div>
 
-            <!-- КАБИНЕТ АДМИНИСТРАТОРА (открывается сразу по ссылке ?papa=... без анкеты) -->
+            <!-- КАБИНЕТ АДМИНИСТРАТОРА -->
             <div id="admin-cabinet-view" style="display: none;">
-                <div style="background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(251, 191, 36, 0.45); border-radius: 14px; padding: 14px; margin-bottom: 14px;">
+                <div class="drawer-card" style="padding: 14px; margin-bottom: 14px;">
                     <div style="font-size: 14px; font-weight: 700; color: #fde68a; margin-bottom: 4px;">👑 Кабинет администратора «Баланс тела»</div>
-                    <div style="font-size: 12.5px; color: #cbd5e1; line-height: 1.45;">
-                        Прямой доступ ко всем инструментам управления, модерации клуба и тестовому режиму пользователя без заполнения анкеты.
+                    <div style="font-size: 12.5px; color: #f8fafc; line-height: 1.45;">
+                        Прямой доступ ко всем инструментам управления, модерации клуба и тестовому режиму пользователя.
                     </div>
                 </div>
 
-                <div style="display: grid; grid-template-columns: 1fr; gap: 9px; margin-bottom: 14px;">
-                    <button type="button" id="admin-open-pult-btn" class="drawer-btn" style="margin: 0; padding: 12px 14px; font-weight: 700; justify-content: space-between;">
-                        <span>📊 Пульт управления (Статистика • Сброс ID • VIP • Чаты)</span>
+                <div style="display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 14px;">
+                    <button type="button" id="admin-open-pult-btn" class="drawer-btn" style="display: flex !important; width: 100%; min-height: 54px; margin: 0; padding: 14px 16px; font-size: 14px; font-weight: 700; align-items: center; justify-content: space-between;">
+                        <span>📊 Пульт управления</span>
                         <span>→</span>
                     </button>
 
-                    <button type="button" id="admin-open-club-btn" class="drawer-btn" style="margin: 0; padding: 12px 14px; font-weight: 700; justify-content: space-between;">
-                        <span>🤝 Войти в «Клуб единомышленников» (от имени Наставника)</span>
+                    <button type="button" id="admin-open-club-btn" class="drawer-btn" style="display: flex !important; width: 100%; min-height: 54px; margin: 0; padding: 14px 16px; font-size: 14px; font-weight: 700; align-items: center; justify-content: space-between;">
+                        <span>🤝 Клуб единомышленников</span>
                         <span>→</span>
                     </button>
 
-                    <button type="button" id="admin-enter-user-mode-btn" class="drawer-btn" style="margin: 0; padding: 12px 14px; font-weight: 700; justify-content: space-between;">
-                        <span>🧪 Войти в режим юзера (для тестов анкеты и программ)</span>
+                    <button type="button" id="admin-enter-user-mode-btn" class="drawer-btn" style="display: flex !important; width: 100%; min-height: 54px; margin: 0; padding: 14px 16px; font-size: 14px; font-weight: 700; align-items: center; justify-content: space-between;">
+                        <span>🧪 Войти в режим юзера</span>
                         <span>→</span>
                     </button>
 
-                    <button type="button" id="admin-cabinet-reset-btn" class="drawer-btn" style="margin: 0; padding: 11px 14px; font-weight: 600; justify-content: space-between;">
-                        <span>🔄 Очистить тестовые данные юзера на этом устройстве</span>
+                    <button type="button" id="admin-cabinet-reset-btn" class="drawer-btn" style="display: flex !important; width: 100%; min-height: 54px; margin: 0; padding: 14px 16px; font-size: 14px; font-weight: 700; align-items: center; justify-content: space-between;">
+                        <span>🔄 Очистить тестовые данные</span>
                         <span>🗑️</span>
                     </button>
                 </div>
             </div>
+
 
             <!-- ЭКРАН АКТИВНОГО ДНЯ (открывается автоматически, когда программа уже создана) -->
             <div id="active-day-view" style="display: none;">
@@ -3353,8 +3354,10 @@ if (shouldInvalidatePlanCache) {
                     const badgeEl = document.getElementById('active-day-badge');
 
                     const burgerEl = document.getElementById('burger-btn');
+                    const idBadgeEl = document.getElementById('user-id-badge');
                     if (isVerifiedAdmin && !adminUserTestMode) {
                         if (burgerEl) burgerEl.style.display = 'none';
+                        if (idBadgeEl) idBadgeEl.style.display = 'none';
                         if (adminView) adminView.style.display = 'block';
                         if (adminTestBanner) adminTestBanner.style.display = 'none';
                         if (activeView) activeView.style.display = 'none';
@@ -3364,6 +3367,8 @@ if (shouldInvalidatePlanCache) {
                     }
 
                     if (burgerEl) burgerEl.style.display = 'flex';
+                    if (idBadgeEl && fullServerClientId) idBadgeEl.style.display = 'inline-block';
+
                     if (adminView) adminView.style.display = 'none';
 
                     if (adminTestBanner) adminTestBanner.style.display = (isVerifiedAdmin && adminUserTestMode) ? 'flex' : 'none';
