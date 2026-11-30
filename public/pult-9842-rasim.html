@@ -543,9 +543,11 @@
                         <strong>Полный ID (нажми для копии):</strong> <span style="font-family:monospace;color:#38bdf8;">${safeFullId}</span>
                     </div>
                                         <div class="acc-actions">
+                        ${u.hasProgram ? `<button type="button" class="btn btn-green" onclick="startDirectChat('${safeFullId}')">💬 Написать лично</button>` : ''}
                         <button type="button" class="btn" style="background:#dc2626;" onclick="resetUserById('${safeFullId}')">🔄 Сбросить</button>
                         ${banBtnHtml}
                     </div>
+
                 </div>
             </div></div>`;
         }).join('');
@@ -582,7 +584,37 @@
         } catch (e) {}
     }
 
+       window.startDirectChat = function(clientId) {
+        const cleanId = String(clientId || '').trim();
+        if (!cleanId) return;
+        const user = allUsersStats.find(u => u.clientId === cleanId) || {};
+        let existingChat = allChats.find(c => c.clientId === cleanId);
+        if (!existingChat) {
+            existingChat = {
+                clientId: cleanId,
+                userData: {
+                    name: user.name || 'Участник',
+                    gender: user.gender || 'male',
+                    age: user.age || '',
+                    weight: user.weight || '',
+                    height: user.height || '',
+                    goal: user.goal || ''
+                },
+                dayNumber: user.dayNumber || 1,
+                messages: []
+            };
+            allChats.unshift(existingChat);
+        }
+        selectedClientId = cleanId;
+        setAdminTab('chats');
+        layoutEl.classList.add('mobile-chat-open');
+        renderUserList();
+        renderActiveChat();
+        setTimeout(() => document.getElementById('reply-input')?.focus(), 80);
+    };
+
     window.resetUserById = async function(clientId) {
+
         const cleanId = String(clientId || '').trim();
         if (!cleanId) return;
         if (!confirm(`Сбросить программы и лимиты пользователя ${cleanId.slice(0, 8)}...?`)) return;
