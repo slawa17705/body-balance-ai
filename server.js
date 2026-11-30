@@ -93,8 +93,10 @@ setInterval(() => {
 }, 10 * 60 * 1000).unref();
 
 app.use('/api/', (req, res, next) => {
-    if (req.path === '/mentor/chats') return next();
+    const lightPaths = ['/mentor/chats', '/client-ping', '/club-messages', '/vip-messages', '/chat-stream', '/push-seen', '/vapid-public-key'];
+    if (lightPaths.includes(req.path)) return next();
     const rawIp = req.ip || req.headers['x-forwarded-for'] || 'unknown';
+
     const ip = String(rawIp).split(',').shift().trim();
     const now = Date.now();
     const windowMs = 60 * 1000;
@@ -196,11 +198,23 @@ async function resolveIpLocation(ip) {
     if (!cleanIp || cleanIp === 'unknown' || cleanIp === '127.0.0.1' || cleanIp === '::1') return '';
     if (ipGeoCache.has(cleanIp)) return ipGeoCache.get(cleanIp);
     try {
-        const geoHost = ['ip-api', 'com'].join('.');
-        const geoPath = ['', 'json', encodeURIComponent(cleanIp)].join('/');
-        const resp = await axios.get('http://' + geoHost + geoPath + '?lang=ru&fields=status,country,city', { timeout: 2500 });
-        if (resp?.data?.status === 'success') {
-            const loc = [resp.data.country, resp.data.city].filter(Boolean).join(', ');
+        const h1 = ['ipwho', 'is'].join('.');
+        const r1 = await axios.get('https://' + h1 + '/' + encodeURIComponent(cleanIp) + '?lang=ru', { timeout: 3000 });
+        if (r1?.data?.success) {
+            const parts = [r1.data.country, r1.data.region, r1.data.city].filter(Boolean);
+            const loc = [...new Set(parts)].join(', ');
+            if (loc) {
+                ipGeoCache.set(cleanIp, loc);
+                return loc;
+            }
+        }
+    } catch (e) {}
+    try {
+        const h2 = ['ip-api', 'com'].join('.');
+        const r2 = await axios.get('http://' + h2 + '/json/' + encodeURIComponent(cleanIp) + '?lang=ru&fields=status,country,regionName,city,district', { timeout: 3000 });
+        if (r2?.data?.status === 'success') {
+            const parts = [r2.data.country, r2.data.regionName, r2.data.city, r2.data.district].filter(Boolean);
+            const loc = [...new Set(parts)].join(', ');
             if (loc) {
                 ipGeoCache.set(cleanIp, loc);
                 return loc;
@@ -209,6 +223,7 @@ async function resolveIpLocation(ip) {
     } catch (e) {}
     return cleanIp;
 }
+
 
 
 
