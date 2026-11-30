@@ -1,16 +1,18 @@
 {
-  "name": "Баланс тела",
-  "short_name": "Баланс тела",
-  "description": "Персональные рекомендации по тренировкам, питанию и энергии",
+  "name": "Баланс Тела",
+  "short_name": "Баланс Тела",
+  "description": "Персональная 60-дневная система: тренировки, рацион питания и режим дня",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#4CAF50",
+  "background_color": "#090d16",
+  "theme_color": "#0284c7",
   "icons": [
     {
       "src": "/icon-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }
+
