@@ -790,11 +790,12 @@
         window.toggleClubBan(val, false);
     });
 
-    document.getElementById('manual-reset-btn')?.addEventListener('click', () => {
-        const val = document.getElementById('manual-reset-id')?.value.trim() || '';
-        window.resetUserById(val);
+    document.getElementById('users-filter-input')?.addEventListener('input', () => {
+        usersCurrentPage = 1;
+        expandedUserId = null;
+        renderUsersStatsTable();
     });
-    document.getElementById('users-filter-input')?.addEventListener('input', renderUsersStatsTable);
+
 
     document.getElementById('refresh-btn')?.addEventListener('click', async function() {
         this.classList.add('spinning');
