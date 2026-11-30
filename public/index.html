@@ -3357,7 +3357,9 @@ if (shouldInvalidatePlanCache) {
                     const badgeEl = document.getElementById('active-day-badge');
 
                     const burgerEl = document.getElementById('burger-btn');
+                    co                    const burgerEl = document.getElementById('burger-btn');
                     const idBadgeEl = document.getElementById('user-id-badge');
+                    const safeServerId = window.btFullServerClientId || '';
                     if (isVerifiedAdmin && !adminUserTestMode) {
                         if (burgerEl) burgerEl.style.display = 'none';
                         if (idBadgeEl) idBadgeEl.style.display = 'none';
@@ -3370,7 +3372,8 @@ if (shouldInvalidatePlanCache) {
                     }
 
                     if (burgerEl) burgerEl.style.display = 'flex';
-                    if (idBadgeEl && fullServerClientId) idBadgeEl.style.display = 'inline-block';
+                    if (idBadgeEl && safeServerId) idBadgeEl.style.display = 'inline-block';
+
 
                     if (adminView) adminView.style.display = 'none';
 
@@ -3403,9 +3406,15 @@ if (shouldInvalidatePlanCache) {
                     openClubChatModal();
                 });
 
-                document.getElementById('admin-enter-user-mode-btn')?.addEventListener('click', () => {
+                           document.getElementById('admin-enter-user-mode-btn')?.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
                     adminUserTestMode = true;
                     localStorage.setItem('bt_admin_test_mode', '1');
+                    const adminView = document.getElementById('admin-cabinet-view');
+                    const testBanner = document.getElementById('admin-test-banner');
+                    if (adminView) adminView.style.display = 'none';
+                    if (testBanner) testBanner.style.display = 'flex';
                     refreshMainScreenMode();
                 });
 
@@ -4565,7 +4574,7 @@ if (shouldInvalidatePlanCache) {
                 }
 
                 const userIdBadge = document.getElementById('user-id-badge');
-                let fullServerClientId = localStorage.getItem('bt_server_cid') || '';
+                var fullServerClientId = localStorage.getItem('bt_server_cid') || '';
 
                 function updateTopIdBadge(cid) {
                     if (!userIdBadge || !cid) return;
@@ -4749,6 +4758,38 @@ footer a, .footer a, [class*="footer"] a {
 
     
     
+<script>
+(function initInvisiblePullToRefresh() {
+    let startY = 0;
+    let isTracking = false;
+
+    window.addEventListener('touchstart', (e) => {
+        if (window.scrollY > 0) {
+            isTracking = false;
+            return;
+        }
+        const openModal = document.querySelector('.modal.open, .side-drawer.open');
+        if (openModal) {
+            isTracking = false;
+            return;
+        }
+        if (e.touches && e.touches.length === 1) {
+            startY = e.touches.item(0).clientY;
+            isTracking = true;
+        }
+    }, { passive: true });
+
+    window.addEventListener('touchend', (e) => {
+        if (!isTracking) return;
+        isTracking = false;
+        if (window.scrollY > 0) return;
+        const endY = (e.changedTouches && e.changedTouches.length > 0) ? e.changedTouches.item(0).clientY : startY;
+        if (endY - startY >= 15) {
+            window.location.reload();
+        }
+    }, { passive: true });
+})();
+</script>
 </body>
 
 </html>
