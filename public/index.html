@@ -730,8 +730,13 @@
         }
 
 /* === 1. УНИВЕРСАЛЬНОЕ ВЫРАВНИВАНИЕ И КОНТРАСТ ВСЕХ МОДАЛОК И БЛОКОВ === */
-.modal {
-    display: none;
+
+.modal,
+.modal:not(.open) {
+    display: none !important;
+}
+.modal.open {
+    display: block !important;
     position: fixed;
     inset: 0;
     z-index: 9999;
@@ -742,6 +747,7 @@
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
 }
+
 
 .modal-content {
     position: relative;
