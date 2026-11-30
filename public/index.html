@@ -1265,40 +1265,38 @@
                     </div>
                 </div>
 
-                <!-- Уровень активности (карточками .radio-option) -->
+                <!-- Уровень активности (компактные карточки в 3 колонки, без иконок) -->
                 <div class="form-group">
                     <label>Уровень активности</label>
-                    <div class="radio-group">
+                    <div class="radio-group" style="grid-template-columns: repeat(3, 1fr);">
                         <label class="radio-option"
                             title="Офисная работа, меньше 5000 шагов в день, сидячий образ жизни">
                             <input type="radio" name="test-activity" value="low" checked>
-                            <span class="radio-content">
-                                <span class="radio-icon">🛋️</span>
-                                <span class="radio-title">Низкая</span>
-                                <span class="radio-desc">Сидячая работа, &lt; 5 тыс. шагов</span>
+                            <span class="radio-content" style="padding: 7px 6px; min-height: auto;">
+                                <span class="radio-title" style="font-size: 12.5px;">Низкая</span>
+                                <span class="radio-desc" style="font-size: 10.5px;">&lt; 5 тыс. шагов</span>
                             </span>
                         </label>
 
                         <label class="radio-option" title="2-3 тренировки в неделю, 5000-10000 шагов, активный отдых">
                             <input type="radio" name="test-activity" value="medium">
-                            <span class="radio-content">
-                                <span class="radio-icon">🚶</span>
-                                <span class="radio-title">Средняя</span>
-                                <span class="radio-desc">2–3 тренировки в неделю</span>
+                            <span class="radio-content" style="padding: 7px 6px; min-height: auto;">
+                                <span class="radio-title" style="font-size: 12.5px;">Средняя</span>
+                                <span class="radio-desc" style="font-size: 10.5px;">2–3 трен./нед</span>
                             </span>
                         </label>
 
                         <label class="radio-option"
                             title="4+ тренировок в неделю, физическая работа, больше 10000 шагов">
                             <input type="radio" name="test-activity" value="high">
-                            <span class="radio-content">
-                                <span class="radio-icon">🏋️</span>
-                                <span class="radio-title">Высокая</span>
-                                <span class="radio-desc">4+ тренировок, активный труд</span>
+                            <span class="radio-content" style="padding: 7px 6px; min-height: auto;">
+                                <span class="radio-title" style="font-size: 12.5px;">Высокая</span>
+                                <span class="radio-desc" style="font-size: 10.5px;">4+ трен. / труд</span>
                             </span>
                         </label>
                     </div>
                 </div>
+
 
                 <!-- Цель (на всю ширину) -->
                 <div class="form-group">
@@ -1401,15 +1399,15 @@
                 </div>
 
                 <!-- Кнопки ИИ-специалистов -->
-<div class="ai-buttons" style="grid-template-columns: 1fr;">
-                    <button type="button" class="ai-button btn-trainer" id="trainer-btn" style="width: 100%; justify-content: center; background: linear-gradient(135deg, #0284c7, #10b981);">
-                        <i class="fas fa-sparkles"></i>
+                <div class="ai-buttons" style="display: block !important; width: 100% !important; margin-top: 14px; margin-bottom: 24px;">
+                    <button type="button" class="ai-button btn-trainer" id="trainer-btn" style="display: flex !important; width: 100% !important; min-height: 52px; padding: 13px 16px; font-size: 14px; font-weight: 700; justify-content: center; text-align: center;">
                         <span>Составить программу: Тренер • Диетолог • Режим дня</span>
                     </button>
 
                     <button type="button" class="ai-button btn-diet" id="diet-btn" style="display: none;"></button>
                     <button type="button" class="ai-button btn-energy" id="energy-btn" style="display: none;"></button>
                 </div>
+
 
                       </div>
 
