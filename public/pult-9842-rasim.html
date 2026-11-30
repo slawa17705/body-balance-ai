@@ -496,10 +496,14 @@
             const shortId = esc(fullId.slice(0, 8));
             const isOpen = expandedUserId === fullId;
             const gText = u.gender === 'female' ? 'Ж' : (u.gender === 'male' ? 'М' : '—');
+            const visitDateStr = (u.firstSeenAt || u.lastSeenAt)
+                ? new Date(u.firstSeenAt || u.lastSeenAt).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+                : '—';
             const regDateStr = u.cycleStart
                 ? new Date(u.cycleStart).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
                 : 'Ещё не получал';
             const dayStr = u.dayNumber ? `День ${u.dayNumber} из 60` : '—';
+            const locStr = esc(u.location || '—');
 
             let statusHtml = '<span class="badge-visited">Визит</span>';
             if (u.isBanned) statusHtml = '<span class="badge-banned">Забанен</span>';
@@ -522,11 +526,14 @@
                 </div>
                 <div class="acc-body">
                     <div class="acc-grid">
+                        <div><strong>Вход (дата/время):</strong><br>${visitDateStr}</div>
+                        <div><strong>Откуда:</strong><br>${locStr}</div>
                         <div><strong>Получил план:</strong><br>${regDateStr}</div>
                         <div><strong>Прогресс:</strong><br>${dayStr}</div>
                         <div><strong>Пол / Возраст:</strong><br>${gText} / ${esc(u.age)}</div>
                         <div><strong>Цель:</strong><br>${esc(goalLabels[u.goal] || u.goal || '—')}</div>
                     </div>
+
                     <div style="font-size:11.5px;color:#94a3b8;word-break:break-all;cursor:pointer;" onclick="navigator.clipboard?.writeText('${safeFullId}')">
                         <strong>Полный ID (нажми для копии):</strong> <span style="font-family:monospace;color:#38bdf8;">${safeFullId}</span>
                     </div>
