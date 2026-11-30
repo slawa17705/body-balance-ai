@@ -64,9 +64,11 @@
         .acc-id { font-family: monospace; font-size: 12px; color: #38bdf8; flex-shrink: 0; }
         .acc-body { display: none; padding: 10px 12px 12px; border-top: 1px solid #0f172a; background: #162033; font-size: 13px; color: #cbd5e1; flex-direction: column; gap: 8px; }
         .acc-item.open .acc-body { display: flex; }
-        .acc-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; font-size: 12.5px; }
-        .acc-actions { display: flex; gap: 8px; margin-top: 4px; }
-        .acc-actions .btn { flex: 1; padding: 8px 10px; font-size: 12.5px; }
+        .acc-grid { display: flex; flex-wrap: wrap; justify-content: space-around; gap: 10px 14px; font-size: 12.5px; background: rgba(15, 23, 42, 0.45); border: 1px solid rgba(51, 65, 85, 0.7); border-radius: 9px; padding: 10px 8px; }
+        .acc-cell { flex: 1 1 38%; min-width: 125px; text-align: center; line-height: 1.4; }
+        .acc-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 4px; }
+        .acc-actions .btn { flex: 1 1 130px; padding: 8px 10px; font-size: 12.5px; }
+
         .pagination-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 8px 0 16px; }
         .page-btn { background: #1e293b; color: #cbd5e1; border: 1px solid #334155; border-radius: 8px; padding: 6px 11px; font-size: 13px; font-weight: 700; cursor: pointer; }
         .page-btn.active { background: #0284c7; color: #fff; border-color: #38bdf8; }
@@ -531,22 +533,24 @@
                 </div>
                 <div class="acc-body">
                     <div class="acc-grid">
-                        <div><strong>Вход (дата/время):</strong><br>${visitDateStr}</div>
-                        <div><strong>Откуда:</strong><br>${locStr}</div>
-                        <div><strong>Получил план:</strong><br>${regDateStr}</div>
-                        <div><strong>Прогресс:</strong><br>${dayStr}</div>
-                        <div><strong>Пол / Возраст:</strong><br>${gText} / ${esc(u.age)}</div>
-                        <div><strong>Цель:</strong><br>${esc(goalLabels[u.goal] || u.goal || '—')}</div>
+                        <div class="acc-cell"><strong>Вход (дата/время):</strong><br>${visitDateStr}</div>
+                        <div class="acc-cell"><strong>Откуда:</strong><br>${locStr}</div>
+                        <div class="acc-cell"><strong>Получил план:</strong><br>${regDateStr}</div>
+                        <div class="acc-cell"><strong>Прогресс:</strong><br>${dayStr}</div>
+                        <div class="acc-cell"><strong>Пол / Возраст:</strong><br>${gText} / ${esc(u.age)}</div>
+                        <div class="acc-cell"><strong>Цель:</strong><br>${esc(goalLabels[u.goal] || u.goal || '—')}</div>
                     </div>
 
-                    <div style="font-size:11.5px;color:#94a3b8;word-break:break-all;cursor:pointer;" onclick="navigator.clipboard?.writeText('${safeFullId}')">
+                    <div style="font-size:11.5px;color:#94a3b8;word-break:break-all;cursor:pointer;text-align:center;" onclick="navigator.clipboard?.writeText('${safeFullId}')">
                         <strong>Полный ID (нажми для копии):</strong> <span style="font-family:monospace;color:#38bdf8;">${safeFullId}</span>
                     </div>
-                                        <div class="acc-actions">
+                    <div class="acc-actions">
                         ${u.hasProgram ? `<button type="button" class="btn btn-green" onclick="startDirectChat('${safeFullId}')">💬 Написать лично</button>` : ''}
-                        <button type="button" class="btn" style="background:#dc2626;" onclick="resetUserById('${safeFullId}')">🔄 Сбросить</button>
+                        <button type="button" class="btn btn-warn" onclick="resetUserById('${safeFullId}')">🔄 Сбросить</button>
                         ${banBtnHtml}
+                        <button type="button" class="btn" style="background:#dc2626;" onclick="deleteUserById('${safeFullId}')">🗑️ Удалить</button>
                     </div>
+
 
                 </div>
             </div></div>`;
