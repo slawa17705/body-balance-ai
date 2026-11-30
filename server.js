@@ -1017,7 +1017,35 @@ app.post('/api/full-program', validateProgramRequest, async (req, res) => {
         });
     }
 
-    try {
+try {
+        const reqHwHash = String(req.headers['x-hw-hash'] || req.body?.hwHash || '').trim().slice(0, 32);
+        const reqClientId = String(req.headers['x-client-id'] || req.body?.clientId || req.coreClientKey || '').trim();
+
+        // Жёсткая проверка: если у обычного пользователя/гаджета уже есть активная 60-дневная программа — отдаём её мгновенно без вызова ИИ
+        if (!mentorBypass) {
+            try {
+                const allProfiles = userProfilesStore.loadCache();
+                const existingActive = Object.values(allProfiles).find((p) => {
+                    if (!p || p.isDeleted || !p.hasProgram || !p.savedPlans || Object.keys(p.savedPlans).length === 0) return false;
+                    const daysUsed = Math.floor((Date.now() - (Number(p.cycleStart) || 0)) / (24 * 60 * 60 * 1000));
+                    if (daysUsed >= 60) return false;
+                    return (reqClientId && p.clientId === reqClientId) || (reqHwHash && p.hwHash === reqHwHash);
+                });
+                if (existingActive) {
+                    const daysLeft = Math.max(1, 60 - Math.floor((Date.now() - (Number(existingActive.cycleStart) || 0)) / (24 * 60 * 60 * 1000)));
+                    return res.json({
+                        success: true,
+                        cached: true,
+                        daysLeft,
+                        bmiData,
+                        plans: existingActive.savedPlans,
+                        calculations: existingActive.calculations || null,
+                        safety: existingActive.safety || null
+                    });
+                }
+            } catch (e) {}
+        }
+
         const result = await generateValidatedProgram({
             askJsonAI: async (systemPrompt, userPrompt, requestedMaxTokens = 6500) => {
                 const raw = await askAI(systemPrompt, userPrompt, Math.min(requestedMaxTokens, 7000), AI_MODEL);
@@ -1053,6 +1081,35 @@ app.post('/api/full-program', validateProgramRequest, async (req, res) => {
             }, quotaReservation.expiresAt, quotaReservation.ipPlanKey);
         }
 
+        // Сохраняем аппаратный слепок гаджета, профиль и готовый план на диск для мгновенного автовосстановления
+        if (reqClientId) {
+            try {
+                userProfilesStore.updateCache((profiles) => {
+                    if (!profiles[reqClientId]) {
+                        profiles[reqClientId] = {
+                            clientId: reqClientId,
+                            firstSeenAt: Date.now(),
+                            status: 'active'
+                        };
+                    }
+                    const target = profiles[reqClientId];
+                    target.isDeleted = false;
+                    target.hasProgram = true;
+                    target.status = 'active';
+                    target.cycleStart = target.cycleStart || Date.now();
+                    target.lastSeenAt = Date.now();
+                    if (reqHwHash) target.hwHash = reqHwHash;
+                    if (userData?.name) target.name = String(userData.name).trim().slice(0, 40);
+                    if (userData?.age) target.age = Number(userData.age) || 0;
+                    if (userData?.gender) target.gender = userData.gender === 'female' ? 'female' : 'male';
+                    if (userData?.goal) target.goal = String(userData.goal);
+                    target.userProfile = userData;
+                    target.savedPlans = plans;
+                    target.calculations = result.calculations;
+                    target.safety = result.safety;
+                });
+            } catch (e) {}
+        }
 
         return res.json({
             success: true,
@@ -1769,7 +1826,68 @@ app.get('/api/vapid-public-key', (req, res) => {
     res.json({ success: true, publicKey: vapidKeys.publicKey });
 });
 
+// Автовосстановление активной 60-дневной программы для любого гаджета (по ID, отпечатку или IP)
+app.post('/api/restore-plan', (req, res) => {
+    try {
+        const hwHash = String(req.headers['x-hw-hash'] || req.body?.hwHash || '').trim().slice(0, 32);
+        const bodyClientId = String(req.headers['x-client-id'] || req.body?.clientId || req.coreClientKey || '').trim();
+        const rawIp = String(req.ip || req.socket?.remoteAddress || '').replace(/^::ffff:/, '').trim();
+
+        const profiles = userProfilesStore.loadCache();
+        let matched = null;
+
+        // 1. Поиск по точному clientId
+        if (bodyClientId && profiles[bodyClientId] && !profiles[bodyClientId].isDeleted && profiles[bodyClientId].hasProgram) {
+            matched = profiles[bodyClientId];
+        }
+
+        // 2. Поиск по аппаратному слепку любого гаджета (iPhone, Android, ПК)
+        if (!matched && hwHash) {
+            const candidates = Object.values(profiles)
+                .filter((p) => p && !p.isDeleted && p.hasProgram && p.hwHash === hwHash && p.savedPlans && Object.keys(p.savedPlans).length > 0)
+                .sort((a, b) => (b.cycleStart || b.lastSeenAt || 0) - (a.cycleStart || a.lastSeenAt || 0));
+            if (candidates.length > 0) matched = candidates[0];
+        }
+
+        // 3. Резервный поиск по точному IP + совпадению отпечатка или единственному активному плану с этого IP
+        if (!matched && rawIp && rawIp !== 'unknown') {
+            const ipCandidates = Object.values(profiles)
+                .filter((p) => p && !p.isDeleted && p.hasProgram && p.lastIp === rawIp && p.savedPlans && Object.keys(p.savedPlans).length > 0)
+                .sort((a, b) => (b.cycleStart || b.lastSeenAt || 0) - (a.cycleStart || a.lastSeenAt || 0));
+            if (ipCandidates.length === 1) matched = ipCandidates[0];
+        }
+
+        if (!matched || !matched.savedPlans || Object.keys(matched.savedPlans).length === 0) {
+            return res.json({ success: true, restored: false });
+        }
+
+        // Проверяем, не истёк ли 60-дневный цикл
+        const cycleStart = Number(matched.cycleStart) || Date.now();
+        const daysPassed = Math.floor((Date.now() - cycleStart) / (24 * 60 * 60 * 1000));
+        if (daysPassed >= 60) {
+            return res.json({ success: true, restored: false });
+        }
+
+        return res.json({
+            success: true,
+            restored: true,
+            clientId: matched.clientId,
+            cycleStart,
+            profile: matched.userProfile || {
+                name: matched.name || '',
+                age: matched.age || '',
+                gender: matched.gender || 'male',
+                goal: matched.goal || 'health'
+            },
+            plans: matched.savedPlans
+        });
+    } catch (e) {
+        return res.json({ success: false, restored: false });
+    }
+});
+
 app.post('/api/push-subscribe', (req, res) => {
+
     const { subscription, tzOffset, userData, cycleStart, clientId: bodyClientId } = req.body || {};
     if (!subscription || typeof subscription.endpoint !== 'string' ||
         subscription.endpoint.length > 2048 || !isAllowedPushEndpoint(subscription.endpoint) || !subscription.keys ||
