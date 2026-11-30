@@ -2550,10 +2550,41 @@ app.post('/api/mentor/reply', async (req, res) => {
     }
 
     const cleanReply = String(replyText || '').trim().slice(0, 2000);
-    const chats = loadVipChats();
-    if (!chats[clientId] || !cleanReply) {
-        return res.status(400).json({ success: false, error: 'Диалог не найден или пустой ответ' });
+    if (!clientId || !cleanReply) {
+        return res.status(400).json({ success: false, error: 'Укажите получателя и текст сообщения' });
     }
+
+    const chats = loadVipChats();
+    if (!chats[clientId]) {
+        let profile = {};
+        try { profile = userProfilesStore.loadCache()[clientId] || {}; } catch (e) {}
+        let pushEndpoint = '';
+        try {
+            const subs = loadPushSubs();
+            const matchSub = Object.values(subs).find((s) => s?.userData?.name && profile.name && s.userData.name === profile.name);
+            if (matchSub?.subscription?.endpoint) pushEndpoint = matchSub.subscription.endpoint;
+        } catch (e) {}
+
+        const dayNum = profile.cycleStart
+            ? Math.min(60, Math.max(1, Math.floor((Date.now() - Number(profile.cycleStart)) / (24 * 60 * 60 * 1000)) + 1))
+            : 1;
+
+        chats[clientId] = {
+            clientId,
+            userData: {
+                name: profile.name || 'Участник',
+                gender: profile.gender || 'male',
+                age: profile.age || '',
+                weight: profile.weight || '',
+                height: profile.height || '',
+                goal: profile.goal || ''
+            },
+            dayNumber: dayNum,
+            pushEndpoint,
+            messages: []
+        };
+    }
+
 
     chats[clientId].messages.push({
         sender: 'mentor',
