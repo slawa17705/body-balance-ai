@@ -1770,7 +1770,7 @@ app.get('/api/vapid-public-key', (req, res) => {
 });
 
 app.post('/api/push-subscribe', (req, res) => {
-    const { subscription, tzOffset, userData, cycleStart } = req.body || {};
+    const { subscription, tzOffset, userData, cycleStart, clientId: bodyClientId } = req.body || {};
     if (!subscription || typeof subscription.endpoint !== 'string' ||
         subscription.endpoint.length > 2048 || !isAllowedPushEndpoint(subscription.endpoint) || !subscription.keys ||
         typeof subscription.keys.p256dh !== 'string' || !subscription.keys.p256dh ||
@@ -1778,12 +1778,14 @@ app.post('/api/push-subscribe', (req, res) => {
         return res.status(400).json({ success: false, error: 'Invalid subscription' });
     }
 
+    const boundClientId = String(bodyClientId || req.coreClientKey || '').trim();
     const id = crypto.createHash('sha256').update(subscription.endpoint).digest('hex').slice(0, 24);
     try {
         updatePushSubs((subs) => {
             const previous = subs[id] || {};
             const parsedOffset = Number(tzOffset);
             subs[id] = {
+                clientId: boundClientId || previous.clientId || '',
                 subscription,
                 tzOffset: Number.isFinite(parsedOffset) && Math.abs(parsedOffset) <= 840 ? parsedOffset : -180,
                 userData: {
@@ -1802,6 +1804,16 @@ app.post('/api/push-subscribe', (req, res) => {
                 sentLog: previous.sentLog || {}
             };
         });
+
+        if (boundClientId) {
+            try {
+                userProfilesStore.updateCache((profiles) => {
+                    if (profiles[boundClientId]) {
+                        profiles[boundClientId].pushEndpoint = subscription.endpoint;
+                    }
+                });
+            } catch (e) {}
+        }
     } catch (error) {
         console.error('Ошибка сохранения push-подписки:', error.message);
         return res.status(503).json({ success: false, error: 'Не удалось сохранить push-подписку. Повторите попытку позже.' });
@@ -1842,8 +1854,8 @@ app.post('/api/daily-quote', async (req, res) => {
 });
 
 // Двухразовая умная Push-рассылка на все 60 дней:
-// 1) Днём в 13:30–14:00 (если пользователь ещё не заходил сегодня) — цитата и план дня
-// 2) Вечером в 21:30–22:00 — пожелание спокойного сна и напоминание заглянуть в план на завтра в бургере
+// 1) Днём в 13:30–14:05 (если пользователь ещё не заходил сегодня) — цитата и план дня
+// 2) Вечером в 21:00–21:30 — пожелание спокойного сна и предупреждение, если завтра день тренировки
 let pushJobRunning = false;
 setInterval(async () => {
     if (pushJobRunning) return;
@@ -1862,11 +1874,11 @@ setInterval(async () => {
             const localMinutesTotal = localHour * 60 + localMinute;
             const localDateStr = localDate.toISOString().slice(0, 10);
 
-            // Окно 1: 13:30–14:05 (810–845 мин) | Окно 2: 21:30–22:05 (1290–1325 мин)
+            // Окно 1: 13:30–14:05 (810–845 мин) | Окно 2: 21:00–21:30 (1260–1290 мин)
             let slot = null;
             if (localMinutesTotal >= 13 * 60 + 30 && localMinutesTotal <= 14 * 60 + 5) {
                 slot = 'afternoon';
-            } else if (localMinutesTotal >= 21 * 60 + 30 && localMinutesTotal <= 22 * 60 + 5) {
+            } else if (localMinutesTotal >= 21 * 60 && localMinutesTotal <= 21 * 60 + 30) {
                 slot = 'evening';
             }
             if (!slot) continue;
@@ -1892,7 +1904,7 @@ setInterval(async () => {
             if (slot === 'afternoon') {
                 const quote = await generateDailyQuote(item.userData, dayNum);
                 pushPayload = {
-                    title: `☀️ Баланс тела • День ${dayNum} из 60`,
+                    title: `☀️ Баланс Тела • День ${dayNum} из 60`,
                     body: quote,
                     url: '/?open=today'
                 };
@@ -1902,8 +1914,11 @@ setInterval(async () => {
                 const greeting = userName
                     ? `Спокойной ночи, ${userName}!`
                     : (isFemale ? 'Спокойной ночи, красавица!' : 'Спокойной ночи!');
+                const isTomorrowWorkout = ((dayNum + 1) % 2 === 1);
                 const nextDayHint = dayNum < 60
-                    ? `Загляните в меню (бургер) в план на неделю, чтобы посмотреть завтрашний День ${dayNum + 1} — в личном кабинете он откроется сразу после 00:00 ночи.`
+                    ? (isTomorrowWorkout
+                        ? `Завтра День ${dayNum + 1} — по графику тренировка! Подготовьте форму и загляните в меню (бургер), чтобы посмотреть план.`
+                        : `Завтра День ${dayNum + 1} — день отдыха и восстановления. Загляните в меню (бургер), чтобы посмотреть рацион на завтра.`)
                     : `Вы завершили 60-дневный цикл! Отдыхайте и восстанавливайтесь.`;
 
                 pushPayload = {
