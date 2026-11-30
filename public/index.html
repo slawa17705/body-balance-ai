@@ -504,19 +504,36 @@
         }
 
 
-            /* Золотое зеркало */
+        /* Золотое зеркало (яркий контрастный перелив золота + рубин #590620) */
         body.theme-royal-gold .form-section,
         body.theme-royal-gold .side-drawer,
         body.theme-royal-gold .modal-content {
-            background-color: #3d2100 !important;
-            background-image: linear-gradient(135deg, #2b1400 0%, #7a4500 45%, #a86205 75%, #361b00 100%) !important;
+            background-color: #6b3c00 !important;
+            background-image:
+                radial-gradient(ellipse 120% 60% at 85% 12%, rgba(255, 251, 214, 0.85) 0%, rgba(255, 215, 90, 0.45) 24%, transparent 65%),
+                linear-gradient(135deg,
+                    #3b1e00 0%,
+                    #8f5400 20%,
+                    #e5a419 36%,
+                    #fff7cc 44%,
+                    #f5be3b 52%,
+                    #7a4400 68%,
+                    #3d1f00 84%,
+                    #c9850c 95%,
+                    #522b00 100%) !important;
             border-top: 2px solid #fffdf0 !important;
             border-left: 2px solid #f7ca54 !important;
             border-right: 2px solid #2b1500 !important;
             border-bottom: 3px solid #1a0c00 !important;
-            box-shadow: inset 0 2px 6px rgba(255, 253, 232, 0.95), inset 0 -6px 12px rgba(20, 9, 0, 0.9), 0 24px 54px rgba(0, 0, 0, 0.78) !important;
+            box-shadow:
+                inset 0 2px 6px rgba(255, 253, 232, 0.95),
+                inset 0 -6px 12px rgba(20, 9, 0, 0.9),
+                inset 3px 0 8px rgba(255, 238, 155, 0.6),
+                inset -3px 0 8px rgba(28, 14, 0, 0.85),
+                0 24px 54px rgba(0, 0, 0, 0.78) !important;
             color: #ffffff !important;
         }
+
 
         body:not(.theme-royal-gold) .form-section,
         body:not(.theme-royal-gold) .side-drawer {
