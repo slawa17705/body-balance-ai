@@ -1126,6 +1126,41 @@ body.theme-royal-gold .club-msg-mine {
     justify-content: flex-start !important;
     align-items: stretch !important;
 }
+        /* === АНТИ-СДВИГ: главный выключатель отступов сверху === */
+html, body {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+}
+
+/* Гасим возможные «распорки» через псевдоэлементы */
+body::before, body::after,
+.container::before, .container::after,
+.app-header::before, .app-header::after {
+    content: none !important;
+    display: none !important;
+    height: 0 !important;
+}
+
+/* Высокий приоритет: перекрывает даже "body .container" из style.css */
+body > .container,
+html body > .container,
+html body > div.container {
+    display: block !important;
+    margin-top: 0 !important;
+    padding-top: 0 !important;
+    margin-bottom: 0 !important;
+    min-height: 0 !important;
+    height: auto !important;
+}
+
+body > .container > .app-header {
+    margin-top: 0 !important;
+    padding-top: 4px !important;
+}
+
 
         
     </style>
