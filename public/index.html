@@ -346,16 +346,27 @@
 
         html, body {
             display: block !important;
-            min-height: 100% !important;
+            width: 100% !important;
+            min-height: 100dvh !important;
             height: auto !important;
-            margin-top: 0 !important;
-            padding-top: 0 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow-x: hidden !important;
+            overflow-y: auto !important;
         }
 
         .container {
             margin-top: 0 !important;
-            padding-top: 6px !important;
+            margin-bottom: 0 !important;
+            padding-top: 0 !important;
         }
+
+        .app-header {
+            margin-top: 0 !important;
+            padding-top: 4px !important;
+            padding-bottom: 10px !important;
+        }
+
 
         /* Мужская тема: Чистое сапфировое зеркало */
         body:not(.theme-royal-gold) {
