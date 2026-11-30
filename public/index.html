@@ -2864,8 +2864,17 @@ if (shouldInvalidatePlanCache) {
                     deferredPrompt = e;
                 });
 
-                document.getElementById('install-android').addEventListener('click', () => {
-                    window.open('/balans-tela.apk', '_blank');
+                                     document.getElementById('install-android').addEventListener('click', async () => {
+                    if (window.btDeferredInstallPrompt) {
+                        window.btDeferredInstallPrompt.prompt();
+                        const choice = await window.btDeferredInstallPrompt.userChoice.catch(() => null);
+                        if (choice && choice.outcome === 'accepted') {
+                            window.btDeferredInstallPrompt = null;
+                            showToast('Приложение установлено на главный экран с рабочими уведомлениями!');
+                            return;
+                        }
+                    }
+                    showToast('Нажмите три точки (⋮) вверху браузера → «Добавить на главный экран» или «Установить приложение», чтобы уведомления приходили как СМС.');
                 });
 
                 const IOS_GUIDE = {
@@ -4591,7 +4600,12 @@ if (shouldInvalidatePlanCache) {
                 }
 
                 const userIdBadge = document.getElementById('user-id-badge');
-                             var fullServerClientId = localStorage.getItem('bt_server_cid') || '';
+                                           var fullServerClientId = localStorage.getItem('bt_server_cid') || '';
+                window.btDeferredInstallPrompt = null;
+                window.addEventListener('beforeinstallprompt', (e) => {
+                    e.preventDefault();
+                    window.btDeferredInstallPrompt = e;
+                });
 
                 function getDeviceHardwareHash() {
                     try {
@@ -4872,10 +4886,54 @@ footer a, .footer a, [class*="footer"] a {
         isTracking = false;
         if (window.scrollY > 0) return;
         const endY = (e.changedTouches && e.changedTouches.length > 0) ? e.changedTouches.item(0).clientY : startY;
-        if (endY - startY >= 15) {
+              if (endY - startY >= 15) {
             window.location.reload();
         }
     }, { passive: true });
+})();
+
+(function initMentorUnreadBadge() {
+    if (localStorage.getItem('bt_papa_key')) return;
+    let lastNotifiedMsgId = localStorage.getItem('bt_last_mentor_msg_id') || '';
+
+    async function checkNewMentorMessages() {
+        const cid = window.btFullServerClientId || localStorage.getItem('bt_server_cid') || '';
+        if (!cid) return;
+        try {
+            const res = await fetch('/api/mentor/messages?clientId=' + encodeURIComponent(cid));
+            const data = await res.json();
+            const msgs = Array.isArray(data?.messages) ? data.messages : [];
+            const mentorMsgs = msgs.filter((m) => m && m.sender === 'mentor');
+            if (mentorMsgs.length === 0) return;
+
+            const latest = mentorMsgs[mentorMsgs.length - 1];
+            const msgId = String(latest.id || latest.timestamp || mentorMsgs.length);
+            if (msgId && msgId !== lastNotifiedMsgId) {
+                lastNotifiedMsgId = msgId;
+                localStorage.setItem('bt_last_mentor_msg_id', msgId);
+
+                const burgerBtn = document.getElementById('burger-btn');
+                if (burgerBtn && !document.getElementById('bt-mentor-unread-dot')) {
+                    const dot = document.createElement('span');
+                    dot.id = 'bt-mentor-unread-dot';
+                    dot.textContent = '+1';
+                    dot.style.cssText = 'position:absolute;top:-4px;right:-4px;background:#ef4444;color:#fff;font-size:11px;font-weight:800;padding:1px 5px;border-radius:999px;box-shadow:0 2px 6px rgba(239,68,68,0.6);';
+                    burgerBtn.style.position = 'relative';
+                    burgerBtn.appendChild(dot);
+                }
+
+                const chatBadge = document.getElementById('bt-chat-btn-badge');
+                if (chatBadge) chatBadge.style.display = 'inline-block';
+
+                if (typeof showToast === 'function') {
+                    showToast('💬 Личное сообщение от наставника: ' + String(latest.text || '').slice(0, 70));
+                }
+            }
+        } catch (e) {}
+    }
+
+    setTimeout(checkNewMentorMessages, 2500);
+    setInterval(checkNewMentorMessages, 30000);
 })();
 </script>
 </body>
