@@ -2267,7 +2267,7 @@ function pruneAnonymousVisits() {
     } catch (e) {}
 }
 
-app.post('/api/mentor/' + 'users-stats', (req, res) => {
+app.post('/api/mentor/' + 'users-stats', async (req, res) => {
     if (!verifyMentorPassword(req)) {
         return res.status(403).json({ success: false, error: 'Неверный пароль наставника' });
     }
@@ -2275,6 +2275,34 @@ app.post('/api/mentor/' + 'users-stats', (req, res) => {
     pruneAnonymousVisits();
     let profiles = {};
     try { profiles = userProfilesStore.loadCache(); } catch (e) {}
+
+    const ipRegex = /^\d{1,3}(?:\.\d{1,3}){3}$/;
+    const toResolve = Object.values(profiles).filter((p) => {
+        if (!p || p.isDeleted) return false;
+        const raw = String(p.lastIp || p.location || '').replace(/^::ffff:/, '').trim();
+        const curLoc = String(p.location || '').trim();
+        return ipRegex.test(raw) && (!curLoc || ipRegex.test(curLoc));
+    }).slice(0, 15);
+
+    if (toResolve.length > 0) {
+        const resolvedMap = {};
+        await Promise.all(toResolve.map(async (p) => {
+            const raw = String(p.lastIp || p.location || '').replace(/^::ffff:/, '').trim();
+            const loc = await resolveIpLocation(raw);
+            if (loc && !ipRegex.test(loc)) resolvedMap[p.clientId] = loc;
+        }));
+        if (Object.keys(resolvedMap).length > 0) {
+            try {
+                userProfilesStore.updateCache((latest) => {
+                    for (const [cid, loc] of Object.entries(resolvedMap)) {
+                        if (latest[cid]) latest[cid].location = loc;
+                    }
+                });
+                profiles = userProfilesStore.loadCache();
+            } catch (e) {}
+        }
+    }
+
 
     const now = Date.now();
 
