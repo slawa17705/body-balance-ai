@@ -496,52 +496,44 @@
         }
 
 
-        /* Золотое зеркало (тот самый глубокий контрастный вариант) */
+            /* Золотое зеркало */
         body.theme-royal-gold .form-section,
         body.theme-royal-gold .side-drawer,
         body.theme-royal-gold .modal-content {
             background-color: #3d2100 !important;
-            background-image:
-                radial-gradient(ellipse 130% 65% at 88% 12%, rgba(255, 253, 232, 0.92) 0%, rgba(255, 226, 112, 0.55) 18%, rgba(196, 128, 10, 0.15) 45%, transparent 70%),
-                linear-gradient(135deg,
-                    #241100 0%,
-                    #6b3c00 18%,
-                    #d48c0e 32%,
-                    #fffbe6 38%,
-                    #ffd966 43%,
-                    #522c00 54%,
-                    #261200 72%,
-                    #8f5400 88%,
-                    #ffe680 96%,
-                    #361b00 100%) !important;
+            background-image: linear-gradient(135deg, #2b1400 0%, #7a4500 45%, #a86205 75%, #361b00 100%) !important;
             border-top: 2px solid #fffdf0 !important;
             border-left: 2px solid #f7ca54 !important;
             border-right: 2px solid #2b1500 !important;
             border-bottom: 3px solid #1a0c00 !important;
-            box-shadow:
-                inset 0 2px 6px rgba(255, 253, 232, 0.95),
-                inset 0 -6px 12px rgba(20, 9, 0, 0.9),
-                inset 3px 0 8px rgba(255, 238, 155, 0.6),
-                inset -3px 0 8px rgba(28, 14, 0, 0.85),
-                0 24px 54px rgba(0, 0, 0, 0.78) !important;
+            box-shadow: inset 0 2px 6px rgba(255, 253, 232, 0.95), inset 0 -6px 12px rgba(20, 9, 0, 0.9), 0 24px 54px rgba(0, 0, 0, 0.78) !important;
             color: #ffffff !important;
         }
 
+        body:not(.theme-royal-gold) .form-section,
+        body:not(.theme-royal-gold) .side-drawer {
+            background-image: linear-gradient(135deg, #020b1c 0%, #082759 45%, #0d3b82 75%, #031029 100%) !important;
+        }
 
+        /* Позиционирование: шторка строго поверх экрана, карточки — relative */
+        .side-drawer {
+            position: fixed !important;
+        }
 
+        .form-section,
+        .modal-content,
+        .radio-content,
+        .ai-button,
+        .burger-btn,
+        .drawer-btn {
+            position: relative !important;
+            overflow: hidden !important;
+        }
 
-
-
-        body.theme-royal-gold #main-card-title,
-        body.theme-royal-gold .form-section label,
-        body.theme-royal-gold #questionnaire-view > p,
-        body.theme-royal-gold .radio-title,
-        body.theme-royal-gold .radio-desc,
-        body.theme-royal-gold .drawer-header,
-        body.theme-royal-gold .drawer-card h4 {
-            color: #ffffff !important;
-            -webkit-text-fill-color: #ffffff !important;
-            text-shadow: 0 1px 3px rgba(20, 0, 5, 0.55) !important;
+        .form-section > *,
+        .modal-content > * {
+            position: relative;
+            z-index: 2;
         }
 
         .radio-option {
@@ -558,67 +550,7 @@
             pointer-events: none !important;
         }
 
-
-
-        /* Выбранная (активная) карточка и фокус — матовый рубин #590620 */
-        body.theme-royal-gold .radio-option input:checked + .radio-content,
-        body.theme-royal-gold input:focus,
-        body.theme-royal-gold select:focus,
-        body.theme-royal-gold textarea:focus,
-        body.theme-royal-gold .drawer-btn:hover,
-        body.theme-royal-gold .install-icon-btn:hover {
-            background: #590620 !important;
-            background-image: none !important;
-            border: 1.5px solid #ffffff !important;
-            box-shadow: none !important;
-            outline: none !important;
-        }
-
-
-        body.theme-royal-gold select option {
-            background: #590620 !important;
-            color: #ffffff !important;
-        }
-
-        body.theme-royal-gold .modal-content {
-            background-color: #c99d3b !important;
-                       background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.09'/%3E%3C/svg%3E") !important;
-
-            border-top: 2px solid #fff2b2 !important;
-            border-left: 2px solid #f2d179 !important;
-            border-right: 2px solid #8a6214 !important;
-            border-bottom: 3px solid #6e4c0b !important;
-            box-shadow:
-                inset 0 2px 4px rgba(255, 248, 205, 0.85),
-                inset 0 -4px 8px rgba(74, 49, 4, 0.65),
-                0 26px 60px rgba(0, 0, 0, 0.72) !important;
-            color: #ffffff !important;
-        }
-
-
-        body.theme-royal-gold .modal-btn,
-        body.theme-royal-gold .modal-close,
-        body.theme-royal-gold .drawer-close {
-            background: #590620 !important;
-            border: 1px solid rgba(255, 225, 230, 0.8) !important;
-            color: #ffffff !important;
-            -webkit-text-fill-color: #ffffff !important;
-        }
-
-        /* Чёткий, нежирный шрифт внутри блоков без двоения и теней */
-        body.theme-royal-gold .radio-title,
-        body.theme-royal-gold .radio-desc,
-        body.theme-royal-gold input,
-        body.theme-royal-gold select,
-        body.theme-royal-gold textarea,
-        body.theme-royal-gold .drawer-card,
-        body.theme-royal-gold .drawer-btn,
-        body.theme-royal-gold .ai-button,
-        body.theme-royal-gold #active-day-view {
-            font-weight: 400 !important;
-            text-shadow: none !important;
-        }
-
+        /* Поля и кнопки в золотой теме */
         body.theme-royal-gold input[type="text"],
         body.theme-royal-gold input[type="number"],
         body.theme-royal-gold input[type="email"],
@@ -635,20 +567,21 @@
         body.theme-royal-gold #active-day-view > details,
         body.theme-royal-gold #active-day-view label,
         body.theme-royal-gold .ai-button,
-        body.theme-royal-gold .burger-btn {
+        body.theme-royal-gold .burger-btn,
+        body.theme-royal-gold .modal-btn,
+        body.theme-royal-gold .modal-close,
+        body.theme-royal-gold .drawer-close {
             background: #590620 !important;
             background-image: none !important;
             opacity: 1 !important;
-            border: 1px solid rgba(255, 210, 220, 0.45) !important;
+            border: 1px solid rgba(255, 210, 220, 0.5) !important;
             border-top: 1.5px solid rgba(255, 255, 255, 0.85) !important;
-            box-shadow:
-                inset 0 2px 3px rgba(255, 255, 255, 0.45),
-                inset 0 -4px 8px rgba(15, 0, 5, 0.75),
-                0 6px 14px rgba(40, 2, 14, 0.42) !important;
+            box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.4), inset 0 -4px 8px rgba(15, 0, 5, 0.75), 0 6px 14px rgba(40, 2, 14, 0.42) !important;
             color: #ffffff !important;
             -webkit-text-fill-color: #ffffff !important;
+            font-weight: 400 !important;
+            text-shadow: none !important;
         }
-
 
         body.theme-royal-gold .radio-option input:checked + .radio-content,
         body.theme-royal-gold input:focus,
@@ -657,54 +590,84 @@
         body.theme-royal-gold .drawer-btn:hover,
         body.theme-royal-gold .install-icon-btn:hover {
             background: #590620 !important;
-            background-image: none !important;
-            opacity: 1 !important;
             border: 2px solid #ffffff !important;
             box-shadow: inset 0 3px 8px rgba(15, 0, 5, 0.8) !important;
             outline: none !important;
         }
 
-        /* Эффект живого зеркала (динамический световой блик по поверхности) */
-        .form-section,
-        .modal-content {
-            position: relative !important;
-            overflow: hidden !important;
+        body.theme-royal-gold select option {
+            background: #590620 !important;
+            color: #ffffff !important;
         }
 
-        .side-drawer {
-            position: fixed !important;
+        body.theme-royal-gold input::placeholder,
+        body.theme-royal-gold textarea::placeholder {
+            color: rgba(255, 225, 235, 0.72) !important;
+            -webkit-text-fill-color: rgba(255, 225, 235, 0.72) !important;
         }
 
-
-        .radio-content,
-        .ai-button,
-        .burger-btn,
-        .drawer-btn {
-            position: relative !important;
-            overflow: hidden !important;
+        body.theme-royal-gold input:-webkit-autofill,
+        body.theme-royal-gold input:-webkit-autofill:focus {
+            -webkit-box-shadow: 0 0 0 1000px #590620 inset !important;
+            -webkit-text-fill-color: #ffffff !important;
         }
 
+        body.theme-royal-gold #main-card-title,
+        body.theme-royal-gold .form-section label,
+        body.theme-royal-gold .form-section p,
+        body.theme-royal-gold .form-section h2,
+        body.theme-royal-gold .form-section h3,
+        body.theme-royal-gold .radio-title,
+        body.theme-royal-gold .radio-desc,
+        body.theme-royal-gold .drawer-header,
+        body.theme-royal-gold .drawer-card h4 {
+            color: #ffffff !important;
+            -webkit-text-fill-color: #ffffff !important;
+            text-shadow: 0 1px 3px rgba(20, 0, 5, 0.65) !important;
+        }
+        /* Поля и подписи в мужской синей теме */
+        body:not(.theme-royal-gold) .form-section input,
+        body:not(.theme-royal-gold) .form-section select,
+        body:not(.theme-royal-gold) .form-section textarea,
+        body:not(.theme-royal-gold) .modal-content input,
+        body:not(.theme-royal-gold) .modal-content textarea {
+            background: #0b1c36 !important;
+            color: #ffffff !important;
+            -webkit-text-fill-color: #ffffff !important;
+            border: 1px solid rgba(140, 200, 255, 0.45) !important;
+        }
+
+        body:not(.theme-royal-gold) input::placeholder,
+        body:not(.theme-royal-gold) textarea::placeholder {
+            color: rgba(210, 230, 255, 0.65) !important;
+            -webkit-text-fill-color: rgba(210, 230, 255, 0.65) !important;
+        }
+
+        body:not(.theme-royal-gold) input:-webkit-autofill,
+        body:not(.theme-royal-gold) input:-webkit-autofill:focus {
+            -webkit-box-shadow: 0 0 0 1000px #0b1c36 inset !important;
+            -webkit-text-fill-color: #ffffff !important;
+        }
+
+        body:not(.theme-royal-gold) .form-section label,
+        body:not(.theme-royal-gold) .form-section p,
+        body:not(.theme-royal-gold) .form-section h2,
+        body:not(.theme-royal-gold) .form-section h3 {
+            color: #ffffff !important;
+            text-shadow: 0 1px 3px rgba(5, 15, 35, 0.9) !important;
+        }
+
+        /* Живой зеркальный блик на карточке и кнопках */
         .form-section::before,
-        .modal-content::before,
         .radio-content::before,
         .ai-button::before,
         .burger-btn::before,
         .drawer-btn::before {
             content: "";
             position: absolute;
-            top: 0;
-            right: 0;
-            bottom: 0;
-            left: 0;
+            inset: 0;
             pointer-events: none;
             z-index: 1;
-            background: -webkit-radial-gradient(
-                var(--mx, 65%) var(--my, 30%),
-                circle,
-                rgba(255, 255, 255, 0.24) 0%,
-                rgba(255, 255, 255, 0.08) 42%,
-                rgba(255, 255, 255, 0) 75%
-            );
             background: radial-gradient(
                 circle 280px at var(--mx, 65%) var(--my, 30%),
                 rgba(255, 255, 255, 0.24) 0%,
@@ -713,460 +676,205 @@
             );
         }
 
-
-
-
-
-
-               .form-section > *,
-        .modal-content > * {
-            position: relative;
-            z-index: 2;
+        /* Модальные окна и контрастный фон */
+        .modal,
+        .modal:not(.open) {
+            display: none !important;
         }
 
-        /* Чёткий контраст текста и ответов наставника внутри золотых модальных окон */
+        .modal.open {
+            display: block !important;
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: rgba(15, 0, 5, 0.75);
+            -webkit-backdrop-filter: blur(6px);
+            backdrop-filter: blur(6px);
+            padding: 16px;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .modal-content {
+            width: 100%;
+            max-width: 460px;
+            margin: 24px auto;
+            padding: 20px 18px;
+            border-radius: 20px;
+            box-sizing: border-box;
+        }
+        body:not(.theme-royal-gold) .modal-content .modal-body {
+            background: #071936 !important;
+            border: 1px solid rgba(140, 200, 255, 0.35) !important;
+            border-radius: 14px !important;
+            padding: 14px !important;
+        }
+
+        body:not(.theme-royal-gold) .modal-content .modal-body * {
+            color: #ffffff !important;
+            -webkit-text-fill-color: #ffffff !important;
+            text-shadow: none !important;
+        }
+
+        body.theme-royal-gold .modal-content h2,
         body.theme-royal-gold .modal-content h3,
-        body.theme-royal-gold .modal-content p,
-        body.theme-royal-gold .modal-content li,
         body.theme-royal-gold .modal-content label,
         body.theme-royal-gold .modal-content strong {
             color: #2a030f !important;
             -webkit-text-fill-color: #2a030f !important;
-            text-shadow: 0 1px 0 rgba(255, 250, 220, 0.7) !important;
+            text-shadow: 0 1px 0 rgba(255, 250, 220, 0.75) !important;
         }
 
+        body.theme-royal-gold .modal-content .modal-body,
         body.theme-royal-gold #daily-feedback-reply,
         body.theme-royal-gold #ai-content,
+        body.theme-royal-gold #recommendations-content,
         body.theme-royal-gold #chat-history,
+        body.theme-royal-gold .modal-content .card-inner,
         body.theme-royal-gold .modal-content [style*="background"] {
-            background: #590620 !important;
+            background: #4a041a !important;
             background-image: none !important;
-            border: 1px solid rgba(255, 210, 220, 0.5) !important;
-            border-top: 1.5px solid rgba(255, 255, 255, 0.85) !important;
-            box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.4), inset 0 -4px 8px rgba(15, 0, 5, 0.8) !important;
+            border: 1px solid rgba(255, 215, 225, 0.5) !important;
+            border-radius: 14px !important;
+            padding: 14px !important;
             color: #ffffff !important;
             -webkit-text-fill-color: #ffffff !important;
         }
 
+        body.theme-royal-gold .modal-content .modal-body *,
         body.theme-royal-gold #daily-feedback-reply *,
         body.theme-royal-gold #ai-content *,
+        body.theme-royal-gold #recommendations-content *,
         body.theme-royal-gold #chat-history *,
+        body.theme-royal-gold .modal-content .card-inner *,
         body.theme-royal-gold .modal-content [style*="background"] * {
             color: #ffffff !important;
             -webkit-text-fill-color: #ffffff !important;
             text-shadow: none !important;
         }
 
-/* === 1. УНИВЕРСАЛЬНОЕ ВЫРАВНИВАНИЕ И КОНТРАСТ ВСЕХ МОДАЛОК И БЛОКОВ === */
+        /* Бейдж ID в левом верхнем углу */
+        body:not(.theme-royal-gold) #user-id-badge {
+            background: #092347 !important;
+            border: 1px solid rgba(186, 230, 253, 0.45) !important;
+            border-top: 1.5px solid rgba(255, 255, 255, 0.75) !important;
+            box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.35), 0 4px 12px rgba(2, 8, 22, 0.55) !important;
+            color: #ffffff !important;
+        }
 
-.modal,
-.modal:not(.open) {
-    display: none !important;
-}
-.modal.open {
-    display: block !important;
-    position: fixed;
-    inset: 0;
-    z-index: 9999;
-    background: rgba(15, 0, 5, 0.75);
-    -webkit-backdrop-filter: blur(6px);
-    backdrop-filter: blur(6px);
-    padding: 16px;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-}
+        body.theme-royal-gold #user-id-badge {
+            background: #590620 !important;
+            border: 1px solid rgba(255, 210, 220, 0.55) !important;
+            border-top: 1.5px solid rgba(255, 255, 255, 0.85) !important;
+            box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.45), 0 4px 12px rgba(40, 2, 14, 0.5) !important;
+            color: #ffffff !important;
+        }
 
+        /* Полноэкранный чат «Клуб единомышленников» */
+        #club-chat-modal {
+            padding: 0 !important;
+            overflow: hidden !important;
+        }
 
-.modal-content {
-    position: relative;
-    width: 100%;
-    max-width: 460px;
-    margin: 24px auto;
-    padding: 20px 18px;
-    border-radius: 20px;
-    box-sizing: border-box;
-    overflow: hidden;
-    -webkit-transform: translate3d(0, 0, 0);
-    transform: translate3d(0, 0, 0);
-}
+        #club-chat-modal .club-fullscreen {
+            width: 100%;
+            height: 100dvh;
+            max-width: 100%;
+            margin: 0;
+            border-radius: 0;
+            border: none;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
 
-/* Чёткий контраст внутри золотой темы для всех окон (уведомления, рекомендации из бургера, наставник) */
-        /* === ЕДИНЫЙ КОНТРАСТНЫЙ ФОН ПОД ТЕКСТОМ ВНУТРИ ВСЕХ МОДАЛЬНЫХ ОКОН (МУЖСКАЯ И ЖЕНСКАЯ ТЕМЫ) === */
-body:not(.theme-royal-gold) .modal-body {
-    background: #071936 !important;
-    border: 1px solid rgba(140, 200, 255, 0.35) !important;
-    border-radius: 14px !important;
-    padding: 14px !important;
-    color: #ffffff !important;
-    text-shadow: none !important;
-}
+        body:not(.theme-royal-gold) #club-chat-modal .club-fullscreen {
+            background: linear-gradient(160deg, #020b1c 0%, #071d42 50%, #031029 100%) !important;
+            color: #ffffff !important;
+        }
 
-body:not(.theme-royal-gold) .modal-body h3,
-body:not(.theme-royal-gold) .modal-body p,
-body:not(.theme-royal-gold) .modal-body li,
-body:not(.theme-royal-gold) .modal-body strong {
-    color: #ffffff !important;
-    text-shadow: none !important;
-}
+        body.theme-royal-gold #club-chat-modal .club-fullscreen {
+            background: linear-gradient(160deg, #241100 0%, #5c3300 48%, #2b1400 100%) !important;
+            color: #ffffff !important;
+        }
 
-body.theme-royal-gold .modal-body {
-    background: #4a041a !important;
-    border: 1px solid rgba(255, 215, 225, 0.45) !important;
-    border-radius: 14px !important;
-    padding: 14px !important;
-    color: #ffffff !important;
-    -webkit-text-fill-color: #ffffff !important;
-    text-shadow: none !important;
-}
+        .club-topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 12px 14px;
+            flex-shrink: 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
 
-body.theme-royal-gold .modal-body h3,
-body.theme-royal-gold .modal-body p,
-body.theme-royal-gold .modal-body li,
-body.theme-royal-gold .modal-body strong,
-body.theme-royal-gold .modal-body span {
-    color: #ffffff !important;
-    -webkit-text-fill-color: #ffffff !important;
-    text-shadow: none !important;
-}
+        body:not(.theme-royal-gold) .club-topbar,
+        body:not(.theme-royal-gold) .club-composer {
+            background: #071936 !important;
+        }
 
+        body.theme-royal-gold .club-topbar,
+        body.theme-royal-gold .club-composer {
+            background: #4a041a !important;
+        }
 
-body.theme-royal-gold .modal-content h2,
-body.theme-royal-gold .modal-content h3,
-body.theme-royal-gold .modal-content p,
-body.theme-royal-gold .modal-content li,
-body.theme-royal-gold .modal-content label,
-body.theme-royal-gold .modal-content span,
-body.theme-royal-gold .modal-content strong {
-    color: #2a030f !important;
-    -webkit-text-fill-color: #2a030f !important;
-    text-shadow: 0 1px 0 rgba(255, 250, 220, 0.75) !important;
-}
+        .club-feed {
+            flex: 1;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 14px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
 
-/* Внутренние карточки (ответ наставника, рекомендации на 2 мес, блоки плана) — единый глянцевый рубин */
-body.theme-royal-gold #daily-feedback-reply,
-body.theme-royal-gold #ai-content,
-body.theme-royal-gold #recommendations-content,
-body.theme-royal-gold #chat-history,
-body.theme-royal-gold .modal-content .card-inner,
-body.theme-royal-gold .modal-content [style*="background"] {
-    background: -webkit-linear-gradient(145deg, #6e0828 0%, #4a041a 100%) !important;
-    background: linear-gradient(145deg, #6e0828 0%, #4a041a 100%) !important;
-    border: 1px solid rgba(255, 215, 225, 0.55) !important;
-    border-top: 1.5px solid rgba(255, 255, 255, 0.85) !important;
-    box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.4), inset 0 -4px 10px rgba(15, 0, 5, 0.85) !important;
-    border-radius: 14px !important;
-    padding: 14px !important;
-    color: #ffffff !important;
-    -webkit-text-fill-color: #ffffff !important;
-}
+        .club-msg-other,
+        .club-msg-mine {
+            max-width: 85%;
+            padding: 10px 13px;
+            font-size: 14px;
+            line-height: 1.45;
+            word-break: break-word;
+            color: #ffffff !important;
+        }
 
-body.theme-royal-gold #daily-feedback-reply *,
-body.theme-royal-gold #ai-content *,
-body.theme-royal-gold #recommendations-content *,
-body.theme-royal-gold #chat-history *,
-body.theme-royal-gold .modal-content .card-inner *,
-body.theme-royal-gold .modal-content [style*="background"] * {
-    color: #ffffff !important;
-    -webkit-text-fill-color: #ffffff !important;
-    text-shadow: none !important;
-}
+        .club-msg-other {
+            align-self: flex-start;
+            border-radius: 14px 14px 14px 4px;
+        }
 
-/* === 2. КРОССБРАУЗЕРНЫЙ ЗЕРКАЛЬНЫЙ БЛИК (CHROME / SAFARI / ANDROID / IOS) === */
-:root {
-    --glare-x: 50%;
-    --glare-y: 30%;
-    --glare-angle: 125deg;
-}
+        .club-msg-mine {
+            align-self: flex-end;
+            border-radius: 14px 14px 4px 14px;
+        }
 
-.mirror-surface,
-.form-section,
-body.theme-royal-gold .day-card {
-    position: relative;
-    overflow: hidden;
-    -webkit-backface-visibility: hidden;
-    backface-visibility: hidden;
-}
+        body:not(.theme-royal-gold) .club-msg-other {
+            background: #092347 !important;
+            border: 1px solid rgba(186, 230, 253, 0.35) !important;
+        }
 
-.mirror-surface::after,
-.form-section::after,
-body.theme-royal-gold .day-card::after {
-    display: none !important;
-}
+        body:not(.theme-royal-gold) .club-msg-mine {
+            background: #0284c7 !important;
+            border: 1px solid rgba(224, 242, 254, 0.65) !important;
+        }
 
+        body.theme-royal-gold .club-msg-other {
+            background: #590620 !important;
+            border: 1px solid rgba(255, 210, 220, 0.45) !important;
+        }
 
+        body.theme-royal-gold .club-msg-mine {
+            background: #8f1138 !important;
+            border: 1px solid rgba(255, 240, 200, 0.75) !important;
+        }
 
-
-
-/* === 1. МУЖСКАЯ (СИНЯЯ) ТЕМА: ТЁМНО-СИНИЕ ПОЛЯ И БЕЛЫЙ ТЕКСТ === */
-body:not(.theme-royal-gold) .form-section input,
-body:not(.theme-royal-gold) .form-section select,
-body:not(.theme-royal-gold) .form-section textarea,
-body:not(.theme-royal-gold) .modal-content input,
-body:not(.theme-royal-gold) .modal-content textarea {
-    background: #0b1c36 !important;
-    background-color: #0b1c36 !important;
-    color: #ffffff !important;
-    -webkit-text-fill-color: #ffffff !important;
-    border: 1px solid rgba(140, 200, 255, 0.45) !important;
-}
-
-body:not(.theme-royal-gold) input::placeholder,
-body:not(.theme-royal-gold) textarea::placeholder {
-    color: rgba(210, 230, 255, 0.65) !important;
-    -webkit-text-fill-color: rgba(210, 230, 255, 0.65) !important;
-}
-
-body:not(.theme-royal-gold) input:-webkit-autofill,
-body:not(.theme-royal-gold) input:-webkit-autofill:focus {
-    -webkit-box-shadow: 0 0 0 1000px #0b1c36 inset !important;
-    -webkit-text-fill-color: #ffffff !important;
-}
-
-body:not(.theme-royal-gold) .form-section label,
-body:not(.theme-royal-gold) .form-section p,
-body:not(.theme-royal-gold) .form-section h2,
-body:not(.theme-royal-gold) .form-section h3 {
-    color: #ffffff !important;
-    text-shadow: 0 1px 3px rgba(5, 15, 35, 0.9) !important;
-}
-
-/* === 2. ЖЕНСКАЯ (ЗОЛОТАЯ) ТЕМА: ГЛЯНЦЕВЫЕ РУБИНОВЫЕ ПОЛЯ И БЕЛЫЙ ТЕКСТ === */
-body.theme-royal-gold .form-section input,
-body.theme-royal-gold .form-section select,
-body.theme-royal-gold .form-section textarea,
-body.theme-royal-gold .modal-content input,
-body.theme-royal-gold .modal-content textarea {
-    background: #590620 !important;
-    background-color: #590620 !important;
-    color: #ffffff !important;
-    -webkit-text-fill-color: #ffffff !important;
-    border: 1px solid rgba(255, 210, 220, 0.55) !important;
-}
-
-body.theme-royal-gold input::placeholder,
-body.theme-royal-gold textarea::placeholder {
-    color: rgba(255, 225, 235, 0.72) !important;
-    -webkit-text-fill-color: rgba(255, 225, 235, 0.72) !important;
-}
-
-body.theme-royal-gold input:-webkit-autofill,
-body.theme-royal-gold input:-webkit-autofill:focus {
-    -webkit-box-shadow: 0 0 0 1000px #590620 inset !important;
-    -webkit-text-fill-color: #ffffff !important;
-}
-
-/* 1. Белые контрастные подписи на золотой анкете */
-body.theme-royal-gold .form-section label,
-body.theme-royal-gold .form-section p,
-body.theme-royal-gold .form-section h2,
-body.theme-royal-gold .form-section h3 {
-    color: #ffffff !important;
-    -webkit-text-fill-color: #ffffff !important;
-    text-shadow: 0 1px 3px rgba(20, 0, 5, 0.75) !important;
-}
-
-/* 2. Плотный тёмный фон без «молнии» и белых бликов под текстом внутри всех модальных окон */
-body.theme-royal-gold .modal-content::after,
-body.theme-royal-gold .modal-content::before {
-    display: none !important;
-}
-
-body:not(.theme-royal-gold) .modal-content .modal-body {
-    background: #071936 !important;
-    background-image: none !important;
-    border: 1px solid rgba(140, 200, 255, 0.35) !important;
-    border-radius: 14px !important;
-    padding: 14px !important;
-}
-body:not(.theme-royal-gold) .modal-content .modal-body * {
-    color: #ffffff !important;
-    -webkit-text-fill-color: #ffffff !important;
-    text-shadow: none !important;
-}
-
-body.theme-royal-gold .modal-content .modal-body {
-    background: #4a041a !important;
-    background-color: #4a041a !important;
-    background-image: none !important;
-    border: 1px solid rgba(255, 215, 225, 0.45) !important;
-    border-radius: 14px !important;
-    padding: 14px !important;
-    opacity: 1 !important;
-}
-body.theme-royal-gold .modal-content .modal-body * {
-    color: #ffffff !important;
-    -webkit-text-fill-color: #ffffff !important;
-    text-shadow: none !important;
-}
-
-
-/* 3. Убираем резкую белую «молнию» на карточке анкеты и в боковом меню в обеих темах */
-body:not(.theme-royal-gold) .form-section,
-body:not(.theme-royal-gold) .side-drawer {
-    background-image: linear-gradient(135deg, #020b1c 0%, #082759 45%, #0d3b82 75%, #031029 100%) !important;
-}
-
-body.theme-royal-gold .form-section,
-body.theme-royal-gold .side-drawer {
-    background-image: linear-gradient(135deg, #2b1400 0%, #7a4500 45%, #a86205 75%, #361b00 100%) !important;
-}
-
-/* Бейдж ID в левом верхнем углу в стиле мужской и женской тем */
-body:not(.theme-royal-gold) #user-id-badge {
-    background: #092347 !important;
-    border: 1px solid rgba(186, 230, 253, 0.45) !important;
-    border-top: 1.5px solid rgba(255, 255, 255, 0.75) !important;
-    box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.35), 0 4px 12px rgba(2, 8, 22, 0.55) !important;
-    color: #ffffff !important;
-}
-
-body.theme-royal-gold #user-id-badge {
-    background: #590620 !important;
-    border: 1px solid rgba(255, 210, 220, 0.55) !important;
-    border-top: 1.5px solid rgba(255, 255, 255, 0.85) !important;
-    box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.45), 0 4px 12px rgba(40, 2, 14, 0.5) !important;
-    color: #ffffff !important;
-}
-
-/* Полноэкранный чат «Клуб единомышленников» в обеих темах */
-#club-chat-modal {
-    padding: 0 !important;
-    overflow: hidden !important;
-}
-#club-chat-modal .club-fullscreen {
-    width: 100%;
-    height: 100dvh;
-    max-width: 100%;
-    margin: 0;
-    border-radius: 0;
-    border: none;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-}
-body:not(.theme-royal-gold) #club-chat-modal .club-fullscreen {
-    background: linear-gradient(160deg, #020b1c 0%, #071d42 50%, #031029 100%) !important;
-    color: #ffffff !important;
-}
-body.theme-royal-gold #club-chat-modal .club-fullscreen {
-    background: linear-gradient(160deg, #241100 0%, #5c3300 48%, #2b1400 100%) !important;
-    color: #ffffff !important;
-}
-.club-topbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 12px 14px;
-    flex-shrink: 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.2);
-}
-body:not(.theme-royal-gold) .club-topbar,
-body:not(.theme-royal-gold) .club-composer {
-    background: #071936 !important;
-}
-body.theme-royal-gold .club-topbar,
-body.theme-royal-gold .club-composer {
-    background: #4a041a !important;
-}
-.club-feed {
-    flex: 1;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-    padding: 14px 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
-.club-msg-other {
-    align-self: flex-start;
-    max-width: 85%;
-    padding: 10px 13px;
-    border-radius: 14px 14px 14px 4px;
-    font-size: 14px;
-    line-height: 1.45;
-    word-break: break-word;
-}
-.club-msg-mine {
-    align-self: flex-end;
-    max-width: 85%;
-    padding: 10px 13px;
-    border-radius: 14px 14px 4px 14px;
-    font-size: 14px;
-    line-height: 1.45;
-    word-break: break-word;
-}
-body:not(.theme-royal-gold) .club-msg-other {
-    background: #092347 !important;
-    border: 1px solid rgba(186, 230, 253, 0.35) !important;
-    color: #ffffff !important;
-}
-body:not(.theme-royal-gold) .club-msg-mine {
-    background: #0284c7 !important;
-    border: 1px solid rgba(224, 242, 254, 0.65) !important;
-    color: #ffffff !important;
-}
-body.theme-royal-gold .club-msg-other {
-    background: #590620 !important;
-    border: 1px solid rgba(255, 210, 220, 0.45) !important;
-    color: #ffffff !important;
-}
-body.theme-royal-gold .club-msg-mine {
-    background: #8f1138 !important;
-    border: 1px solid rgba(255, 240, 200, 0.75) !important;
-    color: #ffffff !important;
-}
-.club-composer {
-    display: flex;
-    gap: 8px;
-    padding: 10px 12px calc(12px + env(safe-area-inset-bottom));
-    border-top: 1px solid rgba(255, 255, 255, 0.2);
-    flex-shrink: 0;
-}
-
-.container {
-    display: block !important;
-    min-height: 0 !important;
-    justify-content: flex-start !important;
-    align-items: stretch !important;
-}
-        /* === АНТИ-СДВИГ: главный выключатель отступов сверху === */
-html, body {
-    display: block !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    height: auto !important;
-    min-height: 0 !important;
-}
-
-/* Гасим возможные «распорки» через псевдоэлементы */
-body::before, body::after,
-.container::before, .container::after,
-.app-header::before, .app-header::after {
-    content: none !important;
-    display: none !important;
-    height: 0 !important;
-}
-
-/* Высокий приоритет: перекрывает даже "body .container" из style.css */
-body > .container,
-html body > .container,
-html body > div.container {
-    display: block !important;
-    margin-top: 0 !important;
-    padding-top: 0 !important;
-    margin-bottom: 0 !important;
-    min-height: 0 !important;
-    height: auto !important;
-}
-
-body > .container > .app-header {
-    margin-top: 0 !important;
-    padding-top: 4px !important;
-}
-
-
-        
+        .club-composer {
+            display: flex;
+            gap: 8px;
+            padding: 10px 12px calc(12px + env(safe-area-inset-bottom));
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+            flex-shrink: 0;
+        }
     </style>
 
 
