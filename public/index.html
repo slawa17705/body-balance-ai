@@ -393,9 +393,10 @@
 
         .app-header {
             margin-top: 0 !important;
-            padding-top: 4px !important;
-            padding-bottom: 10px !important;
+            padding-top: 16px !important;
+            padding-bottom: 12px !important;
         }
+
 
 
 
@@ -504,23 +505,25 @@
         }
 
 
-        /* Золотое зеркало (яркий контрастный перелив золота + рубин #590620) */
+        /* Золотое зеркало (исходный глубокий благородный цвет #3d2100 + рубин #3b0416) */
         body.theme-royal-gold .form-section,
         body.theme-royal-gold .side-drawer,
         body.theme-royal-gold .modal-content {
-            background-color: #6b3c00 !important;
+            background-color: #3d2100 !important;
             background-image:
-                radial-gradient(ellipse 120% 60% at 85% 12%, rgba(255, 251, 214, 0.85) 0%, rgba(255, 215, 90, 0.45) 24%, transparent 65%),
+                radial-gradient(ellipse 130% 65% at 88% 12%, rgba(255, 253, 232, 0.92) 0%, rgba(255, 226, 112, 0.55) 18%, rgba(196, 128, 10, 0.15) 45%, transparent 70%),
                 linear-gradient(135deg,
-                    #3b1e00 0%,
-                    #8f5400 20%,
-                    #e5a419 36%,
-                    #fff7cc 44%,
-                    #f5be3b 52%,
-                    #7a4400 68%,
-                    #3d1f00 84%,
-                    #c9850c 95%,
-                    #522b00 100%) !important;
+                    #241100 0%,
+                    #6b3c00 18%,
+                    #d48c0e 32%,
+                    #fffbe6 38%,
+                    #ffd966 43%,
+                    #522c00 54%,
+                    #261200 72%,
+                    #8f5400 88%,
+                    #ffe680 96%,
+                    #361b00 100%) !important;
+
             border-top: 2px solid #fffdf0 !important;
             border-left: 2px solid #f7ca54 !important;
             border-right: 2px solid #2b1500 !important;
@@ -1078,12 +1081,10 @@
 
             <!-- КАБИНЕТ АДМИНИСТРАТОРА -->
             <div id="admin-cabinet-view" style="display: none;">
-                <div class="drawer-card" style="padding: 14px; margin-bottom: 14px;">
-                    <div style="font-size: 14px; font-weight: 700; color: #fde68a; margin-bottom: 4px;">👑 Кабинет администратора «Баланс тела»</div>
-                    <div style="font-size: 12.5px; color: #f8fafc; line-height: 1.45;">
-                        Прямой доступ ко всем инструментам управления, модерации клуба и тестовому режиму пользователя.
-                    </div>
+                <div class="drawer-card" style="display: flex; align-items: center; min-height: 54px; padding: 14px 16px; margin-bottom: 10px; font-size: 14px; font-weight: 700; color: #fde68a;">
+                    👑 Кабинет администратора «Баланс тела»
                 </div>
+
 
                 <div style="display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 14px;">
                     <button type="button" id="admin-open-pult-btn" class="drawer-btn" style="display: flex !important; width: 100%; min-height: 54px; margin: 0; padding: 14px 16px; font-size: 14px; font-weight: 700; align-items: center; justify-content: space-between;">
@@ -1410,48 +1411,44 @@
                     <button type="button" class="ai-button btn-energy" id="energy-btn" style="display: none;"></button>
                 </div>
 
-            </div>
-        </main>
+                      </div>
 
-
-        <section class="seo-guide"
-            style="margin-top: 24px; padding: 14px 18px; border-radius: 16px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); font-size: 14px; line-height: 1.6; color: #cbd5e1;">
-            <details style="cursor: pointer;">
-                <summary
-                    style="list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; outline: none; font-weight: 600; font-size: 14px; color: #38bdf8;">
-                    <h2 style="font-size: 14px; font-weight: 400; color: #ffffff; margin: 0; line-height: 1.45;">
-                        Как работает система «Баланс тела»: фитнес, диета и режим дня
-                    </h2>
-                    <span style="color: #38bdf8; font-size: 14px; flex-shrink: 0;">▼</span>
-                </summary>
-                <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.08);">
-                    <p style="margin-bottom: 12px;">
-                        Чтобы безопасно <strong>сбросить вес</strong>, укрепить здоровье или набрать мышечную массу без
-                        срывов и вреда для суставов, организму нужен единый цикл адаптации — <strong>8 недель (60
-                            дней)</strong>. Междисциплинарный ИИ-консилиум анализирует ваш возраст, рост, вес, индекс
-                        массы тела (ИМТ) и медицинские ограничения.
-                    </p>
-                    <ul style="margin-bottom: 16px; padding-left: 20px;">
-                        <li><strong>Адаптивный фитнес и ЛФК:</strong> 3 сбалансированные тренировки в неделю без опасных
-                            осевых нагрузок с расчётом целевой пульсовой зоны.</li>
-                        <li><strong>Персональная диета и расчёт КБЖУ:</strong> точная норма калорий, белков, жиров,
-                            углеводов и воды из простых магазинных продуктов.</li>
-                        <li><strong>Циркадный распорядок дня:</strong> синхронизация сна, приёмов пищи и тренировок для
-                            стабильной энергии без выгорания.</li>
-                    </ul>
-                    <details style="cursor: pointer; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 12px;">
-                        <summary style="font-weight: 600; color: #38bdf8;">Частые вопросы: можно ли сбросить вес при
-                            травмах и без строгих диет?</summary>
-                        <p style="margin-top: 8px;">
-                            Да. При составлении рациона учитываются гастроэнтерологические особенности и пищевые
-                            привычки, а в фитнес-программе исключаются упражнения, создающие риск при указанных травмах
-                            позвоночника или суставов. Программа фиксируется на 60 дней, чтобы тело успело перестроить
-                            обмен веществ.
+            <section class="seo-guide"
+                style="margin-top: 16px; padding: 13px 16px; border-radius: 14px; font-size: 13.5px; line-height: 1.55;">
+                <details style="cursor: pointer;">
+                    <summary
+                        style="list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; outline: none; font-weight: 600; font-size: 13.5px; color: #ffffff;">
+                        <h2 style="font-size: 13.5px; font-weight: 400; color: #ffffff; margin: 0; line-height: 1.45;">
+                            Как работает система «Баланс тела»: фитнес, диета и режим дня
+                        </h2>
+                        <span style="color: #ffd966; font-size: 13px; flex-shrink: 0;">▼</span>
+                    </summary>
+                    <div style="margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.16); color: #f8fafc;">
+                        <p style="margin-bottom: 10px;">
+                            Чтобы безопасно <strong>сбросить вес</strong>, укрепить здоровье или набрать мышечную массу без
+                            срывов и вреда для суставов, организму нужен единый цикл адаптации — <strong>8 недель (60
+                                дней)</strong>. Система анализирует ваш возраст, рост, вес, индекс массы тела (ИМТ) и особенности здоровья.
                         </p>
-                    </details>
-                </div>
-            </details>
-        </section>
+                        <ul style="margin-bottom: 12px; padding-left: 20px;">
+                            <li><strong>Адаптивный фитнес и ЛФК:</strong> 3 сбалансированные тренировки в неделю без опасных
+                                осевых нагрузок.</li>
+                            <li><strong>Персональная диета и расчёт калорий:</strong> точная норма калорий и воды из простых магазинных продуктов.</li>
+                            <li><strong>Циркадный распорядок дня:</strong> синхронизация сна, приёмов пищи и тренировок для
+                                стабильной энергии без выгорания.</li>
+                        </ul>
+                        <details style="cursor: pointer; border-top: 1px solid rgba(255,255,255,0.14); padding-top: 10px;">
+                            <summary style="font-weight: 600; color: #ffd966;">Частые вопросы: можно ли сбросить вес при
+                                травмах и без строгих диет?</summary>
+                            <p style="margin-top: 8px;">
+                                Да. При составлении рациона учитываются пищевые привычки, а в тренировках исключаются упражнения, создающие риск при указанных травмах
+                                позвоночника или суставов. Программа фиксируется на 60 дней, чтобы тело успело перестроить
+                                обмен веществ.
+                            </p>
+                        </details>
+                    </div>
+                </details>
+            </section>
+        </main>
 
 
         <footer style="max-width: 760px; margin: 18px auto 28px; text-align: center; font-size: 12px; color: rgba(255, 255, 255, 0.8); white-space: normal; padding: 8px 16px;">
