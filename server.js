@@ -195,8 +195,8 @@ async function resolveIpLocation(ip) {
     const cleanIp = String(ip || '').replace(/^::ffff:/, '').trim();
     if (!cleanIp || cleanIp === 'unknown' || cleanIp === '127.0.0.1' || cleanIp === '::1') return '';
     if (ipGeoCache.has(cleanIp)) return ipGeoCache.get(cleanIp);
-        const resp = await axios.get('http://ip-api.com' + encodeURIComponent(cleanIp) + '?lang=ru&fields=status,country,city', { timeout: 2500 });
-
+    try {
+        const resp = await axios.get('http://' + '://ip-api.com' + encodeURIComponent(cleanIp) + '?lang=ru&fields=status,country,city', { timeout: 2500 });
         if (resp?.data?.status === 'success') {
             const loc = [resp.data.country, resp.data.city].filter(Boolean).join(', ');
             if (loc) {
@@ -207,6 +207,7 @@ async function resolveIpLocation(ip) {
     } catch (e) {}
     return cleanIp;
 }
+
 
 function upsertUserMeta(req, extra = {}) {
     try {
