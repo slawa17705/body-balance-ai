@@ -1801,7 +1801,12 @@ const _origFetch = window.fetch;
 window.fetch = function(url, opts = {}) {
     if (typeof url === 'string' && url.startsWith('/api/')) {
         const papaKey = localStorage.getItem('bt_papa_key');
-        const extra = papaKey ? { 'x-device-id': myDeviceId, 'x-mentor-key': papaKey } : { 'x-device-id': myDeviceId };
+        const hwHash = window.btHardwareHash || '';
+        const cid = window.btFullServerClientId || localStorage.getItem('bt_server_cid') || '';
+        const extra = { 'x-device-id': myDeviceId };
+        if (hwHash) extra['x-hw-hash'] = hwHash;
+        if (cid) extra['x-client-id'] = cid;
+        if (papaKey) extra['x-mentor-key'] = papaKey;
         opts.headers = Object.assign({}, opts.headers, extra);
     }
     return _origFetch.call(this, url, opts);
@@ -3341,9 +3346,22 @@ if (shouldInvalidatePlanCache) {
                 }
 
 
-
                 let isVerifiedAdmin = false;
+                if (new URLSearchParams(window.location.search).has('papa')) {
+                    localStorage.removeItem('bt_admin_test_mode');
+                }
                 let adminUserTestMode = localStorage.getItem('bt_admin_test_mode') === '1';
+
+                if ((localStorage.getItem('bt_papa_key') || new URLSearchParams(window.location.search).has('papa')) && !adminUserTestMode) {
+                    const fView = document.getElementById('questionnaire-view');
+                    const aView = document.getElementById('active-day-view');
+                    const admView = document.getElementById('admin-cabinet-view');
+                    const tEl = document.getElementById('main-card-title');
+                    if (fView) fView.style.display = 'none';
+                    if (aView) aView.style.display = 'none';
+                    if (admView) admView.style.display = 'block';
+                    if (tEl) tEl.textContent = '👑 Кабинет админа';
+                }
 
                 function refreshMainScreenMode() {
                     const plans = getSavedPlansMap();
@@ -4573,7 +4591,78 @@ if (shouldInvalidatePlanCache) {
                 }
 
                 const userIdBadge = document.getElementById('user-id-badge');
-                var fullServerClientId = localStorage.getItem('bt_server_cid') || '';
+                             var fullServerClientId = localStorage.getItem('bt_server_cid') || '';
+
+                function getDeviceHardwareHash() {
+                    try {
+                        let glInfo = '';
+                        try {
+                            const c = document.createElement('canvas');
+                            const gl = c.getContext('webgl') || c.getContext('experimental-webgl');
+                            if (gl) {
+                                const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+                                glInfo = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '') : String(gl.getParameter(gl.RENDERER) || '');
+                            }
+                        } catch (e) {}
+
+                        const rawParts = [
+                            screen.width + 'x' + screen.height,
+                            window.devicePixelRatio || 1,
+                            navigator.platform || '',
+                            navigator.hardwareConcurrency || 0,
+                            navigator.deviceMemory || 0,
+                            Intl.DateTimeFormat().resolvedOptions().timeZone || '',
+                            (navigator.languages && navigator.languages.join(',')) || navigator.language || '',
+                            glInfo
+                        ].join('|');
+
+                        let hash = 2166136261;
+                        for (let i = 0; i < rawParts.length; i++) {
+                            hash ^= rawParts.charCodeAt(i);
+                            hash = Math.imul(hash, 16777619);
+                        }
+                        return 'hw_' + (hash >>> 0).toString(16).padStart(8, '0');
+                    } catch (e) {
+                        return '';
+                    }
+                }
+
+                window.btHardwareHash = getDeviceHardwareHash();
+
+                async function tryRestorePlanFromHardware() {
+                    if (isVerifiedAdmin && !adminUserTestMode) return;
+                    const existingPlans = getSavedPlansMap();
+                    if (Object.keys(existingPlans).length > 0) return;
+                    try {
+                        const res = await fetch('/api/restore-plan', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                hwHash: window.btHardwareHash,
+                                clientId: fullServerClientId
+                            })
+                        });
+                        const data = await res.json();
+                        if (data && data.success && data.restored) {
+                            if (data.clientId) {
+                                fullServerClientId = data.clientId;
+                                window.btFullServerClientId = data.clientId;
+                                localStorage.setItem('bt_server_cid', data.clientId);
+                            }
+                            if (data.profile) {
+                                localStorage.setItem('bt_user_profile', JSON.stringify(data.profile));
+                            }
+                            if (data.cycleStart) {
+                                localStorage.setItem('bt_cycle_start', String(data.cycleStart));
+                            }
+                            if (data.plans && typeof data.plans === 'object') {
+                                localStorage.setItem('bt_saved_plans', JSON.stringify(data.plans));
+                            }
+                            refreshMainScreenMode();
+                        }
+                    } catch (e) {}
+                }
+                setTimeout(tryRestorePlanFromHardware, 250);
 
                 function updateTopIdBadge(cid) {
                     if (!userIdBadge || !cid) return;
