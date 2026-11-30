@@ -4089,13 +4089,8 @@ if (shouldInvalidatePlanCache) {
                     }
                 }
 
-                const isStandaloneApp = window.matchMedia('(display-mode: standalone)').matches
-                    || window.navigator.standalone === true
-                    || document.referrer.includes('android-app://');
                 const installBarEl = document.getElementById('install-bar');
-                if (isStandaloneApp && installBarEl) {
-                    installBarEl.style.display = 'none';
-                }
+
 
                 // ==================== ВСТРОЕННЫЙ БРАУЗЕР ВНУТРИ ПРИЛОЖЕНИЯ ====================
                 function openInAppBrowser(rawUrl) {
