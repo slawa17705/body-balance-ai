@@ -660,20 +660,33 @@
         .drawer-btn::before {
             content: "";
             position: absolute;
-            inset: 0;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            left: 0;
             pointer-events: none;
             z-index: 1;
-            background: linear-gradient(
-                115deg,
-                transparent calc(var(--mx, 65%) - 45%),
-                rgba(255, 255, 255, 0.12) calc(var(--mx, 65%) - 22%),
-                rgba(255, 255, 255, 0.42) var(--mx, 65%),
-                rgba(255, 255, 255, 0.12) calc(var(--mx, 65%) + 22%),
-                transparent calc(var(--mx, 65%) + 45%)
+            background: -webkit-radial-gradient(
+                var(--mx, 65%) var(--my, 30%),
+                circle,
+                rgba(255, 255, 255, 0.34) 0%,
+                rgba(255, 255, 255, 0.12) 45%,
+                transparent 80%
             );
-
+            background: radial-gradient(
+                circle 260px at var(--mx, 65%) var(--my, 30%),
+                rgba(255, 255, 255, 0.34) 0%,
+                rgba(255, 255, 255, 0.12) 45%,
+                transparent 80%
+            );
             mix-blend-mode: overlay;
+            -webkit-transform: translate3d(0, 0, 0);
+            transform: translate3d(0, 0, 0);
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
         }
+
+
 
 
 
@@ -843,28 +856,9 @@ body.theme-royal-gold .day-card {
 .mirror-surface::after,
 .form-section::after,
 body.theme-royal-gold .day-card::after {
-    content: "";
-    position: absolute;
-    top: -35%;
-    left: -35%;
-    width: 170%;
-    height: 170%;
-    pointer-events: none;
-    z-index: 1;
-    background: radial-gradient(
-        circle at 50% 45%,
-        rgba(255, 255, 255, 0.55) 0%,
-        rgba(255, 248, 215, 0.26) 22%,
-        rgba(255, 255, 255, 0) 54%
-    );
-    mix-blend-mode: screen;
-    opacity: 1;
-    will-change: transform;
-    -webkit-transition: none !important;
-    transition: none !important;
-    -webkit-transform: translate3d(var(--gx, 18px), var(--gy, -14px), 0);
-    transform: translate3d(var(--gx, 18px), var(--gy, -14px), 0);
+    display: none !important;
 }
+
 
 
 
@@ -4784,7 +4778,10 @@ footer a, .footer a, [class*="footer"] a {
         const cy = Math.max(-1, Math.min(1, ny));
         root.style.setProperty('--gx', (cx * 95).toFixed(1) + 'px');
         root.style.setProperty('--gy', (cy * 95).toFixed(1) + 'px');
+        root.style.setProperty('--mx', Math.round((cx + 1) * 50) + '%');
+        root.style.setProperty('--my', Math.round((cy + 1) * 50) + '%');
     }
+
 
     function handleOrientation(e) {
         if (e.gamma === null || e.beta === null) return;
