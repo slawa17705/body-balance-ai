@@ -575,7 +575,7 @@
             pointer-events: none !important;
         }
 
-        /* Поля и кнопки в золотой теме */
+        /* Поля и кнопки в золотой теме (первоначальный глянцевый королевский рубин) */
         body.theme-royal-gold input[type="text"],
         body.theme-royal-gold input[type="number"],
         body.theme-royal-gold input[type="email"],
@@ -596,17 +596,18 @@
         body.theme-royal-gold .modal-btn,
         body.theme-royal-gold .modal-close,
         body.theme-royal-gold .drawer-close {
-            background: #590620 !important;
-            background-image: none !important;
+            background-color: #3b0416 !important;
+            background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.04) 48%, rgba(15, 0, 5, 0.45) 100%) !important;
             opacity: 1 !important;
-            border: 1px solid rgba(255, 210, 220, 0.5) !important;
-            border-top: 1.5px solid rgba(255, 255, 255, 0.85) !important;
-            box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.4), inset 0 -4px 8px rgba(15, 0, 5, 0.75), 0 6px 14px rgba(40, 2, 14, 0.42) !important;
+            border: 1px solid rgba(255, 215, 160, 0.55) !important;
+            border-top: 1.5px solid rgba(255, 250, 230, 0.9) !important;
+            box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.5), inset 0 -5px 10px rgba(15, 0, 5, 0.85), 0 6px 14px rgba(35, 2, 12, 0.5) !important;
             color: #ffffff !important;
             -webkit-text-fill-color: #ffffff !important;
             font-weight: 400 !important;
             text-shadow: none !important;
         }
+
 
         body.theme-royal-gold .radio-option input:checked + .radio-content,
         body.theme-royal-gold input:focus,
@@ -614,11 +615,13 @@
         body.theme-royal-gold textarea:focus,
         body.theme-royal-gold .drawer-btn:hover,
         body.theme-royal-gold .install-icon-btn:hover {
-            background: #590620 !important;
-            border: 2px solid #ffffff !important;
-            box-shadow: inset 0 3px 8px rgba(15, 0, 5, 0.8) !important;
+            background-color: #2b0210 !important;
+            background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(15, 0, 5, 0.6) 100%) !important;
+            border: 2px solid #fff7cc !important;
+            box-shadow: inset 0 3px 8px rgba(10, 0, 4, 0.9), 0 0 12px rgba(255, 230, 140, 0.35) !important;
             outline: none !important;
         }
+
 
         body.theme-royal-gold select option {
             background: #590620 !important;
@@ -682,24 +685,27 @@
             text-shadow: 0 1px 3px rgba(5, 15, 35, 0.9) !important;
         }
 
-        /* Живой зеркальный блик на карточке и кнопках */
-        .form-section::before,
-        .radio-content::before,
-        .ai-button::before,
-        .burger-btn::before,
-        .drawer-btn::before {
+         /* Живой зеркальный блик на карточке при повороте (чёткий перелив без тормозов) */
+        .form-section {
+            transform: translateZ(0);
+            will-change: transform;
+        }
+
+        .form-section::before {
             content: "";
             position: absolute;
             inset: 0;
             pointer-events: none;
             z-index: 1;
             background: radial-gradient(
-                circle 280px at var(--mx, 65%) var(--my, 30%),
-                rgba(255, 255, 255, 0.24) 0%,
-                rgba(255, 255, 255, 0.08) 42%,
-                rgba(255, 255, 255, 0) 75%
+                circle 360px at var(--mx, 65%) var(--my, 30%),
+                rgba(255, 255, 255, 0.48) 0%,
+                rgba(255, 248, 220, 0.20) 38%,
+                rgba(255, 255, 255, 0) 72%
             );
+            mix-blend-mode: soft-light;
         }
+
 
         /* Модальные окна и контрастный фон */
         .modal,
@@ -3334,7 +3340,9 @@ if (shouldInvalidatePlanCache) {
                     const titleEl = document.getElementById('main-card-title');
                     const badgeEl = document.getElementById('active-day-badge');
 
+                    const burgerEl = document.getElementById('burger-btn');
                     if (isVerifiedAdmin && !adminUserTestMode) {
+                        if (burgerEl) burgerEl.style.display = 'none';
                         if (adminView) adminView.style.display = 'block';
                         if (adminTestBanner) adminTestBanner.style.display = 'none';
                         if (activeView) activeView.style.display = 'none';
@@ -3343,7 +3351,9 @@ if (shouldInvalidatePlanCache) {
                         return;
                     }
 
+                    if (burgerEl) burgerEl.style.display = 'flex';
                     if (adminView) adminView.style.display = 'none';
+
                     if (adminTestBanner) adminTestBanner.style.display = (isVerifiedAdmin && adminUserTestMode) ? 'flex' : 'none';
 
                     if (!hasPlans || forceFormMode) {
@@ -4631,15 +4641,37 @@ footer a, .footer a, [class*="footer"] a {
     let gyroActive = false;
     let lastGamma = null;
     let lastBeta = null;
+    let rafPending = false;
+    let targetNx = 0.3;
+    let targetNy = -0.3;
+    let isScrolling = false;
+    let scrollTimer = null;
 
-    function setGlareOffset(nx, ny) {
-        const cx = Math.max(-1, Math.min(1, nx));
-        const cy = Math.max(-1, Math.min(1, ny));
-        root.style.setProperty('--gx', (cx * 95).toFixed(1) + 'px');
-        root.style.setProperty('--gy', (cy * 95).toFixed(1) + 'px');
+    window.addEventListener('scroll', () => {
+        isScrolling = true;
+        clearTimeout(scrollTimer);
+        scrollTimer = setTimeout(() => { isScrolling = false; }, 140);
+    }, { passive: true });
+
+    function flushGlare() {
+        rafPending = false;
+        if (isScrolling) return;
+        const cx = Math.max(-1, Math.min(1, targetNx));
+        const cy = Math.max(-1, Math.min(1, targetNy));
         root.style.setProperty('--mx', Math.round((cx + 1) * 50) + '%');
         root.style.setProperty('--my', Math.round((cy + 1) * 50) + '%');
     }
+
+    function setGlareOffset(nx, ny) {
+        if (isScrolling) return;
+        targetNx = nx;
+        targetNy = ny;
+        if (!rafPending) {
+            rafPending = true;
+            requestAnimationFrame(flushGlare);
+        }
+    }
+
 
 
     function handleOrientation(e) {
@@ -4666,10 +4698,13 @@ footer a, .footer a, [class*="footer"] a {
                 .catch(() => {});
         } else {
             window.addEventListener('deviceorientation', handleOrientation, true);
+            window.addEventListener('deviceorientationabsolute', handleOrientation, true);
         }
     }
 
     window.addEventListener('deviceorientation', handleOrientation, true);
+    window.addEventListener('deviceorientationabsolute', handleOrientation, true);
+
 
     document.addEventListener('mousemove', function(e) {
         if (gyroActive) return;
