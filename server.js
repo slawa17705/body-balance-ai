@@ -190,6 +190,24 @@ const cacheStore = createCacheStore(CACHE_FILE);
 const { loadCache, updateCache } = cacheStore;
 const userProfilesStore = createCacheStore(USER_PROFILES_FILE);
 
+const ipGeoCache = new Map();
+async function resolveIpLocation(ip) {
+    const cleanIp = String(ip || '').replace(/^::ffff:/, '').trim();
+    if (!cleanIp || cleanIp === 'unknown' || cleanIp === '127.0.0.1' || cleanIp === '::1') return '';
+    if (ipGeoCache.has(cleanIp)) return ipGeoCache.get(cleanIp);
+    try {
+        const resp = await axios.get(`http://ip-api.com{encodeURIComponent(cleanIp)}?lang=ru&fields=status,country,city`, { timeout: 2500 });
+        if (resp?.data?.status === 'success') {
+            const loc = [resp.data.country, resp.data.city].filter(Boolean).join(', ');
+            if (loc) {
+                ipGeoCache.set(cleanIp, loc);
+                return loc;
+            }
+        }
+    } catch (e) {}
+    return cleanIp;
+}
+
 function upsertUserMeta(req, extra = {}) {
     try {
         const clientId = req.coreClientKey;
@@ -197,9 +215,17 @@ function upsertUserMeta(req, extra = {}) {
         const now = Date.now();
         const rawIp = String(req.ip || req.socket?.remoteAddress || 'unknown').split(',').shift().trim();
         const u = extra.userData || req.body?.userData || null;
+        const incomingName = u && typeof u === 'object' && u.name ? String(u.name).trim().slice(0, 40) : '';
+        const isAnonIncoming = !incomingName || ['Без имени', 'Участник (чат)', 'Участник (Push)'].includes(incomingName);
 
+        let shouldResolveGeo = false;
         userProfilesStore.updateCache((profiles) => {
-            const prev = profiles[clientId] || {
+            const existing = profiles[clientId];
+            if (existing?.isDeleted) return;
+
+            if (!existing && !extra.hasProgram && isAnonIncoming) return;
+
+            const prev = existing || {
                 clientId,
                 firstSeenAt: now,
                 status: 'visited',
@@ -207,10 +233,13 @@ function upsertUserMeta(req, extra = {}) {
                 resetAt: 0
             };
             prev.lastSeenAt = now;
-            if (rawIp && rawIp !== 'unknown') prev.lastIp = rawIp;
+            if (rawIp && rawIp !== 'unknown') {
+                if (prev.lastIp !== rawIp || !prev.location) shouldResolveGeo = true;
+                prev.lastIp = rawIp;
+            }
 
             if (u && typeof u === 'object') {
-                if (u.name && String(u.name).trim()) prev.name = String(u.name).trim().slice(0, 40);
+                if (!isAnonIncoming) prev.name = incomingName;
                 if (u.gender === 'male' || u.gender === 'female') prev.gender = u.gender;
                 if (Number(u.age) > 0) prev.age = Number(u.age);
                 if (u.goal) prev.goal = String(u.goal).slice(0, 32);
@@ -229,8 +258,20 @@ function upsertUserMeta(req, extra = {}) {
 
             profiles[clientId] = prev;
         });
+
+        if (shouldResolveGeo && rawIp && rawIp !== 'unknown') {
+            resolveIpLocation(rawIp).then((loc) => {
+                if (!loc) return;
+                userProfilesStore.updateCache((profiles) => {
+                    if (profiles[clientId] && !profiles[clientId].isDeleted) {
+                        profiles[clientId].location = loc;
+                    }
+                });
+            }).catch(() => {});
+        }
     } catch (e) {}
 }
+
 
 app.use('/api/', (req, res, next) => {
     if (!req.path.startsWith('/mentor/')) {
@@ -2193,12 +2234,12 @@ app.post('/api/' + 'client-ping', (req, res) => {
 
 function pruneAnonymousVisits() {
     try {
-        const cutoff = Date.now() - 15 * 60 * 1000;
         userProfilesStore.updateCache((profiles) => {
             for (const [cid, p] of Object.entries(profiles)) {
                 if (!p) { delete profiles[cid]; continue; }
-                const noName = !p.name || String(p.name).trim() === '' || p.name === 'Без имени';
-                if (!p.hasProgram && !p.isBanned && noName && Number(p.lastSeenAt || 0) < cutoff) {
+                const cleanName = String(p.name || '').trim();
+                const isAnonName = !cleanName || ['Без имени', 'Участник (чат)', 'Участник (Push)'].includes(cleanName);
+                if (!p.hasProgram && !p.isBanned && !p.isDeleted && isAnonName) {
                     delete profiles[cid];
                 }
             }
@@ -2218,7 +2259,7 @@ app.post('/api/mentor/' + 'users-stats', (req, res) => {
     const now = Date.now();
 
     const todayStr = new Date(now).toISOString().slice(0, 10);
-    const list = Object.values(profiles).map((p) => {
+    const list = Object.values(profiles).filter((p) => p && !p.isDeleted).map((p) => {
         let dayNumber = null;
         if (p.hasProgram && p.cycleStart) {
             const diffDays = Math.floor((now - Number(p.cycleStart)) / (24 * 60 * 60 * 1000)) + 1;
@@ -2230,6 +2271,7 @@ app.post('/api/mentor/' + 'users-stats', (req, res) => {
             gender: p.gender || '—',
             age: p.age || '—',
             goal: p.goal || '—',
+            location: p.location || p.lastIp || '—',
             firstSeenAt: p.firstSeenAt || 0,
             lastSeenAt: p.lastSeenAt || 0,
             cycleStart: p.cycleStart || 0,
@@ -2240,6 +2282,7 @@ app.post('/api/mentor/' + 'users-stats', (req, res) => {
             resetAt: p.resetAt || 0
         };
     }).sort((a, b) => (b.lastSeenAt || 0) - (a.lastSeenAt || 0));
+
 
 
     const summary = {
@@ -2330,14 +2373,33 @@ app.post('/api/mentor/' + 'delete-user', (req, res) => {
         });
     } catch (e) {}
 
+        try {
+        const chats = loadVipChats();
+        if (chats[targetId]) {
+            delete chats[targetId];
+            saveVipChats(chats);
+        }
+    } catch (e) {}
+
+    try {
+        updatePushSubs((subs) => {
+            for (const [k, v] of Object.entries(subs)) {
+                if (k === targetId || 'push_' + k === targetId || (targetProfile?.name && v?.userData?.name === targetProfile.name)) {
+                    delete subs[k];
+                }
+            }
+        });
+    } catch (e) {}
+
     try {
         userProfilesStore.updateCache((profiles) => {
-            delete profiles[targetId];
+            profiles[targetId] = { clientId: targetId, isDeleted: true, deletedAt: Date.now() };
         });
     } catch (e) {}
 
     res.json({ success: true, clientId: targetId });
 });
+
 
 
 app.post('/api/mentor/' + 'ban-user', (req, res) => {
