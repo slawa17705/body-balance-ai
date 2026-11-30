@@ -1,5 +1,5 @@
 {
-  "name": "Пульт наставника — Баланс тела",
+  "name": "Пульт наставника — Баланс Тела",
   "short_name": "Пульт",
   "start_url": "/pult-9842-rasim.html",
   "scope": "/pult-9842-rasim.html",
@@ -8,14 +8,11 @@
   "theme_color": "#0f172a",
   "icons": [
     {
-      "src": "/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
       "src": "/icon-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }
+
