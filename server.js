@@ -242,16 +242,32 @@ function upsertUserMeta(req, extra = {}) {
             const existing = profiles[clientId];
             if (existing?.isDeleted) return;
 
-            if (!existing && !extra.hasProgram && isAnonIncoming) return;
+            if (!existing && !extra.hasProgram) return;
 
-            const prev = existing || {
+            if (extra.hasProgram && (!isAnonIncoming || (rawIp && rawIp !== 'unknown'))) {
+                const normName = incomingName.toLowerCase();
+                for (const [otherId, other] of Object.entries(profiles)) {
+                    if (otherId === clientId || !other || other.isDeleted || other.isBanned) continue;
+                    const sameName = !isAnonIncoming && other.name && String(other.name).trim().toLowerCase() === normName;
+                    const sameIp = rawIp && rawIp !== 'unknown' && other.lastIp === rawIp && (!other.name || sameName || isAnonIncoming);
+                    if (sameName || sameIp) {
+                        if (!existing) {
+                            profiles[clientId] = Object.assign({}, other, { clientId });
+                        }
+                        delete profiles[otherId];
+                    }
+                }
+            }
+
+            const prev = profiles[clientId] || existing || {
                 clientId,
                 firstSeenAt: now,
-                status: 'visited',
+                status: 'active',
                 hasProgram: false,
                 resetAt: 0
             };
             prev.lastSeenAt = now;
+
             if (rawIp && rawIp !== 'unknown') {
                 if (prev.lastIp !== rawIp || !prev.location) shouldResolveGeo = true;
                 prev.lastIp = rawIp;
@@ -2255,17 +2271,42 @@ app.post('/api/' + 'client-ping', (req, res) => {
 function pruneAnonymousVisits() {
     try {
         userProfilesStore.updateCache((profiles) => {
+            const anonNames = new Set(['без имени', 'участник (чат)', 'участник (push)', 'получил программу', 'участник', 'клиент']);
             for (const [cid, p] of Object.entries(profiles)) {
                 if (!p) { delete profiles[cid]; continue; }
-                const cleanName = String(p.name || '').trim();
-                const isAnonName = !cleanName || ['Без имени', 'Участник (чат)', 'Участник (Push)'].includes(cleanName);
-                if (!p.hasProgram && !p.isBanned && !p.isDeleted && isAnonName) {
+                if (p.isDeleted) continue;
+                const cleanName = String(p.name || '').trim().toLowerCase();
+                const isAnon = !cleanName || anonNames.has(cleanName);
+                if ((!p.hasProgram || isAnon) && !p.isBanned) {
                     delete profiles[cid];
                 }
+            }
+
+            const seenByName = new Map();
+            const seenByIp = new Map();
+            const sorted = Object.entries(profiles)
+                .filter(([, p]) => p && !p.isDeleted)
+                .sort((a, b) => (b[1].lastSeenAt || b[1].cycleStart || 0) - (a[1].lastSeenAt || a[1].cycleStart || 0));
+
+            for (const [cid, p] of sorted) {
+                if (p.isBanned) continue;
+                const normName = String(p.name || '').trim().toLowerCase();
+                const normIp = String(p.lastIp || '').trim();
+                if (normName && seenByName.has(normName)) {
+                    delete profiles[cid];
+                    continue;
+                }
+                if (normIp && normIp !== 'unknown' && seenByIp.has(normIp)) {
+                    delete profiles[cid];
+                    continue;
+                }
+                if (normName) seenByName.set(normName, cid);
+                if (normIp && normIp !== 'unknown') seenByIp.set(normIp, cid);
             }
         });
     } catch (e) {}
 }
+
 
 app.post('/api/mentor/' + 'users-stats', async (req, res) => {
     if (!verifyMentorPassword(req)) {
