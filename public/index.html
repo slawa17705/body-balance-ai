@@ -932,15 +932,14 @@
 
 
 
-        <!-- 2. Мои программы (Архив) -->
+              <!-- 2. Мои программы на неделю (Этапы 1–3, Недели 1–9, Режим и Список продуктов) -->
         <div class="drawer-card">
-            <h4 id="lbl-archive">📂 Мои программы</h4>
+            <h4 id="lbl-archive">📂 Мои программы на неделю</h4>
             <div id="archive-list" style="font-size: 12px; color: #94a3b8;">Пока нет сохранённых планов</div>
             <button type="button" class="drawer-btn" id="open-shopping-btn" style="margin-top: 8px; justify-content: center;">
                 <span>🛒 Список продуктов на 7 дней</span>
             </button>
         </div>
-
 
         <!-- 3. Календарь активности (5 дней) -->
         <div class="drawer-card">
@@ -948,29 +947,12 @@
             <div class="checkin-grid" id="checkin-grid"></div>
             <button type="button" class="drawer-btn" id="checkin-review-btn"
                 style="margin-top: 10px; justify-content: center; background: #0284c7; border-color: #38bdf8;">
-                <span id="lbl-review-btn">📊 Резюме по итогам пройденой недели</span>
+                <span id="lbl-review-btn">📊 Резюме по итогам пройденных 5 дней</span>
             </button>
             <div class="review-box" id="checkin-review-output"></div>
         </div>
 
-        <!-- 4. Напоминание о занятиях -->
-        <div class="drawer-card">
-            <h4 id="lbl-reminder">⏰ Напоминание о тренировках</h4>
-            <div style="display: flex; gap: 8px; align-items: center;">
-                <input type="time" id="reminder-time" value="18:00"
-                    style="padding: 6px; border-radius: 6px; background: #0f172a; color: #fff; border: 1px solid #334155;">
-                <label style="font-size: 12px; display: flex; align-items: center; gap: 5px; cursor: pointer;">
-                    <input type="checkbox" id="reminder-toggle">
-                    <span id="lbl-reminder-on">Вкл</span>
-                </label>
-            </div>
-            <button type="button" class="drawer-btn" id="download-ics-btn">
-                <span id="lbl-ics">📆 Скачать в календарь (.ics)</span>
-                <i class="fas fa-calendar-plus"></i>
-            </button>
-        </div>
-
-        <!-- 4.5. Общий чат участников «Клуб единомышленников» -->
+        <!-- 4. Сообщество -->
         <div class="drawer-card">
             <h4>🤝 Сообщество</h4>
             <button type="button" class="drawer-btn" id="open-club-chat-btn" style="font-weight: 600;">
@@ -979,30 +961,16 @@
             </button>
         </div>
 
-        <!-- 5. Обратная связь (WhatsApp) -->
+        <!-- 5. База знаний и Политика конфиденциальности -->
         <div class="drawer-card">
-            <h4 id="lbl-feedback">💬 Обратная связь</h4>
-
-            <button type="button" class="drawer-btn" id="whatsapp-btn"
-                style="background: #15803d; border-color: #22c55e;">
-                <span id="lbl-wa">Написать пожелания в WhatsApp</span>
-                <i class="fab fa-whatsapp"></i>
-            </button>
-        </div>
-
-        <!-- 6. База знаний / FAQ -->
-        <div class="drawer-card">
-            <h4 id="lbl-blog-title">База знаний / FAQ</h4>
+            <h4 id="lbl-blog-title">❓ Полезная информация</h4>
             <a href="/blog/" id="blog-link" class="drawer-btn" style="text-decoration: none; box-sizing: border-box;">
                 <span id="lbl-blog-desc">Статьи о питании, весе и тренировках</span>
                 <i class="fas fa-book-open"></i>
             </a>
-        </div>
-
-        <!-- 7. Политика конфиденциальности -->
-        <div style="text-align: center; margin-bottom: 12px;">
-            <a href="/privacy.html" style="font-size: 12px; color: #64748b; text-decoration: underline;">
-                Политика конфиденциальности
+            <a href="/privacy.html" class="drawer-btn" style="text-decoration: none; box-sizing: border-box;">
+                <span>🔒 Политика конфиденциальности</span>
+                <span>→</span>
             </a>
         </div>
 
@@ -2436,42 +2404,43 @@ if (shouldInvalidatePlanCache) {
                 function renderArchive() {
                     const box = document.getElementById('archive-list');
                     const t = I18N[currentLang] || I18N.en;
-                    const keys = ['trainer', 'diet', 'energy'];
-                    let html = '';
+                    const plans = getSavedPlansMap();
+                    if (Object.keys(plans).length === 0) {
+                        box.innerHTML = t.emptyArchive;
+                        return;
+                    }
 
-                    keys.forEach((k) => {
-                        const raw = localStorage.getItem('bt_res_' + k);
-                        if (!raw) return;
-                        try {
-                            const parsed = JSON.parse(raw);
-                            if (parsed.text && parsed.version === Number(CLIENT_PLAN_VERSION) && parsed.profileKey === getPlanProfileKey(getFormData()) && (Date.now() - parsed.time) < LOCK_MS) {
-                                const days = Math.ceil((LOCK_MS - (Date.now() - parsed.time)) / 86400000);
-                                html += `<div style="background:#0f172a;padding:8px;border-radius:8px;margin-top:6px;border:1px solid #334155;">
-                                <div style="color:#f8fafc;font-weight:600;margin-bottom:6px;">${t.planNames[k]} (${days} d)</div>
-                                <div style="display:flex;gap:4px;">
-                                    <button type="button" data-act="open" data-k="${k}" class="install-icon-btn">${t.openBtn}</button>
-                                    <button type="button" data-act="txt" data-k="${k}" class="install-icon-btn">.TXT</button>
-                                    <button type="button" data-act="print" data-k="${k}" class="install-icon-btn">${t.printBtn}</button>
-                                </div>
-                            </div>`;
-                            }
-                        } catch (e) { }
+                    const daysLeft = Math.max(1, 61 - getCycleDayNumber());
+                    box.innerHTML = `
+                        <div style="font-size:11.5px;color:#cbd5e1;margin-bottom:6px;">Активный цикл (осталось ${daysLeft} дн.):</div>
+                        <button type="button" id="drawer-weekly-trainer-btn" class="drawer-btn" style="font-weight:700;">
+                            <span>🏋️ План тренировок на неделю</span>
+                            <span>→</span>
+                        </button>
+                        <button type="button" id="drawer-weekly-diet-btn" class="drawer-btn" style="font-weight:700;">
+                            <span>🍽️ Меню на 7 дней (Нед. 1–9)</span>
+                            <span>→</span>
+                        </button>
+                        <button type="button" id="drawer-weekly-energy-btn" class="drawer-btn" style="font-weight:700;">
+                            <span>⚡ Распорядок дня и режим</span>
+                            <span>→</span>
+                        </button>
+                    `;
+
+                    document.getElementById('drawer-weekly-trainer-btn')?.addEventListener('click', () => {
+                        toggleDrawer(false);
+                        openFullWeeklyProgramModal('trainer');
                     });
-
-                    box.innerHTML = html || t.emptyArchive;
-                    box.querySelectorAll('button[data-act]').forEach((btn) => {
-                        btn.addEventListener('click', () => {
-                            const k = btn.dataset.k;
-                            const act = btn.dataset.act;
-                            const parsed = JSON.parse(localStorage.getItem('bt_res_' + k) || '{}');
-                            if (!parsed.text || parsed.profileKey !== getPlanProfileKey(getFormData())) return;
-                            toggleDrawer(false);
-                            if (act === 'open') openResultModal(t.planNames[k], parsed.text, parsed.time);
-                            if (act === 'txt') downloadPlanTxt(t.planNames[k], parsed.text);
-                            if (act === 'print') printPlan(t.planNames[k], parsed.text);
-                        });
+                    document.getElementById('drawer-weekly-diet-btn')?.addEventListener('click', () => {
+                        toggleDrawer(false);
+                        openFullWeeklyProgramModal('diet');
+                    });
+                    document.getElementById('drawer-weekly-energy-btn')?.addEventListener('click', () => {
+                        toggleDrawer(false);
+                        openFullWeeklyProgramModal('energy');
                     });
                 }
+
 
                 // ==================== 3. КАЛЕНДАРЬ АКТИВНОСТИ (5 ДНЕЙ) + НАСТАВНИК ====================
                 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -2685,11 +2654,139 @@ if (shouldInvalidatePlanCache) {
                 });
 
 
-                // ==================== 4. НАПОМИНАНИЯ + .ICS КАЛЕНДАРЬ ====================
+                // ==================== 4. ПОЛНЫЕ НЕДЕЛЬНЫЕ ПРОГРАММЫ ИЗ БУРГЕРА ====================
+                async function openFullWeeklyProgramModal(initialSection = 'trainer') {
+                    const plans = getSavedPlansMap();
+                    if (Object.keys(plans).length === 0) return;
+
+                    const isGold = document.body.classList.contains('theme-royal-gold');
+                    const activeBg = isGold ? '#8f1138' : '#0284c7';
+                    const idleBg = isGold ? '#590620' : '#092347';
+                    const stickyBg = isGold ? '#4a041a' : '#071936';
+
+                    let curStage = getCycleTrainingStageNumber();
+                    let curWeek = getCycleWeekNumber();
+                    let activeText = '';
+                    let activeTitle = '';
+
+                    modalTitle.textContent = '📂 Полный план на неделю';
+                    modalBody.innerHTML = `
+                        <div style="position:sticky;top:-14px;z-index:15;background:${stickyBg};padding:10px 0 12px;margin:-14px 0 12px;border-bottom:1px solid rgba(255,255,255,0.18);">
+                            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px;">
+                                <button type="button" class="wk-sec-btn" data-sec="trainer" style="padding:8px 4px;border-radius:9px;border:1px solid rgba(255,255,255,0.4);background:${idleBg};color:#fff;font-size:12px;font-weight:700;cursor:pointer;">🏋️ Тренировки</button>
+                                <button type="button" class="wk-sec-btn" data-sec="diet" style="padding:8px 4px;border-radius:9px;border:1px solid rgba(255,255,255,0.4);background:${idleBg};color:#fff;font-size:12px;font-weight:700;cursor:pointer;">🍽️ Питание 7 дн.</button>
+                                <button type="button" class="wk-sec-btn" data-sec="energy" style="padding:8px 4px;border-radius:9px;border:1px solid rgba(255,255,255,0.4);background:${idleBg};color:#fff;font-size:12px;font-weight:700;cursor:pointer;">⚡ Режим дня</button>
+                            </div>
+                            <div style="display:flex;gap:6px;">
+                                <button type="button" id="wk-download-txt" style="flex:1;padding:6px 8px;border-radius:8px;border:1px solid rgba(255,255,255,0.35);background:${idleBg};color:#fff;font-size:11.5px;font-weight:600;cursor:pointer;">📥 Скачать .TXT</button>
+                                <button type="button" id="wk-print-btn" style="flex:1;padding:6px 8px;border-radius:8px;border:1px solid rgba(255,255,255,0.35);background:${idleBg};color:#fff;font-size:11.5px;font-weight:600;cursor:pointer;">🖨️ Печать</button>
+                            </div>
+                        </div>
+                        <div id="wk-modal-body-inner"></div>
+                    `;
+
+                    const innerEl = document.getElementById('wk-modal-body-inner');
+                    const secBtns = modalBody.querySelectorAll('.wk-sec-btn');
+
+                    document.getElementById('wk-download-txt')?.addEventListener('click', () => {
+                        if (activeText) downloadPlanTxt(activeTitle, activeText);
+                    });
+                    document.getElementById('wk-print-btn')?.addEventListener('click', () => {
+                        if (activeText) printPlan(activeTitle, activeText);
+                    });
+
+                    async function loadFullTrainerStage(sNum) {
+                        curStage = sNum;
+                        const stages = [
+                            { id: 1, label: 'Этап 1 (Нед. 1–3)' },
+                            { id: 2, label: 'Этап 2 (Нед. 4–6)' },
+                            { id: 3, label: 'Этап 3 (Нед. 7–9)' }
+                        ];
+                        const bar = `<div style="margin-bottom:12px;">
+                            <div style="font-size:11.5px;opacity:0.85;margin-bottom:6px;">💪 Весь 3-дневный цикл выбранного этапа (с техникой):</div>
+                            <div style="display:flex;gap:5px;">${stages.map((st) => `<button type="button" class="wk-st-btn" data-s="${st.id}" style="flex:1;padding:6px 5px;border-radius:8px;border:1px solid ${st.id === curStage ? '#fff' : 'rgba(255,255,255,0.3)'};background:${st.id === curStage ? activeBg : idleBg};color:#fff;font-size:11px;font-weight:700;cursor:pointer;">${st.label}</button>`).join('')}</div>
+                        </div>`;
+
+                        const cached = getSavedTrainingStageText(sNum);
+                        if (cached) {
+                            activeTitle = `План тренировок на неделю (Этап ${sNum})`;
+                            activeText = cached;
+                            innerEl.innerHTML = bar + formatMarkdownToHTML(cached);
+                        } else {
+                            innerEl.innerHTML = bar + `<div style="padding:18px;text-align:center;">⏳ Формируем комплекс упражнений для Этапа ${sNum}...</div>`;
+                            try {
+                                const fresh = await fetchOrLoadTrainingStage(sNum);
+                                if (curStage === sNum) {
+                                    activeTitle = `План тренировок на неделю (Этап ${sNum})`;
+                                    activeText = fresh;
+                                    innerEl.innerHTML = bar + formatMarkdownToHTML(fresh);
+                                }
+                            } catch (e) {
+                                innerEl.innerHTML = bar + `<div style="color:#fca5a5;">⚠️ ${escapeHTML(e.message)}</div>`;
+                            }
+                        }
+                        innerEl.querySelectorAll('.wk-st-btn').forEach((b) => b.addEventListener('click', () => loadFullTrainerStage(Number(b.dataset.s))));
+                    }
+
+                    async function loadFullDietWeek(wNum) {
+                        curWeek = wNum;
+                        const weeksArr = Array.from({ length: 9 }, (_, i) => i + 1);
+                        const bar = `<div style="margin-bottom:12px;">
+                            <div style="font-size:11.5px;opacity:0.85;margin-bottom:6px;">📅 Полное меню на 7 дней и продуктовая корзина:</div>
+                            <div style="display:flex;flex-wrap:wrap;gap:5px;">${weeksArr.map((w) => `<button type="button" class="wk-w-btn" data-w="${w}" style="padding:5px 8px;border-radius:8px;border:1px solid ${w === curWeek ? '#fff' : 'rgba(255,255,255,0.3)'};background:${w === curWeek ? activeBg : idleBg};color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;">Нед. ${w}</button>`).join('')}</div>
+                        </div>`;
+
+                        const cached = getSavedWeekDietText(wNum);
+                        if (cached) {
+                            activeTitle = `Меню на 7 дней (Неделя ${wNum})`;
+                            activeText = cached;
+                            innerEl.innerHTML = bar + formatMarkdownToHTML(cached);
+                        } else {
+                            innerEl.innerHTML = bar + `<div style="padding:18px;text-align:center;">⏳ Составляем уникальное меню на Неделю ${wNum}...</div>`;
+                            try {
+                                const fresh = await fetchOrLoadWeekDiet(wNum);
+                                if (curWeek === wNum) {
+                                    activeTitle = `Меню на 7 дней (Неделя ${wNum})`;
+                                    activeText = fresh;
+                                    innerEl.innerHTML = bar + formatMarkdownToHTML(fresh);
+                                }
+                            } catch (e) {
+                                innerEl.innerHTML = bar + `<div style="color:#fca5a5;">⚠️ ${escapeHTML(e.message)}</div>`;
+                            }
+                        }
+                        innerEl.querySelectorAll('.wk-w-btn').forEach((b) => b.addEventListener('click', () => loadFullDietWeek(Number(b.dataset.w))));
+                    }
+
+                    function switchWkSection(sec) {
+                        secBtns.forEach((b) => {
+                            const on = b.dataset.sec === sec;
+                            b.style.background = on ? activeBg : idleBg;
+                            b.style.borderColor = on ? '#ffffff' : 'rgba(255,255,255,0.35)';
+                        });
+                        if (sec === 'trainer') loadFullTrainerStage(curStage);
+                        else if (sec === 'diet') loadFullDietWeek(curWeek);
+                        else {
+                            activeTitle = 'Распорядок дня и режим';
+                            activeText = plans.energy?.text || '';
+                            innerEl.innerHTML = formatMarkdownToHTML(activeText);
+                        }
+                        modalBody.scrollTop = 0;
+                    }
+
+                    secBtns.forEach((b) => b.addEventListener('click', () => switchWkSection(b.dataset.sec)));
+                    switchWkSection(initialSection);
+
+                    modal.classList.add('open');
+                    modal.setAttribute('aria-hidden', 'false');
+                    document.body.style.overflow = 'hidden';
+                }
+
                 const remTimeInput = document.getElementById('reminder-time');
                 const remToggle = document.getElementById('reminder-toggle');
-                remTimeInput.value = localStorage.getItem('bt_rem_time') || '18:00';
-                remToggle.checked = localStorage.getItem('bt_rem_on') === '1';
+                if (remTimeInput && remToggle) {
+                    remTimeInput.value = localStorage.getItem('bt_rem_time') || '18:00';
+                    remToggle.checked = localStorage.getItem('bt_rem_on') === '1';
+
 
                 remTimeInput.addEventListener('change', () => localStorage.setItem('bt_rem_time', remTimeInput.value));
                 remToggle.addEventListener('change', async () => {
@@ -2715,41 +2812,8 @@ if (shouldInvalidatePlanCache) {
                     }
                 }, 30000);
 
-                document.getElementById('download-ics-btn').addEventListener('click', () => {
-                    const parts = (remTimeInput.value || '18:00').split(':');
-                    const hh = parts.at(0) || '18';
-                    const mm = parts.at(1) || '00';
-                    const d = new Date();
-                    const pad = (n) => String(n).padStart(2, '0');
-                    const dtStart = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(hh)}${pad(mm)}00`;
-                    const ics = [
-                        'BEGIN:VCALENDAR',
-                        'VERSION:2.0',
-                        'PRODID:-//Balans Tela//RU',
-                        'BEGIN:VEVENT',
-                        `DTSTART:${dtStart}`,
-                        'DURATION:PT45M',
-                        'RRULE:FREQ=WEEKLY;BYDAY=MO,WE,FR;COUNT=24',
-                        'SUMMARY:Баланс тела — Тренировка',
-                        'END:VEVENT',
-                        'END:VCALENDAR'
-                    ].join('\r\n');
+                }
 
-                    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
-                    const url = URL.createObjectURL(blob);
-                    const a = document.createElement('a');
-                    a.href = url;
-                    a.download = 'balans-tela-workout.ics';
-                    document.body.appendChild(a);
-                    a.click();
-                    setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 100);
-                });
-
-                // ==================== 5. WHATSAPP + УСТАНОВКА (ANDROID / IOS / WINDOWS) ====================
-                document.getElementById('whatsapp-btn').addEventListener('click', () => {
-                    const msg = encodeURIComponent('Здравствуйте! Пожелание по приложению «Баланс тела»: ');
-                    window.open('https:' + '//' + 'wa.me/' + WA_PHONE + '?text=' + msg, '_blank');
-                });
 
                 window.addEventListener('beforeinstallprompt', (e) => {
                     e.preventDefault();
