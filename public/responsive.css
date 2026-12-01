@@ -1,0 +1,207 @@
+/* ==================== 1. НОУТБУКИ И ДЕСКТОПЫ (БАЗА: от 901px) ==================== */
+.container,
+.seo-guide {
+    width: 100% !important;
+    max-width: 800px !important;
+    min-height: 100vh !important;
+    min-height: 100dvh !important;
+    display: flex !important;
+    flex-direction: column !important;
+    margin: 0 auto !important;
+    padding: 38px 12px !important;
+    box-sizing: border-box !important;
+}
+
+.form-section {
+    flex: 1 !important;
+    width: 100% !important;
+    min-height: calc(100vh - 76px) !important;
+    min-height: calc(100dvh - 76px) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+    padding: 18px 20px 16px !important;
+    box-sizing: border-box !important;
+}
+
+.form-section > div:first-child {
+    margin-bottom: 0 !important;
+}
+
+#questionnaire-view {
+    flex: 1 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+    gap: 42px !important;
+    margin-top: -15px !important;
+    margin-bottom: 18px !important;
+}
+
+#questionnaire-view[style*="display: none"] {
+    display: none !important;
+}
+
+#questionnaire-view .form-group,
+#questionnaire-view .ai-buttons,
+#questionnaire-view input,
+#questionnaire-view select,
+#questionnaire-view textarea,
+#questionnaire-view .radio-option,
+#questionnaire-view .radio-content,
+#questionnaire-view button {
+    margin: 0 !important;
+}
+
+#questionnaire-view input[type="text"],
+#questionnaire-view input[type="number"],
+#questionnaire-view select,
+#questionnaire-view .radio-content,
+#questionnaire-view #trainer-btn {
+    height: 48px !important;
+    min-height: 48px !important;
+    max-height: 48px !important;
+    font-size: 19px !important;
+}
+
+#questionnaire-view .radio-title {
+    font-size: 19px !important;
+    line-height: 1.1 !important;
+}
+
+#questionnaire-view .radio-desc {
+    font-size: 10px !important;
+    line-height: 1.05 !important;
+}
+
+#questionnaire-view #test-info {
+    height: 97px !important;
+    min-height: 97px !important;
+    max-height: 97px !important;
+    font-size: 15px !important;
+}
+
+body.theme-royal-gold .form-section img {
+    filter: sepia(100%) saturate(460%) hue-rotate(6deg) brightness(1.02) contrast(1.08) drop-shadow(0 6px 18px rgba(69, 42, 1, 0.55)) !important;
+}
+
+.form-section footer {
+    margin-top: auto !important;
+    padding-top: 12px !important;
+}
+
+/* ==================== 2. ПЛАНШЕТЫ (601px — 900px) ==================== */
+@media (max-width: 900px) and (min-width: 601px) {
+    .container {
+        max-width: 720px !important;
+        padding: 24px 14px !important;
+    }
+    .form-section {
+        min-height: calc(100dvh - 48px) !important;
+        padding: 16px 18px 14px !important;
+    }
+    #questionnaire-view {
+        gap: 30px !important;
+        margin-top: -8px !important;
+    }
+    #questionnaire-view .radio-title {
+        font-size: 16px !important;
+    }
+    #questionnaire-view img {
+        width: 76px !important;
+        height: 76px !important;
+    }
+}
+
+/* ==================== 3. СТАНДАРТНЫЕ И КРУПНЫЕ СМАРТФОНЫ (376px — 600px) ==================== */
+@media (max-width: 600px) {
+    .container {
+        padding: 10px 8px !important;
+    }
+    .form-section {
+        min-height: calc(100dvh - 20px) !important;
+        padding: 12px 12px 10px !important;
+    }
+    .mobile-header-logo {
+        display: block !important;
+        flex-shrink: 0 !important;
+        width: 42px !important;
+        height: 42px !important;
+    }
+    #main-card-title {
+        font-size: 14.5px !important;
+        line-height: 1.2 !important;
+    }
+    #user-id-badge {
+        font-size: 11px !important;
+    }
+    #questionnaire-view {
+        gap: 22px !important;
+        margin-top: 8px !important;
+    }
+    #questionnaire-view > .form-group:first-child .radio-group {
+        grid-template-columns: repeat(2, 1fr) !important;
+    }
+    #questionnaire-view > .form-group:first-child .radio-group > div {
+        display: none !important;
+    }
+    #questionnaire-view input[type="text"],
+    #questionnaire-view input[type="number"],
+    #questionnaire-view select,
+    #questionnaire-view .radio-content,
+    #questionnaire-view #trainer-btn {
+        height: 46px !important;
+        min-height: 46px !important;
+        max-height: 46px !important;
+        font-size: 17px !important;
+    }
+    #questionnaire-view .radio-title {
+        font-size: 12px !important;
+    }
+    #questionnaire-view .radio-content {
+        padding: 0 4px !important;
+        gap: 4px !important;
+    }
+    #questionnaire-view #test-info {
+        height: 86px !important;
+        min-height: 86px !important;
+        max-height: 86px !important;
+        font-size: 14px !important;
+    }
+}
+
+/* ==================== 4. КОМПАКТНЫЕ СМАРТФОНЫ (до 375px: iPhone SE / mini) ==================== */
+@media (max-width: 375px) {
+    .container {
+        padding: 6px 6px !important;
+    }
+    .form-section {
+        padding: 10px 10px 8px !important;
+    }
+    .mobile-header-logo {
+        width: 36px !important;
+        height: 36px !important;
+    }
+    #main-card-title {
+        font-size: 13.5px !important;
+    }
+    #questionnaire-view {
+        gap: 16px !important;
+    }
+    #questionnaire-view input[type="text"],
+    #questionnaire-view input[type="number"],
+    #questionnaire-view select,
+    #questionnaire-view .radio-content,
+    #questionnaire-view #trainer-btn {
+        height: 44px !important;
+        min-height: 44px !important;
+        max-height: 44px !important;
+        font-size: 16px !important;
+    }
+    #questionnaire-view .radio-title {
+        font-size: 11px !important;
+    }
+    #questionnaire-view .radio-desc {
+        font-size: 9px !important;
+    }
+}
