@@ -282,8 +282,16 @@ function upsertUserMeta(req, extra = {}) {
                 if (Number(u.height) > 0) prev.height = Number(u.height);
             }
 
+            if (extra.entrySource && !prev.entrySource) {
+                prev.entrySource = String(extra.entrySource).trim().slice(0, 80);
+            }
+            if (extra.deviceApp) {
+                prev.deviceApp = String(extra.deviceApp).trim().slice(0, 60);
+            }
+
             if (extra.planKey) prev.lastPlanKey = extra.planKey;
             if (extra.hasProgram) {
+
                 prev.hasProgram = true;
                 prev.status = 'active';
                 if (!prev.cycleStart) prev.cycleStart = extra.cycleStart || now;
@@ -2463,14 +2471,17 @@ app.post('/api/mentor/' + 'club-ban', (req, res) => {
 // ==================== СТАТИСТИКА ЮЗЕРОВ И ПРИНУДИТЕЛЬНЫЙ СБРОС ПО ID ====================
 app.post('/api/' + 'client-ping', (req, res) => {
     const isAdmin = hasValidMentorSession(req);
-    const { userData, cycleStart, hasLocalProgram } = req.body || {};
+    const { userData, cycleStart, hasLocalProgram, entrySource, deviceApp } = req.body || {};
     if (!isAdmin) {
         upsertUserMeta(req, {
             userData,
             cycleStart,
-            hasProgram: Boolean(hasLocalProgram)
+            hasProgram: Boolean(hasLocalProgram),
+            entrySource,
+            deviceApp
         });
     }
+
     let resetAt = 0;
     try {
         const profiles = userProfilesStore.loadCache();
@@ -2566,13 +2577,17 @@ app.post('/api/mentor/' + 'users-stats', async (req, res) => {
             dayNumber = Math.min(60, Math.max(1, diffDays));
         }
         return {
+        return {
             clientId: p.clientId,
             name: p.name || 'Без имени',
             gender: p.gender || '—',
             age: p.age || '—',
             goal: p.goal || '—',
             location: p.location || p.lastIp || '—',
+            entrySource: p.entrySource || 'Прямой заход',
+            deviceApp: p.deviceApp || '—',
             firstSeenAt: p.firstSeenAt || 0,
+nAt || 0,
             lastSeenAt: p.lastSeenAt || 0,
             cycleStart: p.cycleStart || 0,
             dayNumber,
