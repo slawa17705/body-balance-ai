@@ -947,7 +947,7 @@
             flex-shrink: 0;
         }
 
-        /* Единые размеры кнопок, отступов и логотипа анкеты */
+        /* Единые размеры кнопок (48px), шрифта (19px), отступов (50px) и полей экрана (38px ~ 1см) */
         .container {
             min-height: 100vh !important;
             min-height: 100dvh !important;
@@ -955,26 +955,37 @@
             flex-direction: column !important;
             margin-top: 0 !important;
             margin-bottom: 0 !important;
-            padding: 10px 8px !important;
+            padding: 38px 8px !important;
         }
 
         .form-section {
             flex: 1 !important;
-            min-height: calc(100vh - 20px) !important;
-            min-height: calc(100dvh - 20px) !important;
+            min-height: calc(100vh - 76px) !important;
+            min-height: calc(100dvh - 76px) !important;
             display: flex !important;
             flex-direction: column !important;
             justify-content: flex-start !important;
-            padding: 14px 14px 12px !important;
+            padding: 16px 14px 14px !important;
         }
 
         #questionnaire-view {
             flex: 1 !important;
             display: flex !important;
             flex-direction: column !important;
-            justify-content: space-between !important;
-            gap: 14px !important;
-            margin-top: 4px !important;
+            justify-content: flex-start !important;
+            gap: 50px !important;
+            margin-top: 8px !important;
+        }
+
+        #questionnaire-view .form-group,
+        #questionnaire-view .ai-buttons,
+        #questionnaire-view input,
+        #questionnaire-view select,
+        #questionnaire-view textarea,
+        #questionnaire-view .radio-option,
+        #questionnaire-view .radio-content,
+        #questionnaire-view button {
+            margin: 0 !important;
         }
 
         #questionnaire-view img {
@@ -987,14 +998,14 @@
         #questionnaire-view select,
         #questionnaire-view .radio-content,
         #questionnaire-view #trainer-btn {
-            height: 48.5px !important;
-            min-height: 48.5px !important;
-            max-height: 48.5px !important;
+            height: 48px !important;
+            min-height: 48px !important;
+            max-height: 48px !important;
             font-size: 19px !important;
         }
 
         #questionnaire-view .radio-title {
-            font-size: 16.5px !important;
+            font-size: 19px !important;
             line-height: 1.1 !important;
         }
 
@@ -1009,14 +1020,6 @@
             max-height: 97px !important;
             font-size: 15px !important;
         }
-    </style>
-
-
-
-
-        
-  
-
 
         
   
