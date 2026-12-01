@@ -3692,80 +3692,45 @@ if (shouldInvalidatePlanCache) {
 
                 async function renderDietWeekInTab(wNum) {
                     selectedDietWeek = wNum;
-                    const weekBtnsHtml = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((w) => {
-                        const isCur = w === selectedDietWeek;
-                        const bg = isCur ? activeBg : idleBg;
-                        const brd = isCur ? '#ffffff' : 'rgba(255,255,255,0.32)';
-                        return `<button type="button" class="diet-week-btn" data-week="${w}" style="padding:5px 8px;border-radius:8px;border:1px solid ${brd};background:${bg};color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;">Нед. ${w}</button>`;
-                    }).join('');
-
-                    const headerBar = `<div style="margin-bottom:12px;">
-                        <div style="font-size:11.5px;opacity:0.85;margin-bottom:6px;">📅 Выберите неделю рациона (все 9 недель без повторов блюд):</div>
-                        <div style="display:flex;flex-wrap:wrap;gap:5px;">${weekBtnsHtml}</div>
-                    </div>`;
-
                     const cachedText = getSavedWeekDietText(wNum);
                     if (cachedText) {
                         const md = extractTodayDietView(cachedText, wNum) || cachedText;
-                        contentEl.innerHTML = headerBar + formatMarkdownToHTML(md);
+                        contentEl.innerHTML = formatMarkdownToHTML(md);
                     } else {
-                        contentEl.innerHTML = headerBar + `<div style="padding:18px;text-align:center;opacity:0.9;">⏳ Составляем уникальное меню на Неделю ${wNum} без повторов прошлых блюд...</div>`;
+                        contentEl.innerHTML = `<div style="padding:18px;text-align:center;opacity:0.9;">⏳ Загружаем рацион на сегодня (Неделя ${wNum})...</div>`;
                         try {
                             const freshText = await fetchOrLoadWeekDiet(wNum);
                             if (selectedDietWeek === wNum) {
                                 const md = extractTodayDietView(freshText, wNum) || freshText;
-                                contentEl.innerHTML = headerBar + formatMarkdownToHTML(md);
+                                contentEl.innerHTML = formatMarkdownToHTML(md);
                             }
                         } catch (err) {
-                            contentEl.innerHTML = headerBar + `<div style="padding:12px;color:#fca5a5;">⚠️ ${escapeHTML(err.message)}</div>`;
+                            contentEl.innerHTML = `<div style="padding:12px;color:#fca5a5;">⚠️ ${escapeHTML(err.message)}</div>`;
                         }
                     }
-
-                    contentEl.querySelectorAll('.diet-week-btn').forEach((wb) => {
-                        wb.addEventListener('click', () => renderDietWeekInTab(Number(wb.dataset.week)));
-                    });
                 }
+
 
                 async function renderTrainerStageInTab(sNum) {
                     selectedTrainStage = sNum;
-                    const stageMeta = [
-                        { id: 1, label: 'Этап 1 (Нед. 1–3)' },
-                        { id: 2, label: 'Этап 2 (Нед. 4–6)' },
-                        { id: 3, label: 'Этап 3 (Нед. 7–9)' }
-                    ];
-                    const stageBtnsHtml = stageMeta.map((st) => {
-                        const isCur = st.id === selectedTrainStage;
-                        const bg = isCur ? activeBg : idleBg;
-                        const brd = isCur ? '#ffffff' : 'rgba(255,255,255,0.32)';
-                        return `<button type="button" class="train-stage-btn" data-stage="${st.id}" style="flex:1;padding:6px 5px;border-radius:8px;border:1px solid ${brd};background:${bg};color:#fff;font-size:11px;font-weight:700;cursor:pointer;">${st.label}</button>`;
-                    }).join('');
-
-                    const headerBar = `<div style="margin-bottom:12px;">
-                        <div style="font-size:11.5px;opacity:0.85;margin-bottom:6px;">💪 Тренировочный этап (обновление упражнений каждые 3 недели):</div>
-                        <div style="display:flex;gap:5px;">${stageBtnsHtml}</div>
-                    </div>`;
-
                     const cachedText = getSavedTrainingStageText(sNum);
                     if (cachedText) {
                         const md = (extractTodayTrainerView(cachedText, sNum) || cachedText) + trainerNoteSuffix;
-                        contentEl.innerHTML = headerBar + formatMarkdownToHTML(md);
+                        contentEl.innerHTML = formatMarkdownToHTML(md);
                     } else {
-                        contentEl.innerHTML = headerBar + `<div style="padding:18px;text-align:center;opacity:0.9;">⏳ Составляем новый комплекс упражнений для Этапа ${sNum} (без повторов прошлых движений)...</div>`;
+                        contentEl.innerHTML = `<div style="padding:18px;text-align:center;opacity:0.9;">⏳ Загружаем тренировку на сегодня (Этап ${sNum})...</div>`;
                         try {
                             const freshText = await fetchOrLoadTrainingStage(sNum);
                             if (selectedTrainStage === sNum) {
                                 const md = (extractTodayTrainerView(freshText, sNum) || freshText) + trainerNoteSuffix;
-                                contentEl.innerHTML = headerBar + formatMarkdownToHTML(md);
+                                contentEl.innerHTML = formatMarkdownToHTML(md);
                             }
                         } catch (err) {
-                            contentEl.innerHTML = headerBar + `<div style="padding:12px;color:#fca5a5;">⚠️ ${escapeHTML(err.message)}</div>`;
+                            contentEl.innerHTML = `<div style="padding:12px;color:#fca5a5;">⚠️ ${escapeHTML(err.message)}</div>`;
                         }
                     }
-
-                    contentEl.querySelectorAll('.train-stage-btn').forEach((sb) => {
-                        sb.addEventListener('click', () => renderTrainerStageInTab(Number(sb.dataset.stage)));
-                    });
                 }
+
 
                 function switchTodayTab(tabName) {
                     tabButtons.forEach((b) => {
