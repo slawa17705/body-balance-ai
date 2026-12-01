@@ -993,7 +993,7 @@ async function prebuildRemainingProgram({ planKey, userData, bmiData, lang, init
 
         // 2. Фоновая подготовка меню на Недели 2 и 3
         const prevDishes = new Set(extractDishesFromDietText(initialPlans.diet || ''));
-        for (let weekNum = 2; weekNum <= 3; weekNum++) {
+        for (let weekNum = 2; weekNum <= 9; weekNum++) {
 
             try {
                 const c = loadCache();
