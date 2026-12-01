@@ -1118,10 +1118,13 @@
                     </button>
                 </div>
 
-                <img src="/icon-512.png" alt="Баланс тела" class="mobile-header-logo" style="display: none; width: 40px; height: 40px; object-fit: contain; cursor: pointer;">
+                <img src="/icon-512.png" alt="Баланс Тела" class="mobile-header-logo" style="display: none; width: 40px; height: 40px; object-fit: contain; cursor: pointer;">
+
+                <img src="/icon-512.png" alt="Баланс тела" id="active-header-logo" style="display: none; width: 38px; height: 38px; object-fit: contain; cursor: pointer;">
 
                 <h2 id="main-card-title" style="margin: 0; font-size: 16.5px;">🪶 Анкета параметров</h2>
             </div>
+
 
 
 
@@ -1167,90 +1170,64 @@
 
 
             <!-- ЭКРАН АКТИВНОГО ДНЯ (открывается автоматически, когда программа уже создана) -->
-            <div id="active-day-view" style="display: none;">
+            <div id="active-day-view" style="display: none; margin-top: 14px;">
 
+                <button type="button" id="admin-full-reset-btn" class="drawer-btn" style="display:none;width:100%;justify-content:center;margin:0 0 14px;background:rgba(239,68,68,0.18);border-color:rgba(239,68,68,0.5);color:#fecaca;font-weight:700;">🔄 Сбросить всё и зайти как новый юзер</button>
 
-<button type="button" id="admin-full-reset-btn" class="drawer-btn" style="display:none;width:100%;justify-content:center;margin:0 0 12px;background:rgba(239,68,68,0.18);border-color:rgba(239,68,68,0.5);color:#fecaca;font-weight:700;">🔄 Сбросить всё и зайти как новый юзер</button>
-
-                <div
-                    style="background: linear-gradient(135deg, rgba(14,165,233,0.16), rgba(16,185,129,0.14)); border: 1px solid rgba(56,189,248,0.35); border-radius: 14px; padding: 14px 16px; margin-bottom: 16px;">
-
-                    <div
-                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                        <span
-                            style="font-size: 12px; font-weight: 700; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.5px;">☀️
-                            Цитата дня</span>
-                        <span id="active-day-badge"
-                            style="font-size: 12px; font-weight: 700; background: rgba(15,23,42,0.75); color: #10b981; padding: 3px 10px; border-radius: 20px; border: 1px solid rgba(16,185,129,0.35);">День
-                            1 из 60</span>
+                <!-- 1. Цитата дня и счётчик цикла -->
+                <div style="background: linear-gradient(135deg, rgba(14,165,233,0.16), rgba(16,185,129,0.14)); border: 1px solid rgba(56,189,248,0.35); border-radius: 14px; padding: 14px 16px; margin-bottom: 16px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                        <span style="font-size: 12px; font-weight: 700; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.5px;">☀️ Цитата дня</span>
+                        <span id="active-day-badge" style="font-size: 12px; font-weight: 700; background: rgba(15,23,42,0.75); color: #10b981; padding: 3px 10px; border-radius: 20px; border: 1px solid rgba(16,185,129,0.35);">День 1 из 60</span>
                     </div>
-                    <p id="daily-quote-text"
-                        style="margin: 0; font-size: 14px; line-height: 1.5; color: #f8fafc; font-style: italic;">
+                    <p id="daily-quote-text" style="margin: 0; font-size: 14px; line-height: 1.5; color: #f8fafc; font-style: italic;">
                         Доброе утро! Пусть сегодняшний день принесёт лёгкость, уверенность и отличное настроение.
                     </p>
                 </div>
 
-                <!-- Прогрессивная шкала контроля 60-дневного пути -->
-                <div
-                    style="background: rgba(15,23,42,0.65); border: 1px solid rgba(56,189,248,0.22); border-radius: 12px; padding: 10px 12px; margin-bottom: 14px;">
-                    <div
-                        style="display: flex; justify-content: space-between; font-size: 11.5px; color: #94a3b8; margin-bottom: 6px;">
-                        <span id="progress-stage-label">Этап 1: Адаптация и старт</span>
-                        <span id="progress-pct-label" style="color: #38bdf8; font-weight: 700;">2%</span>
-                    </div>
-                    <div
-                        style="width: 100%; height: 8px; background: rgba(30,41,59,0.9); border-radius: 99px; overflow: hidden;">
-                        <div id="progress-bar-fill"
-                            style="width: 2%; height: 100%; background: linear-gradient(90deg, #38bdf8, #10b981); border-radius: 99px; transition: width 0.4s ease;">
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Главная кнопка дня + 2 вспомогательные кнопки -->
+                <!-- 2. Главная кнопка дня сразу под цитатой -->
                 <button type="button" id="open-today-plan-btn" class="drawer-btn"
-                    style="width: 100%; margin-top: 0; margin-bottom: 8px; padding: 13px 14px; justify-content: center; gap: 8px; font-size: 14.5px; font-weight: 700;">
+                    style="width: 100%; margin: 0 0 16px 0; justify-content: center; gap: 8px; font-weight: 700;">
                     <span>📋 План на сегодня (Тренировка • Питание • Режим)</span>
                 </button>
 
-                <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 16px;">
-                    <button type="button" id="open-gym-finder-btn" class="drawer-btn"
-                        style="margin-top: 0; justify-content: center; gap: 6px; font-weight: 600;">
-                        <span>🏋️ Залы в городе</span>
-                    </button>
-                    <button type="button" id="open-vip-chat-btn" class="drawer-btn"
-                        style="margin-top: 0; justify-content: center; gap: 6px; font-weight: 600;">
-                        <span>💬 Чат с наставником</span>
-                    </button>
-                </div>
-
-                <!-- 3 галочки закрытия дня (после отметки всех трёх открывается наставник) -->
-                <div
-                    style="background: rgba(15,23,42,0.65); border: 1px solid rgba(148,163,184,0.2); border-radius: 14px; padding: 14px;">
-                    <div style="font-size: 13px; font-weight: 600; color: #e2e8f0; margin-bottom: 10px;">
+                <!-- 3. Три кнопки отметки дня (в ту же высоту, без белых квадратов) -->
+                <div style="margin-bottom: 16px;">
+                    <div style="font-size: 13px; font-weight: 600; color: #e2e8f0; margin-bottom: 8px;">
                         ✅ Отметка сегодняшнего дня (нажми для диалога с наставником):
                     </div>
-                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center;">
-                        <label
-                            style="background: rgba(30,41,59,0.8); border: 1px solid rgba(148,163,184,0.2); border-radius: 10px; padding: 10px 6px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px;">
-                            <input type="checkbox" id="today-cb-0"
-                                style="width: 20px; height: 20px; accent-color: #10b981; cursor: pointer;">
+                    <div class="today-check-row" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;">
+                        <label class="today-check-pill" style="margin: 0; border-radius: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: 600; user-select: none;">
+                            <input type="checkbox" id="today-cb-0" style="position: absolute; opacity: 0; width: 1px; height: 1px;">
+                            <span class="today-cb-mark">⬜</span>
                             <span>🏋️ Фитнес</span>
                         </label>
-                        <label
-                            style="background: rgba(30,41,59,0.8); border: 1px solid rgba(148,163,184,0.2); border-radius: 10px; padding: 10px 6px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px;">
-                            <input type="checkbox" id="today-cb-1"
-                                style="width: 20px; height: 20px; accent-color: #10b981; cursor: pointer;">
+                        <label class="today-check-pill" style="margin: 0; border-radius: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: 600; user-select: none;">
+                            <input type="checkbox" id="today-cb-1" style="position: absolute; opacity: 0; width: 1px; height: 1px;">
+                            <span class="today-cb-mark">⬜</span>
                             <span>🥗 Питание</span>
                         </label>
-                        <label
-                            style="background: rgba(30,41,59,0.8); border: 1px solid rgba(148,163,184,0.2); border-radius: 10px; padding: 10px 6px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px;">
-                            <input type="checkbox" id="today-cb-2"
-                                style="width: 20px; height: 20px; accent-color: #10b981; cursor: pointer;">
+                        <label class="today-check-pill" style="margin: 0; border-radius: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: 600; user-select: none;">
+                            <input type="checkbox" id="today-cb-2" style="position: absolute; opacity: 0; width: 1px; height: 1px;">
+                            <span class="today-cb-mark">⬜</span>
                             <span>😴 Сон</span>
                         </label>
                     </div>
                 </div>
+
+                <!-- 4. Залы в городе и Чат с наставником внизу -->
+                <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;">
+                    <button type="button" id="open-gym-finder-btn" class="drawer-btn"
+                        style="margin: 0; justify-content: center; gap: 6px; font-weight: 600;">
+                        <span>🏋️ Залы в городе</span>
+                    </button>
+                    <button type="button" id="open-vip-chat-btn" class="drawer-btn"
+                        style="margin: 0; justify-content: center; gap: 6px; font-weight: 600;">
+                        <span>💬 Чат с наставником</span>
+                    </button>
+                </div>
             </div>
+
 
 
             <div id="questionnaire-view" style="flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 14px;">
@@ -3295,9 +3272,16 @@ if (shouldInvalidatePlanCache) {
                             const isDone = Boolean(state[cid]);
                             mainCb.checked = isDone;
                             mainCb.disabled = isDone;
+                            const pill = mainCb.closest('.today-check-pill');
+                            const mark = pill?.querySelector('.today-cb-mark');
+                            if (mark) mark.textContent = isDone ? '✅' : '⬜';
+                            if (pill) pill.style.borderColor = isDone ? '#10b981' : '';
+
                             mainCb.onchange = () => {
                                 if (!mainCb.checked) { mainCb.checked = true; return; }
                                 mainCb.disabled = true;
+                                if (mark) mark.textContent = '✅';
+                                if (pill) pill.style.borderColor = '#10b981';
                                 const s = getCheckinState();
                                 s[cid] = true;
                                 localStorage.setItem('bt_checkin_5d', JSON.stringify(s));
@@ -3312,6 +3296,7 @@ if (shouldInvalidatePlanCache) {
                         }
                     }
                 }
+
 
 
 
@@ -3369,17 +3354,24 @@ if (shouldInvalidatePlanCache) {
 
                     if (adminTestBanner) adminTestBanner.style.display = (isVerifiedAdmin && adminUserTestMode) ? 'flex' : 'none';
 
+                    const activeHeaderLogo = document.getElementById('active-header-logo');
                     if (!hasPlans || forceFormMode) {
                         if (activeView) activeView.style.display = 'none';
                         if (formView) formView.style.display = 'block';
-                        if (titleEl) titleEl.textContent = '🪶 Анкета параметров';
+                        if (activeHeaderLogo) activeHeaderLogo.style.display = 'none';
+                        if (titleEl) {
+                            titleEl.style.display = 'block';
+                            titleEl.textContent = '🪶 Анкета параметров';
+                        }
                         return;
                     }
 
                     if (activeView) activeView.style.display = 'block';
                     if (formView) formView.style.display = 'none';
-                    if (titleEl) titleEl.textContent = `🔥 День ${dayNum} из 60`;
+                    if (titleEl) titleEl.style.display = 'none';
+                    if (activeHeaderLogo) activeHeaderLogo.style.display = 'block';
                     if (badgeEl) badgeEl.textContent = `День ${dayNum} из 60`;
+
 
                     syncTodayCheckboxes();
                     loadDailyQuoteUI(dayNum);
