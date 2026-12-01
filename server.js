@@ -2577,7 +2577,6 @@ app.post('/api/mentor/' + 'users-stats', async (req, res) => {
             dayNumber = Math.min(60, Math.max(1, diffDays));
         }
         return {
-        return {
             clientId: p.clientId,
             name: p.name || 'Без имени',
             gender: p.gender || '—',
@@ -2587,7 +2586,6 @@ app.post('/api/mentor/' + 'users-stats', async (req, res) => {
             entrySource: p.entrySource || 'Прямой заход',
             deviceApp: p.deviceApp || '—',
             firstSeenAt: p.firstSeenAt || 0,
-nAt || 0,
             lastSeenAt: p.lastSeenAt || 0,
             cycleStart: p.cycleStart || 0,
             dayNumber,
@@ -2597,6 +2595,7 @@ nAt || 0,
             resetAt: p.resetAt || 0
         };
     }).sort((a, b) => (b.lastSeenAt || 0) - (a.lastSeenAt || 0));
+
 
 
 
