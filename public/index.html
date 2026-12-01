@@ -210,31 +210,7 @@
             border-color: #38bdf8;
         }
 
-        .checkin-grid {
-            display: grid;
-            grid-template-columns: 54px repeat(3, 1fr);
-            gap: 6px;
-            align-items: center;
-            font-size: 12px;
-            text-align: center;
-        }
 
-        .checkin-grid input[type="checkbox"] {
-            width: 18px;
-            height: 18px;
-            accent-color: #10b981;
-            cursor: pointer;
-        }
-
-        .review-box {
-            margin-top: 8px;
-            font-size: 12px;
-            line-height: 1.5;
-            background: rgba(15, 23, 42, 0.8);
-            padding: 8px;
-            border-radius: 8px;
-            display: none;
-        }
 
         .install-bar {
             margin-top: auto;
@@ -1082,16 +1058,7 @@
             </button>
         </div>
 
-        <!-- 3. Календарь активности (5 дней) -->
-        <div class="drawer-card">
-            <h4 id="lbl-checkin">📅 Календарь активности</h4>
-            <div class="checkin-grid" id="checkin-grid"></div>
-            <button type="button" class="drawer-btn" id="checkin-review-btn"
-                style="margin-top: 10px; justify-content: center; background: #0284c7; border-color: #38bdf8;">
-                <span id="lbl-review-btn">📊 Резюме по итогам пройденных 5 дней</span>
-            </button>
-            <div class="review-box" id="checkin-review-output"></div>
-        </div>
+
 
         <!-- 4. Сообщество -->
         <div class="drawer-card">
@@ -1102,29 +1069,11 @@
             </button>
         </div>
 
-        <!-- 5. База знаний, инструкция и Политика конфиденциальности -->
+        <!-- 5. База знаний и Политика конфиденциальности -->
         <div class="drawer-card">
             <h4 id="lbl-blog-title">❓ Полезная информация</h4>
-            <details style="margin-bottom: 8px; padding: 9px 11px; border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.25); background: #1e293b; font-size: 12.5px; line-height: 1.5; cursor: pointer;">
-                <summary style="list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; outline: none; font-weight: 600; color: #ffffff;">
-                    <span>Как работает система «Баланс тела»: фитнес, диета и режим дня</span>
-                    <span style="color: #ffd966; font-size: 11px; flex-shrink: 0;">▼</span>
-                </summary>
-                <div style="margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.16); color: #e2e8f0;">
-                    <p style="margin: 0 0 8px 0;">
-                        Чтобы безопасно <strong>сбросить вес</strong>, укрепить здоровье или набрать мышечную массу без срывов и вреда для суставов, организму нужен единый цикл адаптации — <strong>8 недель (60 дней)</strong>. Система анализирует ваш возраст, рост, вес, индекс массы тела (ИМТ) и особенности здоровья.
-                    </p>
-                    <ul style="margin: 0 0 10px 0; padding-left: 18px;">
-                        <li><strong>Адаптивный фитнес и ЛФК:</strong> персональные тренировки без опасных осевых нагрузок.</li>
-                        <li><strong>Персональная диета и расчёт калорий:</strong> точная норма калорий и воды из простых магазинных продуктов.</li>
-                        <li><strong>Циркадный распорядок дня:</strong> синхронизация сна, приёмов пищи и тренировок для стабильной энергии без выгорания.</li>
-                    </ul>
-                    <p style="margin: 0; font-size: 12px; color: #cbd5e1;">
-                        <strong>Частые вопросы:</strong> при составлении рациона учитываются пищевые привычки, а в тренировках исключаются упражнения, создающие риск при указанных травмах позвоночника или суставов.
-                    </p>
-                </div>
-            </details>
             <a href="/blog/" id="blog-link" class="drawer-btn" style="text-decoration: none; box-sizing: border-box;">
+
                 <span id="lbl-blog-desc">Статьи о питании, весе и тренировках</span>
                 <i class="fas fa-book-open"></i>
             </a>
@@ -1133,13 +1082,6 @@
                 <span>→</span>
             </a>
         </div>
-
-
-
-        <!-- 6. Нижняя панель установки -->
-
-
-
 
         <!-- 6. Нижняя панель установки -->
         <div class="install-bar" id="install-bar">
@@ -2706,102 +2648,14 @@ if (shouldInvalidatePlanCache) {
                 }
 
                 function renderCheckinGrid() {
-                    const grid = document.getElementById('checkin-grid');
-                    const t = I18N[currentLang] || I18N.en;
-                    const hasPlan = Object.keys(getSavedPlansMap()).length > 0;
-                    const state = hasPlan ? getCheckinState() : {};
-                    if (hasPlan && !localStorage.getItem('bt_checkin_start')) {
+                    if (Object.keys(getSavedPlansMap()).length > 0 && !localStorage.getItem('bt_checkin_start')) {
                         localStorage.setItem('bt_checkin_start', String(Date.now()));
                     }
-                    const unlockedDays = hasPlan ? getUnlockedDayCount() : 0;
-
-                    let html = `<div></div><div>${t.cols.at(0)}</div><div>${t.cols.at(1)}</div><div>${t.cols.at(2)}</div>`;
-
-                    for (let d = 1; d <= 5; d++) {
-                        const locked = d > unlockedDays;
-                        const rowOpacity = locked ? 'opacity:0.38;' : '';
-                        html += `<div style="text-align:left;color:#cbd5e1;${rowOpacity}">${t.dayLabel} ${d}</div>`;
-                        for (let c = 0; c < 3; c++) {
-                            const id = `d${d}_c${c}`;
-                            const isLockedOrDone = locked || Boolean(state[id]);
-                            html += `<div style="${rowOpacity}"><input type="checkbox" data-day="${d}" data-cid="${id}" ${state[id] ? 'checked' : ''} ${isLockedOrDone ? 'disabled' : ''}></div>`;
-                        }
-                    }
-                    grid.innerHTML = html;
-                    grid.querySelectorAll('input[type="checkbox"]:not(:disabled)').forEach((cb) => {
-                        cb.addEventListener('change', () => {
-                            if (!cb.checked) { cb.checked = true; return; }
-                            cb.disabled = true;
-                            const s = getCheckinState();
-                            s[cb.dataset.cid] = true;
-                            localStorage.setItem('bt_checkin_5d', JSON.stringify(s));
-                            if (typeof syncTodayCheckboxes === 'function') syncTodayCheckboxes();
-
-                            const dayNum = Number(cb.dataset.day);
-                            const allThreeChecked = Boolean(s[`d${dayNum}_c0`] && s[`d${dayNum}_c1`] && s[`d${dayNum}_c2`]);
-                            const prompted = getPromptedDays();
-                            if (allThreeChecked && !prompted[`day_${dayNum}`]) {
-                                prompted[`day_${dayNum}`] = true;
-                                localStorage.setItem('bt_daily_prompted', JSON.stringify(prompted));
-                                openDailyMentorModal(dayNum);
-                            }
-                        });
-                    });
-
-
                 }
 
 
-                document.getElementById('checkin-review-btn').addEventListener('click', async () => {
-                    const t = I18N[currentLang] || I18N.en;
-                    const hasPlan = Object.keys(getSavedPlansMap()).length > 0;
-                    const state = hasPlan ? getCheckinState() : {};
-                    const userData = getFormData();
-                    if (!hasPlan || validateForm(userData)) {
-                        showToast(currentLang === 'ru'
-                            ? 'Сначала заполните анкету и получите хотя бы одну рекомендацию.'
-                            : 'Please fill out the form and get at least one recommendation first.', true);
-                        return;
-                    }
 
-                    if (getUnlockedDayCount() < 5) {
-                        showToast(currentLang === 'ru'
-                            ? `Резюме откроется на 5-й день программы (сейчас день ${getUnlockedDayCount()} из 5).`
-                            : `Summary unlocks on Day 5 (currently Day ${getUnlockedDayCount()} of 5).`, true);
-                        return;
-                    }
 
-                    const lines = [];
-                    for (let d = 1; d <= 5; d++) {
-                        const m0 = `${t.cols.at(0)}: ${state[`d${d}_c0`] ? 'OK' : '-'}`;
-                        const m1 = `${t.cols.at(1)}: ${state[`d${d}_c1`] ? 'OK' : '-'}`;
-                        const m2 = `${t.cols.at(2)}: ${state[`d${d}_c2`] ? 'OK' : '-'}`;
-                        lines.push(`${t.dayLabel} ${d}: ${m0}, ${m1}, ${m2}`);
-                    }
-                    const out = document.getElementById('checkin-review-output');
-                    out.style.display = 'block';
-                    out.textContent = '...';
-
-                    try {
-                        const res = await fetch('/api/' + 'checkin-review', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ summary: lines.join('\n'), userData })
-                        });
-                        const data = await res.json();
-                        if (!res.ok || !data.success) throw new Error(data.error || 'Error');
-                        out.innerHTML = formatMarkdownToHTML(data.review);
-                        if (!data.cached) {
-                            localStorage.removeItem('bt_checkin_5d');
-                            localStorage.removeItem('bt_daily_prompted');
-                            localStorage.setItem('bt_checkin_start', String(Date.now()));
-                            renderCheckinGrid();
-                        }
-
-                    } catch (e) {
-                        out.textContent = e.message;
-                    }
-                });
 
 
                 // ==================== 4. ПОЛНЫЕ НЕДЕЛЬНЫЕ ПРОГРАММЫ ИЗ БУРГЕРА ====================
@@ -3444,21 +3298,32 @@ if (shouldInvalidatePlanCache) {
 
                 function syncTodayCheckboxes() {
                     const dNum = getTodayIndexInFive() + 1;
+                    const state = getCheckinState();
                     for (let t = 0; t < 3; t++) {
                         const mainCb = document.getElementById(`today-cb-${t}`);
-                        const drawerCb = document.querySelector(`#checkin-grid input[data-cid="d${dNum}_c${t}"]`);
-                        if (mainCb && drawerCb) {
-                            mainCb.checked = drawerCb.checked;
-                            mainCb.disabled = drawerCb.checked;
+                        const cid = `d${dNum}_c${t}`;
+                        if (mainCb) {
+                            const isDone = Boolean(state[cid]);
+                            mainCb.checked = isDone;
+                            mainCb.disabled = isDone;
                             mainCb.onchange = () => {
                                 if (!mainCb.checked) { mainCb.checked = true; return; }
                                 mainCb.disabled = true;
-                                drawerCb.checked = true;
-                                drawerCb.dispatchEvent(new Event('change'));
+                                const s = getCheckinState();
+                                s[cid] = true;
+                                localStorage.setItem('bt_checkin_5d', JSON.stringify(s));
+                                const allThree = Boolean(s[`d${dNum}_c0`] && s[`d${dNum}_c1`] && s[`d${dNum}_c2`]);
+                                const prompted = getPromptedDays();
+                                if (allThree && !prompted[`day_${dNum}`]) {
+                                    prompted[`day_${dNum}`] = true;
+                                    localStorage.setItem('bt_daily_prompted', JSON.stringify(prompted));
+                                    openDailyMentorModal(dNum);
+                                }
                             };
                         }
                     }
                 }
+
 
 
                 let isVerifiedAdmin = false;
