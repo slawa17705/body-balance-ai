@@ -1887,9 +1887,14 @@ if (shouldInvalidatePlanCache) {
                                 } catch (e) { }
                             });
                             if (keysReq.result.length > 0) {
+                                if (typeof restoreUserProfileFromStorage === 'function') restoreUserProfileFromStorage();
+                                if (typeof applyGenderTheme === 'function') applyGenderTheme();
                                 if (typeof renderArchive === 'function') renderArchive();
                                 if (typeof renderCheckinGrid === 'function') renderCheckinGrid();
+                                if (typeof refreshMainScreenMode === 'function') refreshMainScreenMode();
+                                if (typeof window.btTriggerServerSync === 'function') window.btTriggerServerSync();
                             }
+
 
                         };
                     } else {
@@ -2638,7 +2643,7 @@ if (shouldInvalidatePlanCache) {
 
 
 
-                // ==================== 4. ПОЛНЫЕ НЕДЕЛЬНЫЕ ПРОГРАММЫ ИЗ БУРГЕРА ====================
+                // ==================== 4. ПОЛНЫЕ НЕДЕЛЬНЫЕ ПРОГРАММЫ ИЗ БУРГЕРА (2 УРОВНЯ НА ВЕСЬ ЭКРАН) ====================
                 async function openFullWeeklyProgramModal(initialSection = 'trainer') {
                     const plans = getSavedPlansMap();
                     if (Object.keys(plans).length === 0) return;
@@ -2648,122 +2653,121 @@ if (shouldInvalidatePlanCache) {
                     const idleBg = isGold ? '#590620' : '#092347';
                     const stickyBg = isGold ? '#4a041a' : '#071936';
 
-                    let curStage = getCycleTrainingStageNumber();
-                    let curWeek = getCycleWeekNumber();
-                    let activeText = '';
-                    let activeTitle = '';
+                    const mc = modal.querySelector('.modal-content');
+                    const mh = modal.querySelector('.modal-header');
+                    const mf = modal.querySelector('.modal-footer');
+                    if (mh) mh.style.display = 'none';
+                    if (mf) mf.style.display = 'none';
 
-                    modalTitle.textContent = '📂 Полный план на неделю';
-                    modalBody.innerHTML = `
-                        <div style="position:sticky;top:-14px;z-index:15;background:${stickyBg};padding:10px 0 12px;margin:-14px 0 12px;border-bottom:1px solid rgba(255,255,255,0.18);">
-                            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px;">
-                                <button type="button" class="wk-sec-btn" data-sec="trainer" style="padding:8px 4px;border-radius:9px;border:1px solid rgba(255,255,255,0.4);background:${idleBg};color:#fff;font-size:12px;font-weight:700;cursor:pointer;">🏋️ Тренировки</button>
-                                <button type="button" class="wk-sec-btn" data-sec="diet" style="padding:8px 4px;border-radius:9px;border:1px solid rgba(255,255,255,0.4);background:${idleBg};color:#fff;font-size:12px;font-weight:700;cursor:pointer;">🍽️ Питание 7 дн.</button>
-                                <button type="button" class="wk-sec-btn" data-sec="energy" style="padding:8px 4px;border-radius:9px;border:1px solid rgba(255,255,255,0.4);background:${idleBg};color:#fff;font-size:12px;font-weight:700;cursor:pointer;">⚡ Режим дня</button>
+                    const goHome = () => closeResultModal();
+                    const goMenu = () => { closeResultModal(); toggleDrawer(true); };
+
+                    function renderFullReaderPage(title, loaderLabel, loadFn, onBack) {
+                        modalBody.innerHTML = `
+                            <div style="position:sticky;top:-14px;z-index:20;background:${stickyBg};padding:12px 0;margin:-14px 0 14px;border-bottom:1px solid rgba(255,255,255,0.2);">
+                                <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px;">
+                                    <button type="button" id="rd-back-btn" style="padding:8px 4px;border-radius:9px;border:1px solid rgba(255,255,255,0.45);background:${idleBg};color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;">← Назад</button>
+                                    <button type="button" id="rd-menu-btn" style="padding:8px 4px;border-radius:9px;border:1px solid rgba(255,255,255,0.45);background:${idleBg};color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;">☰ Меню</button>
+                                    <button type="button" id="rd-home-btn" style="padding:8px 4px;border-radius:9px;border:1px solid rgba(255,255,255,0.45);background:${idleBg};color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;">🏠 Главный</button>
+                                </div>
+                                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                                    <div style="font-size:14px;font-weight:800;color:#fff;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHTML(title)}</div>
+                                    <div style="display:flex;gap:6px;flex-shrink:0;">
+                                        <button type="button" id="rd-txt-btn" style="padding:5px 9px;border-radius:7px;border:1px solid rgba(255,255,255,0.35);background:${idleBg};color:#fff;font-size:11.5px;font-weight:600;cursor:pointer;">📥 .TXT</button>
+                                        <button type="button" id="rd-prt-btn" style="padding:5px 9px;border-radius:7px;border:1px solid rgba(255,255,255,0.35);background:${idleBg};color:#fff;font-size:11.5px;font-weight:600;cursor:pointer;">🖨️ Печать</button>
+                                    </div>
+                                </div>
                             </div>
-                            <div style="display:flex;gap:6px;">
-                                <button type="button" id="wk-download-txt" style="flex:1;padding:6px 8px;border-radius:8px;border:1px solid rgba(255,255,255,0.35);background:${idleBg};color:#fff;font-size:11.5px;font-weight:600;cursor:pointer;">📥 Скачать .TXT</button>
-                                <button type="button" id="wk-print-btn" style="flex:1;padding:6px 8px;border-radius:8px;border:1px solid rgba(255,255,255,0.35);background:${idleBg};color:#fff;font-size:11.5px;font-weight:600;cursor:pointer;">🖨️ Печать</button>
-                            </div>
-                        </div>
-                        <div id="wk-modal-body-inner"></div>
-                    `;
-
-                    const innerEl = document.getElementById('wk-modal-body-inner');
-                    const secBtns = modalBody.querySelectorAll('.wk-sec-btn');
-
-                    document.getElementById('wk-download-txt')?.addEventListener('click', () => {
-                        if (activeText) downloadPlanTxt(activeTitle, activeText);
-                    });
-                    document.getElementById('wk-print-btn')?.addEventListener('click', () => {
-                        if (activeText) printPlan(activeTitle, activeText);
-                    });
-
-                    async function loadFullTrainerStage(sNum) {
-                        curStage = sNum;
-                        const stages = [
-                            { id: 1, label: 'Этап 1 (Нед. 1–3)' },
-                            { id: 2, label: 'Этап 2 (Нед. 4–6)' },
-                            { id: 3, label: 'Этап 3 (Нед. 7–9)' }
-                        ];
-                        const bar = `<div style="margin-bottom:12px;">
-                            <div style="font-size:11.5px;opacity:0.85;margin-bottom:6px;">💪 Весь 3-дневный цикл выбранного этапа (с техникой):</div>
-                            <div style="display:flex;gap:5px;">${stages.map((st) => `<button type="button" class="wk-st-btn" data-s="${st.id}" style="flex:1;padding:6px 5px;border-radius:8px;border:1px solid ${st.id === curStage ? '#fff' : 'rgba(255,255,255,0.3)'};background:${st.id === curStage ? activeBg : idleBg};color:#fff;font-size:11px;font-weight:700;cursor:pointer;">${st.label}</button>`).join('')}</div>
-                        </div>`;
-
-                        const cached = getSavedTrainingStageText(sNum);
-                        if (cached) {
-                            activeTitle = `План тренировок на неделю (Этап ${sNum})`;
-                            activeText = cached;
-                            innerEl.innerHTML = bar + formatMarkdownToHTML(cached);
-                        } else {
-                            innerEl.innerHTML = bar + `<div style="padding:18px;text-align:center;">⏳ Формируем комплекс упражнений для Этапа ${sNum}...</div>`;
-                            try {
-                                const fresh = await fetchOrLoadTrainingStage(sNum);
-                                if (curStage === sNum) {
-                                    activeTitle = `План тренировок на неделю (Этап ${sNum})`;
-                                    activeText = fresh;
-                                    innerEl.innerHTML = bar + formatMarkdownToHTML(fresh);
-                                }
-                            } catch (e) {
-                                innerEl.innerHTML = bar + `<div style="color:#fca5a5;">⚠️ ${escapeHTML(e.message)}</div>`;
-                            }
-                        }
-                        innerEl.querySelectorAll('.wk-st-btn').forEach((b) => b.addEventListener('click', () => loadFullTrainerStage(Number(b.dataset.s))));
-                    }
-
-                    async function loadFullDietWeek(wNum) {
-                        curWeek = wNum;
-                        const weeksArr = Array.from({ length: 9 }, (_, i) => i + 1);
-                        const bar = `<div style="margin-bottom:12px;">
-                            <div style="font-size:11.5px;opacity:0.85;margin-bottom:6px;">📅 Полное меню на 7 дней и продуктовая корзина:</div>
-                            <div style="display:flex;flex-wrap:wrap;gap:5px;">${weeksArr.map((w) => `<button type="button" class="wk-w-btn" data-w="${w}" style="padding:5px 8px;border-radius:8px;border:1px solid ${w === curWeek ? '#fff' : 'rgba(255,255,255,0.3)'};background:${w === curWeek ? activeBg : idleBg};color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;">Нед. ${w}</button>`).join('')}</div>
-                        </div>`;
-
-                        const cached = getSavedWeekDietText(wNum);
-                        if (cached) {
-                            activeTitle = `Меню на 7 дней (Неделя ${wNum})`;
-                            activeText = cached;
-                            innerEl.innerHTML = bar + formatMarkdownToHTML(cached);
-                        } else {
-                            innerEl.innerHTML = bar + `<div style="padding:18px;text-align:center;">⏳ Составляем уникальное меню на Неделю ${wNum}...</div>`;
-                            try {
-                                const fresh = await fetchOrLoadWeekDiet(wNum);
-                                if (curWeek === wNum) {
-                                    activeTitle = `Меню на 7 дней (Неделя ${wNum})`;
-                                    activeText = fresh;
-                                    innerEl.innerHTML = bar + formatMarkdownToHTML(fresh);
-                                }
-                            } catch (e) {
-                                innerEl.innerHTML = bar + `<div style="color:#fca5a5;">⚠️ ${escapeHTML(e.message)}</div>`;
-                            }
-                        }
-                        innerEl.querySelectorAll('.wk-w-btn').forEach((b) => b.addEventListener('click', () => loadFullDietWeek(Number(b.dataset.w))));
-                    }
-
-                    function switchWkSection(sec) {
-                        secBtns.forEach((b) => {
-                            const on = b.dataset.sec === sec;
-                            b.style.background = on ? activeBg : idleBg;
-                            b.style.borderColor = on ? '#ffffff' : 'rgba(255,255,255,0.35)';
-                        });
-                        if (sec === 'trainer') loadFullTrainerStage(curStage);
-                        else if (sec === 'diet') loadFullDietWeek(curWeek);
-                        else {
-                            activeTitle = 'Распорядок дня и режим';
-                            activeText = plans.energy?.text || '';
-                            innerEl.innerHTML = formatMarkdownToHTML(activeText);
-                        }
+                            <div id="rd-content-area" style="line-height:1.6;"><div style="padding:24px;text-align:center;">⏳ ${escapeHTML(loaderLabel)}</div></div>
+                        `;
+                        if (mc) mc.scrollTop = 0;
                         modalBody.scrollTop = 0;
+
+                        let loadedText = '';
+                        document.getElementById('rd-back-btn')?.addEventListener('click', onBack);
+                        document.getElementById('rd-menu-btn')?.addEventListener('click', goMenu);
+                        document.getElementById('rd-home-btn')?.addEventListener('click', goHome);
+                        document.getElementById('rd-txt-btn')?.addEventListener('click', () => { if (loadedText) downloadPlanTxt(title, loadedText); });
+                        document.getElementById('rd-prt-btn')?.addEventListener('click', () => { if (loadedText) printPlan(title, loadedText); });
+
+                        loadFn().then((text) => {
+                            loadedText = text;
+                            const area = document.getElementById('rd-content-area');
+                            if (area) area.innerHTML = formatMarkdownToHTML(text);
+                        }).catch((err) => {
+                            const area = document.getElementById('rd-content-area');
+                            if (area) area.innerHTML = `<div style="padding:14px;color:#fca5a5;">⚠️ ${escapeHTML(err.message)}</div>`;
+                        });
                     }
 
-                    secBtns.forEach((b) => b.addEventListener('click', () => switchWkSection(b.dataset.sec)));
-                    switchWkSection(initialSection);
 
+                                      function renderSectionSelector(sec) {
+                        if (sec === 'energy') {
+                            renderFullReaderPage('⚡ Распорядок дня и режим', 'Загружаем распорядок дня...', async () => plans.energy?.text || '', goMenu);
+                            return;
+                        }
+                        const isTrainer = sec === 'trainer';
+                        const pageTitle = isTrainer ? '🏋️ Спортзал • Этапы тренировок' : '🍽️ Кухня • Меню по неделям';
+                        const curStage = getCycleTrainingStageNumber();
+                        const curWeek = getCycleWeekNumber();
+
+                        const listHtml = isTrainer
+                            ? [
+                                { id: 1, title: 'Этап 1 (Недели 1–3)', sub: 'Адаптация и базовый силовой каркас' },
+                                { id: 2, title: 'Этап 2 (Недели 4–6)', sub: 'Смена упражнений и прогрессия нагрузки' },
+                                { id: 3, title: 'Этап 3 (Недели 7–9)', sub: 'Пиковая проработка без адаптации мышц' }
+                            ].map((st) => {
+                                const ready = Boolean(getSavedTrainingStageText(st.id));
+                                const isCur = st.id === curStage;
+                                return `<button type="button" class="sel-stage-btn" data-id="${st.id}" style="width:100%;padding:14px 16px;margin-bottom:10px;border-radius:12px;border:1.5px solid ${isCur ? '#ffffff' : 'rgba(255,255,255,0.35)'};background:${isCur ? activeBg : idleBg};color:#fff;text-align:left;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;">
+                                    <div><div style="font-size:15px;font-weight:800;">${st.title} ${isCur ? '• Текущий' : ''}</div><div style="font-size:12px;opacity:0.85;margin-top:3px;">${st.sub}</div></div>
+                                    <span style="font-size:13px;font-weight:700;flex-shrink:0;">${ready ? 'Открыть →' : 'Сформировать →'}</span>
+                                </button>`;
+                            }).join('')
+                            : Array.from({ length: 9 }, (_, i) => i + 1).map((w) => {
+                                const ready = Boolean(getSavedWeekDietText(w));
+                                const isCur = w === curWeek;
+                                return `<button type="button" class="sel-week-btn" data-id="${w}" style="width:100%;padding:13px 16px;margin-bottom:8px;border-radius:12px;border:1.5px solid ${isCur ? '#ffffff' : 'rgba(255,255,255,0.35)'};background:${isCur ? activeBg : idleBg};color:#fff;text-align:left;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;">
+                                    <div><div style="font-size:14.5px;font-weight:800;">Неделя ${w} из 9 ${isCur ? '• Текущая' : ''}</div><div style="font-size:12px;opacity:0.85;margin-top:2px;">Меню на 7 дней и продуктовая корзина</div></div>
+                                    <span style="font-size:13px;font-weight:700;flex-shrink:0;">${ready ? 'Открыть →' : 'Сформировать →'}</span>
+                                </button>`;
+                            }).join('');
+
+                        modalBody.innerHTML = `
+                            <div style="position:sticky;top:-14px;z-index:20;background:${stickyBg};padding:12px 0;margin:-14px 0 14px;border-bottom:1px solid rgba(255,255,255,0.2);">
+                                <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px;">
+                                    <button type="button" id="sel-menu-btn" style="padding:9px 8px;border-radius:9px;border:1px solid rgba(255,255,255,0.45);background:${idleBg};color:#fff;font-size:13px;font-weight:700;cursor:pointer;">☰ Меню</button>
+                                    <button type="button" id="sel-home-btn" style="padding:9px 8px;border-radius:9px;border:1px solid rgba(255,255,255,0.45);background:${idleBg};color:#fff;font-size:13px;font-weight:700;cursor:pointer;">🏠 Главный</button>
+                                </div>
+                                <div style="font-size:15.5px;font-weight:800;color:#fff;">${pageTitle}</div>
+                            </div>
+                            <div>${listHtml}</div>
+                        `;
+                        if (mc) mc.scrollTop = 0;
+                        modalBody.scrollTop = 0;
+
+                        document.getElementById('sel-menu-btn')?.addEventListener('click', goMenu);
+                        document.getElementById('sel-home-btn')?.addEventListener('click', goHome);
+                        modalBody.querySelectorAll('.sel-stage-btn').forEach((btn) => {
+                            btn.addEventListener('click', () => {
+                                const sNum = Number(btn.dataset.id);
+                                renderFullReaderPage(`🏋️ Тренировки • Этап ${sNum}`, `Формируем комплекс упражнений для Этапа ${sNum}...`, () => fetchOrLoadTrainingStage(sNum), () => renderSectionSelector('trainer'));
+                            });
+                        });
+                        modalBody.querySelectorAll('.sel-week-btn').forEach((btn) => {
+                            btn.addEventListener('click', () => {
+                                const wNum = Number(btn.dataset.id);
+                                renderFullReaderPage(`🍽️ Кухня • Неделя ${wNum} из 9`, `Составляем уникальное меню на Неделю ${wNum}...`, () => fetchOrLoadWeekDiet(wNum), () => renderSectionSelector('diet'));
+                            });
+                        });
+                    }
+
+                    renderSectionSelector(initialSection);
                     modal.classList.add('open');
                     modal.setAttribute('aria-hidden', 'false');
                     document.body.style.overflow = 'hidden';
                 }
+
 
                 const remTimeInput = document.getElementById('reminder-time');
                 const remToggle = document.getElementById('reminder-toggle');
@@ -3073,8 +3077,13 @@ if (shouldInvalidatePlanCache) {
                 function closeResultModal() {
                     modal.classList.remove('open');
                     modal.setAttribute('aria-hidden', 'true');
+                    const mh = modal.querySelector('.modal-header');
+                    const mf = modal.querySelector('.modal-footer');
+                    if (mh) mh.style.display = '';
+                    if (mf) mf.style.display = '';
                     document.body.style.overflow = '';
                 }
+
 
                 document.getElementById('modal-close-btn').addEventListener('click', closeResultModal);
                 document.getElementById('modal-close-footer-btn').addEventListener('click', closeResultModal);
@@ -4782,8 +4791,10 @@ if (shouldInvalidatePlanCache) {
                     } catch (e) {}
                 }
 
+                window.btTriggerServerSync = syncClientMetaAndReset;
                 syncClientMetaAndReset();
                 setInterval(syncClientMetaAndReset, 60000);
+
 
                 if ('serviceWorker' in navigator) {
                     window.addEventListener('load', () => {
