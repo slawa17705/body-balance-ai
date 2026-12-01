@@ -3324,11 +3324,14 @@ if (shouldInvalidatePlanCache) {
                     const aView = document.getElementById('active-day-view');
                     const admView = document.getElementById('admin-cabinet-view');
                     const tEl = document.getElementById('main-card-title');
+                    const idEl = document.getElementById('user-id-badge');
                     if (fView) fView.style.display = 'none';
                     if (aView) aView.style.display = 'none';
                     if (admView) admView.style.display = 'block';
-                    if (tEl) tEl.textContent = '👑 Кабинет админа';
+                    if (tEl) tEl.style.display = 'none';
+                    if (idEl) idEl.style.display = 'none';
                 }
+
 
                 function refreshMainScreenMode() {
                     const plans = getSavedPlansMap();
@@ -3341,22 +3344,23 @@ if (shouldInvalidatePlanCache) {
                     const titleEl = document.getElementById('main-card-title');
                     const badgeEl = document.getElementById('active-day-badge');
 
+                    const topHeaderEl = document.querySelector('.form-section > div:first-child');
                     const burgerEl = document.getElementById('burger-btn');
                     const idBadgeEl = document.getElementById('user-id-badge');
                     const safeServerId = window.btFullServerClientId || '';
                     if (isVerifiedAdmin && !adminUserTestMode) {
-                        if (burgerEl) burgerEl.style.display = 'none';
-                        if (idBadgeEl) idBadgeEl.style.display = 'none';
+                        if (topHeaderEl) topHeaderEl.style.display = 'none';
                         if (adminView) adminView.style.display = 'block';
                         if (adminTestBanner) adminTestBanner.style.display = 'none';
                         if (activeView) activeView.style.display = 'none';
                         if (formView) formView.style.display = 'none';
-                        if (titleEl) titleEl.textContent = '👑 Кабинет админа';
                         return;
                     }
 
+                    if (topHeaderEl) topHeaderEl.style.display = 'flex';
                     if (burgerEl) burgerEl.style.display = 'flex';
                     if (idBadgeEl && safeServerId) idBadgeEl.style.display = 'inline-block';
+
 
 
                     if (adminView) adminView.style.display = 'none';
@@ -4687,6 +4691,43 @@ if (shouldInvalidatePlanCache) {
                     }
                 });
 
+                function getEntrySourceInfo() {
+                    const saved = localStorage.getItem('bt_entry_source');
+                    if (saved) return saved;
+                    let src = 'Прямой заход';
+                    try {
+                        const params = new URLSearchParams(window.location.search);
+                        const utm = params.get('utm_source') || params.get('ref');
+                        if (utm) {
+                            src = 'Метка: ' + utm;
+                        } else if (document.referrer) {
+                            const host = new URL(document.referrer).hostname.replace(/^www\./, '');
+                            if (host && !host.includes('balans-tela')) {
+                                if (/yandex\./i.test(host)) src = 'Яндекс Поиск';
+                                else if (/google\./i.test(host)) src = 'Google Поиск';
+                                else if (/t\.me|telegram/i.test(host)) src = 'Telegram';
+                                else if (/wa\.me|whatsapp/i.test(host)) src = 'WhatsApp';
+                                else if (/vk\.com/i.test(host)) src = 'ВКонтакте';
+                                else src = host;
+                            }
+                        }
+                    } catch (e) {}
+                    localStorage.setItem('bt_entry_source', src);
+                    return src;
+                }
+
+                function getDeviceAppStatus() {
+                    const ua = navigator.userAgent || '';
+                    let os = 'ПК / Браузер';
+                    if (/iPhone|iPad|iPod/i.test(ua)) os = 'iOS';
+                    else if (/Android/i.test(ua)) os = 'Android';
+                    else if (/Windows/i.test(ua)) os = 'Windows';
+                    else if (/Mac OS/i.test(ua)) os = 'macOS';
+
+                    const isInstalled = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+                    return `${os} • ${isInstalled ? 'Установлено (PWA)' : 'Браузер'}`;
+                }
+
                 async function syncClientMetaAndReset() {
                     try {
                         const savedPlans = getSavedPlansMap();
@@ -4698,9 +4739,12 @@ if (shouldInvalidatePlanCache) {
                             body: JSON.stringify({
                                 userData: getFormData(),
                                 cycleStart,
-                                hasLocalProgram
+                                hasLocalProgram,
+                                entrySource: getEntrySourceInfo(),
+                                deviceApp: getDeviceAppStatus()
                             })
                         });
+
                         const data = await res.json();
                         if (!data?.success) return;
 
