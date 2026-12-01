@@ -1068,14 +1068,14 @@
 
 
 
-              <!-- 2. Мои программы на неделю (Этапы 1–3, Недели 1–9, Режим и Список продуктов) -->
+        <!-- Кнопка перехода в Личный кабинет из меню -->
         <div class="drawer-card">
-            <h4 id="lbl-archive">📂 Мои программы на неделю</h4>
-            <div id="archive-list" style="font-size: 12px; color: #94a3b8;">Пока нет сохранённых планов</div>
-            <button type="button" class="drawer-btn" id="open-shopping-btn" style="margin-top: 8px; justify-content: center;">
-                <span>🛒 Список продуктов на 7 дней</span>
+            <button type="button" class="drawer-btn" id="drawer-open-cabinet-btn" style="margin-top: 0; font-weight: 700;">
+                <span>👤 Мой личный кабинет</span>
+                <span>→</span>
             </button>
         </div>
+
 
 
 
@@ -1131,10 +1131,11 @@
                             <line x1="3" y1="18" x2="21" y2="18" />
                         </svg>
                     </button>
-                    <button type="button" id="user-id-badge" title="Нажмите, чтобы скопировать ваш ID"
+                    <button type="button" id="user-id-badge" title="Открыть личный кабинет"
                         style="display: none; padding: 0 !important; font-size: 12px !important; font-weight: 700; cursor: pointer;">
-                        ID: ••••••••
+                        👤 Кабинет • ID: ••••••••
                     </button>
+
                 </div>
 
                 <img src="/icon-512.png" alt="Баланс Тела" class="mobile-header-logo" style="display: none; width: 40px; height: 40px; object-fit: contain; cursor: pointer;">
@@ -1231,18 +1232,56 @@
                     </div>
                 </div>
 
-                <!-- 4. Залы в городе и Чат с наставником внизу -->
-                <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;">
-                    <button type="button" id="open-gym-finder-btn" class="drawer-btn"
-                        style="margin: 0; justify-content: center; gap: 6px; font-weight: 600;">
-                        <span>🏋️ Залы в городе</span>
-                    </button>
-                    <button type="button" id="open-vip-chat-btn" class="drawer-btn"
-                        style="margin: 0; justify-content: center; gap: 6px; font-weight: 600;">
-                        <span>💬 Чат с наставником</span>
-                    </button>
+                 <!-- Кнопка входа в Личный кабинет -->
+                <button type="button" id="open-user-cabinet-btn" class="drawer-btn"
+                    style="width: 100%; margin: 0; justify-content: center; gap: 8px; font-weight: 700;">
+                    <span>👤 Личный кабинет (Программы • Карты • Чат)</span>
+                </button>
+            </div>
+
+            <!-- МОДАЛЬНОЕ ОКНО: ЛИЧНЫЙ КАБИНЕТ ПОЛЬЗОВАТЕЛЯ -->
+            <div class="modal" id="user-cabinet-modal" aria-hidden="true" style="z-index: 10045;">
+                <div class="modal-content" style="max-width: 480px;">
+                    <div class="modal-header" style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+                        <h3 style="margin: 0; font-size: 17px;">👤 Личный кабинет</h3>
+                        <button type="button" class="modal-close" id="user-cabinet-close" aria-label="Закрыть">&times;</button>
+                    </div>
+                    <div class="modal-body" style="padding: 14px;">
+                        <!-- Информация профиля и копирование ID -->
+                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-radius: 10px; background: rgba(15,23,42,0.55); border: 1px solid rgba(148,163,184,0.22); margin-bottom: 14px;">
+                            <div>
+                                <div id="cab-user-name" style="font-weight: 700; font-size: 14.5px;">Участник</div>
+                                <div id="cab-user-meta" style="font-size: 12px; opacity: 0.8;">День 1 из 60</div>
+                            </div>
+                            <button type="button" id="cab-copy-id-btn" class="drawer-btn" style="width: auto; margin: 0; padding: 6px 10px; font-size: 11.5px; font-weight: 700;">
+                                📋 ID: ••••••••
+                            </button>
+                        </div>
+
+                        <!-- 1. Мои программы на неделю (в точном порядке) -->
+                        <div style="margin-bottom: 14px;">
+                            <div id="lbl-archive" style="font-size: 14px; font-weight: 700; margin-bottom: 6px;">📂 Мои программы (60 дней)</div>
+                            <div id="archive-list" style="font-size: 12px; color: #94a3b8;">Пока нет сохранённых планов</div>
+                            <button type="button" class="drawer-btn" id="open-shopping-btn" style="margin-top: 8px; justify-content: center; font-weight: 700;">
+                                <span>🛒 Список продуктов</span>
+                            </button>
+                        </div>
+
+                        <!-- 2. Карты залов и Чат с наставником внизу -->
+                        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding-top: 10px; border-top: 1px solid rgba(148,163,184,0.2);">
+                            <button type="button" id="open-gym-finder-btn" class="drawer-btn"
+                                style="margin: 0; justify-content: center; gap: 6px; font-weight: 700;">
+                                <span>🏋️ Залы в городе</span>
+                            </button>
+                            <button type="button" id="open-vip-chat-btn" class="drawer-btn"
+                                style="margin: 0; justify-content: center; gap: 6px; font-weight: 700;">
+                                <span>💬 Чат с наставником</span>
+                            </button>
+                        </div>
+                    </div>
                 </div>
             </div>
+
 
 
 
@@ -2506,16 +2545,20 @@ if (shouldInvalidatePlanCache) {
 
                     document.getElementById('drawer-weekly-trainer-btn')?.addEventListener('click', () => {
                         toggleDrawer(false);
+                        closeUserCabinetModal();
                         openFullWeeklyProgramModal('trainer');
                     });
                     document.getElementById('drawer-weekly-diet-btn')?.addEventListener('click', () => {
                         toggleDrawer(false);
+                        closeUserCabinetModal();
                         openFullWeeklyProgramModal('diet');
                     });
                     document.getElementById('drawer-weekly-energy-btn')?.addEventListener('click', () => {
                         toggleDrawer(false);
+                        closeUserCabinetModal();
                         openFullWeeklyProgramModal('energy');
                     });
+
                 }
 
 
@@ -2660,15 +2703,12 @@ if (shouldInvalidatePlanCache) {
                     if (mf) mf.style.display = 'none';
 
                     const goHome = () => closeResultModal();
-                    const goMenu = () => { closeResultModal(); toggleDrawer(true); };
 
-                    function renderFullReaderPage(title, loaderLabel, loadFn, onBack) {
+                    function renderFullReaderPage(title, loaderLabel, loadFn) {
                         modalBody.innerHTML = `
                             <div style="position:sticky;top:-14px;z-index:20;background:${stickyBg};padding:12px 0;margin:-14px 0 14px;border-bottom:1px solid rgba(255,255,255,0.2);">
-                                <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px;">
-                                    <button type="button" id="rd-back-btn" style="padding:8px 4px;border-radius:9px;border:1px solid rgba(255,255,255,0.45);background:${idleBg};color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;">← Назад</button>
-                                    <button type="button" id="rd-menu-btn" style="padding:8px 4px;border-radius:9px;border:1px solid rgba(255,255,255,0.45);background:${idleBg};color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;">☰ Меню</button>
-                                    <button type="button" id="rd-home-btn" style="padding:8px 4px;border-radius:9px;border:1px solid rgba(255,255,255,0.45);background:${idleBg};color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;">🏠 Главный</button>
+                                <div style="margin-bottom:8px;">
+                                    <button type="button" id="rd-home-btn" style="width:100%;padding:9px 12px;border-radius:9px;border:1px solid rgba(255,255,255,0.45);background:${idleBg};color:#fff;font-size:13px;font-weight:700;cursor:pointer;">🏠 Главная</button>
                                 </div>
                                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
                                     <div style="font-size:14px;font-weight:800;color:#fff;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHTML(title)}</div>
@@ -2684,9 +2724,8 @@ if (shouldInvalidatePlanCache) {
                         modalBody.scrollTop = 0;
 
                         let loadedText = '';
-                        document.getElementById('rd-back-btn')?.addEventListener('click', onBack);
-                        document.getElementById('rd-menu-btn')?.addEventListener('click', goMenu);
                         document.getElementById('rd-home-btn')?.addEventListener('click', goHome);
+
                         document.getElementById('rd-txt-btn')?.addEventListener('click', () => { if (loadedText) downloadPlanTxt(title, loadedText); });
                         document.getElementById('rd-prt-btn')?.addEventListener('click', () => { if (loadedText) printPlan(title, loadedText); });
 
@@ -2707,7 +2746,7 @@ if (shouldInvalidatePlanCache) {
                             return;
                         }
                         const isTrainer = sec === 'trainer';
-                        const pageTitle = isTrainer ? '🏋️ Спортзал • Этапы тренировок' : '🍽️ Кухня • Меню по неделям';
+                        const pageTitle = isTrainer ? '🏋️ фитнес • Этапы тренировок' : '🍽️ диета • Меню по неделям';
                         const curStage = getCycleTrainingStageNumber();
                         const curWeek = getCycleWeekNumber();
 
@@ -2735,9 +2774,8 @@ if (shouldInvalidatePlanCache) {
 
                         modalBody.innerHTML = `
                             <div style="position:sticky;top:-14px;z-index:20;background:${stickyBg};padding:12px 0;margin:-14px 0 14px;border-bottom:1px solid rgba(255,255,255,0.2);">
-                                <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px;">
-                                    <button type="button" id="sel-menu-btn" style="padding:9px 8px;border-radius:9px;border:1px solid rgba(255,255,255,0.45);background:${idleBg};color:#fff;font-size:13px;font-weight:700;cursor:pointer;">☰ Меню</button>
-                                    <button type="button" id="sel-home-btn" style="padding:9px 8px;border-radius:9px;border:1px solid rgba(255,255,255,0.45);background:${idleBg};color:#fff;font-size:13px;font-weight:700;cursor:pointer;">🏠 Главный</button>
+                                <div style="margin-bottom:10px;">
+                                    <button type="button" id="sel-home-btn" style="width:100%;padding:9px 12px;border-radius:9px;border:1px solid rgba(255,255,255,0.45);background:${idleBg};color:#fff;font-size:13px;font-weight:700;cursor:pointer;">🏠 Главная</button>
                                 </div>
                                 <div style="font-size:15.5px;font-weight:800;color:#fff;">${pageTitle}</div>
                             </div>
@@ -2746,20 +2784,20 @@ if (shouldInvalidatePlanCache) {
                         if (mc) mc.scrollTop = 0;
                         modalBody.scrollTop = 0;
 
-                        document.getElementById('sel-menu-btn')?.addEventListener('click', goMenu);
                         document.getElementById('sel-home-btn')?.addEventListener('click', goHome);
                         modalBody.querySelectorAll('.sel-stage-btn').forEach((btn) => {
                             btn.addEventListener('click', () => {
                                 const sNum = Number(btn.dataset.id);
-                                renderFullReaderPage(`🏋️ Тренировки • Этап ${sNum}`, `Формируем комплекс упражнений для Этапа ${sNum}...`, () => fetchOrLoadTrainingStage(sNum), () => renderSectionSelector('trainer'));
+                                renderFullReaderPage(`🏋️ Тренировки • Этап ${sNum}`, `Формируем комплекс упражнений для Этапа ${sNum}...`, () => fetchOrLoadTrainingStage(sNum));
                             });
                         });
                         modalBody.querySelectorAll('.sel-week-btn').forEach((btn) => {
                             btn.addEventListener('click', () => {
                                 const wNum = Number(btn.dataset.id);
-                                renderFullReaderPage(`🍽️ Кухня • Неделя ${wNum} из 9`, `Составляем уникальное меню на Неделю ${wNum}...`, () => fetchOrLoadWeekDiet(wNum), () => renderSectionSelector('diet'));
+                                renderFullReaderPage(`🍽️ диета • Неделя ${wNum} из 9`, `Составляем уникальное меню на Неделю ${wNum}...`, () => fetchOrLoadWeekDiet(wNum));
                             });
                         });
+
                     }
 
                     renderSectionSelector(initialSection);
@@ -3841,7 +3879,13 @@ if (shouldInvalidatePlanCache) {
                     shopModal.classList.add('open');
                 }
 
-                document.getElementById('open-shopping-btn')?.addEventListener('click', openShoppingListModal);
+                               document.getElementById('open-shopping-btn')?.addEventListener('click', () => {
+                    closeUserCabinetModal();
+                    openShoppingListModal();
+                });
+                document.getElementById('open-gym-finder-btn')?.addEventListener('click', closeUserCabinetModal);
+                document.getElementById('open-vip-chat-btn')?.addEventListener('click', closeUserCabinetModal);
+
                 document.getElementById('shopping-modal-close')?.addEventListener('click', () => document.getElementById('shopping-modal')?.classList.remove('open'));
                 document.getElementById('shopping-modal-ok')?.addEventListener('click', () => document.getElementById('shopping-modal')?.classList.remove('open'));
                 document.getElementById('share-story-btn')?.addEventListener('click', () => {
@@ -4687,17 +4731,39 @@ if (shouldInvalidatePlanCache) {
                 }
                 setTimeout(tryRestorePlanFromHardware, 250);
 
-                function updateTopIdBadge(cid) {
-                    if (!userIdBadge || !cid) return;
-                    fullServerClientId = cid;
-                    localStorage.setItem('bt_server_cid', cid);
-                    userIdBadge.textContent = 'ID: ' + cid.slice(0, 8);
-                    userIdBadge.style.display = 'inline-block';
+                const userCabinetModal = document.getElementById('user-cabinet-modal');
+
+                function openUserCabinetModal() {
+                    toggleDrawer(false);
+                    const f = getFormData();
+                    const dayNum = getCycleDayNumber();
+                    const nameEl = document.getElementById('cab-user-name');
+                    const metaEl = document.getElementById('cab-user-meta');
+                    const copyBtn = document.getElementById('cab-copy-id-btn');
+                    if (nameEl) nameEl.textContent = f.name || 'Участник «Баланс тела»';
+                    if (metaEl) metaEl.textContent = `День ${dayNum} из 60 • Осталось ${Math.max(1, 61 - dayNum)} дн.`;
+                    if (copyBtn && fullServerClientId) copyBtn.textContent = '📋 ID: ' + fullServerClientId.slice(0, 8);
+                    renderArchive();
+                    if (userCabinetModal) {
+                        userCabinetModal.classList.add('open');
+                        userCabinetModal.setAttribute('aria-hidden', 'false');
+                        document.body.style.overflow = 'hidden';
+                    }
                 }
 
-                if (fullServerClientId) updateTopIdBadge(fullServerClientId);
+                function closeUserCabinetModal() {
+                    if (!userCabinetModal) return;
+                    userCabinetModal.classList.remove('open');
+                    userCabinetModal.setAttribute('aria-hidden', 'true');
+                    document.body.style.overflow = '';
+                }
 
-                userIdBadge?.addEventListener('click', async () => {
+                document.getElementById('user-cabinet-close')?.addEventListener('click', closeUserCabinetModal);
+                userCabinetModal?.addEventListener('click', (e) => { if (e.target === userCabinetModal) closeUserCabinetModal(); });
+                document.getElementById('open-user-cabinet-btn')?.addEventListener('click', openUserCabinetModal);
+                document.getElementById('drawer-open-cabinet-btn')?.addEventListener('click', openUserCabinetModal);
+
+                document.getElementById('cab-copy-id-btn')?.addEventListener('click', async () => {
                     if (!fullServerClientId) return;
                     try {
                         await navigator.clipboard.writeText(fullServerClientId);
@@ -4706,6 +4772,19 @@ if (shouldInvalidatePlanCache) {
                         showToast('Ваш ID: ' + fullServerClientId);
                     }
                 });
+
+                function updateTopIdBadge(cid) {
+                    if (!userIdBadge || !cid) return;
+                    fullServerClientId = cid;
+                    localStorage.setItem('bt_server_cid', cid);
+                    userIdBadge.textContent = '👤 Кабинет • ID: ' + cid.slice(0, 8);
+                    userIdBadge.style.display = 'inline-block';
+                }
+
+                if (fullServerClientId) updateTopIdBadge(fullServerClientId);
+
+                userIdBadge?.addEventListener('click', openUserCabinetModal);
+
 
                 function getEntrySourceInfo() {
                     const saved = localStorage.getItem('bt_entry_source');
