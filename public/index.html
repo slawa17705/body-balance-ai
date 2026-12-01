@@ -3552,16 +3552,18 @@ if (shouldInvalidatePlanCache) {
 
                 let logoTapCount = 0;
                 let logoTapTimer = null;
-                document.querySelector('.form-section img')?.addEventListener('click', () => {
-
-                    logoTapCount += 1;
-                    clearTimeout(logoTapTimer);
-                    logoTapTimer = setTimeout(() => { logoTapCount = 0; }, 1500);
-                    if (logoTapCount >= 5) {
-                        logoTapCount = 0;
-                        promptAndSwitchAdmin();
-                    }
+                document.querySelectorAll('.form-section img').forEach((logoEl) => {
+                    logoEl.addEventListener('click', () => {
+                        logoTapCount += 1;
+                        clearTimeout(logoTapTimer);
+                        logoTapTimer = setTimeout(() => { logoTapCount = 0; }, 1500);
+                        if (logoTapCount >= 5) {
+                            logoTapCount = 0;
+                            promptAndSwitchAdmin();
+                        }
+                    });
                 });
+
 
 
 
