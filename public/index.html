@@ -1068,17 +1068,6 @@
 
 
 
-        <!-- Кнопка перехода в Личный кабинет из меню -->
-        <div class="drawer-card">
-            <button type="button" class="drawer-btn" id="drawer-open-cabinet-btn" style="margin-top: 0; font-weight: 700;">
-                <span>👤 Мой личный кабинет</span>
-                <span>→</span>
-            </button>
-        </div>
-
-
-
-
         <!-- 4. Сообщество -->
         <div class="drawer-card">
             <h4>🤝 Сообщество</h4>
@@ -2768,9 +2757,10 @@ if (shouldInvalidatePlanCache) {
                         modalBody.querySelectorAll('.sel-week-btn').forEach((btn) => {
                             btn.addEventListener('click', () => {
                                 const wNum = Number(btn.dataset.id);
-                                renderFullReaderPage(`🍽️ диета • Неделя ${wNum} из 9`, `Составляем уникальное меню на Неделю ${wNum}...`, () => fetchOrLoadWeekDiet(wNum));
+                                renderFullReaderPage(`🥗 Диета • Неделя ${wNum} из 9`, `Составляем уникальное меню на Неделю ${wNum}...`, () => fetchOrLoadWeekDiet(wNum));
                             });
                         });
+
 
                     }
 
@@ -4705,7 +4695,26 @@ if (shouldInvalidatePlanCache) {
                 }
                 setTimeout(tryRestorePlanFromHardware, 250);
 
-                const userCabinetModal = document.getElementById('user-cabinet-modal');
+                               function updateTopIdBadge(cid) {
+                    if (!userIdBadge || !cid) return;
+                    fullServerClientId = cid;
+                    localStorage.setItem('bt_server_cid', cid);
+                    userIdBadge.textContent = 'ID: ' + cid.slice(0, 8);
+                    userIdBadge.style.display = 'inline-block';
+                }
+
+                if (fullServerClientId) updateTopIdBadge(fullServerClientId);
+
+                userIdBadge?.addEventListener('click', async () => {
+                    if (!fullServerClientId) return;
+                    try {
+                        await navigator.clipboard.writeText(fullServerClientId);
+                        showToast('Ваш ID скопирован: ' + fullServerClientId.slice(0, 8));
+                    } catch (e) {
+                        showToast('Ваш ID: ' + fullServerClientId);
+                    }
+                });
+
 
                 function openUserCabinetModal() {
                     toggleDrawer(false);
