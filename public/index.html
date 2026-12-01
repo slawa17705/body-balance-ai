@@ -389,10 +389,24 @@
 
 
         .container {
+            min-height: 100vh !important;
+            min-height: 100dvh !important;
+            display: flex !important;
+            flex-direction: column !important;
             margin-top: 0 !important;
             margin-bottom: 0 !important;
-            padding-top: 0 !important;
+            padding: 12px 8px !important;
         }
+
+        .form-section {
+            flex: 1 !important;
+            min-height: calc(100vh - 24px) !important;
+            min-height: calc(100dvh - 24px) !important;
+            display: flex !important;
+            flex-direction: column !important;
+            justify-content: space-between !important;
+        }
+
 
         .app-header {
             margin-top: 0 !important;
