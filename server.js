@@ -244,13 +244,13 @@ function upsertUserMeta(req, extra = {}) {
 
             if (!existing && !extra.hasProgram) return;
 
-            if (extra.hasProgram && (!isAnonIncoming || (rawIp && rawIp !== 'unknown'))) {
+            if (extra.hasProgram && !isAnonIncoming) {
                 const normName = incomingName.toLowerCase();
                 for (const [otherId, other] of Object.entries(profiles)) {
                     if (otherId === clientId || !other || other.isDeleted || other.isBanned) continue;
-                    const sameName = !isAnonIncoming && other.name && String(other.name).trim().toLowerCase() === normName;
-                    const sameIp = rawIp && rawIp !== 'unknown' && other.lastIp === rawIp && (!other.name || sameName || isAnonIncoming);
-                    if (sameName || sameIp) {
+                    const sameName = other.name && String(other.name).trim().toLowerCase() === normName;
+                    const sameHw = other.hwHash && extra.hwHash && other.hwHash === extra.hwHash;
+                    if (sameName && sameHw) {
                         if (!existing) {
                             profiles[clientId] = Object.assign({}, other, { clientId });
                         }
@@ -258,6 +258,7 @@ function upsertUserMeta(req, extra = {}) {
                     }
                 }
             }
+
 
             const prev = profiles[clientId] || existing || {
                 clientId,
@@ -368,19 +369,15 @@ function backfillLegacyUsers() {
                 }
             }
 
-            // 2. Из Push-подписок (тут есть имя, пол, возраст, цель и точная дата старта cycleStart)
+            // 2. Из Push-подписок (привязываем только по реальному clientId, без дублей push_*)
             for (const [subId, item] of Object.entries(pushSubs)) {
-                if (!item || item.isAdmin) continue;
+                if (!item || item.isAdmin || !item.clientId) continue;
                 const u = item.userData || {};
                 const startTs = Number(item.cycleStart || Date.now());
-                const alreadyExists = Object.values(profiles).some(
-                    (p) => p.name && u.name && p.name === u.name && Math.abs((p.cycleStart || 0) - startTs) < 86400000
-                );
-                const legacyKey = 'push_' + subId;
-                if (!alreadyExists && !profiles[legacyKey]) {
-                    profiles[legacyKey] = {
-                        clientId: legacyKey,
-                        name: u.name || 'Участник (Push)',
+                if (!profiles[item.clientId]) {
+                    profiles[item.clientId] = {
+                        clientId: item.clientId,
+                        name: u.name || 'Участник',
                         gender: u.gender || '—',
                         age: u.age || '—',
                         goal: u.goal || '—',
@@ -393,6 +390,7 @@ function backfillLegacyUsers() {
                     };
                 }
             }
+
 
             // 3. Из основного кэша программ ai-cache.json (все сгенерированные планы за 60 дней)
             for (const [key, entry] of Object.entries(aiCache)) {
@@ -2472,20 +2470,29 @@ app.post('/api/mentor/' + 'club-ban', (req, res) => {
 app.post('/api/' + 'client-ping', (req, res) => {
     const isAdmin = hasValidMentorSession(req);
     const { userData, cycleStart, hasLocalProgram, entrySource, deviceApp } = req.body || {};
+    const reqHwHash = String(req.headers['x-hw-hash'] || '').trim().slice(0, 32);
+    const reqClientId = String(req.headers['x-client-id'] || '').trim();
+
     if (!isAdmin) {
         upsertUserMeta(req, {
             userData,
             cycleStart,
             hasProgram: Boolean(hasLocalProgram),
             entrySource,
-            deviceApp
+            deviceApp,
+            hwHash: reqHwHash
         });
     }
 
     let resetAt = 0;
     try {
         const profiles = userProfilesStore.loadCache();
-        resetAt = Number(profiles[req.coreClientKey]?.resetAt || 0);
+        const directReset = Number(profiles[req.coreClientKey]?.resetAt || 0);
+        const cidReset = reqClientId ? Number(profiles[reqClientId]?.resetAt || 0) : 0;
+        const hwReset = reqHwHash
+            ? Math.max(0, ...Object.values(profiles).filter((p) => p && p.hwHash === reqHwHash).map((p) => Number(p.resetAt || 0)))
+            : 0;
+        resetAt = Math.max(directReset, cidReset, hwReset);
     } catch (e) {}
     res.json({ success: true, isAdmin, clientId: req.coreClientKey, resetAt });
 });
@@ -2497,37 +2504,20 @@ function pruneAnonymousVisits() {
             for (const [cid, p] of Object.entries(profiles)) {
                 if (!p) { delete profiles[cid]; continue; }
                 if (p.isDeleted) continue;
+                if (cid.startsWith('push_') || cid.startsWith('plan_')) {
+                    delete profiles[cid];
+                    continue;
+                }
                 const cleanName = String(p.name || '').trim().toLowerCase();
                 const isAnon = !cleanName || anonNames.has(cleanName);
                 if ((!p.hasProgram || isAnon) && !p.isBanned) {
                     delete profiles[cid];
                 }
             }
-
-            const seenByName = new Map();
-            const seenByIp = new Map();
-            const sorted = Object.entries(profiles)
-                .filter(([, p]) => p && !p.isDeleted)
-                .sort((a, b) => (b[1].lastSeenAt || b[1].cycleStart || 0) - (a[1].lastSeenAt || a[1].cycleStart || 0));
-
-            for (const [cid, p] of sorted) {
-                if (p.isBanned) continue;
-                const normName = String(p.name || '').trim().toLowerCase();
-                const normIp = String(p.lastIp || '').trim();
-                if (normName && seenByName.has(normName)) {
-                    delete profiles[cid];
-                    continue;
-                }
-                if (normIp && normIp !== 'unknown' && seenByIp.has(normIp)) {
-                    delete profiles[cid];
-                    continue;
-                }
-                if (normName) seenByName.set(normName, cid);
-                if (normIp && normIp !== 'unknown') seenByIp.set(normIp, cid);
-            }
         });
     } catch (e) {}
 }
+
 
 
 app.post('/api/mentor/' + 'users-stats', async (req, res) => {
