@@ -957,7 +957,7 @@ async function prebuildRemainingProgram({ planKey, userData, bmiData, lang, init
 
         // 1. Фоновая подготовка тренировочных Этапов 2 и 3
         const prevExercises = new Set(extractExercisesFromTrainerText(initialPlans.trainer || ''));
-        for (const stageNum of) {
+        for (let stageNum = 2; stageNum <= 3; stageNum++) {
             try {
                 const c = loadCache();
                 if (c[planKey]?.trainingStages?.[String(stageNum)]?.version === PLAN_VERSION) continue;
@@ -985,7 +985,8 @@ async function prebuildRemainingProgram({ planKey, userData, bmiData, lang, init
 
         // 2. Фоновая подготовка меню на Недели 2 и 3
         const prevDishes = new Set(extractDishesFromDietText(initialPlans.diet || ''));
-        for (const weekNum of) {
+        for (let weekNum = 2; weekNum <= 3; weekNum++) {
+
             try {
                 const c = loadCache();
                 if (c[planKey]?.weeklyDiets?.[String(weekNum)]?.version === PLAN_VERSION) continue;
