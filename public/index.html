@@ -1240,35 +1240,33 @@
             <div id="questionnaire-view">
 
                 <p style="margin: 4px 0 18px 0; font-size: 12.5px; color: #94a3b8; line-height: 1.5;">
-                    🔒 Без регистрации и спама: сервис не собирает и не хранит ваши данные на сервере — всё остаётся
-                    только на вашем устройстве.
-                </p>
+            <div id="questionnaire-view">
 
-
-                <!-- Пол по краям (как «Низкая • Средняя • Высокая») и логотип по центру между ними -->
+                <!-- Пол по краям (высота 44px как «Низкая • Средняя • Высокая») и логотип по центру между ними -->
                 <div class="form-group">
                     <div class="radio-group" style="grid-template-columns: repeat(3, 1fr); align-items: center;">
                         <label class="radio-option">
                             <input type="radio" name="test-gender" value="male" checked>
-                            <span class="radio-content" style="padding: 7px 6px; min-height: auto; flex-direction: row; justify-content: center; align-items: center; gap: 6px;">
+                            <span class="radio-content" style="height: 44px; min-height: 44px; padding: 0 6px; flex-direction: row; justify-content: center; align-items: center; gap: 6px;">
                                 <span class="radio-icon" style="font-size: 14px; margin: 0; line-height: 1;">👨</span>
                                 <span class="radio-title" style="font-size: 12.5px;">Мужской</span>
                             </span>
                         </label>
 
                         <div style="display: flex; justify-content: center; align-items: center;">
-                            <img src="/icon-512.png" alt="Баланс тела" style="width: 56px; height: 56px; object-fit: contain; display: block; cursor: pointer;">
+                            <img src="/icon-512.png" alt="Баланс тела" style="width: 96px; height: 96px; object-fit: contain; display: block; cursor: pointer;">
                         </div>
 
                         <label class="radio-option">
                             <input type="radio" name="test-gender" value="female">
-                            <span class="radio-content" style="padding: 7px 6px; min-height: auto; flex-direction: row; justify-content: center; align-items: center; gap: 6px;">
+                            <span class="radio-content" style="height: 44px; min-height: 44px; padding: 0 6px; flex-direction: row; justify-content: center; align-items: center; gap: 6px;">
                                 <span class="radio-icon" style="font-size: 14px; margin: 0; line-height: 1;">👩</span>
                                 <span class="radio-title" style="font-size: 12.5px;">Женский</span>
                             </span>
                         </label>
                     </div>
                 </div>
+
 
                 <!-- Имя (на всю ширину) -->
                 <div class="form-group">
@@ -1428,11 +1426,12 @@
                     <p id="loader-text">AI составляет персональный план...</p>
                 </div>
 
-                <!-- Кнопка отправки анкеты строго по центру по ширине текста -->
+                <!-- Кнопка отправки анкеты строго по центру по ширине текста и в той же высоте -->
                 <div class="ai-buttons" style="display: flex !important; justify-content: center !important; width: 100% !important; margin-top: 16px; margin-bottom: 18px;">
-                    <button type="button" class="ai-button btn-trainer" id="trainer-btn" style="display: inline-flex !important; width: auto !important; min-height: 52px; padding: 12px 34px; font-size: 17px; font-weight: 700; letter-spacing: 0.4px; justify-content: center; align-items: center; text-align: center;">
+                    <button type="button" class="ai-button btn-trainer" id="trainer-btn" style="display: inline-flex !important; width: auto !important; height: 44px !important; min-height: 44px !important; padding: 0 38px !important; font-size: 20px !important; font-weight: 800; letter-spacing: 0.5px; justify-content: center; align-items: center; text-align: center;">
                         <span>Отправить</span>
                     </button>
+
 
                     <button type="button" class="ai-button btn-diet" id="diet-btn" style="display: none;"></button>
                     <button type="button" class="ai-button btn-energy" id="energy-btn" style="display: none;"></button>
