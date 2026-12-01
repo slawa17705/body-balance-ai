@@ -2,7 +2,7 @@
 .container,
 .seo-guide {
     width: 100% !important;
-    max-width: 720px !important;
+    max-width: 900px !important;
     min-height: 100vh !important;
     min-height: 100dvh !important;
     display: flex !important;
@@ -38,7 +38,9 @@
     margin-bottom: 16px !important;
 }
 
-#questionnaire-view[style*="display: none"] {
+#questionnaire-view[style*="display: none"],
+#active-day-view[style*="display: none"],
+#admin-cabinet-view[style*="display: none"] {
     display: none !important;
 }
 
@@ -51,6 +53,14 @@
 #questionnaire-view .radio-content,
 #questionnaire-view button {
     margin: 0 !important;
+    box-sizing: border-box !important;
+}
+
+#questionnaire-view .inputs-grid,
+#questionnaire-view .radio-group {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+    width: 100% !important;
 }
 
 #questionnaire-view input[type="text"],
@@ -94,7 +104,7 @@ body.theme-royal-gold .form-section img {
 @media (max-width: 900px) and (min-width: 601px) {
     .container,
     .seo-guide {
-        max-width: 640px !important;
+        max-width: 600px !important;
         padding: 24px 14px !important;
     }
     .form-section {
@@ -152,8 +162,12 @@ body.theme-royal-gold .form-section img {
         gap: 20px !important;
         margin-top: 8px !important;
     }
+    #questionnaire-view .inputs-grid,
+    #questionnaire-view .radio-group {
+        gap: 6px !important;
+    }
     #questionnaire-view > .form-group:first-child .radio-group {
-        grid-template-columns: repeat(2, 1fr) !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     }
     #questionnaire-view > .form-group:first-child .radio-group > div {
         display: none !important;
@@ -172,14 +186,21 @@ body.theme-royal-gold .form-section img {
         font-size: 12px !important;
     }
     #questionnaire-view .radio-content {
-        padding: 0 4px !important;
-        gap: 4px !important;
+        padding: 0 3px !important;
+        gap: 3px !important;
     }
     #questionnaire-view #test-info {
         height: 78px !important;
         min-height: 78px !important;
         max-height: 78px !important;
         font-size: 13.5px !important;
+    }
+    .modal.open {
+        padding: 8px !important;
+    }
+    .modal-content {
+        margin: 10px auto !important;
+        padding: 14px 12px !important;
     }
 }
 
@@ -201,6 +222,10 @@ body.theme-royal-gold .form-section img {
     }
     #questionnaire-view {
         gap: 15px !important;
+    }
+    #questionnaire-view .inputs-grid,
+    #questionnaire-view .radio-group {
+        gap: 4px !important;
     }
     #questionnaire-view input[type="text"],
     #questionnaire-view input[type="number"],
