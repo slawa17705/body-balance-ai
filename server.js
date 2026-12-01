@@ -239,7 +239,7 @@ function upsertUserMeta(req, extra = {}) {
 
         let shouldResolveGeo = false;
         userProfilesStore.updateCache((profiles) => {
-               userProfilesStore.updateCache((profiles) => {
+            
             const existing = profiles[clientId];
             if (existing?.isDeleted && !extra.hasProgram) return;
 
