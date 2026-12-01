@@ -1321,7 +1321,6 @@
                     </div>
                 </div>
 
-                <!-- 2. Имя -->
 
 
                 <!-- 2. Имя -->
@@ -4450,6 +4449,25 @@ if (shouldInvalidatePlanCache) {
                 applyLanguage(currentLang);
                 refreshMainScreenMode();
                 checkDaySixCertificate();
+
+                setTimeout(async () => {
+                    if (Object.keys(getSavedPlansMap()).length === 0) return;
+                    const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+                    for (let st = 2; st <= 3; st++) {
+                        if (!getSavedTrainingStageText(st)) {
+                            await fetchOrLoadTrainingStage(st).catch(() => {});
+                            await pause(2000);
+                        }
+                    }
+                    for (let wk = 2; wk <= 9; wk++) {
+                        if (!getSavedWeekDietText(wk)) {
+                            await fetchOrLoadWeekDiet(wk).catch(() => {});
+                            await pause(2000);
+                        }
+                    }
+                }, 2500);
+
+
 
                 if (Object.keys(getSavedPlansMap()).length > 0 && 'Notification' in window) {
                     if (Notification.permission === 'granted') {
