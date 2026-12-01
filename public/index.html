@@ -1010,9 +1010,28 @@
             </button>
         </div>
 
-        <!-- 5. База знаний и Политика конфиденциальности -->
+        <!-- 5. База знаний, инструкция и Политика конфиденциальности -->
         <div class="drawer-card">
             <h4 id="lbl-blog-title">❓ Полезная информация</h4>
+            <details style="margin-bottom: 8px; padding: 9px 11px; border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.25); background: #1e293b; font-size: 12.5px; line-height: 1.5; cursor: pointer;">
+                <summary style="list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; outline: none; font-weight: 600; color: #ffffff;">
+                    <span>Как работает система «Баланс тела»: фитнес, диета и режим дня</span>
+                    <span style="color: #ffd966; font-size: 11px; flex-shrink: 0;">▼</span>
+                </summary>
+                <div style="margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.16); color: #e2e8f0;">
+                    <p style="margin: 0 0 8px 0;">
+                        Чтобы безопасно <strong>сбросить вес</strong>, укрепить здоровье или набрать мышечную массу без срывов и вреда для суставов, организму нужен единый цикл адаптации — <strong>8 недель (60 дней)</strong>. Система анализирует ваш возраст, рост, вес, индекс массы тела (ИМТ) и особенности здоровья.
+                    </p>
+                    <ul style="margin: 0 0 10px 0; padding-left: 18px;">
+                        <li><strong>Адаптивный фитнес и ЛФК:</strong> персональные тренировки без опасных осевых нагрузок.</li>
+                        <li><strong>Персональная диета и расчёт калорий:</strong> точная норма калорий и воды из простых магазинных продуктов.</li>
+                        <li><strong>Циркадный распорядок дня:</strong> синхронизация сна, приёмов пищи и тренировок для стабильной энергии без выгорания.</li>
+                    </ul>
+                    <p style="margin: 0; font-size: 12px; color: #cbd5e1;">
+                        <strong>Частые вопросы:</strong> при составлении рациона учитываются пищевые привычки, а в тренировках исключаются упражнения, создающие риск при указанных травмах позвоночника или суставов.
+                    </p>
+                </div>
+            </details>
             <a href="/blog/" id="blog-link" class="drawer-btn" style="text-decoration: none; box-sizing: border-box;">
                 <span id="lbl-blog-desc">Статьи о питании, весе и тренировках</span>
                 <i class="fas fa-book-open"></i>
@@ -1022,6 +1041,11 @@
                 <span>→</span>
             </a>
         </div>
+
+
+
+        <!-- 6. Нижняя панель установки -->
+
 
 
 
@@ -1221,6 +1245,31 @@
                 </p>
 
 
+                <!-- Пол по краям (как «Низкая • Средняя • Высокая») и логотип по центру между ними -->
+                <div class="form-group">
+                    <div class="radio-group" style="grid-template-columns: repeat(3, 1fr); align-items: center;">
+                        <label class="radio-option">
+                            <input type="radio" name="test-gender" value="male" checked>
+                            <span class="radio-content" style="padding: 7px 6px; min-height: auto; flex-direction: row; justify-content: center; align-items: center; gap: 6px;">
+                                <span class="radio-icon" style="font-size: 14px; margin: 0; line-height: 1;">👨</span>
+                                <span class="radio-title" style="font-size: 12.5px;">Мужской</span>
+                            </span>
+                        </label>
+
+                        <div style="display: flex; justify-content: center; align-items: center;">
+                            <img src="/icon-512.png" alt="Баланс тела" style="width: 56px; height: 56px; object-fit: contain; display: block; cursor: pointer;">
+                        </div>
+
+                        <label class="radio-option">
+                            <input type="radio" name="test-gender" value="female">
+                            <span class="radio-content" style="padding: 7px 6px; min-height: auto; flex-direction: row; justify-content: center; align-items: center; gap: 6px;">
+                                <span class="radio-icon" style="font-size: 14px; margin: 0; line-height: 1;">👩</span>
+                                <span class="radio-title" style="font-size: 12.5px;">Женский</span>
+                            </span>
+                        </label>
+                    </div>
+                </div>
+
                 <!-- Имя (на всю ширину) -->
                 <div class="form-group">
                     <label for="test-name">Ваше имя</label>
@@ -1229,11 +1278,10 @@
 
                 <!-- Возраст, Вес, Рост (в 3 колонки через .inputs-grid) -->
                 <div class="inputs-grid" style="align-items: end;">
-                                        <div class="form-group">
+                    <div class="form-group">
                         <label for="test-age">Возраст (лет)</label>
                         <input type="number" id="test-age" placeholder="30" min="16" max="75">
                     </div>
-
 
                     <div class="form-group">
                         <label for="test-weight">Вес (кг)</label>
@@ -1243,31 +1291,9 @@
                     <div class="form-group">
                         <label for="test-height">Рост (см)</label>
                         <input type="number" id="test-height" placeholder="175" min="100" max="250" step="1" onfocus="if(!this.value) this.value='175';">
-
                     </div>
                 </div>
 
-                <!-- Пол (карточками .radio-group.two-cols и .radio-option) -->
-                <div class="form-group">
-                    <label>Пол</label>
-                    <div class="radio-group two-cols">
-                        <label class="radio-option">
-                            <input type="radio" name="test-gender" value="male" checked>
-                            <span class="radio-content">
-                                <span class="radio-icon">👨</span>
-                                <span class="radio-title">Мужской</span>
-                            </span>
-                        </label>
-
-                        <label class="radio-option">
-                            <input type="radio" name="test-gender" value="female">
-                            <span class="radio-content">
-                                <span class="radio-icon">👩</span>
-                                <span class="radio-title">Женский</span>
-                            </span>
-                        </label>
-                    </div>
-                </div>
 
                 <!-- Уровень активности (компактные карточки в 3 колонки, без иконок) -->
                 <div class="form-group">
@@ -1402,61 +1428,23 @@
                     <p id="loader-text">AI составляет персональный план...</p>
                 </div>
 
-                <!-- Кнопки ИИ-специалистов -->
-                <div class="ai-buttons" style="display: block !important; width: 100% !important; margin-top: 14px; margin-bottom: 24px;">
-                    <button type="button" class="ai-button btn-trainer" id="trainer-btn" style="display: flex !important; width: 100% !important; min-height: 52px; padding: 13px 16px; font-size: 14px; font-weight: 700; justify-content: center; text-align: center;">
-                        <span>Составить программу: Тренер • Диетолог • Режим дня</span>
+                <!-- Кнопка отправки анкеты строго по центру по ширине текста -->
+                <div class="ai-buttons" style="display: flex !important; justify-content: center !important; width: 100% !important; margin-top: 16px; margin-bottom: 18px;">
+                    <button type="button" class="ai-button btn-trainer" id="trainer-btn" style="display: inline-flex !important; width: auto !important; min-height: 52px; padding: 12px 34px; font-size: 17px; font-weight: 700; letter-spacing: 0.4px; justify-content: center; align-items: center; text-align: center;">
+                        <span>Отправить</span>
                     </button>
 
                     <button type="button" class="ai-button btn-diet" id="diet-btn" style="display: none;"></button>
                     <button type="button" class="ai-button btn-energy" id="energy-btn" style="display: none;"></button>
                 </div>
 
+            </div>
 
-                      </div>
-
-            <section class="seo-guide"
-                style="margin-top: 16px; padding: 13px 16px; border-radius: 14px; font-size: 13.5px; line-height: 1.55;">
-                <details style="cursor: pointer;">
-                    <summary
-                        style="list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; outline: none; font-weight: 600; font-size: 13.5px; color: #ffffff;">
-                        <h2 style="font-size: 13.5px; font-weight: 400; color: #ffffff; margin: 0; line-height: 1.45;">
-                            Как работает система «Баланс тела»: фитнес, диета и режим дня
-                        </h2>
-                        <span style="color: #ffd966; font-size: 13px; flex-shrink: 0;">▼</span>
-                    </summary>
-                    <div style="margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.16); color: #f8fafc;">
-                        <p style="margin-bottom: 10px;">
-                            Чтобы безопасно <strong>сбросить вес</strong>, укрепить здоровье или набрать мышечную массу без
-                            срывов и вреда для суставов, организму нужен единый цикл адаптации — <strong>8 недель (60
-                                дней)</strong>. Система анализирует ваш возраст, рост, вес, индекс массы тела (ИМТ) и особенности здоровья.
-                        </p>
-                        <ul style="margin-bottom: 12px; padding-left: 20px;">
-                            <li><strong>Адаптивный фитнес и ЛФК:</strong> 3 сбалансированные тренировки в неделю без опасных
-                                осевых нагрузок.</li>
-                            <li><strong>Персональная диета и расчёт калорий:</strong> точная норма калорий и воды из простых магазинных продуктов.</li>
-                            <li><strong>Циркадный распорядок дня:</strong> синхронизация сна, приёмов пищи и тренировок для
-                                стабильной энергии без выгорания.</li>
-                        </ul>
-                        <details style="cursor: pointer; border-top: 1px solid rgba(255,255,255,0.14); padding-top: 10px;">
-                            <summary style="font-weight: 600; color: #ffd966;">Частые вопросы: можно ли сбросить вес при
-                                травмах и без строгих диет?</summary>
-                            <p style="margin-top: 8px;">
-                                Да. При составлении рациона учитываются пищевые привычки, а в тренировках исключаются упражнения, создающие риск при указанных травмах
-                                позвоночника или суставов. Программа фиксируется на 60 дней, чтобы тело успело перестроить
-                                обмен веществ.
-                            </p>
-                        </details>
-                    </div>
-                </details>
-            </section>
+            <footer style="margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.16); text-align: center; font-size: 12px; color: rgba(255, 255, 255, 0.85);">
+                © 2026 «Баланс тела» • <a href="/privacy.html" style="color: #ffffff; text-decoration: underline;">Политика конфиденциальности</a>
+            </footer>
         </main>
 
-
-        <footer style="max-width: 760px; margin: 18px auto 28px; text-align: center; font-size: 12px; color: rgba(255, 255, 255, 0.8); white-space: normal; padding: 8px 16px;">
-            © 2026 «Баланс тела» • <a href="/privacy.html" style="color: #94a3b8; text-decoration: underline;">Политика
-                конфиденциальности</a>
-        </footer>
 
 
         <!-- Модальное окно результата -->
@@ -3491,7 +3479,8 @@ if (shouldInvalidatePlanCache) {
 
                 let logoTapCount = 0;
                 let logoTapTimer = null;
-                document.querySelector('.app-header img')?.addEventListener('click', () => {
+                document.querySelector('.form-section img')?.addEventListener('click', () => {
+
                     logoTapCount += 1;
                     clearTimeout(logoTapTimer);
                     logoTapTimer = setTimeout(() => { logoTapCount = 0; }, 1500);
