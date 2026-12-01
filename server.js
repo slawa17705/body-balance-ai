@@ -239,10 +239,14 @@ function upsertUserMeta(req, extra = {}) {
 
         let shouldResolveGeo = false;
         userProfilesStore.updateCache((profiles) => {
+               userProfilesStore.updateCache((profiles) => {
             const existing = profiles[clientId];
-            if (existing?.isDeleted) return;
+            if (existing?.isDeleted && !extra.hasProgram) return;
 
-            if (!existing && !extra.hasProgram) return;
+            if (!existing && !extra.hasProgram && isAnonIncoming) return;
+            if (existing?.isDeleted && extra.hasProgram) {
+                delete existing.isDeleted;
+            }
 
             if (extra.hasProgram && !isAnonIncoming) {
                 const normName = incomingName.toLowerCase();
