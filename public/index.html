@@ -4543,6 +4543,16 @@ if (shouldInvalidatePlanCache) {
 
                     } catch (e) { }
                 }
+                const nameInputEl = document.getElementById('test-name');
+                if (nameInputEl) {
+                    nameInputEl.addEventListener('input', () => {
+                        const cleaned = nameInputEl.value.replace(/[^a-zA-Zа-яА-ЯёЁ\s-]/g, '');
+                        if (nameInputEl.value !== cleaned) {
+                            nameInputEl.value = cleaned;
+                        }
+                    });
+                }
+
                 ['test-name', 'test-age', 'test-weight', 'test-height', 'test-goal', 'test-fitness-detail', 'test-info'].forEach((id) => {
                     const el = document.getElementById(id);
                     if (el) {
@@ -4550,6 +4560,7 @@ if (shouldInvalidatePlanCache) {
                         el.addEventListener('change', saveUserProfileToStorage);
                     }
                 });
+
                 document.querySelectorAll('input[name="test-gender"], input[name="test-activity"], input[name="test-fitness-level"], input[name="test-diet-history"]').forEach((el) => {
                     el.addEventListener('change', saveUserProfileToStorage);
                 });
