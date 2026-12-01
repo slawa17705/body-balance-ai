@@ -943,7 +943,78 @@ function syncBasketWithMenu(rawAdvice) {
         return rawAdvice;
     }
 }
+// Тихий фоновый конвейер: раскладывает Этап 2, Этап 3 и Недели 2–3 по полкам сразу после создания базовой программы
+async function prebuildRemainingProgram({ planKey, userData, bmiData, lang, initialPlans }) {
+    try {
+        const userContext = formatUserContext(userData, bmiData);
+        const langInstruction = getLangInstruction(lang);
+        const disclaimer = getDisclaimer(lang);
+        const askJsonAI = async (systemPrompt, userPrompt, requestedMaxTokens = 4800) => {
+            const raw = await askAI(systemPrompt, userPrompt, Math.min(requestedMaxTokens, 6500), AI_MODEL);
+            if (typeof raw !== 'string' || !raw.trim()) throw new Error('Модель вернула пустой ответ.');
+            return raw;
+        };
+
+        // 1. Фоновая подготовка тренировочных Этапов 2 и 3
+        const prevExercises = new Set(extractExercisesFromTrainerText(initialPlans.trainer || ''));
+        for (const stageNum of) {
+            try {
+                const c = loadCache();
+                if (c[planKey]?.trainingStages?.[String(stageNum)]?.version === PLAN_VERSION) continue;
+                const stageRes = await generateTrainingStagePlan({
+                    askJsonAI,
+                    userData,
+                    userContext,
+                    langInstruction,
+                    stageNumber: stageNum,
+                    previousExercises: [...prevExercises]
+                });
+                const fullTrainerText = stageRes.trainerText + disclaimer;
+                extractExercisesFromTrainerText(fullTrainerText).forEach((ex) => prevExercises.add(ex));
+                updateCache((latest) => {
+                    if (!latest[planKey]) latest[planKey] = { createdAt: Date.now(), plans: {} };
+                    if (!latest[planKey].trainingStages) latest[planKey].trainingStages = {};
+                    latest[planKey].trainingStages[String(stageNum)] = {
+                        trainerText: fullTrainerText,
+                        timestamp: Date.now(),
+                        version: PLAN_VERSION
+                    };
+                });
+            } catch (e) {}
+        }
+
+        // 2. Фоновая подготовка меню на Недели 2 и 3
+        const prevDishes = new Set(extractDishesFromDietText(initialPlans.diet || ''));
+        for (const weekNum of) {
+            try {
+                const c = loadCache();
+                if (c[planKey]?.weeklyDiets?.[String(weekNum)]?.version === PLAN_VERSION) continue;
+                const weekRes = await generateWeeklyDietPlan({
+                    askJsonAI,
+                    userData,
+                    userContext,
+                    langInstruction,
+                    weekNumber: weekNum,
+                    previousDishes: [...prevDishes]
+                });
+                const fullDietText = weekRes.dietText + disclaimer;
+                extractDishesFromDietText(fullDietText).forEach((d) => prevDishes.add(d));
+                updateCache((latest) => {
+                    if (!latest[planKey]) latest[planKey] = { createdAt: Date.now(), plans: {} };
+                    if (!latest[planKey].weeklyDiets) latest[planKey].weeklyDiets = {};
+                    latest[planKey].weeklyDiets[String(weekNum)] = {
+                        dietText: fullDietText,
+                        timestamp: Date.now(),
+                        version: PLAN_VERSION
+                    };
+                });
+            } catch (e) {}
+        }
+    } catch (e) {}
+}
+
 app.post('/api/full-program', validateProgramRequest, async (req, res) => {
+
     const mentorBypass = hasValidMentorSession(req);
     let quotaReservation = null;
     if (!mentorBypass) {
@@ -1111,6 +1182,11 @@ try {
             } catch (e) {}
         }
 
+        // Запускаем тихую фоновую подготовку Этапа 2, Этапа 3 и Недель 2–3 без блокировки ответа пользователю
+        setImmediate(() => {
+            prebuildRemainingProgram({ planKey, userData, bmiData, lang, initialPlans: plans }).catch(() => {});
+        });
+
         return res.json({
             success: true,
             cached: false,
@@ -1120,6 +1196,7 @@ try {
             calculations: result.calculations,
             safety: result.safety
         });
+
     } catch (error) {
         console.error('Ошибка /api/full-program:', error.response?.data || error.message);
         const isCacheFailure = error.code === 'CACHE_READ_FAILED' || error.cacheOperation === 'write';
