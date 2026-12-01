@@ -947,14 +947,18 @@
             flex-shrink: 0;
         }
 
-        /* Единые размеры кнопок (48px), шрифта (19px), отступов (50px) и полей экрана (38px ~ 1см) */
+        /* Единые размеры кнопок (48px), шрифта (19px), отступов (50px), полей экрана (38px ~ 1см) и ширина блока 800px */
         .container {
+            width: 100% !important;
+            max-width: 800px !important;
             min-height: 100vh !important;
             min-height: 100dvh !important;
             display: flex !important;
             flex-direction: column !important;
             margin-top: 0 !important;
             margin-bottom: 0 !important;
+            margin-left: auto !important;
+            margin-right: auto !important;
             padding: 38px 8px !important;
         }
 
