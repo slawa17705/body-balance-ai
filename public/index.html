@@ -1232,55 +1232,28 @@
                     </div>
                 </div>
 
-                 <!-- Кнопка входа в Личный кабинет -->
-                <button type="button" id="open-user-cabinet-btn" class="drawer-btn"
-                    style="width: 100%; margin: 0; justify-content: center; gap: 8px; font-weight: 700;">
-                    <span>👤 Личный кабинет (Программы • Карты • Чат)</span>
-                </button>
-            </div>
+                <!-- 4. Мои программы (60 дней) — на месте карт и чата в едином стиле -->
+                <div style="margin-bottom: 16px;">
+                    <div id="lbl-archive" style="font-size: 14px; font-weight: 700; margin-bottom: 8px;">📂 Мои программы (60 дней)</div>
+                    <div id="archive-list" style="font-size: 12px; color: #94a3b8;">Пока нет сохранённых планов</div>
+                    <button type="button" class="drawer-btn" id="open-shopping-btn" style="width: 100%; margin-top: 8px; justify-content: center; font-weight: 700;">
+                        <span>🛒 Список продуктов</span>
+                    </button>
+                </div>
 
-            <!-- МОДАЛЬНОЕ ОКНО: ЛИЧНЫЙ КАБИНЕТ ПОЛЬЗОВАТЕЛЯ -->
-            <div class="modal" id="user-cabinet-modal" aria-hidden="true" style="z-index: 10045;">
-                <div class="modal-content" style="max-width: 480px;">
-                    <div class="modal-header" style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
-                        <h3 style="margin: 0; font-size: 17px;">👤 Личный кабинет</h3>
-                        <button type="button" class="modal-close" id="user-cabinet-close" aria-label="Закрыть">&times;</button>
-                    </div>
-                    <div class="modal-body" style="padding: 14px;">
-                        <!-- Информация профиля и копирование ID -->
-                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-radius: 10px; background: rgba(15,23,42,0.55); border: 1px solid rgba(148,163,184,0.22); margin-bottom: 14px;">
-                            <div>
-                                <div id="cab-user-name" style="font-weight: 700; font-size: 14.5px;">Участник</div>
-                                <div id="cab-user-meta" style="font-size: 12px; opacity: 0.8;">День 1 из 60</div>
-                            </div>
-                            <button type="button" id="cab-copy-id-btn" class="drawer-btn" style="width: auto; margin: 0; padding: 6px 10px; font-size: 11.5px; font-weight: 700;">
-                                📋 ID: ••••••••
-                            </button>
-                        </div>
-
-                        <!-- 1. Мои программы на неделю (в точном порядке) -->
-                        <div style="margin-bottom: 14px;">
-                            <div id="lbl-archive" style="font-size: 14px; font-weight: 700; margin-bottom: 6px;">📂 Мои программы (60 дней)</div>
-                            <div id="archive-list" style="font-size: 12px; color: #94a3b8;">Пока нет сохранённых планов</div>
-                            <button type="button" class="drawer-btn" id="open-shopping-btn" style="margin-top: 8px; justify-content: center; font-weight: 700;">
-                                <span>🛒 Список продуктов</span>
-                            </button>
-                        </div>
-
-                        <!-- 2. Карты залов и Чат с наставником внизу -->
-                        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding-top: 10px; border-top: 1px solid rgba(148,163,184,0.2);">
-                            <button type="button" id="open-gym-finder-btn" class="drawer-btn"
-                                style="margin: 0; justify-content: center; gap: 6px; font-weight: 700;">
-                                <span>🏋️ Залы в городе</span>
-                            </button>
-                            <button type="button" id="open-vip-chat-btn" class="drawer-btn"
-                                style="margin: 0; justify-content: center; gap: 6px; font-weight: 700;">
-                                <span>💬 Чат с наставником</span>
-                            </button>
-                        </div>
-                    </div>
+                <!-- 5. Залы в городе и Чат с наставником в самом низу -->
+                <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;">
+                    <button type="button" id="open-gym-finder-btn" class="drawer-btn"
+                        style="margin: 0; justify-content: center; gap: 6px; font-weight: 600;">
+                        <span>🏋️ Залы в городе</span>
+                    </button>
+                    <button type="button" id="open-vip-chat-btn" class="drawer-btn"
+                        style="margin: 0; justify-content: center; gap: 6px; font-weight: 600;">
+                        <span>💬 Чат с наставником</span>
+                    </button>
                 </div>
             </div>
+
 
 
 
@@ -2740,13 +2713,14 @@ if (shouldInvalidatePlanCache) {
                     }
 
 
-                                      function renderSectionSelector(sec) {
+                    function renderSectionSelector(sec) {
                         if (sec === 'energy') {
-                            renderFullReaderPage('⚡ Распорядок дня и режим', 'Загружаем распорядок дня...', async () => plans.energy?.text || '', goMenu);
+                            renderFullReaderPage('⚡ Отдых и режим дня', 'Загружаем режим отдыха...', async () => plans.energy?.text || '');
                             return;
                         }
                         const isTrainer = sec === 'trainer';
-                        const pageTitle = isTrainer ? '🏋️ фитнес • Этапы тренировок' : '🍽️ диета • Меню по неделям';
+                        const pageTitle = isTrainer ? '🏋️ Фитнес • Этапы программы' : '🥗 Диета • Меню по неделям';
+
                         const curStage = getCycleTrainingStageNumber();
                         const curWeek = getCycleWeekNumber();
 
