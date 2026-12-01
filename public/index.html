@@ -4716,58 +4716,6 @@ if (shouldInvalidatePlanCache) {
                 });
 
 
-                function openUserCabinetModal() {
-                    toggleDrawer(false);
-                    const f = getFormData();
-                    const dayNum = getCycleDayNumber();
-                    const nameEl = document.getElementById('cab-user-name');
-                    const metaEl = document.getElementById('cab-user-meta');
-                    const copyBtn = document.getElementById('cab-copy-id-btn');
-                    if (nameEl) nameEl.textContent = f.name || 'Участник «Баланс тела»';
-                    if (metaEl) metaEl.textContent = `День ${dayNum} из 60 • Осталось ${Math.max(1, 61 - dayNum)} дн.`;
-                    if (copyBtn && fullServerClientId) copyBtn.textContent = '📋 ID: ' + fullServerClientId.slice(0, 8);
-                    renderArchive();
-                    if (userCabinetModal) {
-                        userCabinetModal.classList.add('open');
-                        userCabinetModal.setAttribute('aria-hidden', 'false');
-                        document.body.style.overflow = 'hidden';
-                    }
-                }
-
-                function closeUserCabinetModal() {
-                    if (!userCabinetModal) return;
-                    userCabinetModal.classList.remove('open');
-                    userCabinetModal.setAttribute('aria-hidden', 'true');
-                    document.body.style.overflow = '';
-                }
-
-                document.getElementById('user-cabinet-close')?.addEventListener('click', closeUserCabinetModal);
-                userCabinetModal?.addEventListener('click', (e) => { if (e.target === userCabinetModal) closeUserCabinetModal(); });
-                document.getElementById('open-user-cabinet-btn')?.addEventListener('click', openUserCabinetModal);
-                document.getElementById('drawer-open-cabinet-btn')?.addEventListener('click', openUserCabinetModal);
-
-                document.getElementById('cab-copy-id-btn')?.addEventListener('click', async () => {
-                    if (!fullServerClientId) return;
-                    try {
-                        await navigator.clipboard.writeText(fullServerClientId);
-                        showToast('Ваш ID скопирован: ' + fullServerClientId.slice(0, 8));
-                    } catch (e) {
-                        showToast('Ваш ID: ' + fullServerClientId);
-                    }
-                });
-
-                function updateTopIdBadge(cid) {
-                    if (!userIdBadge || !cid) return;
-                    fullServerClientId = cid;
-                    localStorage.setItem('bt_server_cid', cid);
-                    userIdBadge.textContent = '👤 Кабинет • ID: ' + cid.slice(0, 8);
-                    userIdBadge.style.display = 'inline-block';
-                }
-
-                if (fullServerClientId) updateTopIdBadge(fullServerClientId);
-
-                userIdBadge?.addEventListener('click', openUserCabinetModal);
-
 
                 function getEntrySourceInfo() {
                     const saved = localStorage.getItem('bt_entry_source');
