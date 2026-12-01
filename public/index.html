@@ -1332,8 +1332,27 @@
                     <div class="radio-group" style="grid-template-columns: repeat(3, 1fr); align-items: center;">
                         <label class="radio-option">
                             <input type="radio" name="test-gender" value="male" checked>
-                            <span class="radio-content" style="height: 52px !important; min-height: 52px !important; max-height: 52px !important; padding: 0 6px !important; flex-direction: row; justify-content: center; align-items: center; gap: 6px;">
-                                <span class="radio-icon" style="font-size: 14px; margin: 0; line-height: 1;">👨</span>
+                            <span class="radio-content" style="height: 52px !important; min-height: 52px !important; max-height: 52px !important; padding: 0 6px !important; flex-direction: row; justify-content: center; align-items: center; gap: 8px;">
+                                <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="flex-shrink: 0; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.75));">
+                                    <defs>
+                                        <linearGradient id="male-3d" x1="4" y1="4" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+                                            <stop offset="0%" stop-color="#f0f9ff"/>
+                                            <stop offset="30%" stop-color="#7dd3fc"/>
+                                            <stop offset="65%" stop-color="#0284c7"/>
+                                            <stop offset="100%" stop-color="#0c4a6e"/>
+                                        </linearGradient>
+                                        <linearGradient id="male-shine" x1="6" y1="12" x2="22" y2="28" gradientUnits="userSpaceOnUse">
+                                            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
+                                            <stop offset="50%" stop-color="#bae6fd" stop-opacity="0.25"/>
+                                            <stop offset="100%" stop-color="#ffffff" stop-opacity="0.75"/>
+                                        </linearGradient>
+                                    </defs>
+                                    <circle cx="14.5" cy="21.5" r="8.5" stroke="#082f49" stroke-width="4.5" transform="translate(0.8, 1.2)"/>
+                                    <path d="M20.5 15.5L29 7M29 7H21M29 7V15" stroke="#082f49" stroke-width="4.5" stroke-linecap="square" transform="translate(0.8, 1.2)"/>
+                                    <circle cx="14.5" cy="21.5" r="8.5" stroke="url(#male-3d)" stroke-width="4.2"/>
+                                    <path d="M20.5 15.5L29 7M29 7H21M29 7V15" stroke="url(#male-3d)" stroke-width="4.2" stroke-linecap="square"/>
+                                    <circle cx="14.5" cy="21.5" r="8.5" stroke="url(#male-shine)" stroke-width="1.2"/>
+                                </svg>
                                 <span class="radio-title" style="font-size: 12.5px;">Мужской</span>
                             </span>
                         </label>
@@ -1344,11 +1363,33 @@
 
                         <label class="radio-option">
                             <input type="radio" name="test-gender" value="female">
-                            <span class="radio-content" style="height: 52px !important; min-height: 52px !important; max-height: 52px !important; padding: 0 6px !important; flex-direction: row; justify-content: center; align-items: center; gap: 6px;">
-                                <span class="radio-icon" style="font-size: 14px; margin: 0; line-height: 1;">👩</span>
+                            <span class="radio-content" style="height: 52px !important; min-height: 52px !important; max-height: 52px !important; padding: 0 6px !important; flex-direction: row; justify-content: center; align-items: center; gap: 8px;">
+                                <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="flex-shrink: 0; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.75));">
+                                    <defs>
+                                        <linearGradient id="female-3d" x1="4" y1="4" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+                                            <stop offset="0%" stop-color="#fdf2f8"/>
+                                            <stop offset="30%" stop-color="#f472b6"/>
+                                            <stop offset="65%" stop-color="#db2777"/>
+                                            <stop offset="100%" stop-color="#831843"/>
+                                        </linearGradient>
+                                        <linearGradient id="female-shine" x1="8" y1="5" x2="26" y2="24" gradientUnits="userSpaceOnUse">
+                                            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
+                                            <stop offset="50%" stop-color="#fbcfe8" stop-opacity="0.25"/>
+                                            <stop offset="100%" stop-color="#ffffff" stop-opacity="0.75"/>
+                                        </linearGradient>
+                                    </defs>
+                                    <g transform="rotate(32 18 18)">
+                                        <circle cx="18" cy="13" r="8.2" stroke="#500724" stroke-width="4.5" transform="translate(0.8, 1.2)"/>
+                                        <path d="M18 21.5V31M13 26.5H23" stroke="#500724" stroke-width="4.5" stroke-linecap="square" transform="translate(0.8, 1.2)"/>
+                                        <circle cx="18" cy="13" r="8.2" stroke="url(#female-3d)" stroke-width="4.2"/>
+                                        <path d="M18 21.5V31M13 26.5H23" stroke="url(#female-3d)" stroke-width="4.2" stroke-linecap="square"/>
+                                        <circle cx="18" cy="13" r="8.2" stroke="url(#female-shine)" stroke-width="1.2"/>
+                                    </g>
+                                </svg>
                                 <span class="radio-title" style="font-size: 12.5px;">Женский</span>
                             </span>
                         </label>
+
                     </div>
                 </div>
 
