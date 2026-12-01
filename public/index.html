@@ -2507,19 +2507,17 @@ if (shouldInvalidatePlanCache) {
 
                     document.getElementById('drawer-weekly-trainer-btn')?.addEventListener('click', () => {
                         toggleDrawer(false);
-                        closeUserCabinetModal();
                         openFullWeeklyProgramModal('trainer');
                     });
                     document.getElementById('drawer-weekly-diet-btn')?.addEventListener('click', () => {
                         toggleDrawer(false);
-                        closeUserCabinetModal();
                         openFullWeeklyProgramModal('diet');
                     });
                     document.getElementById('drawer-weekly-energy-btn')?.addEventListener('click', () => {
                         toggleDrawer(false);
-                        closeUserCabinetModal();
                         openFullWeeklyProgramModal('energy');
                     });
+
 
                 }
 
@@ -3843,12 +3841,8 @@ if (shouldInvalidatePlanCache) {
                     shopModal.classList.add('open');
                 }
 
-                               document.getElementById('open-shopping-btn')?.addEventListener('click', () => {
-                    closeUserCabinetModal();
-                    openShoppingListModal();
-                });
-                document.getElementById('open-gym-finder-btn')?.addEventListener('click', closeUserCabinetModal);
-                document.getElementById('open-vip-chat-btn')?.addEventListener('click', closeUserCabinetModal);
+                document.getElementById('open-shopping-btn')?.addEventListener('click', openShoppingListModal);
+
 
                 document.getElementById('shopping-modal-close')?.addEventListener('click', () => document.getElementById('shopping-modal')?.classList.remove('open'));
                 document.getElementById('shopping-modal-ok')?.addEventListener('click', () => document.getElementById('shopping-modal')?.classList.remove('open'));
