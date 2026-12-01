@@ -946,7 +946,71 @@
             border-top: 1px solid rgba(255, 255, 255, 0.2);
             flex-shrink: 0;
         }
+
+        /* Единые размеры кнопок, отступов и логотипа анкеты */
+        .container {
+            min-height: 100vh !important;
+            min-height: 100dvh !important;
+            display: flex !important;
+            flex-direction: column !important;
+            margin-top: 0 !important;
+            margin-bottom: 0 !important;
+            padding: 10px 8px !important;
+        }
+
+        .form-section {
+            flex: 1 !important;
+            min-height: calc(100vh - 20px) !important;
+            min-height: calc(100dvh - 20px) !important;
+            display: flex !important;
+            flex-direction: column !important;
+            justify-content: flex-start !important;
+            padding: 14px 14px 12px !important;
+        }
+
+        #questionnaire-view {
+            flex: 1 !important;
+            display: flex !important;
+            flex-direction: column !important;
+            justify-content: space-between !important;
+            gap: 14px !important;
+            margin-top: 4px !important;
+        }
+
+        #questionnaire-view img {
+            width: 82px !important;
+            height: 82px !important;
+        }
+
+        #questionnaire-view input[type="text"],
+        #questionnaire-view input[type="number"],
+        #questionnaire-view select,
+        #questionnaire-view .radio-content,
+        #questionnaire-view #trainer-btn {
+            height: 48.5px !important;
+            min-height: 48.5px !important;
+            max-height: 48.5px !important;
+            font-size: 19px !important;
+        }
+
+        #questionnaire-view .radio-title {
+            font-size: 16.5px !important;
+            line-height: 1.1 !important;
+        }
+
+        #questionnaire-view .radio-desc {
+            font-size: 10px !important;
+            line-height: 1.05 !important;
+        }
+
+        #questionnaire-view #test-info {
+            height: 97px !important;
+            min-height: 97px !important;
+            max-height: 97px !important;
+            font-size: 15px !important;
+        }
     </style>
+
 
 
 
