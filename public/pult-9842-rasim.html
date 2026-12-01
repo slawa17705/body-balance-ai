@@ -516,6 +516,8 @@
                 : 'Ещё не получал';
             const dayStr = u.dayNumber ? `День ${u.dayNumber} из 60` : '—';
             const locStr = esc(u.location || '—');
+            const sourceStr = esc(u.entrySource || 'Прямой заход');
+            const deviceAppStr = esc(u.deviceApp || '—');
 
             let statusHtml = '<span class="badge-visited">Визит</span>';
             if (u.isBanned) statusHtml = '<span class="badge-banned">Забанен</span>';
@@ -540,11 +542,14 @@
                     <div class="acc-grid">
                         <div class="acc-cell"><strong>Вход (дата/время):</strong><br>${visitDateStr}</div>
                         <div class="acc-cell"><strong>Откуда:</strong><br>${locStr}</div>
+                        <div class="acc-cell"><strong>Источник перехода:</strong><br>${sourceStr}</div>
+                        <div class="acc-cell"><strong>Устройство / Приложение:</strong><br>${deviceAppStr}</div>
                         <div class="acc-cell"><strong>Получил план:</strong><br>${regDateStr}</div>
                         <div class="acc-cell"><strong>Прогресс:</strong><br>${dayStr}</div>
                         <div class="acc-cell"><strong>Пол / Возраст:</strong><br>${gText} / ${esc(u.age)}</div>
                         <div class="acc-cell"><strong>Цель:</strong><br>${esc(goalLabels[u.goal] || u.goal || '—')}</div>
                     </div>
+
 
                     <div style="font-size:11.5px;color:#94a3b8;word-break:break-all;cursor:pointer;text-align:center;" onclick="navigator.clipboard?.writeText('${safeFullId}')">
                         <strong>Полный ID (нажми для копии):</strong> <span style="font-family:monospace;color:#38bdf8;">${safeFullId}</span>
