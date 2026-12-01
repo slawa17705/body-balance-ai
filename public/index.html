@@ -7,6 +7,18 @@
     <meta name="yandex-verification" content="907957ea139b44c2" />
     <meta name="yandex-verification" content="8d123479e17313dc" />
 
+    <script>
+        if ((localStorage.getItem('bt_papa_key') || new URLSearchParams(window.location.search).has('papa')) &&
+            (new URLSearchParams(window.location.search).has('papa') || localStorage.getItem('bt_admin_test_mode') !== '1')) {
+            document.documentElement.classList.add('bt-pre-admin');
+        }
+    </script>
+    <style>
+        html.bt-pre-admin #questionnaire-view,
+        html.bt-pre-admin #active-day-view,
+        html.bt-pre-admin .form-section > div:first-child { display: none !important; }
+        html.bt-pre-admin #admin-cabinet-view { display: block !important; }
+    </style>
 
 
     <!-- PWA метатеги -->
