@@ -593,7 +593,7 @@ function reserveFullProgramGeneration(req) {
         };
         const sessionRecord = readActive(sessionQuotaKey);
         const ipRecord = readActive(ipQuotaKey);
-        if (sessionRecord.count >= FULL_PROGRAM_QUOTA || ipRecord.count >= FULL_PROGRAM_QUOTA) {
+        if (sessionRecord.count >= FULL_PROGRAM_QUOTA {
             result = {
                 allowed: false,
                 savedPlan: saved?.expiresAt > now ? saved.plan : null,
