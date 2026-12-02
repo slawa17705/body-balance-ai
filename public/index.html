@@ -4700,12 +4700,27 @@ if (shouldInvalidatePlanCache) {
 
                 const openParam = new URLSearchParams(window.location.search).get('open');
                 if (openParam === 'vip_chat') {
-                    openVipChatModal();
+                    const cleanUrl = new URL(window.location.href);
+                    cleanUrl.searchParams.delete('open');
+                    window.history.replaceState({}, '', cleanUrl.toString());
+                    setTimeout(() => openVipChatModal(false), 150);
                 } else if (openParam === 'today' && Object.keys(getSavedPlansMap()).length > 0) {
                     openUnifiedTodayPlan('trainer');
                 } else if (openParam === 'drawer') {
                     toggleDrawer(true);
                 }
+
+                if ('serviceWorker' in navigator) {
+                    navigator.serviceWorker.addEventListener('message', (ev) => {
+                        if (ev.data?.type === 'OPEN_PUSH_URL' && ev.data?.url) {
+                            const u = new URL(ev.data.url, window.location.origin);
+                            if (u.searchParams.get('open') === 'vip_chat') {
+                                openVipChatModal(false);
+                            }
+                        }
+                    });
+                }
+
 
 
 
