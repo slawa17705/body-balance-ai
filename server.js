@@ -542,14 +542,21 @@ function createMentorSessionToken(expiresAt) {
 }
 
 function hasValidMentorSession(req) {
-    // Keep the same normalization as verifyMentorPassword(): Amvera env values
-    // and request headers may contain accidental surrounding whitespace.
+    // Accept the credential from either the custom header or JSON body.
+    // Some reverse proxies may not forward custom headers consistently.
     const expectedPass = String(process.env.MENTOR_PASSWORD || '').trim();
-    const suppliedHeader = String(req.get('x-mentor-key') || '').trim();
-    if (expectedPass && suppliedHeader) {
-        const aPass = Buffer.from(expectedPass);
-        const bPass = Buffer.from(suppliedHeader);
-        if (aPass.length === bPass.length && crypto.timingSafeEqual(aPass, bPass)) return true;
+    const suppliedValues = [
+        String(req.get('x-mentor-key') || '').trim(),
+        typeof req.body?.password === 'string' ? req.body.password.trim() : ''
+    ];
+    if (expectedPass) {
+        const expectedBuffer = Buffer.from(expectedPass);
+        for (const supplied of suppliedValues) {
+            if (!supplied) continue;
+            const suppliedBuffer = Buffer.from(supplied);
+            if (expectedBuffer.length === suppliedBuffer.length &&
+                crypto.timingSafeEqual(expectedBuffer, suppliedBuffer)) return true;
+        }
     }
 
     const secret = process.env.MENTOR_SESSION_SECRET || process.env.MENTOR_PASSWORD || '';
