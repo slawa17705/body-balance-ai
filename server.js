@@ -2235,7 +2235,8 @@ function getVipAccessStatus(clientId) {
     const now = Date.now();
     const codes = loadVipCodes();
     const activeCode = Object.values(codes).find(c => c.clientId === clientId && c.expiresAt > now);
-    if (activeCode) return { allowed: true, mode: 'vip', expiresAt: activeCode.expiresAt };
+    if (activeCode) return { allowed: true, mode: 'vip', planTitle: activeCode.planTitle || 'VIP Максимум', expiresAt: activeCode.expiresAt };
+
 
     const trials = loadVipTrials();
     if (!trials[clientId]) {
@@ -2518,8 +2519,10 @@ app.post('/api/' + 'client-ping', (req, res) => {
             : 0;
         resetAt = Math.max(directReset, cidReset, hwReset);
     } catch (e) {}
-    res.json({ success: true, isAdmin, clientId: req.coreClientKey, resetAt });
+    const vipStatus = getVipAccessStatus(req.coreClientKey);
+    res.json({ success: true, isAdmin, clientId: req.coreClientKey, resetAt, vipStatus });
 });
+
 
 function pruneAnonymousVisits() {
     try {
@@ -2856,6 +2859,7 @@ app.post('/api/mentor/grant-vip', (req, res) => {
     if (!verifyMentorPassword(req)) return res.status(403).json({ success: false, error: 'Неверный пароль' });
     const targetId = String(req.body?.clientId || '').trim();
     const revoke = Boolean(req.body?.revoke);
+    const planTitle = String(req.body?.planTitle || 'VIP Максимум').trim().slice(0, 40);
     if (!targetId) return res.status(400).json({ success: false, error: 'Не указан clientId' });
 
     const codes = loadVipCodes();
@@ -2867,6 +2871,7 @@ app.post('/api/mentor/grant-vip', (req, res) => {
         const directCode = 'VIP-DIRECT-' + crypto.randomBytes(4).toString('hex').toUpperCase();
         codes[directCode] = {
             code: directCode,
+            planTitle,
             createdAt: now,
             activatedAt: now,
             clientId: targetId,
@@ -2874,8 +2879,9 @@ app.post('/api/mentor/grant-vip', (req, res) => {
         };
     }
     saveVipCodes(codes);
-    res.json({ success: true, isVip: !revoke, expiresAt: revoke ? 0 : (now + TWO_MONTHS_MS) });
+    res.json({ success: true, isVip: !revoke, planTitle: revoke ? '' : planTitle, expiresAt: revoke ? 0 : (now + TWO_MONTHS_MS) });
 });
+
 
 app.post('/api/mentor/user-plan', (req, res) => {
     if (!verifyMentorPassword(req)) return res.status(403).json({ success: false, error: 'Неверный пароль' });
