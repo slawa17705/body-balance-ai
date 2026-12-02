@@ -836,17 +836,20 @@
             letter-spacing: 0.5px !important;
         }
 
-        body:not(.theme-royal-gold) #user-id-badge {
+        body:not(.theme-royal-gold) #user-id-badge,
+        body:not(.theme-royal-gold) #user-greeting-text {
             color: #bae6fd !important;
             -webkit-text-fill-color: #bae6fd !important;
             text-shadow: 0 1px 4px rgba(2, 8, 22, 0.85) !important;
         }
 
-        body.theme-royal-gold #user-id-badge {
+        body.theme-royal-gold #user-id-badge,
+        body.theme-royal-gold #user-greeting-text {
             color: #ffd966 !important;
             -webkit-text-fill-color: #ffd966 !important;
             text-shadow: 0 1px 4px rgba(43, 20, 0, 0.85), 0 0 10px rgba(255, 217, 102, 0.35) !important;
         }
+
 
 
         /* Полноэкранный чат «Клуб единомышленников» */
@@ -1136,12 +1139,17 @@
                             <line x1="3" y1="18" x2="21" y2="18" />
                         </svg>
                     </button>
-                    <button type="button" id="user-id-badge" title="Открыть личный кабинет"
-                        style="display: none; padding: 0 !important; font-size: 12px !important; font-weight: 700; cursor: pointer;">
-                        👤 Кабинет • ID: ••••••••
-                    </button>
+                    
+                    <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 2px;">
+                        <button type="button" id="user-id-badge" title="Скопировать ваш ID"
+                            style="display: none; padding: 0 !important; font-size: 12px !important; font-weight: 700; cursor: pointer;">
+                            ID: ••••••••
+                        </button>
+                        <div id="user-greeting-text" style="display: none; font-size: 13.5px; font-weight: 700; letter-spacing: 0.3px;"></div>
+                    </div>
 
                 </div>
+
 
                 <img src="/icon-512.png" alt="Баланс Тела" class="mobile-header-logo" style="display: none; width: 40px; height: 40px; object-fit: contain; cursor: pointer;">
 
@@ -1178,7 +1186,11 @@
 
 
                 <div style="display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 14px;">
-                    <button type="button" id="admin-open-pult-btn" class="drawer-btn" style="display: flex !important; width: 100%; min-height: 54px; margin: 0; padding: 14px 16px; font-size: 14px; font-weight: 700; align-items: center; justify-content: space-between;">
+                     <button type="button" id="admin-open-pult-btn" class="drawer-btn" onclick="const p = localStorage.getItem('bt_papa_key'); if (p) localStorage.setItem('bt_mentor_pass', p); window.location.href = '/pult-9842-rasim.html';" style="touch-action: manipulation; display: flex !important; width: 100%; min-height: 54px; margin: 0; padding: 14px 16px; font-size: 14px; font-weight: 700; align-items: center; justify-content: space-between;">
+                        <span>📊 Пульт управления</span>
+                        <span>→</span>
+                    </button>
+
                         <span>📊 Пульт управления</span>
                         <span>→</span>
                     </button>
@@ -3497,6 +3509,17 @@ if (shouldInvalidatePlanCache) {
                     if (titleEl) titleEl.style.display = 'none';
                     if (activeHeaderLogo) activeHeaderLogo.style.display = 'block';
                     if (badgeEl) badgeEl.textContent = `День ${dayNum} из 60`;
+                    const greetEl = document.getElementById('user-greeting-text');
+                    const uName = getFormData().name;
+                    if (greetEl) {
+                        if (uName) {
+                            greetEl.textContent = `Привет, ${uName}!`;
+                            greetEl.style.display = 'block';
+                        } else {
+                            greetEl.style.display = 'none';
+                        }
+                    }
+
 
 
                     syncTodayCheckboxes();
