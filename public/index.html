@@ -3343,28 +3343,30 @@ if (shouldInvalidatePlanCache) {
                         if (mainCb) {
                             const isDone = Boolean(state[cid]);
                             mainCb.checked = isDone;
-                            mainCb.disabled = isDone;
+                            mainCb.disabled = false;
                             const pill = mainCb.closest('.today-check-pill');
                             const mark = pill?.querySelector('.today-cb-mark');
                             if (mark) mark.textContent = isDone ? '✅' : '⬜';
                             if (pill) pill.style.borderColor = isDone ? '#10b981' : '';
 
                             mainCb.onchange = () => {
-                                if (!mainCb.checked) { mainCb.checked = true; return; }
-                                mainCb.disabled = true;
-                                if (mark) mark.textContent = '✅';
-                                if (pill) pill.style.borderColor = '#10b981';
+                                const nowChecked = Boolean(mainCb.checked);
+                                if (mark) mark.textContent = nowChecked ? '✅' : '⬜';
+                                if (pill) pill.style.borderColor = nowChecked ? '#10b981' : '';
                                 const s = getCheckinState();
-                                s[cid] = true;
+                                s[cid] = nowChecked;
                                 localStorage.setItem('bt_checkin_5d', JSON.stringify(s));
-                                const allThree = Boolean(s[`d${dNum}_c0`] && s[`d${dNum}_c1`] && s[`d${dNum}_c2`]);
-                                const prompted = getPromptedDays();
-                                if (allThree && !prompted[`day_${dNum}`]) {
-                                    prompted[`day_${dNum}`] = true;
-                                    localStorage.setItem('bt_daily_prompted', JSON.stringify(prompted));
-                                    openDailyMentorModal(dNum);
+                                if (nowChecked) {
+                                    const allThree = Boolean(s[`d${dNum}_c0`] && s[`d${dNum}_c1`] && s[`d${dNum}_c2`]);
+                                    const prompted = getPromptedDays();
+                                    if (allThree && !prompted[`day_${dNum}`]) {
+                                        prompted[`day_${dNum}`] = true;
+                                        localStorage.setItem('bt_daily_prompted', JSON.stringify(prompted));
+                                        openDailyMentorModal(dNum);
+                                    }
                                 }
                             };
+
                         }
                     }
                 }
