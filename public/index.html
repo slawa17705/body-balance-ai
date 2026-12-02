@@ -5010,6 +5010,7 @@ if (shouldInvalidatePlanCache) {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
                             body: JSON.stringify({
+                                password: localStorage.getItem('bt_papa_key') || '',
                                 userData: getFormData(),
                                 cycleStart,
                                 hasLocalProgram,
