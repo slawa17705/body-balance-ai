@@ -1965,13 +1965,6 @@ app.post('/api/restore-plan', (req, res) => {
             if (candidates.length > 0) matched = candidates[0];
         }
 
-        // 3. Резервный поиск по точному IP + совпадению отпечатка или единственному активному плану с этого IP
-        if (!matched && rawIp && rawIp !== 'unknown') {
-            const ipCandidates = Object.values(profiles)
-                .filter((p) => p && !p.isDeleted && p.hasProgram && p.lastIp === rawIp && p.savedPlans && Object.keys(p.savedPlans).length > 0)
-                .sort((a, b) => (b.cycleStart || b.lastSeenAt || 0) - (a.cycleStart || a.lastSeenAt || 0));
-            if (ipCandidates.length === 1) matched = ipCandidates[0];
-        }
 
         if (!matched || !matched.savedPlans || Object.keys(matched.savedPlans).length === 0) {
             return res.json({ success: true, restored: false });
