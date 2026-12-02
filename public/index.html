@@ -1857,7 +1857,7 @@
         <div style="background:#0f172a;border:1px solid #334155;border-radius:10px;padding:10px 12px;">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
                 <strong style="color:#f8fafc;font-size:14px;">⭐ Тариф «Наставник»</strong>
-                <span style="background:#0284c7;color:#fff;font-weight:800;padding:2px 8px;border-radius:6px;font-size:12.5px;">149 ₽ / 30 дн.</span>
+                <span style="background:#0284c7;color:#fff;font-weight:800;padding:2px 8px;border-radius:6px;font-size:12.5px;">160 ₽ / 30 дн.</span>
             </div>
             <div style="font-size:12px;color:#94a3b8;">Полный цикл на 60 дней + личный чат и разбор прогресса с наставником.</div>
         </div>
@@ -1865,7 +1865,7 @@
         <div style="background:#0f172a;border:1.5px solid #f59e0b;border-radius:10px;padding:10px 12px;">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
                 <strong style="color:#fbbf24;font-size:14px;">👑 «VIP Максимум + Бонусы»</strong>
-                <span style="background:#d97706;color:#fff;font-weight:800;padding:2px 8px;border-radius:6px;font-size:12.5px;">299 ₽ / 30 дн.</span>
+                <span style="background:#d97706;color:#fff;font-weight:800;padding:2px 8px;border-radius:6px;font-size:12.5px;">320 ₽ / 30 дн.</span>
             </div>
             <div style="font-size:12px;color:#e2e8f0;">Всё из тарифа «Наставник» + закрытый доступ к Медиа-порталу клуба (4 000+ спортивных и кино-каналов для Smart TV и телефона) + ключ защищённого соединения.</div>
         </div>
@@ -4515,14 +4515,14 @@ if (shouldInvalidatePlanCache) {
                         : 'Текущий статус: 🔴 Тестовый режим (3 дня)';
                 }
                 if (upgNote) upgNote.style.display = isMentorActive ? 'block' : 'none';
-                if (maxPriceLbl) maxPriceLbl.textContent = isMentorActive ? 'Доплата 150 ₽ / 30 дн.' : '299 ₽ / 30 дн.';
+                if (maxPriceLbl) maxPriceLbl.textContent = isMentorActive ? 'Доплата 160 ₽ / 30 дн.' : '320 ₽ / 30 дн.';
                 if (maxPayBtn) {
                     maxPayBtn.textContent = isMaxActive
-                        ? 'Продлить «VIP Максимум» (299 ₽)'
-                        : (isMentorActive ? 'Перейти с доплатой 150 ₽ (старый срок обнуляется)' : 'Оплатить 299 ₽ и уведомить наставника');
+                        ? 'Продлить «VIP Максимум» (320 ₽)'
+                        : (isMentorActive ? 'Перейти с доплатой 160 ₽ (старый срок обнуляется)' : 'Оплатить 320 ₽ и уведомить наставника');
                 }
                 if (mentorPayBtn) {
-                    mentorPayBtn.textContent = isMentorActive ? 'Продлить «Наставник» (149 ₽)' : 'Оплатить 149 ₽ и уведомить наставника';
+                    mentorPayBtn.textContent = isMentorActive ? 'Продлить «Наставник» (160 ₽)' : 'Оплатить 160 ₽ и уведомить наставника';
                 }
 
                 tariffModal.classList.add('open');
@@ -4555,11 +4555,11 @@ if (shouldInvalidatePlanCache) {
                 }
             }
 
-            document.getElementById('pay-tariff-mentor-btn')?.addEventListener('click', () => notifyTariffPayment('Тариф Наставник', '149 ₽'));
+            document.getElementById('pay-tariff-mentor-btn')?.addEventListener('click', () => notifyTariffPayment('Тариф Наставник', '160 ₽'));
             document.getElementById('pay-tariff-max-btn')?.addEventListener('click', () => {
                 const st = window.btUserVipStatus || {};
                 const isUpgrade = st.mode === 'vip' && /наставник/i.test(st.planTitle || '');
-                notifyTariffPayment('VIP Максимум', isUpgrade ? 'Доплата 150 ₽ (переход с обнулением старого срока)' : '299 ₽');
+                notifyTariffPayment('VIP Максимум', isUpgrade ? 'Доплата 160 ₽ (переход с обнулением старого срока)' : '320 ₽');
             });
 
             document.getElementById('open-vip-chat-btn')?.addEventListener('click', openVipChatModal);
