@@ -1749,17 +1749,42 @@
                 <div class="modal-body" style="padding: 14px;">
                     <div id="vip-trial-banner" style="display:none;background:#0284c726;border:1px solid #38bdf8;border-radius:10px;padding:8px 12px;margin-bottom:8px;font-size:12px;color:#7dd3fc;"></div>
 
+<div id="vip-active-club-box" style="display:none;background:linear-gradient(135deg,#064e3b,#0f172a);border:1px solid #10b981;border-radius:12px;padding:12px 14px;margin-bottom:10px;font-size:13px;line-height:1.5;">
+    <div style="font-weight:800;color:#34d399;font-size:14.5px;margin-bottom:4px;">👑 Полный доступ на 60 дней активен</div>
+    <div style="color:#e2e8f0;">Открыты все 9 недель рациона, 3 этапа тренировок и прямой чат с наставником. Персональные бонусные ссылки клуба наставник отправляет прямо в этот диалог.</div>
+</div>
+
 <div id="vip-paywall-box" style="display:none;background:#1e293b;border:1px solid #38bdf8;border-radius:12px;padding:14px;margin-bottom:10px;font-size:13px;line-height:1.5;">
-    <div style="font-weight:700;color:#38bdf8;font-size:15px;margin-bottom:6px;">🏅 VIP-сопровождение наставника на 60 дней</div>
-    <div style="color:#e2e8f0;margin-bottom:8px;">Бесплатный 3-дневный тестовый период завершён. Продлите личный чат с наставником в реальном времени на весь 60-дневный цикл.</div>
-    <div style="background:#0f172a;padding:8px 10px;border-radius:8px;color:#fbbf24;margin-bottom:10px;">
-        💳 Для получения VIP-кода свяжитесь с наставником после оплаты (или введите подарочный код доступа).
+    <div style="font-weight:800;color:#38bdf8;font-size:15px;margin-bottom:6px;">🏅 Клубное сопровождение «Баланс тела» (60 дней)</div>
+    <div style="color:#cbd5e1;margin-bottom:10px;">Откройте полный 60-дневный цикл (все 9 недель меню, 3 этапа тренировок и безлимитный чат с наставником):</div>
+
+    <div style="display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:10px;">
+        <div style="background:#0f172a;border:1px solid #334155;border-radius:10px;padding:10px 12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                <strong style="color:#f8fafc;font-size:14px;">⭐ Тариф «Наставник»</strong>
+                <span style="background:#0284c7;color:#fff;font-weight:800;padding:2px 8px;border-radius:6px;font-size:12.5px;">149 ₽ / 30 дн.</span>
+            </div>
+            <div style="font-size:12px;color:#94a3b8;">Полный цикл на 60 дней + личный чат и разбор прогресса с наставником.</div>
+        </div>
+
+        <div style="background:#0f172a;border:1.5px solid #f59e0b;border-radius:10px;padding:10px 12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                <strong style="color:#fbbf24;font-size:14px;">👑 «VIP Максимум + Бонусы»</strong>
+                <span style="background:#d97706;color:#fff;font-weight:800;padding:2px 8px;border-radius:6px;font-size:12.5px;">299 ₽ / 30 дн.</span>
+            </div>
+            <div style="font-size:12px;color:#e2e8f0;">Всё из тарифа «Наставник» + закрытый доступ к Медиа-порталу клуба (4 000+ спортивных и кино-каналов для Smart TV и телефона) + ключ защищённого соединения.</div>
+        </div>
+    </div>
+
+    <div style="background:#0f172a;padding:8px 10px;border-radius:8px;color:#fbbf24;font-size:12px;margin-bottom:10px;">
+        💡 Вы можете активировать доступ через наставника в 1 клик или ввести персональный VIP-код ниже:
     </div>
     <div style="display:flex;gap:8px;">
         <input type="text" id="vip-code-input" placeholder="Введите VIP-код (VIP-XXXXXX)..." style="flex:1;padding:8px 10px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#fff;text-transform:uppercase;">
         <button type="button" id="vip-activate-btn" class="modal-btn" style="background:#10b981;padding:8px 14px;white-space:nowrap;">Активировать</button>
     </div>
 </div>
+
 
                     <div id="vip-chat-history"
                         style="min-height: 180px; max-height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 10px; background: rgba(15,23,42,0.75); border: 1px solid rgba(148,163,184,0.2); border-radius: 12px; margin-bottom: 12px; font-size: 13.5px;">
@@ -4183,10 +4208,15 @@ if (shouldInvalidatePlanCache) {
                                 trialBanner.style.display = 'none';
                             }
                         }
+                        const activeClubBox = document.getElementById('vip-active-club-box');
+                        if (activeClubBox) {
+                            activeClubBox.style.display = data.accessMode === 'vip' ? 'block' : 'none';
+                        }
                         if (paywallBox && inputRow) {
                             paywallBox.style.display = data.isVip ? 'none' : 'block';
                             inputRow.style.display = data.isVip ? 'flex' : 'none';
                         }
+
                     }
                 } catch (e) {}
             }
@@ -5020,6 +5050,50 @@ footer a, .footer a, [class*="footer"] a {
     setInterval(checkNewMentorMessages, 30000);
 })();
 </script>
+<script>
+(function initCommercialShield() {
+    if (localStorage.getItem('bt_papa_key') || localStorage.getItem('bt_mentor_pass')) return;
+
+    document.addEventListener('contextmenu', function (e) {
+        e.preventDefault();
+    }, true);
+
+    document.addEventListener('dragstart', function (e) {
+        e.preventDefault();
+    }, true);
+
+    document.addEventListener('keydown', function (e) {
+        const key = String(e.key || '').toUpperCase();
+        const ctrl = e.ctrlKey || e.metaKey;
+        if (
+            key === 'F12' ||
+            (ctrl && e.shiftKey && ['I', 'J', 'C', 'K'].includes(key)) ||
+            (ctrl && ['U', 'S'].includes(key))
+        ) {
+            e.preventDefault();
+            e.stopPropagation();
+            return false;
+        }
+    }, true);
+
+    let shieldLocked = false;
+    function showShieldOverlay() {
+        if (shieldLocked) return;
+        shieldLocked = true;
+        document.body.innerHTML = '<div style="position:fixed;inset:0;background:#020617;color:#f8fafc;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:system-ui,sans-serif;z-index:999999;"><div style="font-size:38px;margin-bottom:12px;">🔒</div><div style="font-size:18px;font-weight:800;margin-bottom:8px;">Защищённый режим приложения «Баланс тела»</div><div style="font-size:14px;color:#94a3b8;max-width:360px;">Закройте панель разработчика и обновите страницу для продолжения работы.</div></div>';
+    }
+
+    setInterval(function () {
+        if (localStorage.getItem('bt_papa_key') || localStorage.getItem('bt_mentor_pass')) return;
+        const widthDiff = window.outerWidth - window.innerWidth > 170;
+        const heightDiff = window.outerHeight - window.innerHeight > 170;
+        if (widthDiff || heightDiff) {
+            showShieldOverlay();
+        }
+    }, 1000);
+})();
+</script>
 </body>
+
 
 </html>
