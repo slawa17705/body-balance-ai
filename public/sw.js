@@ -1,5 +1,5 @@
 // ==================== НАСТРОЙКИ КЭШИРОВАНИЯ ====================
-const CACHE_NAME = 'fitness-ai-v9';
+const CACHE_NAME = 'fitness-ai-v10';
 const STATIC_CACHE_URLS = [
     '/',
     '/index.html',
@@ -49,7 +49,6 @@ self.addEventListener('fetch', event => {
     
     // 🔴 ВАЖНО: Пропускаем API-запросы (они идут напрямую на сервер)
     if (url.pathname.startsWith('/api/')) {
-        // Не перехватываем API-запросы
         return;
     }
     
@@ -85,7 +84,7 @@ async function handleStaticRequest(event) {
         const cachedResponse = await cache.match(event.request);
         return cachedResponse || new Response('Оффлайн режим', {
             status: 503,
-            headers: { 'Content-Type': 'text/plain' }
+            headers: { 'Content-Type': 'text/plain; charset=utf-8' }
         });
     }
 }
@@ -101,7 +100,7 @@ async function handleOtherRequest(event) {
         const cachedResponse = await cache.match(event.request);
         return cachedResponse || new Response('Оффлайн режим', {
             status: 503,
-            headers: { 'Content-Type': 'text/plain' }
+            headers: { 'Content-Type': 'text/plain; charset=utf-8' }
         });
     }
 }
@@ -157,4 +156,3 @@ self.addEventListener('notificationclick', event => {
         })
     );
 });
-
