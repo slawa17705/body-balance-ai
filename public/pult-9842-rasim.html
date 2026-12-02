@@ -1183,7 +1183,34 @@
         }
     };
 
+       window.collapseUserPlanInCard = function() {
+        const viewer = document.getElementById('uc-plan-viewer');
+        if (viewer) viewer.style.display = 'none';
+        const body = document.getElementById('uc-body');
+        if (body) body.scrollTop = 0;
+    };
+
+    window.clearSingleChat = async function() {
+        if (!selectedClientId) return;
+        if (!confirm('Очистить и удалить переписку с этим участником?')) return;
+        try {
+            const res = await fetch('/api/mentor/clear-chats', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ password: savedPass, clientId: selectedClientId })
+            });
+            const data = await res.json();
+            if (data.success) {
+                selectedClientId = null;
+                layoutEl.classList.remove('mobile-chat-open');
+                await loadChats();
+                renderActiveChat();
+            }
+        } catch (e) {}
+    };
+
     window.loadUserPlanInCard = async function(clientId) {
+
         const viewer = document.getElementById('uc-plan-viewer');
         if (!viewer) return;
         viewer.style.display = 'block';
