@@ -1152,12 +1152,13 @@
 
 
             <!-- ПЛАШКА ВОЗВРАТА В КАБИНЕТ АДМИНИСТРАТОРА (видна только в тестовом режиме юзера) -->
-            <div id="admin-test-banner" style="display: none; margin-bottom: 12px; padding: 10px 12px; border-radius: 12px; background: rgba(245, 158, 11, 0.16); border: 1px solid rgba(251, 191, 36, 0.55); align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
-                <span style="font-size: 12px; font-weight: 700; color: #fde68a;">🧪 Вы в режиме юзера (тест)</span>
-                <button type="button" id="back-to-admin-cabinet-btn" class="drawer-btn" style="width: auto; margin: 0; padding: 6px 11px; font-size: 12px; font-weight: 700;">
+            <div id="admin-test-banner" style="display: none; margin-bottom: 12px; padding: 4px 2px; background: transparent; border: none; align-items: center; justify-content: space-between; gap: 8px;">
+                <span style="font-size: 13px; font-weight: 700; color: #fde68a;">🧪 Режим юзера</span>
+                <button type="button" id="back-to-admin-cabinet-btn" class="drawer-btn" style="width: auto; margin: 0; padding: 6px 12px; font-size: 12px; font-weight: 700;">
                     👑 В кабинет админа
                 </button>
             </div>
+
 
             <!-- КАБИНЕТ АДМИНИСТРАТОРА -->
             <div id="admin-cabinet-view" style="display: none;">
@@ -3358,7 +3359,9 @@ if (shouldInvalidatePlanCache) {
 
 
                 function refreshMainScreenMode() {
+                    document.documentElement.classList.remove('bt-pre-admin');
                     const plans = getSavedPlansMap();
+
                     const hasPlans = Object.keys(plans).length > 0;
                     const dayNum = getCycleDayNumber();
                     const adminView = document.getElementById('admin-cabinet-view');
@@ -3425,17 +3428,19 @@ if (shouldInvalidatePlanCache) {
                     openClubChatModal();
                 });
 
-                           document.getElementById('admin-enter-user-mode-btn')?.addEventListener('click', (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    adminUserTestMode = true;
-                    localStorage.setItem('bt_admin_test_mode', '1');
-                    const adminView = document.getElementById('admin-cabinet-view');
-                    const testBanner = document.getElementById('admin-test-banner');
-                    if (adminView) adminView.style.display = 'none';
-                    if (testBanner) testBanner.style.display = 'flex';
-                    refreshMainScreenMode();
-                });
+                const enterUserModeBtn = document.getElementById('admin-enter-user-mode-btn');
+                if (enterUserModeBtn) {
+                    enterUserModeBtn.style.touchAction = 'manipulation';
+                    enterUserModeBtn.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        document.documentElement.classList.remove('bt-pre-admin');
+                        adminUserTestMode = true;
+                        localStorage.setItem('bt_admin_test_mode', '1');
+                        refreshMainScreenMode();
+                    });
+                }
+
 
                 document.getElementById('back-to-admin-cabinet-btn')?.addEventListener('click', () => {
                     adminUserTestMode = false;
@@ -3551,9 +3556,15 @@ if (shouldInvalidatePlanCache) {
                     body: JSON.stringify({ userData, stageNumber: stageNum })
                 });
                 const data = await res.json();
+                if (res.status === 403 && data.needVip) {
+                    closeResultModal();
+                    openVipChatModal();
+                    throw new Error(data.error || 'Полный цикл на 60 дней открывается после VIP-разблокировки');
+                }
                 if (!res.ok || !data.success || !data.trainerText) {
                     throw new Error(data.error || `Не удалось загрузить Этап ${stageNum}`);
                 }
+
                 localStorage.setItem('bt_train_stage_' + stageNum, JSON.stringify({
                     text: data.trainerText,
                     time: Date.now(),
@@ -3590,9 +3601,15 @@ if (shouldInvalidatePlanCache) {
                     body: JSON.stringify({ userData, weekNumber: weekNum })
                 });
                 const data = await res.json();
+                if (res.status === 403 && data.needVip) {
+                    closeResultModal();
+                    openVipChatModal();
+                    throw new Error(data.error || 'Полный цикл на 60 дней открывается после VIP-разблокировки');
+                }
                 if (!res.ok || !data.success || !data.dietText) {
                     throw new Error(data.error || `Не удалось загрузить Неделю ${weekNum}`);
                 }
+
                 localStorage.setItem('bt_diet_week_' + weekNum, JSON.stringify({
                     text: data.dietText,
                     time: Date.now(),
@@ -4510,9 +4527,6 @@ if (shouldInvalidatePlanCache) {
                         bgPreloadActive = false;
                     }
                 }
-                setTimeout(runBackgroundProgramPreload, 2000);
-
-
 
 
                 if (Object.keys(getSavedPlansMap()).length > 0 && 'Notification' in window) {
