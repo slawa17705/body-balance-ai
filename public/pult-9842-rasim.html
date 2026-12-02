@@ -1109,7 +1109,18 @@
     }
 
     if (savedPass) {
-        const openChatCid = new URLSearchParams(window.location.search).get('openChat');
+        const params = new URLSearchParams(window.location.search);
+        const openChatCid = params.get('openChat');
+        const openUserCid = params.get('openUser');
+        if (openUserCid) {
+            const cleanUrl = new URL(window.location.href);
+            cleanUrl.searchParams.delete('openUser');
+            window.history.replaceState({}, '', cleanUrl.toString());
+            setAdminTab('users');
+            loadUsersStats().then(() => openUserCardModal(openUserCid));
+            return;
+        }
+
         loadChats().then(() => {
             if (openChatCid) {
                 const cleanUrl = new URL(window.location.href);
