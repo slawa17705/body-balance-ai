@@ -1183,14 +1183,20 @@
             const curStage = curWeek <= 3 ? 1 : (curWeek <= 6 ? 2 : 3);
 
             viewer.innerHTML = `
-                <div style="display:grid;grid-template-columns:repeat(3, 1fr);gap:6px;margin-bottom:8px;">
-                    <button type="button" id="uc-tab-fitness" class="btn" style="padding:10px 6px;" onclick="renderCardPlanSection('fitness', ${curStage})">🏋️ Фитнес</button>
-                    <button type="button" id="uc-tab-diet" class="btn" style="padding:10px 6px;" onclick="renderCardPlanSection('diet', ${curWeek})">🥗 Диета</button>
-                    <button type="button" id="uc-tab-rest" class="btn" style="padding:10px 6px;" onclick="renderCardPlanSection('rest', 1)">⚡ Отдых</button>
+                <div style="position:sticky;top:-14px;z-index:10;background:#1e293b;padding:8px 0;margin:-8px 0 8px;border-bottom:1px solid #334155;">
+                    <div style="display:flex;justify-content:flex-end;margin-bottom:6px;">
+                        <button type="button" class="btn" style="background:#334155;border:1px solid #64748b;padding:5px 12px;font-size:12px;" onclick="collapseUserPlanInCard()">▲ Свернуть</button>
+                    </div>
+                    <div style="display:grid;grid-template-columns:repeat(3, 1fr);gap:6px;margin-bottom:6px;">
+                        <button type="button" id="uc-tab-fitness" class="btn" style="padding:9px 6px;" onclick="renderCardPlanSection('fitness', ${curStage})">🏋️ Фитнес</button>
+                        <button type="button" id="uc-tab-diet" class="btn" style="padding:9px 6px;" onclick="renderCardPlanSection('diet', ${curWeek})">🥗 Диета</button>
+                        <button type="button" id="uc-tab-rest" class="btn" style="padding:9px 6px;" onclick="renderCardPlanSection('rest', 1)">⚡ Отдых</button>
+                    </div>
+                    <div id="uc-sec-subbar" style="display:flex;flex-wrap:wrap;gap:5px;"></div>
                 </div>
-                <div id="uc-sec-subbar" style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px;"></div>
                 <div id="uc-sec-content" style="white-space:pre-wrap;line-height:1.55;font-size:13.5px;color:#f1f5f9;"></div>
             `;
+
             renderCardPlanSection('fitness', curStage);
         } catch (e) {
             viewer.textContent = 'Ошибка сети при загрузке программы';
