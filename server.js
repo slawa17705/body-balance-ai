@@ -2463,15 +2463,21 @@ app.post('/api/mentor/' + 'club-messages', (req, res) => {
 app.post('/api/mentor/' + 'club-delete', (req, res) => {
     if (!verifyMentorPassword(req)) return res.status(403).json({ success: false, error: 'Неверный пароль' });
     const msgId = String(req.body?.msgId || '').trim();
-    if (!msgId) return res.status(400).json({ success: false, error: 'Не указан ID' });
+    const clearAll = Boolean(req.body?.clearAll);
+    if (!msgId && !clearAll) return res.status(400).json({ success: false, error: 'Не указан ID' });
     try {
         clubChatStore.updateCache((stored) => {
-            if (Array.isArray(stored.messages)) stored.messages = stored.messages.filter((m) => m.id !== msgId);
+            if (clearAll) {
+                stored.messages = [];
+            } else if (Array.isArray(stored.messages)) {
+                stored.messages = stored.messages.filter((m) => m.id !== msgId);
+            }
         });
     } catch (e) {}
     broadcastChatEvent({ type: 'club_update' });
     res.json({ success: true });
 });
+
 
 app.post('/api/mentor/' + 'club-ban', (req, res) => {
     if (!verifyMentorPassword(req)) return res.status(403).json({ success: false, error: 'Неверный пароль' });
