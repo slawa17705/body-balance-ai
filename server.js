@@ -1193,10 +1193,7 @@ try {
             } catch (e) {}
         }
 
-        // Запускаем тихую фоновую подготовку Этапа 2, Этапа 3 и Недель 2–3 без блокировки ответа пользователю
-        setImmediate(() => {
-            prebuildRemainingProgram({ planKey, userData, bmiData, lang, initialPlans: plans }).catch(() => {});
-        });
+
 
         return res.json({
             success: true,
@@ -1236,7 +1233,18 @@ function extractDishesFromDietText(dietText) {
 }
 
 app.post('/api/' + 'diet-week', validateProgramRequest, async (req, res) => {
+    if (!hasValidMentorSession(req)) {
+        const vipCheck = getVipAccessStatus(req.coreClientKey);
+        if (vipCheck.mode !== 'vip') {
+            return res.status(403).json({
+                success: false,
+                needVip: true,
+                error: '🔒 Недели 2–9 питания (полный цикл на 60 дней) открываются после активации VIP-доступа наставником.'
+            });
+        }
+    }
     const userData = req.body.userData;
+
     const weekNumber = Math.min(9, Math.max(2, parseInt(req.body?.weekNumber, 10) || 2));
     const lang = String(userData.lang || 'ru').toLowerCase();
     const bmiData = calculateBMIAndObesity(userData.weight, userData.height);
@@ -1332,7 +1340,18 @@ function extractExercisesFromTrainerText(trainerText) {
 }
 
 app.post('/api/' + 'training-stage', validateProgramRequest, async (req, res) => {
+    if (!hasValidMentorSession(req)) {
+        const vipCheck = getVipAccessStatus(req.coreClientKey);
+        if (vipCheck.mode !== 'vip') {
+            return res.status(403).json({
+                success: false,
+                needVip: true,
+                error: '🔒 Этапы 2–3 тренировок (полный цикл на 60 дней) открываются после активации VIP-доступа наставником.'
+            });
+        }
+    }
     const userData = req.body.userData;
+
     const stageNumber = Number(req.body?.stageNumber) === 3 ? 3 : 2;
     const lang = String(userData.lang || 'ru').toLowerCase();
     const bmiData = calculateBMIAndObesity(userData.weight, userData.height);
