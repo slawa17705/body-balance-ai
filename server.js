@@ -1100,8 +1100,9 @@ app.post('/api/full-program', validateProgramRequest, async (req, res) => {
     }
 
 try {
-        const reqHwHash = String(req.headers['x-hw-hash'] || req.body?.hwHash || '').trim().slice(0, 32);
-        const reqClientId = String(req.headers['x-client-id'] || req.body?.clientId || req.coreClientKey || '').trim();
+             const reqHwHash = String(req.headers['x-hw-hash'] || req.body?.hwHash || '').trim().slice(0, 32);
+        const reqClientId = String(req.coreClientKey || '').trim();
+
 
         // Жёсткая проверка: если у обычного пользователя/гаджета уже есть активная 60-дневная программа — отдаём её мгновенно без вызова ИИ
         if (!mentorBypass) {
@@ -2727,10 +2728,13 @@ app.post('/api/mentor/' + 'delete-user', (req, res) => {
     } catch (e) {}
 
     try {
+        const delTs = Date.now();
         userProfilesStore.updateCache((profiles) => {
-            profiles[targetId] = { clientId: targetId, isDeleted: true, deletedAt: Date.now() };
+            const oldHw = profiles[targetId]?.hwHash || '';
+            profiles[targetId] = { clientId: targetId, hwHash: oldHw, isDeleted: true, deletedAt: delTs, resetAt: delTs };
         });
     } catch (e) {}
+
 
     res.json({ success: true, clientId: targetId });
 });
