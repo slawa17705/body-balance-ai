@@ -1122,10 +1122,15 @@
                 <span id="lbl-blog-desc">Статьи о питании, весе и тренировках</span>
                 <i class="fas fa-book-open"></i>
             </a>
+            <a href="/docs.html" class="drawer-btn" style="text-decoration: none; box-sizing: border-box;">
+                <span>📄 Техническая документация</span>
+                <span>→</span>
+            </a>
             <a href="/privacy.html" class="drawer-btn" style="text-decoration: none; box-sizing: border-box;">
                 <span>🔒 Политика конфиденциальности</span>
                 <span>→</span>
             </a>
+
         </div>
 
         <!-- 6. Нижняя панель установки -->
@@ -4192,7 +4197,7 @@ if (shouldInvalidatePlanCache) {
                     if (!href || href.startsWith('#') || href.startsWith('mailto:') || href.startsWith('tel:')) return;
                     if (/wa\.me|whatsapp\.com|\.apk$|\.ics$/i.test(href)) return;
 
-                    if (href.startsWith('http://') || href.startsWith('https://') || href.startsWith('/blog/') || href.startsWith('/en/blog/') || href === '/privacy.html') {
+                                       if (href.startsWith('http://') || href.startsWith('https://') || href.startsWith('/blog/') || href.startsWith('/en/blog/') || href === '/privacy.html' || href === '/docs.html') {
                         e.preventDefault();
                         toggleDrawer(false);
                         openInAppBrowser(href);
