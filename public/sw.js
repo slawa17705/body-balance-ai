@@ -1,5 +1,5 @@
 // ==================== НАСТРОЙКИ КЭШИРОВАНИЯ ====================
-const CACHE_NAME = 'fitness-ai-v7';
+const CACHE_NAME = 'fitness-ai-v8';
 const STATIC_CACHE_URLS = [
     '/',
     '/index.html',
@@ -146,11 +146,13 @@ self.addEventListener('notificationclick', event => {
                 catch (error) { return false; }
             });
             if (appClient) {
+                try { appClient.postMessage({ type: 'OPEN_PUSH_URL', url: targetUrl }); } catch (e) {}
                 const navigate = typeof appClient.navigate === 'function'
                     ? appClient.navigate(targetUrl)
                     : Promise.resolve();
                 return Promise.resolve(navigate).then(() => appClient.focus());
             }
+
             if (clients.openWindow) return clients.openWindow(targetUrl);
         })
     );
