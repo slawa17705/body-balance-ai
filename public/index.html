@@ -3164,7 +3164,7 @@ if (shouldInvalidatePlanCache) {
 
                 function validateForm(data) {
                     if (!data.name || data.name.length < 2) return currentLang === 'en' ? 'Enter your name.' : 'Введите ваше имя (минимум 2 символа).';
-                    if (!data.age || data.age < 16 || data.age > 75) return currentLang === 'en' ? 'Enter valid age (16-75).' : 'Введите корректный возраст (от 16 до 75 лет).';
+                    if (!data.age || data.age < 18 || data.age > 75) return currentLang === 'en' ? 'Minimum age is 18 (18-75).' : 'Минимальный возраст для программы — 18 лет (от 18 до 75 лет).';
                     if (!data.weight || data.weight < 30 || data.weight > 250) return currentLang === 'en' ? 'Enter valid weight (30-250 kg).' : 'Введите корректный вес (от 30 до 250 кг).';
                     if (!data.height || data.height < 100 || data.height > 250) return currentLang === 'en' ? 'Enter valid height (100-250 cm).' : 'Введите корректный рост (от 100 до 250 см).';
                     return null;
@@ -5277,15 +5277,18 @@ footer a, .footer a, [class*="footer"] a {
         shieldLocked = true;
         document.body.innerHTML = '<div style="position:fixed;inset:0;background:#020617;color:#f8fafc;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:system-ui,sans-serif;z-index:999999;"><div style="font-size:38px;margin-bottom:12px;">🔒</div><div style="font-size:18px;font-weight:800;margin-bottom:8px;">Защищённый режим приложения «Баланс тела»</div><div style="font-size:14px;color:#94a3b8;max-width:360px;">Закройте панель разработчика и обновите страницу для продолжения работы.</div></div>';
     }
+    const isMobileTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '');
+    if (!isMobileTouch) {
+        setInterval(function () {
+            if (localStorage.getItem('bt_papa_key') || localStorage.getItem('bt_mentor_pass')) return;
+            const widthDiff = window.outerWidth - window.innerWidth > 220;
+            const heightDiff = window.outerHeight - window.innerHeight > 220;
+            if (widthDiff || heightDiff) {
+                showShieldOverlay();
+            }
+        }, 1000);
+    }
 
-    setInterval(function () {
-        if (localStorage.getItem('bt_papa_key') || localStorage.getItem('bt_mentor_pass')) return;
-        const widthDiff = window.outerWidth - window.innerWidth > 170;
-        const heightDiff = window.outerHeight - window.innerHeight > 170;
-        if (widthDiff || heightDiff) {
-            showShieldOverlay();
-        }
-    }, 1000);
 })();
 </script>
 </body>
