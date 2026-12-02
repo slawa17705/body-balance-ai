@@ -2312,9 +2312,10 @@ if (!access.allowed) {
         webpush.sendNotification(subs['mentor_admin'].subscription, JSON.stringify({
             title: `💬 Новый вопрос (${userData?.name || 'Клиент'})`,
             body: cleanMsg.slice(0, 120),
-            url: '/pult-9842-rasim.html'
+            url: '/pult-9842-rasim.html?openChat=' + encodeURIComponent(clientId)
         })).catch(() => {});
     }
+
 
     res.json({ success: true, messages: chats[clientId].messages });
 });
@@ -2604,8 +2605,10 @@ app.post('/api/mentor/' + 'users-stats', async (req, res) => {
             dayNumber,
             hasProgram: Boolean(p.hasProgram),
             isBanned: Boolean(p.isBanned),
+            isVip: getVipAccessStatus(p.clientId).mode === 'vip',
             status: p.isBanned ? 'banned' : (p.hasProgram ? 'active' : 'visited'),
             resetAt: p.resetAt || 0
+
         };
     }).sort((a, b) => (b.lastSeenAt || 0) - (a.lastSeenAt || 0));
 
@@ -2848,6 +2851,62 @@ app.post('/api/mentor/create-vip-code', (req, res) => {
     saveVipCodes(codes);
     res.json({ success: true, code });
 });
+
+app.post('/api/mentor/grant-vip', (req, res) => {
+    if (!verifyMentorPassword(req)) return res.status(403).json({ success: false, error: 'Неверный пароль' });
+    const targetId = String(req.body?.clientId || '').trim();
+    const revoke = Boolean(req.body?.revoke);
+    if (!targetId) return res.status(400).json({ success: false, error: 'Не указан clientId' });
+
+    const codes = loadVipCodes();
+    const now = Date.now();
+    for (const [k, v] of Object.entries(codes)) {
+        if (v && v.clientId === targetId) delete codes[k];
+    }
+    if (!revoke) {
+        const directCode = 'VIP-DIRECT-' + crypto.randomBytes(4).toString('hex').toUpperCase();
+        codes[directCode] = {
+            code: directCode,
+            createdAt: now,
+            activatedAt: now,
+            clientId: targetId,
+            expiresAt: now + TWO_MONTHS_MS
+        };
+    }
+    saveVipCodes(codes);
+    res.json({ success: true, isVip: !revoke, expiresAt: revoke ? 0 : (now + TWO_MONTHS_MS) });
+});
+
+app.post('/api/mentor/user-plan', (req, res) => {
+    if (!verifyMentorPassword(req)) return res.status(403).json({ success: false, error: 'Неверный пароль' });
+    const targetId = String(req.body?.clientId || '').trim();
+    if (!targetId) return res.status(400).json({ success: false, error: 'Не указан clientId' });
+
+    let profile = null;
+    try { profile = userProfilesStore.loadCache()[targetId] || null; } catch (e) {}
+    if (!profile) return res.status(404).json({ success: false, error: 'Карточка пользователя не найдена' });
+
+    let dayNumber = 1;
+    if (profile.cycleStart) {
+        const diffDays = Math.floor((Date.now() - Number(profile.cycleStart)) / (24 * 60 * 60 * 1000)) + 1;
+        dayNumber = Math.min(60, Math.max(1, diffDays));
+    }
+
+    res.json({
+        success: true,
+        dayNumber,
+        profile: profile.userProfile || {
+            name: profile.name || '',
+            age: profile.age || '',
+            gender: profile.gender || '',
+            weight: profile.weight || '',
+            height: profile.height || '',
+            goal: profile.goal || ''
+        },
+        plans: profile.savedPlans || {}
+    });
+});
+
 
 
 app.post('/api/mentor/reply', async (req, res) => {
