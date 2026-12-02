@@ -109,7 +109,9 @@
         <strong style="color:#38bdf8;font-size:15px;">🏅 Управление</strong>
         <button type="button" id="pult-drawer-close" style="background:none;border:none;color:#94a3b8;font-size:24px;cursor:pointer;">&times;</button>
     </div>
+<button type="button" id="back-to-cabinet-btn" class="pult-menu-item" onclick="localStorage.removeItem('bt_admin_test_mode'); const k = localStorage.getItem('bt_papa_key') || savedPass || ''; window.location.href = k ? ('/?papa=' + encodeURIComponent(k)) : '/';" style="background:#92400e;border-color:#d97706;">👑 В кабинет админа</button>
 <button type="button" id="pult-to-user-btn" class="pult-menu-item" onclick="localStorage.setItem('bt_admin_test_mode', '1'); window.location.href = '/';" style="background:#1e3a8a;border-color:#3b82f6;">🧪 В кабинет юзера</button>
+
 
     <button type="button" id="toggle-users-tab-btn" class="pult-menu-item" style="background:#3730a3;border-color:#6366f1;">👥 Юзеры и статистика</button>
     <button type="button" id="nav-chats-btn" class="pult-menu-item">💬 Личные чаты</button>
