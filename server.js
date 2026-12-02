@@ -41,8 +41,9 @@ const MENTOR_AUTH_WINDOW_MS = 15 * 60 * 1000;
 const MENTOR_AUTH_MAX_FAILURES = 5;
 
 function verifyMentorPassword(req) {
-    const expected = process.env.MENTOR_PASSWORD;
-    const supplied = req.body?.password;
+    // Match the UI's trimming behavior and tolerate accidental spaces in Amvera env vars.
+    const expected = String(process.env.MENTOR_PASSWORD || '').trim();
+    const supplied = typeof req.body?.password === 'string' ? req.body.password.trim() : req.body?.password;
     const ip = String(req.ip || req.socket?.remoteAddress || 'unknown');
     const now = Date.now();
     const record = mentorAuthFailures.get(ip);
@@ -527,7 +528,7 @@ const MENTOR_SESSION_COOKIE = 'bt_mentor_session';
 const MENTOR_SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 
 function createMentorSessionToken(expiresAt) {
-    const secret = process.env.MENTOR_SESSION_SECRET || process.env.MENTOR_PASSWORD || '';
+    const secret = String(process.env.MENTOR_SESSION_SECRET || process.env.MENTOR_PASSWORD || '').trim();
     if (!secret) return '';
     const payload = String(expiresAt);
     const signature = crypto.createHmac('sha256', secret).update('mentor-session-v1:' + payload).digest('hex');
@@ -535,15 +536,15 @@ function createMentorSessionToken(expiresAt) {
 }
 
 function hasValidMentorSession(req) {
-    const expectedPass = process.env.MENTOR_PASSWORD || '';
-    const suppliedHeader = String(req.get('x-mentor-key') || '');
+    const expectedPass = String(process.env.MENTOR_PASSWORD || '').trim();
+    const suppliedHeader = String(req.get('x-mentor-key') || '').trim();
     if (expectedPass && suppliedHeader) {
         const aPass = Buffer.from(expectedPass);
         const bPass = Buffer.from(suppliedHeader);
         if (aPass.length === bPass.length && crypto.timingSafeEqual(aPass, bPass)) return true;
     }
 
-    const secret = process.env.MENTOR_SESSION_SECRET || process.env.MENTOR_PASSWORD || '';
+    const secret = String(process.env.MENTOR_SESSION_SECRET || process.env.MENTOR_PASSWORD || '').trim();
     if (!secret) return false;
     const pair = String(req.headers.cookie || '').split(';').map((part) => part.trim())
         .find((part) => part.startsWith(MENTOR_SESSION_COOKIE + '='));
