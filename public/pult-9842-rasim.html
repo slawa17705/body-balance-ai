@@ -974,7 +974,12 @@
                 if (clubViewActive) loadClubMod();
                 return;
             }
+            if (payload.type === 'users_update') {
+                if (usersViewActive) loadUsersStats();
+                return;
+            }
             loadChats();
+
         };
         es.onerror = () => {
             es.close();
