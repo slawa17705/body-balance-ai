@@ -180,31 +180,46 @@ body.theme-royal-gold .form-section img {
     #questionnaire-view .radio-group {
         gap: 6px !important;
     }
-    /* На телефонах обе кнопки пола остаются в первой строке,
-       логотип занимает отдельную строку ниже и не сжимает кнопки. */
-    body #questionnaire-view > .form-group:first-child .radio-group {
-        display: flex !important;
-        flex-wrap: wrap !important;
-        align-items: center !important;
-        justify-content: space-between !important;
-        gap: 8px !important;
+    /* Мобильная компоновка: две кнопки в одной строке, логотип строго ниже.
+       Grid с явным размещением не зависит от исходного порядка logo в HTML. */
+    body #questionnaire-view > .form-group:first-child > .radio-group {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        grid-template-rows: auto auto !important;
+        align-items: stretch !important;
+        justify-items: stretch !important;
+        column-gap: 8px !important;
+        row-gap: 10px !important;
         width: 100% !important;
-    }
-    body #questionnaire-view > .form-group:first-child .radio-group > .radio-option {
-        order: 0 !important;
-        flex: 1 1 calc(50% - 4px) !important;
-        width: calc(50% - 4px) !important;
         min-width: 0 !important;
+        box-sizing: border-box !important;
     }
-    body #questionnaire-view > .form-group:first-child .radio-group > div {
-        display: flex !important;
-        order: 1 !important;
-        flex: 0 0 100% !important;
+    body #questionnaire-view > .form-group:first-child > .radio-group > .radio-option:first-of-type {
+        grid-column: 1 !important;
+        grid-row: 1 !important;
         width: 100% !important;
+        min-width: 0 !important;
+        margin: 0 !important;
+    }
+    body #questionnaire-view > .form-group:first-child > .radio-group > .radio-option:last-of-type {
+        grid-column: 2 !important;
+        grid-row: 1 !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        margin: 0 !important;
+    }
+    body #questionnaire-view > .form-group:first-child > .radio-group > div {
+        display: flex !important;
+        grid-column: 1 / -1 !important;
+        grid-row: 2 !important;
+        width: 100% !important;
+        min-width: 0 !important;
         justify-content: center !important;
         align-items: center !important;
+        margin: 0 !important;
     }
-    body #questionnaire-view > .form-group:first-child .radio-group > div img {
+    body #questionnaire-view > .form-group:first-child > .radio-group > div img {
+        display: block !important;
         width: 104px !important;
         height: 104px !important;
         max-width: 34vw !important;
