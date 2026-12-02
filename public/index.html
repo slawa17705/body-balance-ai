@@ -3437,7 +3437,8 @@ if (shouldInvalidatePlanCache) {
                     const activeHeaderLogo = document.getElementById('active-header-logo');
                     if (!hasPlans || forceFormMode) {
                         if (activeView) activeView.style.display = 'none';
-                        if (formView) formView.style.display = 'block';
+                        if (formView) formView.style.setProperty('display', 'flex', 'important');
+
                         if (activeHeaderLogo) activeHeaderLogo.style.display = 'none';
                         if (titleEl) {
                             titleEl.style.display = 'block';
