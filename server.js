@@ -2939,18 +2939,77 @@ app.post('/api/mentor/user-plan', (req, res) => {
         dayNumber = Math.min(60, Math.max(1, diffDays));
     }
 
+    let cache = {};
+    try { cache = loadCache(); } catch (e) {}
+
+    const plans = Object.assign({}, profile.savedPlans || {});
+    let trainingStages = {};
+    let weeklyDiets = {};
+
+    const sessionSnap = cache[getQuotaKey('__full_program_saved_', targetId)]?.plan?.plans;
+    if (sessionSnap) {
+        if (!plans.trainer && sessionSnap.trainer) plans.trainer = sessionSnap.trainer;
+        if (!plans.diet && sessionSnap.diet) plans.diet = sessionSnap.diet;
+        if (!plans.energy && sessionSnap.energy) plans.energy = sessionSnap.energy;
+    }
+
+    const cycleTs = Number(profile.cycleStart || profile.firstSeenAt || 0);
+    const cacheEntries = Object.entries(cache).filter(([k, entry]) => entry && !k.startsWith('__full_program_') && entry.plans);
+
+    let matchedEntry = cacheEntries.find(([k, entry]) =>
+        (profile.lastPlanKey && k === profile.lastPlanKey) ||
+        (cycleTs > 0 && entry.createdAt && Math.abs(Number(entry.createdAt) - cycleTs) < 600000)
+    );
+
+    if (!matchedEntry && cycleTs > 0 && cacheEntries.length > 0) {
+        matchedEntry = cacheEntries
+            .map(([k, entry]) => ({ pair: [k, entry], diff: Math.abs(Number(entry.createdAt || entry.plans?.trainer?.timestamp || 0) - cycleTs) }))
+            .filter((item) => item.diff < 86400000)
+            .sort((a, b) => a.diff - b.diff)[0]?.pair;
+    }
+
+    if (matchedEntry) {
+        const [, entry] = matchedEntry;
+        if (!plans.trainer && entry.plans?.trainer?.advice) plans.trainer = entry.plans.trainer.advice;
+        if (!plans.diet && entry.plans?.diet?.advice) plans.diet = entry.plans.diet.advice;
+        if (!plans.energy && entry.plans?.energy?.advice) plans.energy = entry.plans.energy.advice;
+        if (entry.trainingStages) {
+            for (const [sNum, sObj] of Object.entries(entry.trainingStages)) {
+                if (sObj?.trainerText) trainingStages[sNum] = sObj.trainerText;
+            }
+        }
+        if (entry.weeklyDiets) {
+            for (const [wNum, wObj] of Object.entries(entry.weeklyDiets)) {
+                if (wObj?.dietText) weeklyDiets[wNum] = wObj.dietText;
+            }
+        }
+    }
+
+    if (plans.trainer && !trainingStages['1']) trainingStages['1'] = plans.trainer;
+    if (plans.diet && !weeklyDiets['1']) weeklyDiets['1'] = plans.diet;
+
+    const uProf = Object.assign({
+        name: profile.name || '',
+        age: Number(profile.age) || 25,
+        gender: profile.gender === 'female' ? 'female' : 'male',
+        weight: Number(profile.weight) || 70,
+        height: Number(profile.height) || 170,
+        activity: 'medium',
+        goal: profile.goal || 'health',
+        additionalInfo: ''
+    }, profile.userProfile || {});
+    if (!uProf.activity) uProf.activity = 'medium';
+    if (!uProf.age) uProf.age = 25;
+    if (!uProf.weight) uProf.weight = 70;
+    if (!uProf.height) uProf.height = 170;
+
     res.json({
         success: true,
         dayNumber,
-        profile: profile.userProfile || {
-            name: profile.name || '',
-            age: profile.age || '',
-            gender: profile.gender || '',
-            weight: profile.weight || '',
-            height: profile.height || '',
-            goal: profile.goal || ''
-        },
-        plans: profile.savedPlans || {}
+        profile: uProf,
+        plans,
+        trainingStages,
+        weeklyDiets
     });
 });
 
