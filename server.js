@@ -41,8 +41,8 @@ const MENTOR_AUTH_WINDOW_MS = 15 * 60 * 1000;
 const MENTOR_AUTH_MAX_FAILURES = 5;
 
 function verifyMentorPassword(req) {
-    const expected = process.env.MENTOR_PASSWORD;
-    const supplied = req.body?.password;
+    const expected = String(process.env.MENTOR_PASSWORD || '').trim();
+    const supplied = typeof req.body?.password === 'string' ? req.body.password.trim() : req.body?.password;
     const ip = String(req.ip || req.socket?.remoteAddress || 'unknown');
     const now = Date.now();
     const record = mentorAuthFailures.get(ip);
