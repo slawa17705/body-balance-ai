@@ -2864,7 +2864,42 @@ app.post('/api/mentor/create-vip-code', (req, res) => {
     res.json({ success: true, code });
 });
 
+app.post('/api/tariff-payment-notify', (req, res) => {
+    const { planName, amountText, userData, dayNumber } = req.body || {};
+    const clientId = req.coreClientKey;
+    const cleanPlan = String(planName || 'VIP').trim().slice(0, 50);
+    const cleanAmount = String(amountText || '').trim().slice(0, 60);
+    const uName = String(userData?.name || 'Участник').trim().slice(0, 40);
+
+    const chats = loadVipChats();
+    if (!chats[clientId]) {
+        chats[clientId] = {
+            clientId,
+            userData: userData || {},
+            dayNumber: dayNumber || 1,
+            pushEndpoint: '',
+            messages: []
+        };
+    }
+    const noticeText = `💳 ОПЛАТА ТАРИФА: ${cleanPlan} (${cleanAmount}). Прошу активировать доступ!`;
+    chats[clientId].messages.push({ sender: 'client', text: noticeText, time: Date.now() });
+    saveVipChats(chats);
+    broadcastChatEvent({ type: 'new_message' });
+
+    const subs = loadPushSubs();
+    if (subs['mentor_admin']?.subscription) {
+        webpush.sendNotification(subs['mentor_admin'].subscription, JSON.stringify({
+            title: `💳 Оплата: ${cleanPlan} (${uName})`,
+            body: `${cleanAmount} • Нажмите, чтобы открыть карточку и активировать`,
+            url: '/pult-9842-rasim.html?openUser=' + encodeURIComponent(clientId)
+        })).catch(() => {});
+    }
+
+    res.json({ success: true });
+});
+
 app.post('/api/mentor/grant-vip', (req, res) => {
+
     if (!verifyMentorPassword(req)) return res.status(403).json({ success: false, error: 'Неверный пароль' });
     const targetId = String(req.body?.clientId || '').trim();
     const revoke = Boolean(req.body?.revoke);
