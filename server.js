@@ -41,18 +41,24 @@ const MENTOR_AUTH_WINDOW_MS = 15 * 60 * 1000;
 const MENTOR_AUTH_MAX_FAILURES = 5;
 
 function verifyMentorPassword(req) {
-    // Match the UI's trimming behavior and tolerate accidental spaces in Amvera env vars.
-    const expected = String(process.env.MENTOR_PASSWORD || '').trim();
-    const supplied = typeof req.body?.password === 'string' ? req.body.password.trim() : req.body?.password;
+    const expected = process.env.MENTOR_PASSWORD;
+    const supplied = req.body?.password;
     const ip = String(req.ip || req.socket?.remoteAddress || 'unknown');
     const now = Date.now();
     const record = mentorAuthFailures.get(ip);
 
-    if (record?.blockedUntil > now) return false;
+    if (record?.blockedUntil > now) {
+        req.mentorAuthBlockedUntil = record.blockedUntil;
+        return false;
+    }
     if (record && now - record.windowStart >= MENTOR_AUTH_WINDOW_MS) {
         mentorAuthFailures.delete(ip);
     }
-    if (typeof expected !== 'string' || !expected || typeof supplied !== 'string') return false;
+    if (!expected) {
+        req.mentorAuthConfigMissing = true;
+        return false;
+    }
+    if (typeof supplied !== 'string') return false;
 
     const expectedBuffer = Buffer.from(expected);
     const suppliedBuffer = Buffer.from(supplied);
@@ -528,7 +534,7 @@ const MENTOR_SESSION_COOKIE = 'bt_mentor_session';
 const MENTOR_SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 
 function createMentorSessionToken(expiresAt) {
-    const secret = String(process.env.MENTOR_SESSION_SECRET || process.env.MENTOR_PASSWORD || '').trim();
+    const secret = process.env.MENTOR_SESSION_SECRET || process.env.MENTOR_PASSWORD || '';
     if (!secret) return '';
     const payload = String(expiresAt);
     const signature = crypto.createHmac('sha256', secret).update('mentor-session-v1:' + payload).digest('hex');
@@ -536,15 +542,15 @@ function createMentorSessionToken(expiresAt) {
 }
 
 function hasValidMentorSession(req) {
-    const expectedPass = String(process.env.MENTOR_PASSWORD || '').trim();
-    const suppliedHeader = String(req.get('x-mentor-key') || '').trim();
+    const expectedPass = process.env.MENTOR_PASSWORD || '';
+    const suppliedHeader = String(req.get('x-mentor-key') || '');
     if (expectedPass && suppliedHeader) {
         const aPass = Buffer.from(expectedPass);
         const bPass = Buffer.from(suppliedHeader);
         if (aPass.length === bPass.length && crypto.timingSafeEqual(aPass, bPass)) return true;
     }
 
-    const secret = String(process.env.MENTOR_SESSION_SECRET || process.env.MENTOR_PASSWORD || '').trim();
+    const secret = process.env.MENTOR_SESSION_SECRET || process.env.MENTOR_PASSWORD || '';
     if (!secret) return false;
     const pair = String(req.headers.cookie || '').split(';').map((part) => part.trim())
         .find((part) => part.startsWith(MENTOR_SESSION_COOKIE + '='));
@@ -2809,7 +2815,12 @@ app.get('/api/vip-messages', (req, res) => {
 
 app.post('/api/mentor/chats', (req, res) => {
     if (!verifyMentorPassword(req)) {
-        return res.status(403).json({ success: false, error: 'Неверный пароль наставника' });
+        const error = req.mentorAuthBlockedUntil
+            ? 'Слишком много попыток входа. Подождите 15 минут и повторите попытку.'
+            : (req.mentorAuthConfigMissing
+                ? 'На сервере не задан MENTOR_PASSWORD. Проверьте переменные окружения Amvera.'
+                : 'Неверный пароль наставника.');
+        return res.status(403).json({ success: false, error });
     }
     setMentorSessionCookie(res, req);
     res.json({ success: true, chats: Object.values(loadVipChats()) });
