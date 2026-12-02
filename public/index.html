@@ -1306,10 +1306,11 @@
 
                 <!-- 1. Пол по краям (высота 52px) и логотип по центру между ними -->
                 <div class="form-group" style="margin: 0 !important;">
-                    <div class="radio-group" style="grid-template-columns: repeat(3, 1fr); align-items: center;">
-                        <label class="radio-option">
+                    <div class="radio-group" style="display: grid !important; grid-template-columns: minmax(0, 1fr) 92px minmax(0, 1fr) !important; gap: 6px !important; align-items: center !important; width: 100% !important;">
+                        <label class="radio-option" style="min-width: 0 !important;">
                             <input type="radio" name="test-gender" value="male" checked>
-                            <span class="radio-content" style="height: 52px !important; min-height: 52px !important; max-height: 52px !important; padding: 0 6px !important; flex-direction: row; justify-content: center; align-items: center; gap: 8px;">
+                            <span class="radio-content" style="height: 52px !important; min-height: 52px !important; max-height: 52px !important; padding: 0 4px !important; flex-direction: row; justify-content: center; align-items: center; gap: 5px; min-width: 0 !important;">
+max-height: 52px !important; padding: 0 6px !important; flex-direction: row; justify-content: center; align-items: center; gap: 8px;">
                                 <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="flex-shrink: 0; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.8));">
                                     <defs>
                                         <linearGradient id="male-white-3d" x1="4" y1="4" x2="32" y2="32" gradientUnits="userSpaceOnUse">
@@ -1334,13 +1335,14 @@
                             </span>
                         </label>
 
-                        <div style="display: flex; justify-content: center; align-items: center;">
-                            <img src="/icon-512.png" alt="Баланс тела" style="width: 116px; height: 116px; object-fit: contain; display: block; cursor: pointer;">
+                        <div style="display: flex; justify-content: center; align-items: center; width: 92px;">
+                            <img src="/icon-512.png" alt="Баланс тела" style="width: 90px; height: 90px; object-fit: contain; display: block; cursor: pointer;">
                         </div>
 
-                          <label class="radio-option">
+                          <label class="radio-option" style="min-width: 0 !important;">
                             <input type="radio" name="test-gender" value="female">
-                            <span class="radio-content" style="height: 52px !important; min-height: 52px !important; max-height: 52px !important; padding: 0 6px !important; flex-direction: row; justify-content: center; align-items: center; gap: 8px;">
+                            <span class="radio-content" style="height: 52px !important; min-height: 52px !important; max-height: 52px !important; padding: 0 4px !important; flex-direction: row; justify-content: center; align-items: center; gap: 5px; min-width: 0 !important;">
+max-height: 52px !important; padding: 0 6px !important; flex-direction: row; justify-content: center; align-items: center; gap: 8px;">
                                 <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="flex-shrink: 0; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.8));">
                                     <defs>
                                         <linearGradient id="female-emerald-3d" x1="4" y1="4" x2="32" y2="32" gradientUnits="userSpaceOnUse">
