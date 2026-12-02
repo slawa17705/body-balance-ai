@@ -1104,7 +1104,30 @@
         }
     };
 
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.addEventListener('message', (ev) => {
+            if (ev.data?.type === 'OPEN_PUSH_URL' && ev.data?.url) {
+                const u = new URL(ev.data.url, window.location.origin);
+                const chatCid = u.searchParams.get('openChat');
+                const userCid = u.searchParams.get('openUser');
+                if (chatCid) {
+                    loadChats().then(() => {
+                        selectedClientId = chatCid;
+                        setAdminTab('chats');
+                        layoutEl.classList.add('mobile-chat-open');
+                        renderUserList();
+                        renderActiveChat();
+                    });
+                } else if (userCid) {
+                    setAdminTab('users');
+                    loadUsersStats().then(() => openUserCardModal(userCid));
+                }
+            }
+        });
+    }
+
     if (!savedPass && localStorage.getItem('bt_papa_key')) {
+
         savedPass = localStorage.getItem('bt_papa_key');
     }
 
