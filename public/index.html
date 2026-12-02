@@ -3468,9 +3468,12 @@ if (shouldInvalidatePlanCache) {
                     const burgerEl = document.getElementById('burger-btn');
                     const idBadgeEl = document.getElementById('user-id-badge');
                     const safeServerId = window.btFullServerClientId || '';
+                    const accessPillEl = document.getElementById('access-mode-pill');
                     if (isVerifiedAdmin && !adminUserTestMode) {
                         if (topHeaderEl) topHeaderEl.style.display = 'none';
+                        if (accessPillEl) accessPillEl.style.display = 'none';
                         if (adminView) adminView.style.display = 'block';
+
                         if (adminTestBanner) adminTestBanner.style.display = 'none';
                         if (activeView) activeView.style.display = 'none';
                         if (formView) formView.style.display = 'none';
