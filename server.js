@@ -542,8 +542,10 @@ function createMentorSessionToken(expiresAt) {
 }
 
 function hasValidMentorSession(req) {
-    const expectedPass = process.env.MENTOR_PASSWORD || '';
-    const suppliedHeader = String(req.get('x-mentor-key') || '');
+    // Keep the same normalization as verifyMentorPassword(): Amvera env values
+    // and request headers may contain accidental surrounding whitespace.
+    const expectedPass = String(process.env.MENTOR_PASSWORD || '').trim();
+    const suppliedHeader = String(req.get('x-mentor-key') || '').trim();
     if (expectedPass && suppliedHeader) {
         const aPass = Buffer.from(expectedPass);
         const bPass = Buffer.from(suppliedHeader);
