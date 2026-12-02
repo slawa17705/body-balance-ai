@@ -1191,8 +1191,10 @@ try {
                     target.calculations = result.calculations;
                     target.safety = result.safety;
                 });
+                broadcastChatEvent({ type: 'users_update' });
             } catch (e) {}
         }
+
 
 
 
