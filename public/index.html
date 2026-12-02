@@ -774,12 +774,22 @@
             height: 100dvh !important;
             max-height: 100dvh !important;
             margin: 0 auto !important;
-            padding: 14px 16px 20px !important;
+            padding: 12px 12px 20px !important;
             border-radius: 0 !important;
             display: flex !important;
             flex-direction: column !important;
             overflow-y: auto !important;
+            overflow-x: hidden !important;
+            box-sizing: border-box !important;
         }
+        #ai-result-modal .modal-body,
+        #ai-result-modal .modal-body * {
+            max-width: 100% !important;
+            box-sizing: border-box !important;
+            overflow-wrap: anywhere !important;
+            word-break: break-word !important;
+        }
+
 
         
         body:not(.theme-royal-gold) .modal-content .modal-body {
@@ -3849,14 +3859,15 @@ if (shouldInvalidatePlanCache) {
                 modalTitle.textContent = `📋 План на сегодня • День ${dayNum}`;
                 modalBody.innerHTML = `
                     <div style="position:sticky;top:-14px;z-index:15;background:${stickyBg};padding:10px 0 12px;margin:-14px 0 10px;border-bottom:1px solid rgba(255,255,255,0.18);">
-                        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
-                            <button type="button" class="today-tab-btn" data-tab="trainer" style="padding:9px 6px;border-radius:10px;border:1px solid rgba(255,255,255,0.45);background:${idleBg};color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;">🏋️ Тренировка</button>
-                            <button type="button" class="today-tab-btn" data-tab="diet" style="padding:9px 6px;border-radius:10px;border:1px solid rgba(255,255,255,0.45);background:${idleBg};color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;">🥗 Питание</button>
-                            <button type="button" class="today-tab-btn" data-tab="routine" style="padding:9px 6px;border-radius:10px;border:1px solid rgba(255,255,255,0.45);background:${idleBg};color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;">⚡ Режим</button>
+                        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;width:100%;">
+                            <button type="button" class="today-tab-btn" data-tab="trainer" style="min-width:0;padding:8px 3px;border-radius:9px;border:1px solid rgba(255,255,255,0.45);background:${idleBg};color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">🏋️ Фитнес</button>
+                            <button type="button" class="today-tab-btn" data-tab="diet" style="min-width:0;padding:8px 3px;border-radius:9px;border:1px solid rgba(255,255,255,0.45);background:${idleBg};color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">🥗 Питание</button>
+                            <button type="button" class="today-tab-btn" data-tab="routine" style="min-width:0;padding:8px 3px;border-radius:9px;border:1px solid rgba(255,255,255,0.45);background:${idleBg};color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">⚡ Режим</button>
                         </div>
                     </div>
-                    <div id="today-tab-content"></div>
+                    <div id="today-tab-content" style="width:100%;overflow-x:hidden;"></div>
                 `;
+
 
                 const contentEl = document.getElementById('today-tab-content');
                 const tabButtons = modalBody.querySelectorAll('.today-tab-btn');
