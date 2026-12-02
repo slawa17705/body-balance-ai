@@ -2525,10 +2525,8 @@ app.post('/api/' + 'client-ping', (req, res) => {
         const profiles = userProfilesStore.loadCache();
         const directReset = Number(profiles[req.coreClientKey]?.resetAt || 0);
         const cidReset = reqClientId ? Number(profiles[reqClientId]?.resetAt || 0) : 0;
-        const hwReset = reqHwHash
-            ? Math.max(0, ...Object.values(profiles).filter((p) => p && p.hwHash === reqHwHash).map((p) => Number(p.resetAt || 0)))
-            : 0;
-        resetAt = Math.max(directReset, cidReset, hwReset);
+        resetAt = Math.max(directReset, cidReset);
+
     } catch (e) {}
     const vipStatus = getVipAccessStatus(req.coreClientKey);
     res.json({ success: true, isAdmin, clientId: req.coreClientKey, resetAt, vipStatus });
@@ -2819,10 +2817,20 @@ app.post('/api/mentor/clear-chats', (req, res) => {
     if (!verifyMentorPassword(req)) {
         return res.status(403).json({ success: false, error: 'Неверный пароль наставника' });
     }
-    saveVipChats({});
+    const targetId = String(req.body?.clientId || '').trim();
+    if (targetId) {
+        const chats = loadVipChats();
+        if (chats[targetId]) {
+            delete chats[targetId];
+            saveVipChats(chats);
+        }
+    } else {
+        saveVipChats({});
+    }
     broadcastChatEvent({ type: 'chats_cleared' });
     res.json({ success: true });
 });
+
 
 app.post('/api/mentor/subscribe-push', (req, res) => {
     const { subscription } = req.body || {};
