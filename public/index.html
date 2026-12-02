@@ -1143,8 +1143,15 @@
 
                 <img src="/icon-512.png" alt="Баланс тела" id="active-header-logo" style="display: none; width: 48px; height: 48px; object-fit: contain; cursor: pointer;">
 
-                <h2 id="main-card-title" style="margin: 0; font-size: 16.5px;">🪶 Анкета параметров</h2>
+                          <h2 id="main-card-title" style="margin: 0; font-size: 16.5px;">🪶 Анкета параметров</h2>
             </div>
+
+            <!-- Статус доступа: красный радиобокс (Тест 3 дня) / зелёный (VIP + тариф) -->
+            <div id="access-mode-pill" style="display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; margin: -4px 0 12px 2px; padding: 5px 11px; border-radius: 999px; background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(239, 68, 68, 0.55); font-size: 12px; font-weight: 700; color: #fecaca;">
+                <span id="access-mode-dot" style="width: 10px; height: 10px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 8px #ef4444; display: inline-block; flex-shrink: 0;"></span>
+                <span id="access-mode-label">Тестовый режим • 3 дня</span>
+            </div>
+
 
 
 
@@ -2716,7 +2723,9 @@ if (shouldInvalidatePlanCache) {
                                     </div>
                                 </div>
                             </div>
+                                                        ${window.btUserVipStatus?.mode !== 'vip' ? `<div style="margin-bottom:12px;padding:10px 12px;border-radius:10px;background:rgba(239,68,68,0.16);border:1px solid rgba(248,113,113,0.45);font-size:12.5px;line-height:1.45;color:#fecaca;"><strong>🔴 Тестовый режим • Расчёт на 3 дня (Дни 1–3)</strong><br>Вы смотрите стартовый 3-дневный план. Полный цикл на 60 дней (все 9 недель и 3 этапа) откроется после подключения VIP-тарифа.</div>` : ''}
                             <div id="rd-content-area" style="line-height:1.6;"><div style="padding:24px;text-align:center;">⏳ ${escapeHTML(loaderLabel)}</div></div>
+
                         `;
                         if (mc) mc.scrollTop = 0;
                         modalBody.scrollTop = 0;
@@ -4833,7 +4842,29 @@ if (shouldInvalidatePlanCache) {
                         }
 
 
-                        if (data.clientId) updateTopIdBadge(data.clientId);
+                                               if (data.clientId) updateTopIdBadge(data.clientId);
+                        if (data.vipStatus) {
+                            window.btUserVipStatus = data.vipStatus;
+                            const pill = document.getElementById('access-mode-pill');
+                            const dot = document.getElementById('access-mode-dot');
+                            const lbl = document.getElementById('access-mode-label');
+                            if (pill && dot && lbl) {
+                                if (data.vipStatus.mode === 'vip') {
+                                    pill.style.borderColor = 'rgba(16, 185, 129, 0.65)';
+                                    pill.style.color = '#a7f3d0';
+                                    dot.style.background = '#10b981';
+                                    dot.style.boxShadow = '0 0 8px #10b981';
+                                    lbl.textContent = `VIP • ${data.vipStatus.planTitle || 'VIP Максимум'}`;
+                                } else {
+                                    pill.style.borderColor = 'rgba(239, 68, 68, 0.55)';
+                                    pill.style.color = '#fecaca';
+                                    dot.style.background = '#ef4444';
+                                    dot.style.boxShadow = '0 0 8px #ef4444';
+                                    lbl.textContent = 'Тестовый режим • 3 дня';
+                                }
+                            }
+                        }
+
 
 
                         const serverResetAt = Number(data.resetAt || 0);
