@@ -4688,9 +4688,9 @@ if (shouldInvalidatePlanCache) {
                 if (ageInputEl) {
                     ageInputEl.addEventListener('change', () => {
                         const val = parseInt(ageInputEl.value, 10);
-                        if (val && val < 18) {
-                            ageInputEl.value = 18;
-                            showToast('Минимальный возраст для программы — 18 лет');
+                        if (val && val < 16) {
+                            ageInputEl.value = 16;
+                            showToast('Минимальный возраст для программы — 16 лет');
                         }
                     });
                 }
