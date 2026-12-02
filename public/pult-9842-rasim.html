@@ -122,12 +122,12 @@
 </aside>
 
 <div class="topbar">
-    <button type="button" id="pult-burger-btn" class="pult-burger-btn" style="display:none;">☰ Меню</button>
-    <h1 id="pult-topbar-title">🏅 Пульт</h1>
-    <button type="button" class="btn" style="background:#92400e;border:1px solid #d97706;padding:7px 9px;font-size:12px;" onclick="localStorage.removeItem('bt_admin_test_mode'); const k = localStorage.getItem('bt_papa_key') || savedPass || ''; window.location.href = k ? ('/?papa=' + encodeURIComponent(k)) : '/';">👑 Админ</button>
-    <button type="button" class="btn" style="background:#0f172a;border:1px solid #475569;padding:7px 9px;font-size:12px;" onclick="localStorage.setItem('bt_admin_test_mode', '1'); window.location.href = '/';">🧪 Юзер</button>
+    <button type="button" id="pult-burger-btn" class="pult-burger-btn" style="display:none;">☰</button>
+    <button type="button" class="btn" style="background:#1e293b;border:1px solid #475569;padding:7px 12px;font-size:13px;" onclick="localStorage.removeItem('bt_admin_test_mode'); const k = localStorage.getItem('bt_papa_key') || savedPass || ''; window.location.href = k ? ('/?papa=' + encodeURIComponent(k)) : '/';">← Назад</button>
+    <h1 id="pult-topbar-title" style="text-align:right;">🏅 Пульт</h1>
     <button type="button" id="refresh-btn" class="btn" style="display:none;">🔄</button>
 </div>
+
 
 
 <div id="login-box">
