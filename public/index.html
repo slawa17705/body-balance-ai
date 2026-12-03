@@ -4179,17 +4179,18 @@ if (shouldInvalidatePlanCache) {
 
                 (function initMainScreenAudioPlayer() {
                     const PLAYLIST = [
-                        { title: 'Трек 1 из 10', src: '/power-1.mp3' },
-                        { title: 'Трек 2 из 10', src: '/power-2.mp3' },
-                        { title: 'Трек 3 из 10', src: '/power-3.mp3' },
-                        { title: 'Трек 4 из 10', src: '/power-4.mp3' },
-                        { title: 'Трек 5 из 10', src: '/cardio-1.mp3' },
-                        { title: 'Трек 6 из 10', src: '/cardio-2.mp3' },
-                        { title: 'Трек 7 из 10', src: '/cardio-3.mp3' },
-                        { title: 'Трек 8 из 10', src: '/cardio-4.mp3' },
-                        { title: 'Трек 9 из 10', src: '/relax-1.mp3' },
-                        { title: 'Трек 10 из 10', src: '/relax-2.mp3' }
+                        { title: 'Трек 1 из 10 • Deep Techno', src: '/mixkit-deep-techno-ambience-134.mp3' },
+                        { title: 'Трек 2 из 10 • Deep Urban', src: '/mixkit-deep-urban-623.mp3' },
+                        { title: 'Трек 3 из 10 • Majestic', src: '/mixkit-majestic-475.mp3' },
+                        { title: 'Трек 4 из 10 • Minimal Techno', src: '/mixkit-minimal-techno-01-162.mp3' },
+                        { title: 'Трек 5 из 10 • Need For Speed', src: '/mixkit-need-for-speed-369.mp3' },
+                        { title: 'Трек 6 из 10 • Pop Energy', src: '/mixkit-pop-05-695.mp3' },
+                        { title: 'Трек 7 из 10 • Rising Forest', src: '/mixkit-rising-forest-471.mp3' },
+                        { title: 'Трек 8 из 10 • Romantic Flow', src: '/mixkit-romantic-05-759.mp3' },
+                        { title: 'Трек 9 из 10 • Trap Electro', src: '/mixkit-trap-electro-vibes-126.mp3' },
+                        { title: 'Трек 10 из 10 • Wedding Flow', src: '/mixkit-wedding-01-657.mp3' }
                     ];
+
 
                     if (!window._btAudioEl) {
                         window._btAudioEl = new Audio();
@@ -4223,7 +4224,7 @@ if (shouldInvalidatePlanCache) {
                         if (p && typeof p.catch === 'function') {
                             p.catch((err) => {
                                 renderUI();
-                                showToast('Файл не найден: ' + track.src, true);
+                                showToast('Ошибка файла ' + track.src + ': ' + (err?.message || 'не найден'), true);
                             });
                         }
                     }
@@ -4275,6 +4276,7 @@ if (shouldInvalidatePlanCache) {
 
                     renderUI();
                 })();
+
 
 
 
