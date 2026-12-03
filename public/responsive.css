@@ -248,9 +248,48 @@ body:not(.theme-royal-gold) .form-section {
         display: none !important;
     }
     #active-header-logo {
-        width: 46px !important;
-        height: 46px !important;
+        width: 52px !important;
+        height: 52px !important;
     }
+    #access-mode-pill {
+        height: 22px !important;
+        min-height: 22px !important;
+        max-height: 22px !important;
+        padding: 0 8px !important;
+        margin: 2px 0 6px auto !important;
+        font-size: 11px !important;
+    }
+    #active-day-view > div:first-of-type {
+        margin-bottom: 12px !important;
+    }
+    #active-day-view #open-today-plan-btn {
+        font-size: 11.5px !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+    }
+    #programs-60-box {
+        transform: none !important;
+        margin-top: 10px !important;
+        margin-bottom: 10px !important;
+        gap: 5px !important;
+    }
+    #programs-60-box #archive-list {
+        gap: 5px !important;
+    }
+    #programs-60-box .drawer-btn,
+    #programs-60-box #open-shopping-btn {
+        height: 36px !important;
+        min-height: 36px !important;
+        max-height: 36px !important;
+        padding: 0 10px !important;
+        font-size: 12.5px !important;
+    }
+    #active-bottom-actions {
+        margin-top: auto !important;
+        margin-bottom: 4px !important;
+    }
+
     #main-card-title {
         font-size: 14.5px !important;
         line-height: 1.2 !important;
