@@ -545,9 +545,10 @@
             const sourceStr = esc(u.entrySource || 'Прямой заход');
             const deviceAppStr = esc(u.deviceApp || '—');
 
-            let statusHtml = '<span class="badge-visited">Визит</span>';
-            if (u.isBanned) statusHtml = '<span class="badge-banned">Забанен</span>';
-            else if (u.hasProgram) statusHtml = '<span class="badge-active">Активен</span>';
+            let statusHtml = '<span class="badge-visited">⚪ Не в сети</span>';
+            if (u.isBanned) statusHtml = '<span class="badge-banned">🚫 Забанен</span>';
+            else if (u.isOnline) statusHtml = '<span class="badge-active" style="border-color:#10b981;color:#34d399;">🟢 В сети</span>';
+
 
             const banBtnHtml = u.isBanned
                 ? `<button type="button" class="btn btn-green" onclick="banUserById('${safeFullId}', true)">✅ Разбанить</button>`
