@@ -244,7 +244,9 @@ function upsertUserMeta(req, extra = {}) {
         const clientId = req.coreClientKey;
         if (!clientId) return;
         const now = Date.now();
-        const rawIp = String(req.ip || req.socket?.remoteAddress || 'unknown').split(',').shift().trim();
+        const fwdHeader = String(req.headers['cf-connecting-ip'] || req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || req.ip || req.socket?.remoteAddress || 'unknown');
+        const rawIp = fwdHeader.split(',').map(s => s.replace(/^::ffff:/, '').trim()).find(Boolean) || 'unknown';
+
         const u = extra.userData || req.body?.userData || null;
         const incomingName = u && typeof u === 'object' && u.name ? String(u.name).trim().slice(0, 40) : '';
         const isAnonIncoming = !incomingName || ['Без имени', 'Участник (чат)', 'Участник (Push)'].includes(incomingName);
@@ -2020,9 +2022,15 @@ app.post('/api/restore-plan', (req, res) => {
                     delete chats[oldClientId];
                     saveVipChats(chats);
                 }
+                if (onlineClientConnections.has(oldClientId)) {
+                    onlineClientConnections.set(currentCookieKey, (onlineClientConnections.get(currentCookieKey) || 0) + onlineClientConnections.get(oldClientId));
+                    onlineClientConnections.delete(oldClientId);
+                }
                 matched.clientId = currentCookieKey;
+                broadcastChatEvent({ type: 'users_update' });
             } catch (e) {}
         }
+
 
 
         return res.json({
@@ -2669,7 +2677,7 @@ app.post('/api/mentor/' + 'users-stats', async (req, res) => {
             cycleStart: p.cycleStart || 0,
             dayNumber,
             hasProgram: Boolean(p.hasProgram),
-            isOnline: (onlineClientConnections.get(p.clientId) || 0) > 0,
+            isOnline: ((onlineClientConnections.get(p.clientId) || 0) > 0) || (Number(p.lastSeenAt || 0) > (now - 90 * 1000)),
             isBanned: Boolean(p.isBanned),
             isVip: getVipAccessStatus(p.clientId).mode === 'vip',
             status: p.isBanned ? 'banned' : (p.hasProgram ? 'active' : 'visited'),
