@@ -127,6 +127,25 @@ app.use('/api/', (req, res, next) => {
     next();
 });
 
+// The frontend is hosted on Webspace while this API remains on Amvera.
+// Allow only the canonical site to call the admin-status ping cross-origin.
+app.use('/api/client-ping', (req, res, next) => {
+    const allowedOrigin = `https://${canonicalHost}`;
+    if (req.get('origin') === allowedOrigin) {
+        res.setHeader('Access-Control-Allow-Origin', allowedOrigin);
+        res.setHeader('Vary', 'Origin');
+        res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+        res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    }
+    if (req.method === 'OPTIONS') {
+        if (req.get('origin') !== allowedOrigin) {
+            return res.status(403).end();
+        }
+        return res.status(204).end();
+    }
+    next();
+});
+
 // Cookie-authenticated state-changing API requests must be same-origin.
 // Account for TLS termination at a trusted reverse proxy: req.protocol may be http
 // when the public browser origin is https, while the host remains identical.
@@ -149,7 +168,8 @@ app.use('/api/', (req, res, next) => {
             const allowedOrigins = new Set([
                 requestOrigin,
                 secureRequestOrigin,
-                ...(allowedConfiguredOrigin ? [configuredPublicOrigin.origin] : [])
+                ...(allowedConfiguredOrigin ? [configuredPublicOrigin.origin] : []),
+                ...(req.path === '/client-ping' ? [`https://${canonicalHost}`] : [])
             ].filter(Boolean));
             if (!allowedOrigins.has(sourceOrigin)) {
                 return res.status(403).json({ success: false, error: 'Запрос отклонён: недопустимый источник.' });
