@@ -2835,8 +2835,16 @@ app.post('/api/mentor/chats', (req, res) => {
         return res.status(403).json({ success: false, error: 'Неверный пароль наставника' });
     }
     setMentorSessionCookie(res, req);
-    res.json({ success: true, chats: Object.values(loadVipChats()) });
+    const chats = Object.values(loadVipChats()).map((c) => {
+        const cid = String(c.clientId || '').trim();
+        return {
+            ...c,
+            isOnline: cid ? (onlineClientConnections.get(cid) || 0) > 0 : false
+        };
+    });
+    res.json({ success: true, chats });
 });
+
 app.post('/api/mentor/clear-chats', (req, res) => {
     if (!verifyMentorPassword(req)) {
         return res.status(403).json({ success: false, error: 'Неверный пароль наставника' });
