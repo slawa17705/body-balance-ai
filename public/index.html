@@ -4059,7 +4059,47 @@ if (shouldInvalidatePlanCache) {
 
 
 
-                               function initWorkoutPlayerLogic() {
+                                   const WORKOUT_TRACKS = {
+                    power: [
+                        { title: 'Силовой драйв • Трек 1', src: '/audio/power-1.mp3' },
+                        { title: 'Силовой драйв • Трек 2', src: '/audio/power-2.mp3' },
+                        { title: 'Силовой драйв • Трек 3', src: '/audio/power-3.mp3' },
+                        { title: 'Силовой драйв • Трек 4', src: '/audio/power-4.mp3' }
+                    ],
+                    cardio: [
+                        { title: 'Кардио ритм • Трек 1', src: '/audio/cardio-1.mp3' },
+                        { title: 'Кардио ритм • Трек 2', src: '/audio/cardio-2.mp3' },
+                        { title: 'Кардио ритм • Трек 3', src: '/audio/cardio-3.mp3' },
+                        { title: 'Кардио ритм • Трек 4', src: '/audio/cardio-4.mp3' }
+                    ],
+                    relax: [
+                        { title: 'Разминка и баланс • Трек 1', src: '/audio/relax-1.mp3' },
+                        { title: 'Разминка и баланс • Трек 2', src: '/audio/relax-2.mp3' }
+                    ]
+                };
+
+                function buildWorkoutPlayerHtml() {
+                    return `
+                        <div id="bt-workout-player" style="margin-bottom:14px;padding:11px 12px;border-radius:12px;background:rgba(0,0,0,0.28);border:1px solid rgba(255,255,255,0.28);">
+                            <div style="display:flex;gap:5px;margin-bottom:9px;">
+                                <button type="button" class="wp-style-btn" data-style="power" style="flex:1;padding:6px 4px;border-radius:8px;border:1px solid rgba(255,255,255,0.35);background:${idleBg};color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;">🔥 Сила</button>
+                                <button type="button" class="wp-style-btn" data-style="cardio" style="flex:1;padding:6px 4px;border-radius:8px;border:1px solid rgba(255,255,255,0.35);background:${idleBg};color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;">🏃 Кардио</button>
+                                <button type="button" class="wp-style-btn" data-style="relax" style="flex:1;padding:6px 4px;border-radius:8px;border:1px solid rgba(255,255,255,0.35);background:${idleBg};color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;">🌿 Релакс</button>
+                            </div>
+                            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                                <div id="wp-track-title" style="flex:1;min-width:0;font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">🎵 Выберите трек</div>
+                                <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
+                                    <button type="button" id="wp-play-btn" title="Старт / Пауза" style="width:36px;height:34px;border-radius:8px;border:1px solid #fff;background:${activeBg};color:#fff;font-size:15px;font-weight:800;cursor:pointer;">▶️</button>
+                                    <button type="button" id="wp-next-btn" title="Следующий трек" style="width:36px;height:34px;border-radius:8px;border:1px solid rgba(255,255,255,0.4);background:${idleBg};color:#fff;font-size:14px;font-weight:700;cursor:pointer;">⏭️</button>
+                                    <button type="button" id="wp-repeat-btn" title="Режим повтора" style="height:34px;padding:0 8px;border-radius:8px;border:1px solid rgba(255,255,255,0.4);background:${idleBg};color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;">🔁 По кругу</button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                function initWorkoutPlayerLogic() {
+
                     if (!window._btAudioEl) {
                         window._btAudioEl = new Audio();
                         window._btAudioEl.preload = 'none';
