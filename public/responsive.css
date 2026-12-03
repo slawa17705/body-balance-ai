@@ -3,6 +3,16 @@
     display: none !important;
 }
 
+#admin-full-reset-btn {
+    display: none !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    max-height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+}
+
 .container,
 .seo-guide {
     width: 100% !important;
@@ -75,7 +85,6 @@
 #active-day-view #open-today-plan-btn,
 #active-day-view #open-gym-finder-btn,
 #active-day-view #open-vip-chat-btn,
-#active-day-view #admin-full-reset-btn,
 #active-day-view .today-check-pill {
     height: 52px !important;
     min-height: 52px !important;
@@ -106,7 +115,7 @@ body.theme-royal-gold .form-section img {
     filter: sepia(100%) saturate(460%) hue-rotate(6deg) brightness(1.02) contrast(1.08) drop-shadow(0 6px 18px rgba(69, 42, 1, 0.55)) !important;
 }
 
-/* Раскладка активного дня на ПК: цитата сверху, 60 дней строго по центру, залы и чат у нижнего края */
+/* Раскладка активного дня на ПК: цитата сверху, 60 дней выше центра, залы и чат у нижнего края */
 #active-day-view {
     flex: 1 !important;
     display: flex !important;
@@ -119,21 +128,27 @@ body.theme-royal-gold .form-section img {
     margin-bottom: 52px !important;
 }
 
-
 #programs-60-box {
     margin-top: auto !important;
     margin-bottom: auto !important;
+    transform: translateY(-35px) !important;
     display: flex !important;
     flex-direction: column !important;
-    gap: 10px !important;
+    gap: 8px !important;
+}
+
+#programs-60-box #lbl-archive {
+    margin-bottom: 2px !important;
+}
+
+#programs-60-box #archive-list > div:first-child:not([style*="display: flex"]):not([class]) {
+    display: none !important;
 }
 
 #active-bottom-actions {
     margin-top: 0 !important;
     margin-bottom: 8px !important;
 }
-
-
 /* ==================== 2. ПЛАНШЕТЫ (601px — 900px) ==================== */
 @media (max-width: 900px) and (min-width: 601px) {
     .container,
@@ -157,7 +172,6 @@ body.theme-royal-gold .form-section img {
     #active-day-view #open-today-plan-btn,
     #active-day-view #open-gym-finder-btn,
     #active-day-view #open-vip-chat-btn,
-    #active-day-view #admin-full-reset-btn,
     #active-day-view .today-check-pill {
         height: 40px !important;
         min-height: 40px !important;
@@ -240,7 +254,6 @@ body.theme-royal-gold .form-section img {
         object-fit: contain !important;
     }
 
-
     #questionnaire-view input[type="text"],
     #questionnaire-view input[type="number"],
     #questionnaire-view select,
@@ -249,7 +262,6 @@ body.theme-royal-gold .form-section img {
     #active-day-view #open-today-plan-btn,
     #active-day-view #open-gym-finder-btn,
     #active-day-view #open-vip-chat-btn,
-    #active-day-view #admin-full-reset-btn,
     #active-day-view .today-check-pill {
         height: 38px !important;
         min-height: 38px !important;
@@ -321,7 +333,6 @@ body.theme-royal-gold .form-section img {
     #active-day-view #open-today-plan-btn,
     #active-day-view #open-gym-finder-btn,
     #active-day-view #open-vip-chat-btn,
-    #active-day-view #admin-full-reset-btn,
     #active-day-view .today-check-pill {
         height: 36px !important;
         min-height: 36px !important;
