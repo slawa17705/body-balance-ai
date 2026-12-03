@@ -4057,7 +4057,9 @@ if (shouldInvalidatePlanCache) {
                 }
 
 
-                function initWorkoutPlayerLogic() {
+
+
+                               function initWorkoutPlayerLogic() {
                     if (!window._btAudioEl) {
                         window._btAudioEl = new Audio();
                         window._btAudioEl.preload = 'none';
@@ -4154,127 +4156,7 @@ if (shouldInvalidatePlanCache) {
                     }
                     updateUI();
                 }
-
-                async function renderTrainerStageInTab(sNum) {
-                    selectedTrainStage = sNum;
-                    const cachedText = getSavedTrainingStageText(sNum);
-                    if (cachedText) {
-                        const md = (extractTodayTrainerView(cachedText, sNum) || cachedText) + trainerNoteSuffix;
-                        contentEl.innerHTML = buildWorkoutPlayerHtml() + formatMarkdownToHTML(md);
-                        initWorkoutPlayerLogic();
-                    } else {
-                        contentEl.innerHTML = buildWorkoutPlayerHtml() + `<div style="padding:18px;text-align:center;opacity:0.9;">⏳ Загружаем тренировку на сегодня (Этап ${sNum})...</div>`;
-                        initWorkoutPlayerLogic();
-                        try {
-                            const freshText = await fetchOrLoadTrainingStage(sNum);
-                            if (selectedTrainStage === sNum) {
-                                const md = (extractTodayTrainerView(freshText, sNum) || freshText) + trainerNoteSuffix;
-                                contentEl.innerHTML = buildWorkoutPlayerHtml() + formatMarkdownToHTML(md);
-                                initWorkoutPlayerLogic();
-                            }
-                        } catch (err) {
-                            contentEl.innerHTML = buildWorkoutPlayerHtml() + `<div style="padding:12px;color:#fca5a5;">⚠️ ${escapeHTML(err.message)}</div>`;
-                            initWorkoutPlayerLogic();
-                        }
-                    }
-                }
-                function initWorkoutPlayerLogic() {
-                    if (!window._btAudioEl) {
-                        window._btAudioEl = new Audio();
-                        window._btAudioEl.preload = 'none';
-                    }
-                    const audio = window._btAudioEl;
-                    let curStyle = localStorage.getItem('bt_wp_style') || 'power';
-                    let curIdx = Number(localStorage.getItem('bt_wp_idx') || 0);
-                    let repeatOne = localStorage.getItem('bt_wp_repeat_one') === '1';
-
-                    const titleEl = document.getElementById('wp-track-title');
-                    const playBtn = document.getElementById('wp-play-btn');
-                    const nextBtn = document.getElementById('wp-next-btn');
-                    const repBtn = document.getElementById('wp-repeat-btn');
-                    const styleBtns = document.querySelectorAll('.wp-style-btn');
-
-                    function updateUI() {
-                        const list = WORKOUT_TRACKS[curStyle] || WORKOUT_TRACKS.power;
-                        if (curIdx >= list.length) curIdx = 0;
-                        const track = list[curIdx];
-                        if (titleEl) titleEl.textContent = '🎵 ' + track.title;
-                        if (playBtn) playBtn.textContent = audio.paused ? '▶️' : '⏸️';
-                        if (repBtn) {
-                            repBtn.textContent = repeatOne ? '🔂 Повтор 1' : '🔁 По кругу';
-                            repBtn.style.borderColor = repeatOne ? '#fbbf24' : 'rgba(255,255,255,0.4)';
-                        }
-                        styleBtns.forEach((b) => {
-                            const on = b.dataset.style === curStyle;
-                            b.style.background = on ? activeBg : idleBg;
-                            b.style.borderColor = on ? '#ffffff' : 'rgba(255,255,255,0.35)';
-                        });
-                    }
-
-                    function loadAndPlay(autoPlay = true) {
-                        const list = WORKOUT_TRACKS[curStyle] || WORKOUT_TRACKS.power;
-                        if (curIdx >= list.length) curIdx = 0;
-                        const track = list[curIdx];
-                        localStorage.setItem('bt_wp_style', curStyle);
-                        localStorage.setItem('bt_wp_idx', String(curIdx));
-                        if (!audio.src.endsWith(track.src)) {
-                            audio.src = track.src;
-                        }
-                        if (autoPlay) {
-                            audio.play().catch(() => {
-                                showToast('Проверьте загрузку треков в папку public/audio/', true);
-                            });
-                        }
-                        updateUI();
-                    }
-
-                    audio.onended = () => {
-                        if (repeatOne) {
-                            audio.currentTime = 0;
-                            audio.play().catch(() => {});
-                        } else {
-                            const list = WORKOUT_TRACKS[curStyle] || WORKOUT_TRACKS.power;
-                            curIdx = (curIdx + 1) % list.length;
-                            loadAndPlay(true);
-                        }
-                    };
-                    audio.onplay = updateUI;
-                    audio.onpause = updateUI;
-
-                    styleBtns.forEach((b) => {
-                        b.onclick = () => {
-                            curStyle = b.dataset.style;
-                            curIdx = 0;
-                            loadAndPlay(true);
-                        };
-                    });
-                    if (playBtn) {
-                        playBtn.onclick = () => {
-                            if (!audio.src) {
-                                loadAndPlay(true);
-                            } else if (audio.paused) {
-                                audio.play().catch(() => {});
-                            } else {
-                                audio.pause();
-                            }
-                        };
-                    }
-                    if (nextBtn) {
-                        nextBtn.onclick = () => {
-                            const list = WORKOUT_TRACKS[curStyle] || WORKOUT_TRACKS.power;
-                            curIdx = (curIdx + 1) % list.length;
-                            loadAndPlay(true);
-                        };
-                    }
-                    if (repBtn) {
-                        repBtn.onclick = () => {
-                            repeatOne = !repeatOne;
-                            localStorage.setItem('bt_wp_repeat_one', repeatOne ? '1' : '0');
-                            updateUI();
-                        };
-                    }
-                    updateUI();
-                }
+ 
 
                 async function renderTrainerStageInTab(sNum) {
                     selectedTrainStage = sNum;
