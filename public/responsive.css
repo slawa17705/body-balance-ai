@@ -1,4 +1,8 @@
 /* ==================== 1. НОУТБУКИ И ДЕСКТОПЫ (БАЗА: от 901px) ==================== */
+.form-section:has(#questionnaire-view:not([style*="display: none"])) #access-mode-pill {
+    display: none !important;
+}
+
 .container,
 .seo-guide {
     width: 100% !important;
