@@ -1992,10 +1992,27 @@ app.post('/api/restore-plan', (req, res) => {
             return res.json({ success: true, restored: false });
         }
 
+        const currentCookieKey = String(req.coreClientKey || '').trim();
+        if (currentCookieKey && currentCookieKey !== matched.clientId) {
+            try {
+                userProfilesStore.updateCache((all) => {
+                    if (all[matched.clientId]) {
+                        all[currentCookieKey] = Object.assign({}, all[matched.clientId], {
+                            clientId: currentCookieKey,
+                            lastSeenAt: Date.now()
+                        });
+                        delete all[matched.clientId];
+                    }
+                });
+                matched.clientId = currentCookieKey;
+            } catch (e) {}
+        }
+
         return res.json({
             success: true,
             restored: true,
             clientId: matched.clientId,
+
             cycleStart,
             profile: matched.userProfile || {
                 name: matched.name || '',
