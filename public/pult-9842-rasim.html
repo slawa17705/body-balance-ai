@@ -984,9 +984,12 @@
                 return;
             }
             if (payload.type === 'users_update') {
-                if (usersViewActive) loadUsersStats();
+                loadUsersStats().then(() => {
+                    if (currentCardUserId) openUserCardModal(currentCardUserId);
+                });
                 return;
             }
+
             loadChats();
 
         };
@@ -1000,8 +1003,16 @@
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible' && savedPass && appBox.style.display === 'flex') {
             loadChats();
+            if (usersViewActive) loadUsersStats();
         }
     });
+
+    setInterval(() => {
+        if (document.visibilityState === 'visible' && savedPass && appBox.style.display === 'flex') {
+            if (usersViewActive) loadUsersStats();
+            else if (activeAdminMode === 'chats') loadChats();
+        }
+    }, 15000);
 
     let currentCardUserId = null;
 
