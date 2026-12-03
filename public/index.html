@@ -1088,9 +1088,10 @@
                     👑 Вернуться в кабинет админа
                 </button>
 
-            <button type="button" onclick="document.getElementById('admin-full-reset-btn')?.click()" class="drawer-btn" style="margin: 6px 0 0 0; font-weight: 700; justify-content: center; border-color: rgba(248,113,113,0.55); color: #fecaca;">
+<button type="button" onclick="document.getElementById('drawer-close')?.click(); const btn = document.getElementById('admin-full-reset-btn'); if (btn) { btn.style.setProperty('display', 'block', 'important'); btn.click(); btn.style.setProperty('display', 'none', 'important'); } setTimeout(() => { const q = document.getElementById('questionnaire-view'); const a = document.getElementById('active-day-view'); if (a) a.style.display = 'none'; if (q) q.style.display = 'flex'; }, 50);" class="drawer-btn" style="margin: 6px 0 0 0; font-weight: 700; justify-content: center; border-color: rgba(248,113,113,0.55); color: #fecaca;">
                 🔄 Сбросить всё и зайти как новый юзер
             </button>
+
         </div>
 
 
