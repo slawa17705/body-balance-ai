@@ -90,7 +90,8 @@
 #active-day-view #open-today-plan-btn,
 #active-day-view #open-gym-finder-btn,
 #active-day-view #open-vip-chat-btn,
-#active-day-view .today-check-pill {
+#active-day-view .today-check-pill,
+#active-day-view #main-workout-player {
     height: 52px !important;
     min-height: 52px !important;
     max-height: 52px !important;
@@ -98,6 +99,7 @@
     font-size: 15px !important;
     box-sizing: border-box !important;
 }
+
 
 #questionnaire-view .radio-title {
     font-size: 17px !important;
@@ -189,14 +191,11 @@ body:not(.theme-royal-gold) .form-section {
     margin-bottom: 44px !important;
 }
 
-#programs-60-box {
+#main-workout-player {
     margin-top: auto !important;
     margin-bottom: auto !important;
-    transform: translateY(-28px) !important;
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 8px !important;
 }
+
 
 #programs-60-box #lbl-archive {
     margin-bottom: 2px !important;
@@ -233,12 +232,14 @@ body:not(.theme-royal-gold) .form-section {
     #active-day-view #open-today-plan-btn,
     #active-day-view #open-gym-finder-btn,
     #active-day-view #open-vip-chat-btn,
-    #active-day-view .today-check-pill {
+    #active-day-view .today-check-pill,
+    #active-day-view #main-workout-player {
         height: 40px !important;
         min-height: 40px !important;
         max-height: 40px !important;
         font-size: 14.5px !important;
     }
+
     #questionnaire-view .radio-title {
         font-size: 16.5px !important;
     }
@@ -266,21 +267,22 @@ body:not(.theme-royal-gold) .form-section {
         width: 52px !important;
         height: 52px !important;
     }
+    #active-day-view {
+        padding-bottom: 7mm !important;
+    }
     #active-day-view > div:first-of-type {
-        margin-bottom: 62px !important;
+        margin-bottom: 1.5cm !important;
     }
     #active-day-view #open-today-plan-btn {
-        font-size: 11.5px !important;
+        margin-bottom: 1cm !important;
+        font-size: 14px !important;
         white-space: nowrap !important;
-        overflow: hidden !important;
-        text-overflow: ellipsis !important;
     }
-    #programs-60-box {
-        transform: none !important;
-        margin-top: 10px !important;
-        margin-bottom: 10px !important;
-        gap: 5px !important;
+    #main-workout-player {
+        margin-top: auto !important;
+        margin-bottom: auto !important;
     }
+
     #programs-60-box #archive-list {
         gap: 5px !important;
     }
@@ -352,13 +354,15 @@ body:not(.theme-royal-gold) .form-section {
     #active-day-view #open-today-plan-btn,
     #active-day-view #open-gym-finder-btn,
     #active-day-view #open-vip-chat-btn,
-    #active-day-view .today-check-pill {
+    #active-day-view .today-check-pill,
+    #active-day-view #main-workout-player {
         height: 38px !important;
         min-height: 38px !important;
         max-height: 38px !important;
-        padding: 0 6px !important;
+        padding: 0 8px !important;
         font-size: 13px !important;
     }
+
     #questionnaire-view .radio-title {
         font-size: 14px !important;
     }
@@ -422,13 +426,15 @@ body:not(.theme-royal-gold) .form-section {
     #active-day-view #open-today-plan-btn,
     #active-day-view #open-gym-finder-btn,
     #active-day-view #open-vip-chat-btn,
-    #active-day-view .today-check-pill {
+    #active-day-view .today-check-pill,
+    #active-day-view #main-workout-player {
         height: 36px !important;
         min-height: 36px !important;
         max-height: 36px !important;
-        padding: 0 4px !important;
+        padding: 0 6px !important;
         font-size: 12px !important;
     }
+
     #questionnaire-view .radio-title {
         font-size: 11px !important;
     }
