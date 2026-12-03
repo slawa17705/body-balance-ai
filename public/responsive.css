@@ -115,6 +115,51 @@ body.theme-royal-gold .form-section img {
     filter: sepia(100%) saturate(460%) hue-rotate(6deg) brightness(1.02) contrast(1.08) drop-shadow(0 6px 18px rgba(69, 42, 1, 0.55)) !important;
 }
 
+/* Фон карточки на полтона светлее для более мягкого контраста */
+body:not(.theme-royal-gold) .form-section {
+    background: linear-gradient(180deg, #1b3158 0%, #152747 100%) !important;
+}
+
+/* Крупный логотип в шапке активного дня на ПК и аккуратная компактная плашка тарифа */
+#active-header-logo {
+    width: 72px !important;
+    height: 72px !important;
+    object-fit: contain !important;
+}
+
+#access-mode-pill {
+    height: 24px !important;
+    min-height: 24px !important;
+    max-height: 24px !important;
+    padding: 0 10px !important;
+    margin: 4px 0 10px auto !important;
+    font-size: 12.5px !important;
+    gap: 6px !important;
+}
+
+#access-mode-pill #access-mode-dot {
+    width: 8px !important;
+    height: 8px !important;
+}
+
+/* Все 4 кнопки внутри «Мои программы (60 дней)» — единой высоты 52px как остальные кнопки */
+#programs-60-box .drawer-btn,
+#programs-60-box #open-shopping-btn {
+    height: 52px !important;
+    min-height: 52px !important;
+    max-height: 52px !important;
+    padding: 0 14px !important;
+    font-size: 15px !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+}
+
+#programs-60-box #archive-list {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+}
+
 /* Раскладка активного дня на ПК: цитата сверху, 60 дней выше центра, залы и чат у нижнего края */
 #active-day-view {
     flex: 1 !important;
@@ -125,13 +170,13 @@ body.theme-royal-gold .form-section img {
 }
 
 #active-day-view > div:first-of-type {
-    margin-bottom: 52px !important;
+    margin-bottom: 44px !important;
 }
 
 #programs-60-box {
     margin-top: auto !important;
     margin-bottom: auto !important;
-    transform: translateY(-35px) !important;
+    transform: translateY(-28px) !important;
     display: flex !important;
     flex-direction: column !important;
     gap: 8px !important;
@@ -149,6 +194,7 @@ body.theme-royal-gold .form-section img {
     margin-top: 0 !important;
     margin-bottom: 8px !important;
 }
+
 /* ==================== 2. ПЛАНШЕТЫ (601px — 900px) ==================== */
 @media (max-width: 900px) and (min-width: 601px) {
     .container,
