@@ -321,7 +321,7 @@ body:not(.theme-royal-gold) .form-section {
         display: grid !important;
         grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
         align-items: center !important;
-        gap: 6px !important;
+        gap: 0px !important;
         width: 100% !important;
         min-width: 0 !important;
     }
