@@ -1084,9 +1084,10 @@
 
         <div id="drawer-admin-return-card" class="drawer-card" style="display: none; border-color: #f59e0b;">
             <div style="font-size: 12px; font-weight: 700; color: #fde68a; margin-bottom: 6px;">🧪 Активен тестовый режим юзера</div>
-            <button type="button" id="back-to-admin-cabinet-btn" class="drawer-btn" style="margin: 0; font-weight: 700; justify-content: center;">
-                👑 Вернуться в кабинет админа
-            </button>
+<button type="button" id="back-to-admin-cabinet-btn" onclick="document.getElementById('drawer-close')?.click()" class="drawer-btn" style="margin: 0; font-weight: 700; justify-content: center;">
+                    👑 Вернуться в кабинет админа
+                </button>
+
             <button type="button" onclick="document.getElementById('admin-full-reset-btn')?.click()" class="drawer-btn" style="margin: 6px 0 0 0; font-weight: 700; justify-content: center; border-color: rgba(248,113,113,0.55); color: #fecaca;">
                 🔄 Сбросить всё и зайти как новый юзер
             </button>
