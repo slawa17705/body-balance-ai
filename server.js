@@ -2322,7 +2322,36 @@ app.get('/api/chat-stream', (req, res) => {
 
     const cid = String(req.coreClientKey || '').trim();
     if (cid) {
+        const wasOffline = !onlineClientConnections.has(cid);
         onlineClientConnections.set(cid, (onlineClientConnections.get(cid) || 0) + 1);
+        if (wasOffline) {
+            broadcastChatEvent({ type: 'users_update' });
+            try {
+                const profiles = userProfilesStore.loadCache();
+                const uProf = profiles[cid];
+                const isAdminReq = hasValidMentorSession(req);
+                if (!isAdminReq && uProf && uProf.hasProgram && !uProf.isDeleted && !uProf.isBanned) {
+                    const nowTs = Date.now();
+                    const lastAlert = Number(uProf.lastOnlinePushAt || 0);
+                    if (nowTs - lastAlert > 2 * 60 * 60 * 1000) {
+                        userProfilesStore.updateCache((all) => {
+                            if (all[cid]) all[cid].lastOnlinePushAt = nowTs;
+                        });
+                        const dayNum = uProf.cycleStart
+                            ? Math.min(60, Math.max(1, Math.floor((nowTs - Number(uProf.cycleStart)) / (24 * 60 * 60 * 1000)) + 1))
+                            : 1;
+                        const subs = loadPushSubs();
+                        if (subs['mentor_admin']?.subscription) {
+                            webpush.sendNotification(subs['mentor_admin'].subscription, JSON.stringify({
+                                title: `🟢 В сети: ${uProf.name || 'Участник'}`,
+                                body: `Открыл(а) программу • День ${dayNum} из 60`,
+                                url: '/pult-9842-rasim.html?openUser=' + encodeURIComponent(cid)
+                            })).catch(() => {});
+                        }
+                    }
+                }
+            } catch (e) {}
+        }
     }
 
     const keepAlive = setInterval(() => {
@@ -2334,10 +2363,15 @@ app.get('/api/chat-stream', (req, res) => {
         sseClients.delete(res);
         if (cid) {
             const left = (onlineClientConnections.get(cid) || 1) - 1;
-            if (left <= 0) onlineClientConnections.delete(cid);
-            else onlineClientConnections.set(cid, left);
+            if (left <= 0) {
+                onlineClientConnections.delete(cid);
+                broadcastChatEvent({ type: 'users_update' });
+            } else {
+                onlineClientConnections.set(cid, left);
+            }
         }
     });
+
 });
 
 
