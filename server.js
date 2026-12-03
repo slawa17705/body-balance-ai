@@ -41,24 +41,17 @@ const MENTOR_AUTH_WINDOW_MS = 15 * 60 * 1000;
 const MENTOR_AUTH_MAX_FAILURES = 5;
 
 function verifyMentorPassword(req) {
-    const expected = String(process.env.MENTOR_PASSWORD || '').trim();
-    const supplied = typeof req.body?.password === 'string' ? req.body.password.trim() : req.body?.password;
+    const expected = process.env.MENTOR_PASSWORD;
+    const supplied = req.body?.password;
     const ip = String(req.ip || req.socket?.remoteAddress || 'unknown');
     const now = Date.now();
     const record = mentorAuthFailures.get(ip);
 
-    if (record?.blockedUntil > now) {
-        req.mentorAuthBlockedUntil = record.blockedUntil;
-        return false;
-    }
+    if (record?.blockedUntil > now) return false;
     if (record && now - record.windowStart >= MENTOR_AUTH_WINDOW_MS) {
         mentorAuthFailures.delete(ip);
     }
-    if (!expected) {
-        req.mentorAuthConfigMissing = true;
-        return false;
-    }
-    if (typeof supplied !== 'string') return false;
+    if (typeof expected !== 'string' || !expected || typeof supplied !== 'string') return false;
 
     const expectedBuffer = Buffer.from(expected);
     const suppliedBuffer = Buffer.from(supplied);
@@ -127,25 +120,6 @@ app.use('/api/', (req, res, next) => {
     next();
 });
 
-// The frontend is hosted on Webspace while this API remains on Amvera.
-// Allow only the canonical site to call the admin-status ping cross-origin.
-app.use('/api/client-ping', (req, res, next) => {
-    const allowedOrigin = `https://${canonicalHost}`;
-    if (req.get('origin') === allowedOrigin) {
-        res.setHeader('Access-Control-Allow-Origin', allowedOrigin);
-        res.setHeader('Vary', 'Origin');
-        res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-        res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-    }
-    if (req.method === 'OPTIONS') {
-        if (req.get('origin') !== allowedOrigin) {
-            return res.status(403).end();
-        }
-        return res.status(204).end();
-    }
-    next();
-});
-
 // Cookie-authenticated state-changing API requests must be same-origin.
 // Account for TLS termination at a trusted reverse proxy: req.protocol may be http
 // when the public browser origin is https, while the host remains identical.
@@ -168,8 +142,7 @@ app.use('/api/', (req, res, next) => {
             const allowedOrigins = new Set([
                 requestOrigin,
                 secureRequestOrigin,
-                ...(allowedConfiguredOrigin ? [configuredPublicOrigin.origin] : []),
-                ...(req.path === '/client-ping' ? [`https://${canonicalHost}`] : [])
+                ...(allowedConfiguredOrigin ? [configuredPublicOrigin.origin] : [])
             ].filter(Boolean));
             if (!allowedOrigins.has(sourceOrigin)) {
                 return res.status(403).json({ success: false, error: 'Запрос отклонён: недопустимый источник.' });
@@ -562,21 +535,12 @@ function createMentorSessionToken(expiresAt) {
 }
 
 function hasValidMentorSession(req) {
-    // Accept the credential from either the custom header or JSON body.
-    // Some reverse proxies may not forward custom headers consistently.
-    const expectedPass = String(process.env.MENTOR_PASSWORD || '').trim();
-    const suppliedValues = [
-        String(req.get('x-mentor-key') || '').trim(),
-        typeof req.body?.password === 'string' ? req.body.password.trim() : ''
-    ];
-    if (expectedPass) {
-        const expectedBuffer = Buffer.from(expectedPass);
-        for (const supplied of suppliedValues) {
-            if (!supplied) continue;
-            const suppliedBuffer = Buffer.from(supplied);
-            if (expectedBuffer.length === suppliedBuffer.length &&
-                crypto.timingSafeEqual(expectedBuffer, suppliedBuffer)) return true;
-        }
+    const expectedPass = process.env.MENTOR_PASSWORD || '';
+    const suppliedHeader = String(req.get('x-mentor-key') || '');
+    if (expectedPass && suppliedHeader) {
+        const aPass = Buffer.from(expectedPass);
+        const bPass = Buffer.from(suppliedHeader);
+        if (aPass.length === bPass.length && crypto.timingSafeEqual(aPass, bPass)) return true;
     }
 
     const secret = process.env.MENTOR_SESSION_SECRET || process.env.MENTOR_PASSWORD || '';
@@ -2844,12 +2808,7 @@ app.get('/api/vip-messages', (req, res) => {
 
 app.post('/api/mentor/chats', (req, res) => {
     if (!verifyMentorPassword(req)) {
-        const error = req.mentorAuthBlockedUntil
-            ? 'Слишком много попыток входа. Подождите 15 минут и повторите попытку.'
-            : (req.mentorAuthConfigMissing
-                ? 'На сервере не задан MENTOR_PASSWORD. Проверьте переменные окружения Amvera.'
-                : 'Неверный пароль наставника.');
-        return res.status(403).json({ success: false, error });
+        return res.status(403).json({ success: false, error: 'Неверный пароль наставника' });
     }
     setMentorSessionCookie(res, req);
     res.json({ success: true, chats: Object.values(loadVipChats()) });
