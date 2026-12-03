@@ -42,6 +42,11 @@
     margin-bottom: 0 !important;
 }
 
+#user-id-badge {
+    margin-left: 8px !important;
+}
+
+
 #questionnaire-view {
     flex: 1 !important;
     display: flex !important;
