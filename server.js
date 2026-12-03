@@ -103,11 +103,13 @@ setInterval(() => {
 }, 10 * 60 * 1000).unref();
 
 app.use('/api/', (req, res, next) => {
-    const lightPaths = ['/mentor/chats', '/client-ping', '/club-messages', '/vip-messages', '/chat-stream', '/push-seen', '/vapid-public-key'];
+    const lightPaths = ['/mentor/chats', '/mentor/users-stats', '/mentor/club-messages', '/client-ping', '/club-messages', '/vip-messages', '/chat-stream', '/push-seen', '/vapid-public-key'];
     if (lightPaths.includes(req.path)) return next();
     const rawIp = req.ip || req.headers['x-forwarded-for'] || 'unknown';
 
-    const ip = String(rawIp).split(',').shift().trim();
+    const clientIp = String(rawIp).split(',').shift().trim();
+    const ip = `${clientIp}_${req.coreClientKey || 'anon'}`;
+
     const now = Date.now();
     const windowMs = 60 * 1000;
     const maxHits = Math.max(1, Number(process.env.API_RATE_LIMIT_MAX) || 12);
@@ -2598,22 +2600,15 @@ app.post('/api/mentor/' + 'users-stats', async (req, res) => {
     }).slice(0, 15);
 
     if (toResolve.length > 0) {
-        const resolvedMap = {};
-        await Promise.all(toResolve.map(async (p) => {
+        Promise.all(toResolve.map(async (p) => {
             const raw = String(p.lastIp || p.location || '').replace(/^::ffff:/, '').trim();
             const loc = await resolveIpLocation(raw);
-            if (loc && !ipRegex.test(loc)) resolvedMap[p.clientId] = loc;
-        }));
-        if (Object.keys(resolvedMap).length > 0) {
-            try {
+            if (loc && !ipRegex.test(loc)) {
                 userProfilesStore.updateCache((latest) => {
-                    for (const [cid, loc] of Object.entries(resolvedMap)) {
-                        if (latest[cid]) latest[cid].location = loc;
-                    }
+                    if (latest[p.clientId]) latest[p.clientId].location = loc;
                 });
-                profiles = userProfilesStore.loadCache();
-            } catch (e) {}
-        }
+            }
+        })).catch(() => {});
     }
 
 
