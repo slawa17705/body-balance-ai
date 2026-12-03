@@ -2640,10 +2640,12 @@ app.post('/api/mentor/' + 'users-stats', async (req, res) => {
             cycleStart: p.cycleStart || 0,
             dayNumber,
             hasProgram: Boolean(p.hasProgram),
+            isOnline: (onlineClientConnections.get(p.clientId) || 0) > 0,
             isBanned: Boolean(p.isBanned),
             isVip: getVipAccessStatus(p.clientId).mode === 'vip',
             status: p.isBanned ? 'banned' : (p.hasProgram ? 'active' : 'visited'),
             resetAt: p.resetAt || 0
+
 
         };
     }).sort((a, b) => (b.lastSeenAt || 0) - (a.lastSeenAt || 0));
