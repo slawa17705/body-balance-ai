@@ -3174,7 +3174,15 @@ app.get('/health', (req, res) => {
     res.send('OK');
 });
 
+app.use((req, res) => {
+    if (req.path.startsWith('/api/')) {
+        return res.status(404).json({ success: false, error: 'Маршрут не найден' });
+    }
+    res.status(404).sendFile(path.join(__dirname, 'public', '404.html'));
+});
+
 app.listen(PORT, () => {
+
     console.log(`🚀 Сервер запущен на http://localhost:${PORT}`);
     console.log(`🤖 AI модель: ${AI_MODEL} | Кэш (60 дней): ${CACHE_FILE}`);
 });
