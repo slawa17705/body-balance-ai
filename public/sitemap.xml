@@ -1,156 +1,164 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
-        xmlns:xhtml="http://www.w3.org/1999/xhtml">
+<urlset xmlns="http://sitemaps.org"
+        xmlns:xhtml="http://w3.org">
   <url>
-    <loc>https://balans-tela.ru/</loc>
+    <loc>https://balans-tela.ru</loc>
+    <lastmod>2026-12-03</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
 
+  <!-- Техническая документация и Политика конфиденциальности -->
+  <url>
+    <loc>https://balans-tela.rudocs.html</loc>
+    <lastmod>2026-12-03</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://balans-tela.ruprivacy.html</loc>
+    <lastmod>2026-12-03</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.6</priority>
+  </url>
 
   <!-- Оглавление базы знаний (RU / EN) -->
   <url>
-    <loc>https://balans-tela.ru/blog/</loc>
-    <xhtml:link rel="alternate" hreflang="ru" href="https://balans-tela.ru/blog/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://balans-tela.ru/en/blog/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://balans-tela.ru/blog/"/>
+    <loc>https://balans-tela.rublog/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://balans-tela.rublog/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://balans-tela.ruen/blog/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://balans-tela.rublog/"/>
+    <lastmod>2026-12-03</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://balans-tela.ru/en/blog/</loc>
-    <xhtml:link rel="alternate" hreflang="ru" href="https://balans-tela.ru/blog/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://balans-tela.ru/en/blog/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://balans-tela.ru/blog/"/>
+    <loc>https://balans-tela.ruen/blog/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://balans-tela.rublog/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://balans-tela.ruen/blog/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://balans-tela.rublog/"/>
+    <lastmod>2026-12-03</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
 
   <!-- Статья 1: Привычка и сигнал телу -->
   <url>
-    <loc>https://balans-tela.ru/blog/privychka-i-signal-telu.html</loc>
-    <xhtml:link rel="alternate" hreflang="ru" href="https://balans-tela.ru/blog/privychka-i-signal-telu.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://balans-tela.ru/en/blog/habit-and-body-signal.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://balans-tela.ru/blog/privychka-i-signal-telu.html"/>
+    <loc>https://balans-tela.rublog/privychka-i-signal-telu.html</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://balans-tela.rublog/privychka-i-signal-telu.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://balans-tela.ruen/blog/habit-and-body-signal.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://balans-tela.rublog/privychka-i-signal-telu.html"/>
+    <lastmod>2026-12-03</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://balans-tela.ru/en/blog/habit-and-body-signal.html</loc>
-    <xhtml:link rel="alternate" hreflang="ru" href="https://balans-tela.ru/blog/privychka-i-signal-telu.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://balans-tela.ru/en/blog/habit-and-body-signal.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://balans-tela.ru/blog/privychka-i-signal-telu.html"/>
+    <loc>https://balans-tela.ruen/blog/habit-and-body-signal.html</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://balans-tela.rublog/privychka-i-signal-telu.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://balans-tela.ruen/blog/habit-and-body-signal.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://balans-tela.rublog/privychka-i-signal-telu.html"/>
+    <lastmod>2026-12-03</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
 
   <!-- Статья 2: Вес стоит, объёмы уходят -->
   <url>
-    <loc>https://balans-tela.ru/blog/ves-stoit-obemy-uhodyat.html</loc>
-    <xhtml:link rel="alternate" hreflang="ru" href="https://balans-tela.ru/blog/ves-stoit-obemy-uhodyat.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://balans-tela.ru/en/blog/weight-stalls-inches-drop.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://balans-tela.ru/blog/ves-stoit-obemy-uhodyat.html"/>
+    <loc>https://balans-tela.rublog/ves-stoit-obemy-uhodyat.html</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://balans-tela.rublog/ves-stoit-obemy-uhodyat.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://balans-tela.ruen/blog/weight-stalls-inches-drop.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://balans-tela.rublog/ves-stoit-obemy-uhodyat.html"/>
+    <lastmod>2026-12-03</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://balans-tela.ru/en/blog/weight-stalls-inches-drop.html</loc>
-    <xhtml:link rel="alternate" hreflang="ru" href="https://balans-tela.ru/blog/ves-stoit-obemy-uhodyat.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://balans-tela.ru/en/blog/weight-stalls-inches-drop.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://balans-tela.ru/blog/ves-stoit-obemy-uhodyat.html"/>
+    <loc>https://balans-tela.ruen/blog/weight-stalls-inches-drop.html</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://balans-tela.rublog/ves-stoit-obemy-uhodyat.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://balans-tela.ruen/blog/weight-stalls-inches-drop.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://balans-tela.rublog/ves-stoit-obemy-uhodyat.html"/>
+    <lastmod>2026-12-03</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
 
   <!-- Статья 3: КБЖУ для похудения -->
   <url>
-    <loc>https://balans-tela.ru/blog/kbzhu-dlya-pohudeniya.html</loc>
-    <xhtml:link rel="alternate" hreflang="ru" href="https://balans-tela.ru/blog/kbzhu-dlya-pohudeniya.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://balans-tela.ru/en/blog/macros-for-weight-loss.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://balans-tela.ru/blog/kbzhu-dlya-pohudeniya.html"/>
+    <loc>https://balans-tela.rublog/kbzhu-dlya-pohudeniya.html</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://balans-tela.rublog/kbzhu-dlya-pohudeniya.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://balans-tela.ruen/blog/macros-for-weight-loss.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://balans-tela.rublog/kbzhu-dlya-pohudeniya.html"/>
+    <lastmod>2026-12-03</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://balans-tela.ru/en/blog/macros-for-weight-loss.html</loc>
-    <xhtml:link rel="alternate" hreflang="ru" href="https://balans-tela.ru/blog/kbzhu-dlya-pohudeniya.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://balans-tela.ru/en/blog/macros-for-weight-loss.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://balans-tela.ru/blog/kbzhu-dlya-pohudeniya.html"/>
+    <loc>https://balans-tela.ruen/blog/macros-for-weight-loss.html</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://balans-tela.rublog/kbzhu-dlya-pohudeniya.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://balans-tela.ruen/blog/macros-for-weight-loss.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://balans-tela.rublog/kbzhu-dlya-pohudeniya.html"/>
+    <lastmod>2026-12-03</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
 
   <!-- Статья 4: Плато веса и 5-я неделя -->
   <url>
-    <loc>https://balans-tela.ru/blog/plato-vesa-5-nedelya.html</loc>
-    <xhtml:link rel="alternate" hreflang="ru" href="https://balans-tela.ru/blog/plato-vesa-5-nedelya.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://balans-tela.ru/en/blog/weight-plateau-week-5.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://balans-tela.ru/blog/plato-vesa-5-nedelya.html"/>
+    <loc>https://balans-tela.rublog/plato-vesa-5-nedelya.html</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://balans-tela.rublog/plato-vesa-5-nedelya.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://balans-tela.ruen/blog/weight-plateau-week-5.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://balans-tela.rublog/plato-vesa-5-nedelya.html"/>
+    <lastmod>2026-12-03</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://balans-tela.ru/en/blog/weight-plateau-week-5.html</loc>
-    <xhtml:link rel="alternate" hreflang="ru" href="https://balans-tela.ru/blog/plato-vesa-5-nedelya.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://balans-tela.ru/en/blog/weight-plateau-week-5.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://balans-tela.ru/blog/plato-vesa-5-nedelya.html"/>
+    <loc>https://balans-tela.ruen/blog/weight-plateau-week-5.html</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://balans-tela.rublog/plato-vesa-5-nedelya.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://balans-tela.ruen/blog/weight-plateau-week-5.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://balans-tela.rublog/plato-vesa-5-nedelya.html"/>
+    <lastmod>2026-12-03</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
 
   <!-- Статья 5: Тренировки при травмах -->
   <url>
-    <loc>https://balans-tela.ru/blog/trenirovki-pri-travmah.html</loc>
-    <xhtml:link rel="alternate" hreflang="ru" href="https://balans-tela.ru/blog/trenirovki-pri-travmah.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://balans-tela.ru/en/blog/workouts-with-injuries.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://balans-tela.ru/blog/trenirovki-pri-travmah.html"/>
+    <loc>https://balans-tela.rublog/trenirovki-pri-travmah.html</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://balans-tela.rublog/trenirovki-pri-travmah.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://balans-tela.ruen/blog/workouts-with-injuries.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://balans-tela.rublog/trenirovki-pri-travmah.html"/>
+    <lastmod>2026-12-03</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://balans-tela.ru/en/blog/workouts-with-injuries.html</loc>
-    <xhtml:link rel="alternate" hreflang="ru" href="https://balans-tela.ru/blog/trenirovki-pri-travmah.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://balans-tela.ru/en/blog/workouts-with-injuries.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://balans-tela.ru/blog/trenirovki-pri-travmah.html"/>
+    <loc>https://balans-tela.ruen/blog/workouts-with-injuries.html</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://balans-tela.rublog/trenirovki-pri-travmah.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://balans-tela.ruen/blog/workouts-with-injuries.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://balans-tela.rublog/trenirovki-pri-travmah.html"/>
+    <lastmod>2026-12-03</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
 
   <!-- Статья 6: Циркадный ритм и энергия -->
   <url>
-    <loc>https://balans-tela.ru/blog/cirkadnyj-ritm-energiya.html</loc>
-    <xhtml:link rel="alternate" hreflang="ru" href="https://balans-tela.ru/blog/cirkadnyj-ritm-energiya.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://balans-tela.ru/en/blog/circadian-rhythm-energy.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://balans-tela.ru/blog/cirkadnyj-ritm-energiya.html"/>
+    <loc>https://balans-tela.rublog/cirkadnyj-ritm-energiya.html</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://balans-tela.rublog/cirkadnyj-ritm-energiya.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://balans-tela.ruen/blog/circadian-rhythm-energy.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://balans-tela.rublog/cirkadnyj-ritm-energiya.html"/>
+    <lastmod>2026-12-03</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://balans-tela.ru/en/blog/circadian-rhythm-energy.html</loc>
-    <xhtml:link rel="alternate" hreflang="ru" href="https://balans-tela.ru/blog/cirkadnyj-ritm-energiya.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://balans-tela.ru/en/blog/circadian-rhythm-energy.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://balans-tela.ru/blog/cirkadnyj-ritm-energiya.html"/>
+    <loc>https://balans-tela.ruen/blog/circadian-rhythm-energy.html</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://balans-tela.rublog/cirkadnyj-ritm-energiya.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://balans-tela.ruen/blog/circadian-rhythm-energy.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://balans-tela.rublog/cirkadnyj-ritm-energiya.html"/>
+    <lastmod>2026-12-03</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
-     <!-- Статья 7: Принципы Джо Вейдера, Шварценеггер, Мистер Олимпия и Лу Ферриньо -->
-  <url>
-    <loc>https://balans-tela.ru</loc>
-    <xhtml:link rel="alternate" hreflang="ru" href="https://balans-tela.ru"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://balans-tela.ru"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://balans-tela.ru"/>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://balans-tela.ru</loc>
-    <xhtml:link rel="alternate" hreflang="ru" href="https://balans-tela.ru"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://balans-tela.ru"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://balans-tela.ru"/>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-
 </urlset>
-
-
