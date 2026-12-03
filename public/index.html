@@ -2630,10 +2630,9 @@ if (shouldInvalidatePlanCache) {
                         return;
                     }
 
-                    const daysLeft = Math.max(1, 61 - getCycleDayNumber());
                     box.innerHTML = `
-                        <div style="font-size:11.5px;color:#cbd5e1;margin-bottom:6px;">Активный цикл (осталось ${daysLeft} дн.):</div>
                         <button type="button" id="drawer-weekly-trainer-btn" class="drawer-btn" style="font-weight:700;">
+
                             <span>🏋️ План тренировок на неделю</span>
                             <span>→</span>
                         </button>
