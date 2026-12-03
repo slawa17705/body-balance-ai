@@ -202,10 +202,12 @@ body.theme-royal-gold .form-section img {
     }
     body #questionnaire-view > .form-group:first-child > .radio-group > div img {
         display: block !important;
-        width: 56px !important;
-        height: 56px !important;
+        width: 84px !important;
+        height: 84px !important;
+        max-width: none !important;
         object-fit: contain !important;
     }
+
 
     #questionnaire-view input[type="text"],
     #questionnaire-view input[type="number"],
@@ -267,9 +269,11 @@ body.theme-royal-gold .form-section img {
         margin-left: auto !important;
     }
     body #questionnaire-view > .form-group:first-child > .radio-group > div img {
-        width: 48px !important;
-        height: 48px !important;
+        width: 72px !important;
+        height: 72px !important;
+        max-width: none !important;
     }
+
     #questionnaire-view {
         gap: 15px !important;
     }
