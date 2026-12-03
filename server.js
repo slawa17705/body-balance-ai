@@ -1994,19 +1994,36 @@ app.post('/api/restore-plan', (req, res) => {
 
         const currentCookieKey = String(req.coreClientKey || '').trim();
         if (currentCookieKey && currentCookieKey !== matched.clientId) {
+            const oldClientId = matched.clientId;
             try {
                 userProfilesStore.updateCache((all) => {
-                    if (all[matched.clientId]) {
-                        all[currentCookieKey] = Object.assign({}, all[matched.clientId], {
+                    if (all[oldClientId]) {
+                        all[currentCookieKey] = Object.assign({}, all[oldClientId], {
                             clientId: currentCookieKey,
                             lastSeenAt: Date.now()
                         });
-                        delete all[matched.clientId];
+                        delete all[oldClientId];
                     }
                 });
+                const codes = loadVipCodes();
+                let codesChanged = false;
+                for (const c of Object.values(codes)) {
+                    if (c && c.clientId === oldClientId) {
+                        c.clientId = currentCookieKey;
+                        codesChanged = true;
+                    }
+                }
+                if (codesChanged) saveVipCodes(codes);
+                const chats = loadVipChats();
+                if (chats[oldClientId]) {
+                    chats[currentCookieKey] = Object.assign({}, chats[oldClientId], { clientId: currentCookieKey });
+                    delete chats[oldClientId];
+                    saveVipChats(chats);
+                }
                 matched.clientId = currentCookieKey;
             } catch (e) {}
         }
+
 
         return res.json({
             success: true,
