@@ -120,7 +120,7 @@ body:not(.theme-royal-gold) .form-section {
     background: linear-gradient(180deg, #1b3158 0%, #152747 100%) !important;
 }
 
-/* Крупный логотип в шапке активного дня на ПК и аккуратная компактная плашка тарифа */
+/* Крупный логотип в шапке активного дня на ПК и миниатюрная плашка тарифа 18px */
 #active-header-logo {
     width: 72px !important;
     height: 72px !important;
@@ -128,18 +128,29 @@ body:not(.theme-royal-gold) .form-section {
 }
 
 #access-mode-pill {
-    height: 24px !important;
-    min-height: 24px !important;
-    max-height: 24px !important;
-    padding: 0 10px !important;
-    margin: 4px 0 10px auto !important;
-    font-size: 12.5px !important;
-    gap: 6px !important;
+    width: auto !important;
+    height: 18px !important;
+    min-height: 18px !important;
+    max-height: 18px !important;
+    align-self: flex-end !important;
+    margin: 2px 0 8px auto !important;
+    padding: 0 7px !important;
+    border-radius: 5px !important;
+    align-items: center !important;
+    gap: 5px !important;
+    font-size: 10.5px !important;
+    font-weight: 600 !important;
+    line-height: 1 !important;
 }
 
 #access-mode-pill #access-mode-dot {
-    width: 8px !important;
-    height: 8px !important;
+    width: 6px !important;
+    height: 6px !important;
+    border-radius: 50% !important;
+    background: #ef4444 !important;
+    box-shadow: 0 0 5px #ef4444 !important;
+    display: inline-block !important;
+    flex-shrink: 0 !important;
 }
 
 /* Все 4 кнопки внутри «Мои программы (60 дней)» — единой высоты 52px как остальные кнопки */
@@ -194,7 +205,6 @@ body:not(.theme-royal-gold) .form-section {
     margin-top: 0 !important;
     margin-bottom: 8px !important;
 }
-
 /* ==================== 2. ПЛАНШЕТЫ (601px — 900px) ==================== */
 @media (max-width: 900px) and (min-width: 601px) {
     .container,
@@ -251,14 +261,6 @@ body:not(.theme-royal-gold) .form-section {
         width: 52px !important;
         height: 52px !important;
     }
-    #access-mode-pill {
-        height: 22px !important;
-        min-height: 22px !important;
-        max-height: 22px !important;
-        padding: 0 8px !important;
-        margin: 2px 0 6px auto !important;
-        font-size: 11px !important;
-    }
     #active-day-view > div:first-of-type {
         margin-bottom: 12px !important;
     }
@@ -289,7 +291,6 @@ body:not(.theme-royal-gold) .form-section {
         margin-top: auto !important;
         margin-bottom: 4px !important;
     }
-
     #main-card-title {
         font-size: 14.5px !important;
         line-height: 1.2 !important;
@@ -338,7 +339,6 @@ body:not(.theme-royal-gold) .form-section {
         max-width: none !important;
         object-fit: contain !important;
     }
-
     #questionnaire-view input[type="text"],
     #questionnaire-view input[type="number"],
     #questionnaire-view select,
@@ -402,7 +402,6 @@ body:not(.theme-royal-gold) .form-section {
         height: 82px !important;
         max-width: none !important;
     }
-
     #questionnaire-view {
         gap: 15px !important;
     }
