@@ -1180,6 +1180,16 @@
 
 
 
+        <!-- Мои программы (60 дней) и Список продуктов в бургере -->
+        <div class="drawer-card" id="drawer-programs-box">
+            <h4 id="lbl-archive">📂 Мои программы (60 дней)</h4>
+            <div id="archive-list" style="font-size: 12px; color: #94a3b8;">Пока нет сохранённых планов</div>
+            <button type="button" class="drawer-btn" id="open-shopping-btn" style="font-weight: 700;">
+                <span>🛒 Список продуктов</span>
+                <span>→</span>
+            </button>
+        </div>
+
         <!-- 4. Сообщество -->
         <div class="drawer-card">
             <h4>🤝 Сообщество</h4>
@@ -1188,6 +1198,7 @@
                 <i class="fas fa-users"></i>
             </button>
         </div>
+
 
         <!-- 5. База знаний и Политика конфиденциальности -->
         <div class="drawer-card">
@@ -1352,14 +1363,31 @@
                     </div>
                 </div>
 
-<!-- 4. Мои программы (60 дней) — на месте карт и чата в едином стиле -->
-                <div id="programs-60-box" style="margin-bottom: 16px;">
-                    <div id="lbl-archive" style="font-size: 14px; font-weight: 700; margin-bottom: 8px;">📂 Мои программы (60 дней)</div>
-                    <div id="archive-list" style="font-size: 12px; color: #94a3b8;">Пока нет сохранённых планов</div>
-                    <button type="button" class="drawer-btn" id="open-shopping-btn" style="width: 100%; margin-top: 8px; justify-content: center; font-weight: 700;">
-                        <span>🛒 Список продуктов</span>
-                    </button>
+                <!-- 4. Встроенный аудиоплеер по центру экрана -->
+                <div id="main-workout-player" class="drawer-card" style="margin: auto 0; padding: 14px 16px; border-radius: 14px;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
+                        <span style="font-size: 12px; font-weight: 700; opacity: 0.9; text-transform: uppercase; letter-spacing: 0.5px;">🎧 Музыка для тренировки</span>
+                        <span id="main-wp-status" style="font-size: 11.5px; opacity: 0.8;">Готов к старту</span>
+                    </div>
+                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px;">
+                        <button type="button" class="main-wp-style drawer-btn" data-style="power" style="margin: 0; padding: 8px 4px; justify-content: center; font-size: 13px; font-weight: 700;">🔥 Сила</button>
+                        <button type="button" class="main-wp-style drawer-btn" data-style="cardio" style="margin: 0; padding: 8px 4px; justify-content: center; font-size: 13px; font-weight: 700;">🏃 Кардио</button>
+                        <button type="button" class="main-wp-style drawer-btn" data-style="relax" style="margin: 0; padding: 8px 4px; justify-content: center; font-size: 13px; font-weight: 700;">🌿 Релакс</button>
+                    </div>
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                        <div id="main-wp-title" style="flex: 1; min-width: 0; font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                            🎵 Силовой драйв • Трек 1
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 5px; flex-shrink: 0;">
+                            <button type="button" id="main-wp-play" class="drawer-btn" title="Старт / Пауза" style="width: 40px; height: 38px; margin: 0; padding: 0; justify-content: center; font-size: 15px;">▶️</button>
+                            <button type="button" id="main-wp-stop" class="drawer-btn" title="Полный стоп" style="width: 40px; height: 38px; margin: 0; padding: 0; justify-content: center; font-size: 15px;">⏹️</button>
+                            <button type="button" id="main-wp-next" class="drawer-btn" title="Следующий трек" style="width: 40px; height: 38px; margin: 0; padding: 0; justify-content: center; font-size: 15px;">⏭️</button>
+                            <button type="button" id="main-wp-repeat" class="drawer-btn" title="Повтор" style="height: 38px; margin: 0; padding: 0 8px; justify-content: center; font-size: 12px; font-weight: 700;">🔁</button>
+                        </div>
+
+                    </div>
                 </div>
+
 
                 <!-- 5. Залы в городе и Чат с наставником в самом низу -->
                 <div id="active-bottom-actions" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;">
@@ -4030,24 +4058,25 @@ if (shouldInvalidatePlanCache) {
 
 
 
-                                   const WORKOUT_TRACKS = {
+                const WORKOUT_TRACKS = {
                     power: [
-                        { title: 'Силовой драйв • Трек 1', src: '/audio/power-1.mp3' },
-                        { title: 'Силовой драйв • Трек 2', src: '/audio/power-2.mp3' },
-                        { title: 'Силовой драйв • Трек 3', src: '/audio/power-3.mp3' },
-                        { title: 'Силовой драйв • Трек 4', src: '/audio/power-4.mp3' }
+                        { title: 'Силовой драйв • Трек 1', src: '/power-1.mp3' },
+                        { title: 'Силовой драйв • Трек 2', src: '/power-2.mp3' },
+                        { title: 'Силовой драйв • Трек 3', src: '/power-3.mp3' },
+                        { title: 'Силовой драйв • Трек 4', src: '/power-4.mp3' }
                     ],
                     cardio: [
-                        { title: 'Кардио ритм • Трек 1', src: '/audio/cardio-1.mp3' },
-                        { title: 'Кардио ритм • Трек 2', src: '/audio/cardio-2.mp3' },
-                        { title: 'Кардио ритм • Трек 3', src: '/audio/cardio-3.mp3' },
-                        { title: 'Кардио ритм • Трек 4', src: '/audio/cardio-4.mp3' }
+                        { title: 'Кардио ритм • Трек 1', src: '/cardio-1.mp3' },
+                        { title: 'Кардио ритм • Трек 2', src: '/cardio-2.mp3' },
+                        { title: 'Кардио ритм • Трек 3', src: '/cardio-3.mp3' },
+                        { title: 'Кардио ритм • Трек 4', src: '/cardio-4.mp3' }
                     ],
                     relax: [
-                        { title: 'Разминка и баланс • Трек 1', src: '/audio/relax-1.mp3' },
-                        { title: 'Разминка и баланс • Трек 2', src: '/audio/relax-2.mp3' }
+                        { title: 'Разминка и баланс • Трек 1', src: '/relax-1.mp3' },
+                        { title: 'Разминка и баланс • Трек 2', src: '/relax-2.mp3' }
                     ]
                 };
+
 
                 function buildWorkoutPlayerHtml() {
                     return `
@@ -4285,7 +4314,146 @@ if (shouldInvalidatePlanCache) {
                     shopModal.classList.add('open');
                 }
 
-                document.getElementById('open-shopping-btn')?.addEventListener('click', openShoppingListModal);
+                              document.getElementById('open-shopping-btn')?.addEventListener('click', () => {
+                    toggleDrawer(false);
+                    openShoppingListModal();
+                });
+
+                (function initMainScreenAudioPlayer() {
+                    const TRACKS = {
+                        power: [
+                            { title: 'Силовой драйв • Трек 1', src: '/power-1.mp3' },
+                            { title: 'Силовой драйв • Трек 2', src: '/power-2.mp3' },
+                            { title: 'Силовой драйв • Трек 3', src: '/power-3.mp3' },
+                            { title: 'Силовой драйв • Трек 4', src: '/power-4.mp3' }
+                        ],
+                        cardio: [
+                            { title: 'Кардио ритм • Трек 1', src: '/cardio-1.mp3' },
+                            { title: 'Кардио ритм • Трек 2', src: '/cardio-2.mp3' },
+                            { title: 'Кардио ритм • Трек 3', src: '/cardio-3.mp3' },
+                            { title: 'Кардио ритм • Трек 4', src: '/cardio-4.mp3' }
+                        ],
+                        relax: [
+                            { title: 'Разминка и баланс • Трек 1', src: '/relax-1.mp3' },
+                            { title: 'Разминка и баланс • Трек 2', src: '/relax-2.mp3' }
+                        ]
+                    };
+
+                    if (!window._btAudioEl) {
+                        window._btAudioEl = new Audio();
+                        window._btAudioEl.preload = 'none';
+                    }
+                    const audio = window._btAudioEl;
+                    let curStyle = localStorage.getItem('bt_wp_style') || 'power';
+                    let curIdx = Number(localStorage.getItem('bt_wp_idx') || 0);
+                    let repeatOne = localStorage.getItem('bt_wp_repeat_one') === '1';
+
+                    const titleEl = document.getElementById('main-wp-title');
+                    const statusEl = document.getElementById('main-wp-status');
+                    const playBtn = document.getElementById('main-wp-play');
+                    const stopBtn = document.getElementById('main-wp-stop');
+                    const nextBtn = document.getElementById('main-wp-next');
+                    const repBtn = document.getElementById('main-wp-repeat');
+                    const styleBtns = document.querySelectorAll('.main-wp-style');
+
+                    function renderUI() {
+                        const list = TRACKS[curStyle] || TRACKS.power;
+                        if (curIdx >= list.length) curIdx = 0;
+                        const track = list[curIdx];
+                        const isGold = document.body.classList.contains('theme-royal-gold');
+
+                        if (titleEl) titleEl.textContent = '🎵 ' + track.title;
+                        if (playBtn) playBtn.textContent = audio.paused ? '▶️' : '⏸️';
+                        if (statusEl) statusEl.textContent = audio.paused ? 'Пауза' : 'Играет';
+                        if (repBtn) {
+                            repBtn.textContent = repeatOne ? '🔂 1' : '🔁';
+                            repBtn.style.setProperty('border', repeatOne ? '2px solid #fbbf24' : '', 'important');
+                        }
+                        styleBtns.forEach((btn) => {
+                            const active = btn.dataset.style === curStyle;
+                            btn.style.setProperty('border', active ? (isGold ? '2px solid #fff7cc' : '2px solid #ffffff') : '', 'important');
+                            btn.style.setProperty('box-shadow', active ? (isGold ? '0 0 12px rgba(255, 230, 140, 0.45)' : '0 0 12px rgba(56, 189, 248, 0.45)') : '', 'important');
+                        });
+                    }
+
+                    function loadAndPlay(autoPlay = true) {
+                        const list = TRACKS[curStyle] || TRACKS.power;
+                        if (curIdx >= list.length) curIdx = 0;
+                        const track = list[curIdx];
+                        localStorage.setItem('bt_wp_style', curStyle);
+                        localStorage.setItem('bt_wp_idx', String(curIdx));
+                        if (!audio.src.endsWith(track.src)) {
+                            audio.src = track.src;
+                        }
+                        if (autoPlay) {
+                            if (statusEl) statusEl.textContent = 'Загрузка...';
+                            audio.play().catch(() => {
+                                showToast('Не удалось воспроизвести трек: ' + track.src, true);
+                            });
+                        }
+                        renderUI();
+                    }
+
+                    audio.addEventListener('ended', () => {
+                        if (repeatOne) {
+                            audio.currentTime = 0;
+                            audio.play().catch(() => {});
+                        } else {
+                            const list = TRACKS[curStyle] || TRACKS.power;
+                            curIdx = (curIdx + 1) % list.length;
+                            loadAndPlay(true);
+                        }
+                    });
+                    audio.addEventListener('play', renderUI);
+                    audio.addEventListener('pause', renderUI);
+
+                    styleBtns.forEach((btn) => {
+                        btn.addEventListener('click', () => {
+                            curStyle = btn.dataset.style || 'power';
+                            curIdx = 0;
+                            loadAndPlay(true);
+                        });
+                    });
+
+                    playBtn?.addEventListener('click', () => {
+                        if (!audio.getAttribute('src')) {
+                            loadAndPlay(true);
+                        } else if (audio.paused) {
+                            audio.play().catch(() => {});
+                        } else {
+                            audio.pause();
+                        }
+                    });
+
+                    stopBtn?.addEventListener('click', () => {
+                        audio.pause();
+                        audio.currentTime = 0;
+                        audio.removeAttribute('src');
+                        audio.load();
+                        renderUI();
+                        if (statusEl) statusEl.textContent = 'Остановлено';
+                    });
+
+
+                    nextBtn?.addEventListener('click', () => {
+                        const list = TRACKS[curStyle] || TRACKS.power;
+                        curIdx = (curIdx + 1) % list.length;
+                        loadAndPlay(true);
+                    });
+
+                    repBtn?.addEventListener('click', () => {
+                        repeatOne = !repeatOne;
+                        localStorage.setItem('bt_wp_repeat_one', repeatOne ? '1' : '0');
+                        renderUI();
+                    });
+
+                    document.querySelectorAll('input[name="test-gender"]').forEach((r) => {
+                        r.addEventListener('change', renderUI);
+                    });
+
+                    renderUI();
+                })();
+
 
 
                 document.getElementById('shopping-modal-close')?.addEventListener('click', () => document.getElementById('shopping-modal')?.classList.remove('open'));
