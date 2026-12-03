@@ -2266,6 +2266,8 @@ function getVipAccessStatus(clientId) {
 }
 
 
+const onlineClientConnections = new Map();
+
 app.get('/api/chat-stream', (req, res) => {
     res.setHeader('Content-Type', 'text/event-stream');
     res.setHeader('Cache-Control', 'no-cache');
@@ -2273,12 +2275,24 @@ app.get('/api/chat-stream', (req, res) => {
     res.setHeader('X-Accel-Buffering', 'no');
     res.flushHeaders?.();
     sseClients.add(res);
+
+    const cid = String(req.coreClientKey || '').trim();
+    if (cid) {
+        onlineClientConnections.set(cid, (onlineClientConnections.get(cid) || 0) + 1);
+    }
+
     const keepAlive = setInterval(() => {
         try { res.write(': ping\n\n'); } catch (e) {}
     }, 25000);
+
     req.on('close', () => {
         clearInterval(keepAlive);
         sseClients.delete(res);
+        if (cid) {
+            const left = (onlineClientConnections.get(cid) || 1) - 1;
+            if (left <= 0) onlineClientConnections.delete(cid);
+            else onlineClientConnections.set(cid, left);
+        }
     });
 });
 
