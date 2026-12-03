@@ -100,7 +100,7 @@
 }
 
 #questionnaire-view .radio-title {
-    font-size: 15px !important;
+    font-size: 17px !important;
     line-height: 1.1 !important;
 }
 
@@ -240,7 +240,7 @@ body:not(.theme-royal-gold) .form-section {
         font-size: 14.5px !important;
     }
     #questionnaire-view .radio-title {
-        font-size: 14.5px !important;
+        font-size: 16.5px !important;
     }
     #questionnaire-view img {
         width: 94px !important;
@@ -360,7 +360,7 @@ body:not(.theme-royal-gold) .form-section {
         font-size: 13px !important;
     }
     #questionnaire-view .radio-title {
-        font-size: 12px !important;
+        font-size: 14px !important;
     }
     #questionnaire-view .radio-content {
         padding: 0 3px !important;
