@@ -1087,7 +1087,11 @@
             <button type="button" id="back-to-admin-cabinet-btn" class="drawer-btn" style="margin: 0; font-weight: 700; justify-content: center;">
                 👑 Вернуться в кабинет админа
             </button>
+            <button type="button" onclick="document.getElementById('admin-full-reset-btn')?.click()" class="drawer-btn" style="margin: 6px 0 0 0; font-weight: 700; justify-content: center; border-color: rgba(248,113,113,0.55); color: #fecaca;">
+                🔄 Сбросить всё и зайти как новый юзер
+            </button>
         </div>
+
 
 
         <!-- 1. Язык -->
@@ -1239,7 +1243,8 @@
             <!-- ЭКРАН АКТИВНОГО ДНЯ (открывается автоматически, когда программа уже создана) -->
             <div id="active-day-view" style="display: none; margin-top: 14px;">
 
-                <button type="button" id="admin-full-reset-btn" class="drawer-btn" style="display:none;width:100%;justify-content:center;margin:0 0 14px;background:rgba(239,68,68,0.18);border-color:rgba(239,68,68,0.5);color:#fecaca;font-weight:700;">🔄 Сбросить всё и зайти как новый юзер</button>
+<button type="button" id="admin-full-reset-btn" style="display: none !important; margin: 0 !important;"></button>
+
 
                 <!-- 1. Цитата дня и счётчик цикла -->
                 <div style="background: linear-gradient(135deg, rgba(14,165,233,0.16), rgba(16,185,129,0.14)); border: 1px solid rgba(56,189,248,0.35); border-radius: 14px; padding: 14px 16px; margin-bottom: 16px;">
