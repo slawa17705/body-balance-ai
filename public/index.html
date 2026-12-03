@@ -5006,7 +5006,7 @@ if (shouldInvalidatePlanCache) {
                         const savedPlans = getSavedPlansMap();
                         const hasLocalProgram = Object.keys(savedPlans).length > 0;
                         const cycleStart = Number(localStorage.getItem('bt_checkin_start') || 0);
-                        const res = await fetch('/api/client-ping', {
+                        const res = await fetch('https://balans-tela-lezgin76.msk1.amvera.tech/api/client-ping', {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
                             body: JSON.stringify({
