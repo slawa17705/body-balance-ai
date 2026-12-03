@@ -3618,7 +3618,8 @@ if (shouldInvalidatePlanCache) {
                         showToast('👑 Кабинет администратора активирован');
                     } else {
                         localStorage.removeItem('bt_papa_key');
-                        showToast('Неверный пароль администратора', true);
+                        showToast(window.btAdminAuthNetworkError ? 'Нет связи с сервером авторизации. Проверьте подключение и повторите попытку.' : 'Сервер отклонил пароль администратора.', true);
+                        window.btAdminAuthNetworkError = false;
                     }
                 }
 
@@ -5068,7 +5069,10 @@ if (shouldInvalidatePlanCache) {
                             }
                             window.location.reload();
                         }
-                    } catch (e) {}
+                    } catch (e) {
+                        console.error('Ошибка связи с сервером авторизации:', e);
+                        window.btAdminAuthNetworkError = true;
+                    }
                 }
 
                 window.btTriggerServerSync = syncClientMetaAndReset;
