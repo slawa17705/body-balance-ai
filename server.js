@@ -33,7 +33,17 @@ app.use((req, res, next) => {
     next();
 });
 app.use(express.json({ limit: '50kb' }));
-app.use(express.static(path.join(__dirname, 'public'), { dotfiles: 'deny' }));
+app.use(express.static(path.join(__dirname, 'public'), {
+    dotfiles: 'deny',
+    maxAge: '7d',
+    etag: true,
+    setHeaders: (res, filePath) => {
+        if (filePath.endsWith('.html') || filePath.endsWith('sw.js')) {
+            res.setHeader('Cache-Control', 'no-cache');
+        }
+    }
+}));
+
 
 const rateLimitMap = new Map();
 const mentorAuthFailures = new Map();
