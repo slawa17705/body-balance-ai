@@ -1306,10 +1306,10 @@
 
                 <!-- 1. Пол по краям (высота 52px) и логотип по центру между ними -->
                 <div class="form-group" style="margin: 0 !important;">
-                    <div class="radio-group" style="align-items: center;">
-                        <label class="radio-option" style="min-width: 0 !important;">
+                    <div class="radio-group" style="grid-template-columns: repeat(3, 1fr); align-items: center;">
+                        <label class="radio-option">
                             <input type="radio" name="test-gender" value="male" checked>
-                            <span class="radio-content" style="height: 52px !important; min-height: 52px !important; max-height: 52px !important; padding: 0 4px !important; flex-direction: row; justify-content: center; align-items: center; gap: 6px; min-width: 0 !important;">
+                            <span class="radio-content" style="height: 52px !important; min-height: 52px !important; max-height: 52px !important; padding: 0 6px !important; flex-direction: row; justify-content: center; align-items: center; gap: 8px;">
                                 <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="flex-shrink: 0; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.8));">
                                     <defs>
                                         <linearGradient id="male-white-3d" x1="4" y1="4" x2="32" y2="32" gradientUnits="userSpaceOnUse">
@@ -1330,7 +1330,7 @@
                                     <path d="M20.5 15.5L29 7M29 7H21M29 7V15" stroke="url(#male-white-3d)" stroke-width="4.2" stroke-linecap="square"/>
                                     <circle cx="14.5" cy="21.5" r="8.5" stroke="url(#male-white-shine)" stroke-width="1.2"/>
                                 </svg>
-                                <span class="radio-title">Мужской</span>
+                                <span class="radio-title" style="font-size: 12.5px;">Мужской</span>
                             </span>
                         </label>
 
@@ -1338,9 +1338,9 @@
                             <img src="/icon-512.png" alt="Баланс тела" style="width: 116px; height: 116px; object-fit: contain; display: block; cursor: pointer;">
                         </div>
 
-                        <label class="radio-option" style="min-width: 0 !important;">
+                          <label class="radio-option">
                             <input type="radio" name="test-gender" value="female">
-                            <span class="radio-content" style="height: 52px !important; min-height: 52px !important; max-height: 52px !important; padding: 0 4px !important; flex-direction: row; justify-content: center; align-items: center; gap: 6px; min-width: 0 !important;">
+                            <span class="radio-content" style="height: 52px !important; min-height: 52px !important; max-height: 52px !important; padding: 0 6px !important; flex-direction: row; justify-content: center; align-items: center; gap: 8px;">
                                 <svg width="24" height="24" viewBox="0 0 36 36" fill="none" style="flex-shrink: 0; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.8));">
                                     <defs>
                                         <linearGradient id="female-emerald-3d" x1="4" y1="4" x2="32" y2="32" gradientUnits="userSpaceOnUse">
@@ -1363,12 +1363,11 @@
                                         <circle cx="18" cy="13" r="8.2" stroke="url(#female-emerald-shine)" stroke-width="1.2"/>
                                     </g>
                                 </svg>
-                                <span class="radio-title">Женский</span>
+                                <span class="radio-title" style="font-size: 12.5px;">Женский</span>
                             </span>
                         </label>
                     </div>
                 </div>
-
 
 
 
@@ -3618,8 +3617,7 @@ if (shouldInvalidatePlanCache) {
                         showToast('👑 Кабинет администратора активирован');
                     } else {
                         localStorage.removeItem('bt_papa_key');
-                        showToast(window.btAdminAuthNetworkError ? 'Нет связи с сервером авторизации. Проверьте подключение и повторите попытку.' : 'Сервер отклонил пароль администратора.', true);
-                        window.btAdminAuthNetworkError = false;
+                        showToast('Неверный пароль администратора', true);
                     }
                 }
 
@@ -5007,11 +5005,10 @@ if (shouldInvalidatePlanCache) {
                         const savedPlans = getSavedPlansMap();
                         const hasLocalProgram = Object.keys(savedPlans).length > 0;
                         const cycleStart = Number(localStorage.getItem('bt_checkin_start') || 0);
-                        const res = await fetch('https://balans-tela-lezgin76.msk1.amvera.tech/api/client-ping', {
+                        const res = await fetch('/api/client-ping', {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
                             body: JSON.stringify({
-                                password: localStorage.getItem('bt_papa_key') || '',
                                 userData: getFormData(),
                                 cycleStart,
                                 hasLocalProgram,
@@ -5069,10 +5066,7 @@ if (shouldInvalidatePlanCache) {
                             }
                             window.location.reload();
                         }
-                    } catch (e) {
-                        console.error('Ошибка связи с сервером авторизации:', e);
-                        window.btAdminAuthNetworkError = true;
-                    }
+                    } catch (e) {}
                 }
 
                 window.btTriggerServerSync = syncClientMetaAndReset;
