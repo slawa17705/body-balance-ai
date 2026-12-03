@@ -180,7 +180,6 @@ body.theme-royal-gold .form-section img {
     #questionnaire-view .radio-group {
         gap: 6px !important;
     }
-    /* Мобильная компоновка: две кнопки в одной строке (логотип уже выведен в верхней шапке) */
     body #questionnaire-view > .form-group:first-child > .radio-group {
         display: grid !important;
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
@@ -197,7 +196,6 @@ body.theme-royal-gold .form-section img {
     body #questionnaire-view > .form-group:first-child > .radio-group > div {
         display: none !important;
     }
-
 
     #questionnaire-view input[type="text"],
     #questionnaire-view input[type="number"],
