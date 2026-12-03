@@ -1191,7 +1191,8 @@
 
             <!-- Кнопка статуса и выбора тарифа в фирменном стиле (высота 30px, шрифт 16.5px) -->
             <button type="button" id="access-mode-pill" class="drawer-btn" onclick="openTariffModal()"
-                style="width: auto; height: 30px !important; min-height: 30px !important; max-height: 30px !important; align-self: flex-end; margin: 6px 0 12px auto; padding: 0 12px !important; border-radius: 8px; display: inline-flex; align-items: center; gap: 8px; font-size: 16.5px !important; font-weight: 700 !important;">
+                style="width: auto; height: 30px !important; min-height: 30px !important; max-height: 30px !important; align-self: flex-end; margin: 6px 0 12px auto; padding: 0 12px !important; border-radius: 8px; display: none; align-items: center; gap: 8px; font-size: 16.5px !important; font-weight: 700 !important;">
+
                 <span id="access-mode-dot" style="width: 10px; height: 10px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 8px #ef4444; display: inline-block; flex-shrink: 0;"></span>
                 <span id="access-mode-label">Тестовый режим • 3 дня</span>
             </button>
@@ -5041,6 +5042,10 @@ if (shouldInvalidatePlanCache) {
                             const dot = document.getElementById('access-mode-dot');
                             const lbl = document.getElementById('access-mode-label');
                             if (pill && dot && lbl) {
+                                const activeViewEl = document.getElementById('active-day-view');
+                                const isPlanActive = activeViewEl && activeViewEl.style.display !== 'none';
+                                pill.style.display = isPlanActive ? 'inline-flex' : 'none';
+
                                 if (data.vipStatus.mode === 'vip') {
                                     pill.style.borderColor = 'rgba(16, 185, 129, 0.65)';
                                     pill.style.color = '#a7f3d0';
