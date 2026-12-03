@@ -1,1316 +1,604 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="robots" content="noindex, nofollow">
-    <title>Пульт наставника — Баланс тела</title>
-    <link rel="manifest" href="/manifest-pult.json">
-    <style>
-        * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
-        html, body { margin: 0; padding: 0; width: 100%; max-width: 100vw; height: 100%; background: #060b14; color: #f8fafc; overflow: hidden; }
-        body { position: fixed; inset: 0; margin: 0 auto; width: 100%; max-width: 820px; display: flex; flex-direction: column; background: #0f172a; border-left: 1px solid #1e293b; border-right: 1px solid #1e293b; box-shadow: 0 0 50px rgba(0, 0, 0, 0.75); padding-top: env(safe-area-inset-top); }
+// ==================== МОДУЛЬ 1: МЕДИЦИНСКАЯ БЕЗОПАСНОСТЬ И РАСЧЁТЫ ====================
+function evaluateHealthAndTargets(userData) {
+    const w = Number(userData?.weight);
+    const h = Number(userData?.height);
+    const a = Number(userData?.age);
 
-        .topbar { position: relative; z-index: 20; background: #1e293b; border-bottom: 1px solid #334155; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-shrink: 0; width: 100%; max-width: 100%; }
+    if (!Number.isFinite(w) || !Number.isFinite(h) || !Number.isFinite(a) || w < 25 || w > 350 || h < 100 || h > 250 || a > 110) {
+        return { ok: false, error: 'Некорректные антропометрические показатели (рост, вес или возраст).' };
+    }
+    if (a < 16) {
+        return { ok: false, error: 'Автоматическая персональная программа доступна пользователям от 16 лет.' };
+    }
 
-        body { position: fixed; inset: 0; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); }
-        .topbar { position: relative; z-index: 20; background: #1e293b; border-bottom: 1px solid #334155; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-shrink: 0; width: 100%; max-width: 100vw; }
-        .topbar h1 { margin: 0; font-size: 16px; color: #38bdf8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; pointer-events: none; }
-        #refresh-btn { position: relative; z-index: 5; flex-shrink: 0; padding: 8px 12px; font-size: 15px; transition: transform 0.35s ease; }
-        #refresh-btn.spinning { transform: rotate(360deg); }
+    if (!['male', 'female'].includes(userData?.gender)) {
+        return { ok: false, error: 'Необходимо указать пол для расчёта программы.' };
+    }
+    if (!['weight-loss', 'muscle-gain', 'endurance', 'health'].includes(userData?.goal)) {
+        return { ok: false, error: 'Необходимо выбрать корректную цель программы.' };
+    }
+    const allowedActivities = ['low', 'sedentary', 'light', 'medium', 'high', 'veryHigh'];
+    if (!allowedActivities.includes(userData?.activity)) {
+        return { ok: false, error: 'Необходимо выбрать корректный уровень активности.' };
+    }
 
-        .pult-burger-btn { background: #0f172a; color: #f8fafc; border: 1px solid #475569; border-radius: 9px; padding: 7px 11px; font-size: 15px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
-        .pult-drawer-backdrop { display: none; position: fixed; inset: 0; background: rgba(2, 6, 23, 0.72); z-index: 900; }
-        .pult-drawer-backdrop.open { display: block; }
-        .pult-left-drawer { position: fixed; top: 0; left: 0; bottom: 0; width: 280px; max-width: 84vw; background: #131c31; border-right: 1px solid #334155; z-index: 950; transform: translateX(-100%); transition: transform 0.22s ease; display: flex; flex-direction: column; padding: calc(14px + env(safe-area-inset-top)) 12px 16px; gap: 8px; overflow-y: auto; }
-        .pult-left-drawer.open { transform: translateX(0); }
-        .pult-menu-item { width: 100%; text-align: left; padding: 11px 12px; border-radius: 10px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; font-size: 14px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 10px; }
-        .pult-menu-item.active-nav { border: 2px solid #ffffff !important; box-shadow: 0 0 12px rgba(56, 189, 248, 0.35); }
-        .btn { background: #0284c7; color: #fff; border: none; border-radius: 8px; padding: 7px 10px; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
-        .btn-warn { background: #f59e0b; color: #0f172a; }
-        .btn-green { background: #10b981; color: #fff; }
-        #login-box { margin: auto; background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 20px; width: 92%; max-width: 360px; }
-        input, textarea { width: 100%; max-width: 100%; background: #0f172a; color: #fff; border: 1px solid #475569; border-radius: 10px; padding: 10px 12px; font-size: 16px; outline: none; }
-        #app-box { display: none; flex: 1; min-height: 0; width: 100%; max-width: 100vw; overflow: hidden; }
-        .layout { display: flex; height: 100%; width: 100%; max-width: 100vw; min-height: 0; overflow: hidden; }
-        .sidebar { width: 320px; border-right: 1px solid #334155; background: #131c31; display: flex; flex-direction: column; flex-shrink: 0; min-height: 0; min-width: 0; }
-        .search-wrap { padding: 8px 10px; border-bottom: 1px solid #334155; flex-shrink: 0; }
-        .user-list { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
-        .user-item { padding: 12px 10px; border-bottom: 1px solid #1e293b; cursor: pointer; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; width: 100%; }
-        .user-item.active { background: #0284c726; border-left: 3px solid #38bdf8; }
-        .unread-dot { width: 9px; height: 9px; border-radius: 50%; background: #38bdf8; flex-shrink: 0; margin-top: 5px; }
-        .chat-pane { flex: 1; display: flex; flex-direction: column; background: #0f172a; width: 100%; min-width: 0; min-height: 0; overflow: hidden; }
-        .chat-header { padding: 8px 10px; background: #1e293b; border-bottom: 1px solid #334155; display: flex; align-items: center; gap: 8px; flex-shrink: 0; width: 100%; min-width: 0; }
-        .back-btn { display: none; background: #334155; color: #fff; border: none; border-radius: 8px; padding: 7px 10px; font-size: 13px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
-        .messages-area { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; padding: 10px 8px; display: flex; flex-direction: column; gap: 8px; min-height: 0; width: 100%; }
-        .msg-client { align-self: flex-start; background: #1e293b; border: 1px solid #334155; color: #f8fafc; padding: 10px 12px; border-radius: 14px 14px 14px 4px; max-width: 92%; font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; }
-        .msg-mentor { align-self: flex-end; background: #0284c7; color: #fff; padding: 10px 12px; border-radius: 14px 14px 4px 14px; max-width: 92%; font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; }
-        .msg-time { font-size: 10px; opacity: 0.75; margin-top: 4px; text-align: right; }
-        .composer { padding: 8px 8px calc(10px + env(safe-area-inset-bottom)); background: #1e293b; border-top: 1px solid #334155; display: flex; gap: 6px; align-items: flex-end; flex-shrink: 0; width: 100%; }
-        .composer textarea { flex: 1; min-width: 0; }
-        .empty-state { margin: auto; color: #64748b; text-align: center; padding: 20px; font-size: 14px; }
-               .users-pane, .club-mod-pane, .tool-pane { display: none; flex: 1; flex-direction: column; background: #0f172a; width: 100%; min-width: 0; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px; gap: 12px; }
-        .users-pane > *, .club-mod-pane > * { width: 100%; max-width: 820px; margin-left: auto; margin-right: auto; }
+    const info = String(userData?.additionalInfo || '').toLowerCase();
+    const isAffirmative = (value) => value === true || value === 1 || value === '1' ||
+        (typeof value === 'string' && ['true', 'yes', 'да', 'есть'].includes(value.trim().toLowerCase()));
 
-        .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-        .stat-card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 10px 8px; text-align: center; }
-        .stat-val { font-size: 20px; font-weight: 800; color: #38bdf8; }
-        .stat-lbl { font-size: 11px; color: #94a3b8; margin-top: 2px; }
-              .manual-reset-bar { display: flex; gap: 6px; background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 8px; }
-        .acc-list { display: flex; flex-direction: column; gap: 6px; }
-               .acc-swipe-wrap { position: relative; border-radius: 11px; overflow: hidden; background: #dc2626; }
-        .acc-swipe-del { position: absolute; top: 0; right: 0; bottom: 0; width: 92px; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 13px; cursor: pointer; user-select: none; }
-        .acc-item { position: relative; z-index: 2; background: #1e293b; border: 1px solid #334155; border-radius: 11px; overflow: hidden; transition: transform 0.2s ease; touch-action: pan-y; }
-        .acc-item.open { border-color: #38bdf8; }
-        .acc-head { padding: 11px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; user-select: none; }
-        .acc-head-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
-        .acc-name { font-weight: 700; font-size: 14px; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .acc-id { font-family: monospace; font-size: 12px; color: #38bdf8; flex-shrink: 0; }
-        .acc-body { display: none; padding: 10px 12px 12px; border-top: 1px solid #0f172a; background: #162033; font-size: 13px; color: #cbd5e1; flex-direction: column; gap: 8px; }
-        .acc-item.open .acc-body { display: flex; }
-        .acc-grid { display: flex; flex-wrap: wrap; justify-content: space-around; gap: 10px 14px; font-size: 12.5px; background: rgba(15, 23, 42, 0.45); border: 1px solid rgba(51, 65, 85, 0.7); border-radius: 9px; padding: 10px 8px; }
-        .acc-cell { flex: 1 1 38%; min-width: 125px; text-align: center; line-height: 1.4; }
-        .acc-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 4px; }
-        .acc-actions .btn { flex: 1 1 130px; padding: 8px 10px; font-size: 12.5px; }
-
-        .pagination-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 8px 0 16px; }
-        .page-btn { background: #1e293b; color: #cbd5e1; border: 1px solid #334155; border-radius: 8px; padding: 6px 11px; font-size: 13px; font-weight: 700; cursor: pointer; }
-        .page-btn.active { background: #0284c7; color: #fff; border-color: #38bdf8; }
-        .badge-active { background: rgba(16,185,129,0.18); color: #34d399; border: 1px solid rgba(16,185,129,0.4); padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; flex-shrink: 0; }
-        .badge-visited { background: rgba(148,163,184,0.15); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.3); padding: 2px 7px; border-radius: 999px; font-size: 11px; flex-shrink: 0; }
-        .badge-banned { background: rgba(239,68,68,0.2); color: #fca5a5; border: 1px solid rgba(239,68,68,0.45); padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; flex-shrink: 0; }
-
-        .club-mod-card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
-        .club-mod-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: #94a3b8; }
-        .club-mod-actions { display: flex; gap: 6px; margin-top: 4px; }
-        .tool-card { background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 18px 16px; max-width: 480px; width: 100%; margin: auto; display: flex; flex-direction: column; gap: 12px; }
-        @media (max-width: 720px) {
-            .sidebar { width: 100%; max-width: 100vw; border-right: none; }
-            .chat-pane { display: none; width: 100%; max-width: 100vw; }
-            .layout.mobile-chat-open .sidebar { display: none; }
-            .layout.mobile-chat-open .chat-pane { display: flex; }
-            .back-btn { display: inline-block; }
-            .table-wrap { background: transparent; border: none; overflow: visible; }
-            .users-table, .users-table tbody, .users-table tr, .users-table td { display: block; width: 100%; }
-            .users-table thead { display: none; }
-            .users-table tr { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
-            .users-table td { padding: 3px 0; border: none; white-space: normal; font-size: 13px; }
-            .users-table td:last-child { margin-top: 8px; padding-top: 8px; border-top: 1px solid #0f172a; }
-            .users-table td:last-child .btn { width: 100%; padding: 8px; font-size: 13px; }
-        }
-
-    </style>
-</head>
-<body>
-
-<div id="pult-drawer-backdrop" class="pult-drawer-backdrop"></div>
-<aside id="pult-left-drawer" class="pult-left-drawer">
-    <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid #334155;margin-bottom:4px;">
-        <strong style="color:#38bdf8;font-size:15px;">🏅 Управление</strong>
-        <button type="button" id="pult-drawer-close" style="background:none;border:none;color:#94a3b8;font-size:24px;cursor:pointer;">&times;</button>
-    </div>
-<button type="button" id="back-to-cabinet-btn" class="pult-menu-item" onclick="localStorage.removeItem('bt_admin_test_mode'); const k = localStorage.getItem('bt_papa_key') || savedPass || ''; window.location.href = k ? ('/?papa=' + encodeURIComponent(k)) : '/';" style="background:#92400e;border-color:#d97706;">👑 В кабинет админа</button>
-<button type="button" id="pult-to-user-btn" class="pult-menu-item" onclick="localStorage.setItem('bt_admin_test_mode', '1'); window.location.href = '/';" style="background:#1e3a8a;border-color:#3b82f6;">🧪 В кабинет юзера</button>
-
-
-    <button type="button" id="toggle-users-tab-btn" class="pult-menu-item" style="background:#3730a3;border-color:#6366f1;">👥 Юзеры и статистика</button>
-    <button type="button" id="nav-chats-btn" class="pult-menu-item">💬 Личные чаты</button>
-    <button type="button" id="toggle-club-tab-btn" class="pult-menu-item" style="background:#115e59;border-color:#0d9488;">🤝 Клуб единомышленников</button>
-    <button type="button" id="mentor-push-btn" class="pult-menu-item" style="background:#92400e;border-color:#f59e0b;">🔔 Уведомления</button>
-    <button type="button" id="clear-chats-btn" class="pult-menu-item" style="background:#7f1d1d;border-color:#dc2626;margin-top:auto;">🗑️ Очистить диалоги</button>
-</aside>
-
-<div class="topbar">
-    <button type="button" id="pult-burger-btn" class="pult-burger-btn" style="display:none;">☰</button>
-    <button type="button" class="btn" style="background:#1e293b;border:1px solid #475569;padding:7px 12px;font-size:13px;" onclick="localStorage.removeItem('bt_admin_test_mode'); const k = localStorage.getItem('bt_papa_key') || savedPass || ''; window.location.href = k ? ('/?papa=' + encodeURIComponent(k)) : '/';">← Назад</button>
-    <h1 id="pult-topbar-title" style="text-align:right;">🏅 Пульт</h1>
-    <button type="button" id="refresh-btn" class="btn" style="display:none;">🔄</button>
-</div>
-
-
-
-<div id="login-box">
-    <h2 style="margin:0 0 12px;font-size:18px;color:#38bdf8;">Вход для наставника</h2>
-    <input type="password" id="mentor-pass" placeholder="Введите MENTOR_PASSWORD...">
-    <button type="button" id="login-btn" class="btn" style="width:100%;margin-top:12px;padding:11px;">Войти</button>
-</div>
-
-<div id="app-box">
-    <div id="layout" class="layout">
-        <div class="sidebar">
-            <div class="search-wrap">
-                <input type="text" id="search-input" placeholder="🔍 Поиск по имени клиента...">
-            </div>
-            <div id="user-list" class="user-list"></div>
-        </div>
-
-        <div class="chat-pane">
-            <div id="chat-header" class="chat-header" style="display:none;">
-                <button type="button" id="back-btn" class="back-btn">← Список</button>
-                <div style="min-width:0;flex:1;">
-                    <div id="active-user-name" style="font-weight:700;font-size:15px;color:#38bdf8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
-                    <div id="active-user-meta" style="font-size:12px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
-                </div>
-                <button type="button" class="btn" style="background:#7f1d1d;border:1px solid #dc2626;padding:6px 10px;font-size:12px;flex-shrink:0;" onclick="clearSingleChat()">🗑️ Очистить</button>
-            </div>
-
-
-            <div id="messages-area" class="messages-area">
-                <div class="empty-state">Выберите клиента слева, чтобы открыть переписку</div>
-            </div>
-
-            <div id="composer" class="composer" style="display:none;">
-                <textarea id="reply-input" rows="2" placeholder="Написать ответ клиенту (Enter — отправить)..." style="resize:none;"></textarea>
-                <button type="button" id="send-reply-btn" class="btn btn-green" style="height:46px;padding:0 18px;">Отправить</button>
-            </div>
-        </div>
-    </div>
-
-    <div id="users-pane" class="users-pane">
-        <div class="stats-grid">
-            <div class="stat-card">
-                <div class="stat-val" id="stat-total-visited">0</div>
-                <div class="stat-lbl">Всего зашло</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-val" id="stat-with-program" style="color:#10b981;">0</div>
-                <div class="stat-lbl">Получили программу</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-val" id="stat-active-today" style="color:#f59e0b;">0</div>
-                <div class="stat-lbl">Активны сегодня</div>
-            </div>
-        </div>
-
-                 <input type="search" id="users-filter-input" name="bt_users_search_q" autocomplete="off" autocapitalize="off" spellcheck="false" readonly onfocus="this.removeAttribute('readonly');" placeholder="🔍 Поиск по имени или ID..." style="font-size:13px;padding:8px 10px;flex-shrink:0;background:#0f172a;color:#fff;">
-
-        <div id="users-accordion-list" class="acc-list">
-            <div class="empty-state">Загрузка списка участников...</div>
-        </div>
-
-        <div id="users-pagination" class="pagination-bar"></div>
-    </div>
-
-    <!-- ПОЛНОЭКРАННАЯ КАРТОЧКА ЮЗЕРА -->
-    <div id="user-card-fullscreen" style="display:none;position:fixed;inset:0;z-index:980;background:#0f172a;flex-direction:column;width:100%;max-width:820px;margin:0 auto;padding-top:env(safe-area-inset-top);">
-        <div style="background:#1e293b;border-bottom:1px solid #334155;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-shrink:0;">
-            <button type="button" class="btn" style="background:#334155;" onclick="closeUserCardModal()">← Назад к списку</button>
-            <strong id="uc-header-title" style="font-size:15px;color:#38bdf8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Карточка юзера</strong>
-            <span id="uc-vip-badge" class="badge-visited">Старт</span>
-        </div>
-        <div id="uc-body" style="flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px;display:flex;flex-direction:column;gap:12px;"></div>
-    </div>
-
-
-
-    <div id="club-mod-pane" class="club-mod-pane">
-        <div class="manual-reset-bar">
-            <input type="text" id="manual-ban-id" placeholder="Вставьте clientId для бана..." style="font-size:13px;padding:8px 10px;">
-            <button type="button" id="manual-ban-btn" class="btn" style="background:#dc2626;">🚫 Бан по ID</button>
-            <button type="button" class="btn" style="background:#7f1d1d;border:1px solid #dc2626;" onclick="clearAllClubMsgs()">🗑️ Очистить чат</button>
-        </div>
-
-        <div id="club-banned-box" style="display:none;background:#1e293b;border:1px solid #475569;border-radius:12px;padding:10px;font-size:12.5px;"></div>
-        <div id="club-mod-list" style="display:flex;flex-direction:column;gap:8px;">
-            <div class="empty-state">Загрузка сообщений клуба...</div>
-        </div>
-    </div>
-
-    <div id="vip-pane" class="tool-pane">
-        <div class="tool-card">
-            <div style="font-size:17px;font-weight:800;color:#34d399;">🎟️ Генератор VIP-кода на 60 дней</div>
-            <div style="font-size:13.5px;color:#cbd5e1;line-height:1.5;">
-                Создайте персональный одноразовый VIP-код. Код привязывается к устройству клиента при первой активации и открывает личный чат с наставником на 60 дней.
-            </div>
-            <button type="button" id="create-vip-code-action-btn" class="btn btn-green" style="padding:12px;font-size:14px;">
-                ✨ Сгенерировать новый VIP-код
-            </button>
-            <div id="vip-code-result-box" style="display:none;background:#0f172a;border:1px solid #10b981;border-radius:12px;padding:12px;text-align:center;">
-                <div style="font-size:11px;color:#94a3b8;margin-bottom:4px;">Ваш новый код (скопирован в буфер):</div>
-                <div id="vip-code-value" style="font-family:monospace;font-size:18px;font-weight:800;color:#fbbf24;letter-spacing:1px;"></div>
-            </div>
-        </div>
-    </div>
-
-    <div id="push-pane" class="tool-pane">
-        <div class="tool-card">
-            <div style="font-size:17px;font-weight:800;color:#fbbf24;">🔔 Push-уведомления наставника</div>
-            <div style="font-size:13.5px;color:#cbd5e1;line-height:1.55;">
-                Получайте мгновенные уведомления на экран телефона, когда участник задаёт новый вопрос в личном чате.
-            </div>
-            <div style="background:#0f172a;border:1px solid #334155;border-radius:10px;padding:10px 12px;font-size:12.5px;color:#94a3b8;line-height:1.5;">
-                🍏 <strong>Для iPhone:</strong> Push-уведомления работают только с ярлыка на экране «Домой». Нажмите внизу Safari <strong>«Поделиться» → «На экран „Домой“»</strong>, откройте пульт с иконки и нажмите кнопку ниже.
-            </div>
-            <button type="button" id="enable-mentor-push-action-btn" class="btn btn-warn" style="padding:12px;font-size:14px;">
-                🔔 Включить уведомления на этом устройстве
-            </button>
-            <div id="push-status-msg" style="font-size:13px;color:#34d399;text-align:center;"></div>
-        </div>
-    </div>
-
-    <div id="clear-pane" class="tool-pane">
-        <div class="tool-card" style="border-color:rgba(220,38,38,0.5);">
-            <div style="font-size:17px;font-weight:800;color:#f87171;">🗑️ Очистка личных диалогов</div>
-            <div style="font-size:13.5px;color:#cbd5e1;line-height:1.5;">
-                Удаляет все тестовые и старые переписки из раздела «Личные чаты». Сами программы пользователей, база участников и активные VIP-коды останутся без изменений.
-            </div>
-            <button type="button" id="confirm-clear-chats-action-btn" class="btn" style="background:#dc2626;padding:12px;font-size:14px;">
-                🗑️ Удалить все личные диалоги
-            </button>
-            <div id="clear-status-msg" style="font-size:13px;color:#34d399;text-align:center;"></div>
-        </div>
-    </div>
-</div>
-<script>
-    const goalLabels = {
-        'weight-loss': 'Снижение веса',
-        'muscle-gain': 'Набор массы',
-        'endurance': 'Выносливость',
-        'health': 'Оздоровление'
+    const safety = {
+        pregnancyOrNursing: isAffirmative(userData?.pregnancy) || /(беремен|гв\b|грудн\w*\s+вскармл|кормлю\s+грудь|pregnan|breastfeed|nurs(?:ing)?)/i.test(info),
+        diabetes: /(диабет|сахар\s+в\s+крови|инсулин|гликеми|diabet|insulin)/i.test(info),
+        kidneyOrLiver: /(почк|почечн|печен|гепатит|цирроз|пиелонефрит|kidney|renal|liver|hepatitis|cirrhosis)/i.test(info),
+        heartOrPressure: /(сердц|инфаркт|стенокард|аритм|гипертон|давлен|обморок|heart disease|heart condition|arrhythmia|hypertension|blood pressure)/i.test(info),
+        giDisease: /(гастрит|язв|панкреатит|срк|жкт|желуд|кишечник|колит|gastritis|ulcer|pancreatitis|ibs|crohn|colitis)/i.test(info),
+        eatingDisorder: isAffirmative(userData?.eatingDisorder) || /(рпп|анорекси|булими|компульсивн|eating disorder|anorexia|bulimia)/i.test(info),
+        varicose: /(варикоз|тромбофлебит|вены\s+на\s+ногах|varicose|thrombophlebitis)/i.test(info),
+        spineOrJoints: isAffirmative(userData?.has_back_pain) || /(грыж|протруз|радикулит|спин|позвоноч|сустав|колен|остеохондроз|травм|hernia|back pain|spine|joint|knee injury)/i.test(info),
+        underweight: (w / Math.pow(h / 100, 2)) < 18.5,
+        obesity: (w / Math.pow(h / 100, 2)) >= 30
     };
 
-    let savedPass = localStorage.getItem('bt_mentor_pass') || '';
-    let allChats = [];
-    let selectedClientId = null;
-
-    const loginBox = document.getElementById('login-box');
-    const appBox = document.getElementById('app-box');
-    const pultBurgerBtn = document.getElementById('pult-burger-btn');
-    const pultRefreshBtn = document.getElementById('refresh-btn');
-    const pultLeftDrawer = document.getElementById('pult-left-drawer');
-    const pultDrawerBackdrop = document.getElementById('pult-drawer-backdrop');
-    const layoutEl = document.getElementById('layout');
-    const userListEl = document.getElementById('user-list');
-    const searchInput = document.getElementById('search-input');
-
-    function togglePultDrawer(open) {
-        pultLeftDrawer?.classList.toggle('open', open);
-        pultDrawerBackdrop?.classList.toggle('open', open);
-    }
-    pultBurgerBtn?.addEventListener('click', () => togglePultDrawer(true));
-    document.getElementById('pult-drawer-close')?.addEventListener('click', () => togglePultDrawer(false));
-    pultDrawerBackdrop?.addEventListener('click', () => togglePultDrawer(false));
-
-    function esc(s) {
-        return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    }
-
-    function formatTime(ts) {
-        if (!ts) return '';
-        return new Date(ts).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-    }
-
-    function renderUserList() {
-        const q = searchInput.value.trim().toLowerCase();
-        const filtered = allChats.filter(c => {
-            const name = String(c.userData?.name || 'Клиент').toLowerCase();
-            return !q || name.includes(q);
-        });
-
-        if (filtered.length === 0) {
-            userListEl.innerHTML = '<div class="empty-state">Диалогов не найдено</div>';
-            return;
-        }
-
-        userListEl.innerHTML = filtered.map(c => {
-            const u = c.userData || {};
-            const lastMsg = c.messages?.at(-1);
-            const isUnread = lastMsg && lastMsg.sender === 'client';
-            const isActive = c.clientId === selectedClientId;
-            const preview = lastMsg ? (lastMsg.sender === 'mentor' ? 'Вы: ' : '') + lastMsg.text : 'Нет сообщений';
-
-            return `<div class="user-item ${isActive ? 'active' : ''}" onclick="selectClient('${esc(c.clientId)}')">
-                <div style="min-width:0;flex:1;">
-                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-                        <strong style="font-size:14px;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(u.name || 'Клиент')}</strong>
-                        <span style="font-size:11px;color:#64748b;flex-shrink:0;">${formatTime(lastMsg?.time)}</span>
-                    </div>
-                    <div style="font-size:12px;color:#94a3b8;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(preview)}</div>
-                </div>
-                ${isUnread ? '<div class="unread-dot" title="Ждёт ответа"></div>' : ''}
-            </div>`;
-        }).join('');
-    }
-
-    function renderActiveChat() {
-        const chatHeader = document.getElementById('chat-header');
-        const messagesArea = document.getElementById('messages-area');
-        const composer = document.getElementById('composer');
-
-        const chat = allChats.find(c => c.clientId === selectedClientId);
-        if (!chat) {
-            chatHeader.style.display = 'none';
-            composer.style.display = 'none';
-            messagesArea.innerHTML = '<div class="empty-state">Выберите клиента слева, чтобы открыть переписку</div>';
-            return;
-        }
-
-        chatHeader.style.display = 'flex';
-        composer.style.display = 'flex';
-
-        const u = chat.userData || {};
-        document.getElementById('active-user-name').textContent = `${u.name || 'Клиент'} (${u.gender === 'female' ? 'Ж' : 'М'}, ${u.age || '?'} л.)`;
-        document.getElementById('active-user-meta').textContent = `День ${chat.dayNumber || 1}/60 • ${u.weight || '?'} кг / ${u.height || '?'} см • ${goalLabels[u.goal] || u.goal || '—'}${u.additionalInfo ? ' • ' + u.additionalInfo : ''}`;
-
-        const msgs = chat.messages || [];
-        messagesArea.innerHTML = msgs.map(m => {
-            const cls = m.sender === 'mentor' ? 'msg-mentor' : 'msg-client';
-            return `<div class="${cls}">
-                <div>${esc(m.text)}</div>
-                <div class="msg-time">${formatTime(m.time)}</div>
-            </div>`;
-        }).join('');
-        messagesArea.scrollTop = messagesArea.scrollHeight;
-    }
-
-    window.selectClient = function(clientId) {
-        selectedClientId = clientId;
-        layoutEl.classList.add('mobile-chat-open');
-        renderUserList();
-        renderActiveChat();
-    };
-
-    document.getElementById('back-btn').addEventListener('click', () => {
-        layoutEl.classList.remove('mobile-chat-open');
-    });
-
-    async function loadChats() {
-        try {
-            const res = await fetch('/api/mentor/chats', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ password: savedPass })
-            });
-            const data = await res.json();
-            if (!res.ok || !data.success) {
-                alert(data.error || 'Неверный пароль');
-                localStorage.removeItem('bt_mentor_pass');
-                return;
-            }
-            localStorage.setItem('bt_mentor_pass', savedPass);
-            loginBox.style.display = 'none';
-            appBox.style.display = 'flex';
-            if (pultBurgerBtn) pultBurgerBtn.style.display = 'inline-block';
-            if (pultRefreshBtn) pultRefreshBtn.style.display = 'inline-block';
-
-            allChats = (data.chats || []).sort((a, b) => {
-                const lastA = a.messages?.at(-1)?.time || 0;
-                const lastB = b.messages?.at(-1)?.time || 0;
-                return lastB - lastA;
-            });
-
-            renderUserList();
-            if (selectedClientId) renderActiveChat();
-        } catch (e) {}
-    }
-
-    async function sendCurrentReply() {
-        if (!selectedClientId) return;
-        const inp = document.getElementById('reply-input');
-        const replyText = inp.value.trim();
-        if (!replyText) return;
-        inp.value = '';
-
-        const res = await fetch('/api/mentor/reply', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ password: savedPass, clientId: selectedClientId, replyText })
-        });
-        const data = await res.json();
-        if (data.success) await loadChats();
-        else alert(data.error || 'Ошибка отправки');
-    }
-
-    document.getElementById('send-reply-btn').addEventListener('click', sendCurrentReply);
-    document.getElementById('reply-input').addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' && !e.shiftKey) {
-            e.preventDefault();
-            sendCurrentReply();
-        }
-    });
-
-    document.getElementById('login-btn').addEventListener('click', () => {
-        savedPass = document.getElementById('mentor-pass').value.trim();
-        if (savedPass) loadChats().then(() => setAdminTab('users'));
-    });
-
-    let activeAdminMode = 'users';
-    let usersViewActive = false;
-    let clubViewActive = false;
-    let allUsersStats = [];
-
-    const usersPane = document.getElementById('users-pane');
-    const clubModPane = document.getElementById('club-mod-pane');
-    const vipPane = document.getElementById('vip-pane');
-    const pushPane = document.getElementById('push-pane');
-    const clearPane = document.getElementById('clear-pane');
-
-    function setAdminTab(mode) {
-        togglePultDrawer(false);
-        activeAdminMode = mode;
-        usersViewActive = mode === 'users';
-        clubViewActive = mode === 'club';
-
-        layoutEl.style.display = mode === 'chats' ? 'flex' : 'none';
-        usersPane.style.display = mode === 'users' ? 'flex' : 'none';
-        clubModPane.style.display = mode === 'club' ? 'flex' : 'none';
-        if (vipPane) vipPane.style.display = mode === 'vip' ? 'flex' : 'none';
-        if (pushPane) pushPane.style.display = mode === 'push' ? 'flex' : 'none';
-        if (clearPane) clearPane.style.display = mode === 'clear' ? 'flex' : 'none';
-
-        const navMap = {
-            chats: 'nav-chats-btn',
-            users: 'toggle-users-tab-btn',
-            club: 'toggle-club-tab-btn',
-            vip: 'gen-vip-btn',
-            push: 'mentor-push-btn',
-            clear: 'clear-chats-btn'
-        };
-        Object.values(navMap).forEach((id) => document.getElementById(id)?.classList.remove('active-nav'));
-        if (navMap[mode]) document.getElementById(navMap[mode])?.classList.add('active-nav');
-
-        const titleMap = {
-            chats: '💬 Личные чаты',
-            users: '👥 Юзеры и статистика',
-            club: '🤝 Клуб единомышленников',
-            vip: '🎟️ Создать VIP-код',
-            push: '🔔 Уведомления',
-            clear: '🗑️ Очистить диалоги'
-        };
-        const titleEl = document.getElementById('pult-topbar-title');
-        if (titleEl) titleEl.textContent = titleMap[mode] || '🏅 Пульт наставника';
-
-        if (usersViewActive) loadUsersStats();
-        if (clubViewActive) loadClubMod();
-    }
-    let expandedUserId = null;
-    let usersCurrentPage = 1;
-    const USERS_PER_PAGE = 15;
-
-    window.toggleUserAccordion = function(clientId) {
-        expandedUserId = (expandedUserId === clientId) ? null : clientId;
-        renderUsersStatsTable();
-    };
-
-    window.goUsersPage = function(pageNum) {
-        usersCurrentPage = pageNum;
-        expandedUserId = null;
-        renderUsersStatsTable();
-        if (usersPane) usersPane.scrollTop = 0;
-    };
-
-    function renderUsersStatsTable() {
-        const listEl = document.getElementById('users-accordion-list');
-        const pagEl = document.getElementById('users-pagination');
-        if (!listEl) return;
-
-        const q = (document.getElementById('users-filter-input')?.value || '').trim().toLowerCase();
-        const filtered = allUsersStats.filter(u => {
-            if (!q) return true;
-            return String(u.name || '').toLowerCase().includes(q) || String(u.clientId || '').toLowerCase().includes(q);
-        });
-
-        if (filtered.length === 0) {
-            listEl.innerHTML = '<div class="empty-state">Участники не найдены</div>';
-            if (pagEl) pagEl.innerHTML = '';
-            return;
-        }
-
-        const totalPages = Math.max(1, Math.ceil(filtered.length / USERS_PER_PAGE));
-        if (usersCurrentPage > totalPages) usersCurrentPage = totalPages;
-        const startIdx = (usersCurrentPage - 1) * USERS_PER_PAGE;
-        const pageSlice = filtered.slice(startIdx, startIdx + USERS_PER_PAGE);
-
-        listEl.innerHTML = pageSlice.map(u => {
-            const fullId = String(u.clientId || '');
-            const safeFullId = esc(fullId);
-            const shortId = esc(fullId.slice(0, 8));
-            const isOpen = expandedUserId === fullId;
-            const gText = u.gender === 'female' ? 'Ж' : (u.gender === 'male' ? 'М' : '—');
-            const visitDateStr = (u.firstSeenAt || u.lastSeenAt)
-                ? new Date(u.firstSeenAt || u.lastSeenAt).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
-                : '—';
-            const regDateStr = u.cycleStart
-                ? new Date(u.cycleStart).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
-                : 'Ещё не получал';
-            const dayStr = u.dayNumber ? `День ${u.dayNumber} из 60` : '—';
-            const locStr = esc(u.location || '—');
-            const sourceStr = esc(u.entrySource || 'Прямой заход');
-            const deviceAppStr = esc(u.deviceApp || '—');
-
-            let statusHtml = '<span class="badge-visited">Визит</span>';
-            if (u.isBanned) statusHtml = '<span class="badge-banned">Забанен</span>';
-            else if (u.hasProgram) statusHtml = '<span class="badge-active">Активен</span>';
-
-            const banBtnHtml = u.isBanned
-                ? `<button type="button" class="btn btn-green" onclick="banUserById('${safeFullId}', true)">✅ Разбанить</button>`
-                : `<button type="button" class="btn" style="background:#7f1d1d;" onclick="banUserById('${safeFullId}', false)">🚫 Забанить навсегда</button>`;
-            return `<div class="acc-swipe-wrap" data-swipe-id="${safeFullId}">
-                <div class="acc-swipe-del" onclick="deleteUserById('${safeFullId}')">🗑️ Удалить</div>
-                <div class="acc-item ${isOpen ? 'open' : ''}">
-                                <div class="acc-head" onclick="openUserCardModal('${safeFullId}')">
-
-                    <div class="acc-head-left">
-                        <span style="font-size:12px;color:#94a3b8;">${isOpen ? '▼' : '▶'}</span>
-                        <span class="acc-name">${esc(u.name || 'Без имени')}</span>
-                        <span class="acc-id">#${shortId}</span>
-                    </div>
-                    ${statusHtml}
-                </div>
-                <div class="acc-body">
-                    <div class="acc-grid">
-                        <div class="acc-cell"><strong>Вход (дата/время):</strong><br>${visitDateStr}</div>
-                        <div class="acc-cell"><strong>Откуда:</strong><br>${locStr}</div>
-                        <div class="acc-cell"><strong>Источник перехода:</strong><br>${sourceStr}</div>
-                        <div class="acc-cell"><strong>Устройство / Приложение:</strong><br>${deviceAppStr}</div>
-                        <div class="acc-cell"><strong>Получил план:</strong><br>${regDateStr}</div>
-                        <div class="acc-cell"><strong>Прогресс:</strong><br>${dayStr}</div>
-                        <div class="acc-cell"><strong>Пол / Возраст:</strong><br>${gText} / ${esc(u.age)}</div>
-                        <div class="acc-cell"><strong>Цель:</strong><br>${esc(goalLabels[u.goal] || u.goal || '—')}</div>
-                    </div>
-
-
-                    <div style="font-size:11.5px;color:#94a3b8;word-break:break-all;cursor:pointer;text-align:center;" onclick="navigator.clipboard?.writeText('${safeFullId}')">
-                        <strong>Полный ID (нажми для копии):</strong> <span style="font-family:monospace;color:#38bdf8;">${safeFullId}</span>
-                    </div>
-                    <div class="acc-actions">
-                        ${u.hasProgram ? `<button type="button" class="btn btn-green" onclick="startDirectChat('${safeFullId}')">💬 Написать лично</button>` : ''}
-                        <button type="button" class="btn btn-warn" onclick="resetUserById('${safeFullId}')">🔄 Сбросить</button>
-                        ${banBtnHtml}
-                        <button type="button" class="btn" style="background:#dc2626;" onclick="deleteUserById('${safeFullId}')">🗑️ Удалить</button>
-                    </div>
-
-
-                </div>
-            </div></div>`;
-        }).join('');
-        bindUserSwipeHandlers();
-
-
-        if (pagEl) {
-            if (totalPages <= 1) {
-                pagEl.innerHTML = '';
-            } else {
-                let btns = '';
-                for (let p = 1; p <= totalPages; p++) {
-                    btns += `<button type="button" class="page-btn ${p === usersCurrentPage ? 'active' : ''}" onclick="goUsersPage(${p})">${p}</button>`;
-                }
-                pagEl.innerHTML = btns;
-            }
-        }
-    }
-
-    async function loadUsersStats() {
-        try {
-            const res = await fetch('/api/mentor/' + 'users-stats', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ password: savedPass })
-            });
-            const data = await res.json();
-            if (!res.ok || !data.success) return;
-            document.getElementById('stat-total-visited').textContent = data.summary?.totalVisited ?? 0;
-            document.getElementById('stat-with-program').textContent = data.summary?.withProgram ?? 0;
-            document.getElementById('stat-active-today').textContent = data.summary?.activeToday ?? 0;
-            allUsersStats = data.users || [];
-            renderUsersStatsTable();
-        } catch (e) {}
-    }
-
-       window.startDirectChat = function(clientId) {
-        const cleanId = String(clientId || '').trim();
-        if (!cleanId) return;
-        const user = allUsersStats.find(u => u.clientId === cleanId) || {};
-        let existingChat = allChats.find(c => c.clientId === cleanId);
-        if (!existingChat) {
-            existingChat = {
-                clientId: cleanId,
-                userData: {
-                    name: user.name || 'Участник',
-                    gender: user.gender || 'male',
-                    age: user.age || '',
-                    weight: user.weight || '',
-                    height: user.height || '',
-                    goal: user.goal || ''
-                },
-                dayNumber: user.dayNumber || 1,
-                messages: []
-            };
-            allChats.unshift(existingChat);
-        }
-        selectedClientId = cleanId;
-        setAdminTab('chats');
-        layoutEl.classList.add('mobile-chat-open');
-        renderUserList();
-        renderActiveChat();
-        setTimeout(() => document.getElementById('reply-input')?.focus(), 80);
-    };
-
-    window.resetUserById = async function(clientId) {
-
-        const cleanId = String(clientId || '').trim();
-        if (!cleanId) return;
-        if (!confirm(`Сбросить программы и лимиты пользователя ${cleanId.slice(0, 8)}...?`)) return;
-        try {
-            const res = await fetch('/api/mentor/' + 'reset-user', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ password: savedPass, clientId: cleanId })
-            });
-            const data = await res.json();
-            if (data.success) {
-                alert('✅ Пользователь сброшен!');
-                await loadUsersStats();
-            } else {
-                alert(data.error || 'Ошибка сброса');
-            }
-        } catch (e) {
-            alert('Ошибка сети');
-        }
-    };
-
-    window.banUserById = async function(clientId, unban) {
-        const cleanId = String(clientId || '').trim();
-        if (!cleanId) return;
-        const msg = unban
-            ? `Разбанить пользователя ${cleanId.slice(0, 8)}... и вернуть ему доступ к сайту и клубу?`
-            : `Забанить пользователя ${cleanId.slice(0, 8)}... навсегда (закрыть генерацию программ, клуб и чаты)?`;
-        if (!confirm(msg)) return;
-        try {
-            const res = await fetch('/api/mentor/' + 'ban-user', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ password: savedPass, clientId: cleanId, unban: Boolean(unban) })
-            });
-            const data = await res.json();
-            if (data.success) {
-                alert(unban ? '✅ Пользователь разбанен.' : '🚫 Пользователь забанен навсегда.');
-                await loadUsersStats();
-            } else {
-                alert(data.error || 'Ошибка');
-            }
-               } catch (e) {
-            alert('Ошибка сети');
-        }
-    };
-
-    window.deleteUserById = async function(clientId) {
-        const cleanId = String(clientId || '').trim();
-        if (!cleanId) return;
-        if (!confirm(`Удалить пользователя ${cleanId.slice(0, 8)}... из списка и базы навсегда?`)) return;
-        try {
-            const res = await fetch('/api/mentor/' + 'delete-user', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ password: savedPass, clientId: cleanId })
-            });
-            const data = await res.json();
-            if (data.success) {
-                await loadUsersStats();
-            } else {
-                alert(data.error || 'Ошибка удаления');
-            }
-        } catch (e) {
-            alert('Ошибка сети');
-        }
-    };
-
-    function bindUserSwipeHandlers() {
-        document.querySelectorAll('.acc-swipe-wrap').forEach((wrap) => {
-            const card = wrap.querySelector('.acc-item');
-            const cid = wrap.dataset.swipeId;
-            if (!card || !cid) return;
-            let startX = 0, currentX = 0, swiping = false;
-
-            card.addEventListener('touchstart', (e) => {
-                if (!e.touches || !e.touches[0]) return;
-                startX = e.touches[0].clientX;
-                currentX = startX;
-                swiping = true;
-                card.style.transition = 'none';
-            }, { passive: true });
-
-            card.addEventListener('touchmove', (e) => {
-                if (!swiping || !e.touches || !e.touches[0]) return;
-                currentX = e.touches[0].clientX;
-                const dx = currentX - startX;
-                if (dx < 0) {
-                    card.style.transform = `translateX(${Math.max(-110, dx)}px)`;
-                }
-            }, { passive: true });
-
-            card.addEventListener('touchend', () => {
-                if (!swiping) return;
-                swiping = false;
-                card.style.transition = 'transform 0.2s ease';
-                const dx = currentX - startX;
-                if (dx < -75) {
-                    card.style.transform = 'translateX(-92px)';
-                } else {
-                    card.style.transform = 'translateX(0)';
-                }
-            });
-        });
-    }
-
-
-    async function loadClubMod() {
-
-        try {
-            const res = await fetch('/api/mentor/' + 'club-messages', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ password: savedPass })
-            });
-            const data = await res.json();
-            if (!res.ok || !data.success) return;
-
-            const bannedBox = document.getElementById('club-banned-box');
-            const bannedIds = data.bannedIds || [];
-            if (bannedBox) {
-                if (bannedIds.length === 0) {
-                    bannedBox.style.display = 'none';
-                } else {
-                    bannedBox.style.display = 'block';
-                    bannedBox.innerHTML = `<div style="font-weight:700;color:#fca5a5;margin-bottom:6px;">🚫 Заблокированы в клубе (${bannedIds.length}):</div>` +
-                        bannedIds.map(bid => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;border-top:1px solid #334155;">
-                            <span style="font-family:monospace;color:#cbd5e1;">${esc(bid)}</span>
-                            <button type="button" class="btn btn-green" style="padding:3px 8px;font-size:11px;" onclick="toggleClubBan('${esc(bid)}', true)">✅ Разбанить</button>
-                        </div>`).join('');
-                }
-            }
-
-            const listEl = document.getElementById('club-mod-list');
-            const msgs = (data.messages || []).slice().reverse();
-            if (!listEl) return;
-            if (msgs.length === 0) {
-                listEl.innerHTML = '<div class="empty-state">В общем чате клуба пока нет сообщений</div>';
-                return;
-            }
-
-            listEl.innerHTML = msgs.map(m => {
-                const fullCid = esc(m.clientId || '');
-                const shortCid = fullCid.slice(0, 8);
-                return `<div class="club-mod-card">
-                    <div class="club-mod-head">
-                        <span><strong style="color:#38bdf8;">${esc(m.authorName || 'Участник')}</strong> • День ${Number(m.dayNumber) || 1}/60 • <span title="${fullCid}" style="font-family:monospace;cursor:pointer;" onclick="navigator.clipboard?.writeText('${fullCid}')">ID: ${shortCid}</span></span>
-                        <span>${formatTime(m.time)}</span>
-                    </div>
-                    <div style="font-size:14px;color:#f8fafc;line-height:1.45;word-break:break-word;">${esc(m.text)}</div>
-                    <div class="club-mod-actions">
-                        <button type="button" class="btn" style="background:#475569;padding:4px 9px;font-size:11.5px;" onclick="deleteClubMsg('${esc(m.id)}')">🗑️ Удалить</button>
-                        <button type="button" class="btn" style="background:#dc2626;padding:4px 9px;font-size:11.5px;" onclick="toggleClubBan('${fullCid}', false)">🚫 Бан</button>
-                    </div>
-                </div>`;
-            }).join('');
-        } catch (e) {}
-    }
-    window.clearAllClubMsgs = async function() {
-        if (!confirm('Очистить и удалить ВСЕ сообщения из общего чата «Клуб единомышленников»?')) return;
-        try {
-            const res = await fetch('/api/mentor/' + 'club-delete', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ password: savedPass, clearAll: true })
-            });
-            const data = await res.json();
-            if (data.success) await loadClubMod();
-        } catch (e) {}
-    };
-
-    window.deleteClubMsg = async function(msgId) {
-        if (!confirm('Удалить это сообщение из общего чата?')) return;
-
-        try {
-            const res = await fetch('/api/mentor/' + 'club-delete', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ password: savedPass, msgId })
-            });
-            const data = await res.json();
-            if (data.success) await loadClubMod();
-        } catch (e) {}
-    };
-
-    window.toggleClubBan = async function(clientId, unban) {
-        const cleanId = String(clientId || '').trim();
-        if (!cleanId) return alert('Укажите clientId');
-        const q = unban
-            ? `Разбанить пользователя ${cleanId.slice(0, 8)}...?`
-            : `Забанить пользователя ${cleanId.slice(0, 8)}... и удалить все его сообщения из клуба?`;
-        if (!confirm(q)) return;
-
-        try {
-            const res = await fetch('/api/mentor/' + 'club-ban', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ password: savedPass, clientId: cleanId, unban: Boolean(unban) })
-            });
-            const data = await res.json();
-            if (data.success) await loadClubMod();
-        } catch (e) {}
-    };
-
-    document.getElementById('back-to-cabinet-btn')?.addEventListener('click', () => {
-        if (savedPass) localStorage.setItem('bt_papa_key', savedPass);
-        localStorage.removeItem('bt_admin_test_mode');
-        window.location.href = '/';
-    });
-
-    document.getElementById('nav-chats-btn')?.addEventListener('click', () => setAdminTab('chats'));
-    document.getElementById('toggle-users-tab-btn')?.addEventListener('click', () => setAdminTab('users'));
-    document.getElementById('toggle-club-tab-btn')?.addEventListener('click', () => setAdminTab('club'));
-    document.getElementById('gen-vip-btn')?.addEventListener('click', () => setAdminTab('vip'));
-    document.getElementById('mentor-push-btn')?.addEventListener('click', () => setAdminTab('push'));
-    document.getElementById('clear-chats-btn')?.addEventListener('click', () => setAdminTab('clear'));
-
-    document.getElementById('manual-ban-btn')?.addEventListener('click', () => {
-        const val = document.getElementById('manual-ban-id')?.value.trim() || '';
-        window.toggleClubBan(val, false);
-    });
-
-    document.getElementById('users-filter-input')?.addEventListener('input', () => {
-        usersCurrentPage = 1;
-        expandedUserId = null;
-        renderUsersStatsTable();
-    });
-
-
-    document.getElementById('refresh-btn')?.addEventListener('click', async function() {
-        this.classList.add('spinning');
-        setTimeout(() => this.classList.remove('spinning'), 400);
-        await loadChats();
-        if (usersViewActive) await loadUsersStats();
-        if (clubViewActive) await loadClubMod();
-    });
-
-
-    searchInput.addEventListener('input', renderUserList);
-
-    document.getElementById('enable-mentor-push-action-btn')?.addEventListener('click', async () => {
-        const msgEl = document.getElementById('push-status-msg');
-        try {
-            if (typeof Notification === 'undefined' || !('serviceWorker' in navigator) || !('PushManager' in window)) {
-                if (msgEl) {
-                    msgEl.style.color = '#fbbf24';
-                    msgEl.textContent = '⚠️ На iPhone добавьте пульт на экран «Домой» через меню Safari «Поделиться» и откройте с ярлыка.';
-                }
-                return;
-            }
-            const perm = await Notification.requestPermission();
-            if (perm !== 'granted') {
-                if (msgEl) { msgEl.style.color = '#f87171'; msgEl.textContent = 'Разрешите уведомления в настройках браузера.'; }
-                return;
-            }
-            const reg = await navigator.serviceWorker.register('/sw.js');
-            await navigator.serviceWorker.ready;
-            const keyRes = await fetch('/api/' + 'vapid-public-key');
-            const { publicKey } = await keyRes.json();
-            const padding = '='.repeat((4 - publicKey.length % 4) % 4);
-            const raw = atob((publicKey + padding).replace(/-/g, '+').replace(/_/g, '/'));
-            const keyArr = Uint8Array.from([...raw].map(c => c.charCodeAt(0)));
-            const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyArr });
-            const res = await fetch('/api/mentor/' + 'subscribe-push', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ password: savedPass, subscription: sub })
-            });
-            const data = await res.json();
-            if (msgEl) {
-                msgEl.style.color = data.success ? '#34d399' : '#f87171';
-                msgEl.textContent = data.success ? '✅ Уведомления наставника успешно включены!' : 'Ошибка подписки';
-            }
-        } catch (e) {
-            if (msgEl) { msgEl.style.color = '#f87171'; msgEl.textContent = 'Ошибка: ' + e.message; }
-        }
-    });
-
-    document.getElementById('create-vip-code-action-btn')?.addEventListener('click', async () => {
-        const res = await fetch('/api/mentor/' + 'create-vip-code', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ password: savedPass })
-        });
-        const data = await res.json();
-        if (data.success) {
-            try { await navigator.clipboard.writeText(data.code); } catch (e) {}
-            const box = document.getElementById('vip-code-result-box');
-            const valEl = document.getElementById('vip-code-value');
-            if (valEl) valEl.textContent = data.code;
-            if (box) box.style.display = 'block';
-        } else {
-            alert(data.error || 'Ошибка');
-        }
-    });
-
-    document.getElementById('confirm-clear-chats-action-btn')?.addEventListener('click', async () => {
-        if (!confirm('Удалить ВСЕ личные диалоги из пульта? Программы и VIP-доступы пользователей сохранятся.')) return;
-        const res = await fetch('/api/mentor/' + 'clear-chats', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ password: savedPass })
-        });
-        const data = await res.json();
-        const msgEl = document.getElementById('clear-status-msg');
-        if (data.success) {
-            selectedClientId = null;
-            allChats = [];
-            if (layoutEl) layoutEl.classList.remove('mobile-chat-open');
-            renderUserList();
-            renderActiveChat();
-            if (msgEl) { msgEl.style.color = '#34d399'; msgEl.textContent = '✅ Все личные диалоги удалены!'; }
-        } else if (msgEl) {
-            msgEl.style.color = '#f87171';
-            msgEl.textContent = data.error || 'Ошибка очистки';
-        }
-    });
-
-    function connectChatStream() {
-        const es = new EventSource('/api/' + 'chat-stream');
-        es.onmessage = (ev) => {
-            if (!savedPass || appBox.style.display !== 'flex') return;
-            let payload = {};
-            try { payload = JSON.parse(ev.data || '{}'); } catch (e) {}
-            if (payload.type === 'club_update') {
-                if (clubViewActive) loadClubMod();
-                return;
-            }
-            if (payload.type === 'users_update') {
-                if (usersViewActive) loadUsersStats();
-                return;
-            }
-            loadChats();
-
-        };
-        es.onerror = () => {
-            es.close();
-            setTimeout(connectChatStream, 1500);
+    const clinicalFlags = ['pregnancyOrNursing', 'diabetes', 'kidneyOrLiver', 'heartOrPressure', 'giDisease', 'eatingDisorder'];
+    const requiresClinicalReview = clinicalFlags.filter((flag) => safety[flag]);
+    if (requiresClinicalReview.length) {
+        return {
+            ok: false,
+            error: 'Автоматическая персональная программа при указанных медицинских состояниях не формируется. Согласуйте питание и физическую нагрузку с лечащим врачом.',
+            safety: { ...safety, requiresClinicalReview }
         };
     }
-    connectChatStream();
 
-    document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible' && savedPass && appBox.style.display === 'flex') {
-            loadChats();
+    const blockAutoDeficit = safety.underweight;
+
+    const activityMap = { low: 1.2, sedentary: 1.2, light: 1.375, medium: 1.375, high: 1.55, veryHigh: 1.725 };
+    const activityMult = activityMap[userData?.activity] || 1.2;
+
+    const bmr = Math.round(10 * w + 6.25 * h - 5 * a + (userData.gender === 'female' ? -161 : 5));
+    const tdee = Math.round(bmr * activityMult);
+    const bmi = Number((w / Math.pow(h / 100, 2)).toFixed(1));
+
+    let adjustment = 0;
+    if (!blockAutoDeficit) {
+        if (userData?.goal === 'weight-loss') {
+            adjustment = userData?.dietHistory === 'yo-yo' ? -0.10 : -0.15;
+        } else if (userData?.goal === 'muscle-gain') {
+            adjustment = 0.10;
         }
+    }
+
+    const targetKcal = Math.round(tdee * (1 + adjustment));
+
+    let accessTrack = 'home_no_equipment';
+    const accessType = String(userData?.access_type || '').toLowerCase();
+    if (/(gym|зал|тренажер|тренажёр|фитнес)/i.test(accessType) ||
+        /(тренажерн|тренажёрн|в зал|фитнес[- ]?клуб|штанга|тренажер)/i.test(info)) accessTrack = 'gym';
+    else if (/(home_with_gear|гантел|резинк|эспандер|гир|турник|брусь|инвентар)/i.test(accessType) ||
+        /(гантел|резинк|эспандер|гир|турник|брусь)/i.test(info)) accessTrack = 'home_with_gear';
+
+    return {
+        ok: true,
+        safety: { ...safety, blockAutoDeficit, requiresClinicalReview: [] },
+        calculations: { bmr, tdee, targetKcal, bmi, activityMult, adjustmentPercent: Math.round(adjustment * 100), accessTrack }
+    };
+}
+// ==================== МОДУЛЬ 2: НЕЗАВИСИМЫЕ JSON-ВАЛИДАТОРЫ ====================
+function validateTrainerJson(tr, safety) {
+    if (!tr || !Array.isArray(tr.workoutDays) || tr.workoutDays.length !== 3) {
+        return 'В разделе тренировок должно быть ровно 3 тренировочных дня.';
+    }
+    for (const field of ['profileAnalysis', 'strategyExplanation', 'weeklySchedule', 'warmup', 'cardioProtocol', 'progressTracking', 'linkToDietAndSleep']) {
+        if (typeof tr[field] !== 'string' || tr[field].trim().length < 20) return `В разделе тренировок отсутствует или слишком кратко заполнено поле: ${field}.`;
+    }
+    for (const day of tr.workoutDays) {
+        const isCardioOrRecoveryDay = /кардио|вынослив|восстанов|мобилит|растяжк|отдых/i.test(String(day?.dayTitle || '')) ||
+            (Array.isArray(day?.exercises) && day.exercises.some((ex) => /кардио|ходьб|велотренаж|эллипс|плаван|дыхательн|мобилит|растяжк|восстанов/i.test(String(ex?.name || ''))));
+        const minExercises = isCardioOrRecoveryDay ? 2 : 3;
+        const maxExercises = isCardioOrRecoveryDay ? 6 : 8;
+        if (!day || typeof day.dayTitle !== 'string' || !Array.isArray(day.exercises) ||
+            day.exercises.length < minExercises || day.exercises.length > maxExercises) {
+            return `Некорректная структура тренировочного дня "${day?.dayTitle || ''}".`;
+        }
+        for (const ex of day.exercises) {
+            if (!ex || ['name', 'setsAndReps', 'rest', 'equipment', 'targetMuscle'].some((key) => typeof ex[key] !== 'string' || !ex[key].trim())) {
+                return 'В упражнении отсутствуют обязательные параметры нагрузки или инвентаря.';
+            }
+            const name = String(ex.name || '').toLowerCase();
+            if (/тяга\s+полотенц|имитаци/i.test(name)) return 'Обнаружено запрещённое имитационное упражнение с полотенцем.';
+            if ((safety.varicose || safety.spineOrJoints || safety.obesity) &&
+                /(прыжк|берпи|джампинг|плиометр|становая|приседания?\s+со\s+штангой|прыжков|jump|burpee|deadlift)/i.test(name)) {
+                return `Обнаружено потенциально рискованное упражнение (${ex.name}) при заявленных ограничениях.`;
+            }
+            if (typeof ex.technique !== 'string' || ex.technique.trim().length < 40) {
+                return `Не расписана подробная техника для упражнения: ${ex.name}`;
+            }
+        }
+    }
+    if (!Array.isArray(tr.periodization60Days) || tr.periodization60Days.length !== 8 ||
+        tr.periodization60Days.some((period) => !period ||
+            ['period', 'focus', 'trainingLoad'].some((key) => typeof period[key] !== 'string' || !period[key].trim()))) {
+        return 'Периодизация должна содержать ровно 8 полностью заполненных периодов на 60 дней.';
+    }
+    const periodNames = new Set(tr.periodization60Days.map((period) => period.period.trim().toLowerCase()));
+    if (periodNames.size !== 8) return 'Периоды 60-дневного цикла не должны повторяться.';
+    const expectedRanges = [[1, 7], [8, 14], [15, 21], [22, 28], [29, 35], [36, 42], [43, 49], [50, 60]];
+    const actualRanges = tr.periodization60Days.map((period) => {
+        const match = period.period.match(/(?:дни?\s*)?(\d{1,2})\s*[-–—]\s*(\d{1,2})/i);
+        return match ? [Number(match[1]), Number(match[2])] : null;
     });
+    if (actualRanges.some((range, index) => !range ||
+        range[0] !== expectedRanges[index][0] || range[1] !== expectedRanges[index][1])) {
+        return 'Периодизация должна последовательно и без пропусков охватывать дни 1–60: 1–7, 8–14, 15–21, 22–28, 29–35, 36–42, 43–49 и 50–60.';
+    }
+    return null;
+}
 
-    let currentCardUserId = null;
-
-    window.closeUserCardModal = function() {
-        currentCardUserId = null;
-        const el = document.getElementById('user-card-fullscreen');
-        if (el) el.style.display = 'none';
-    };
-
-    window.openUserCardModal = async function(clientId) {
-        const cleanId = String(clientId || '').trim();
-        const u = allUsersStats.find(item => item.clientId === cleanId);
-        if (!u) return;
-        currentCardUserId = cleanId;
-
-        const screen = document.getElementById('user-card-fullscreen');
-        const titleEl = document.getElementById('uc-header-title');
-        const badgeEl = document.getElementById('uc-vip-badge');
-        const bodyEl = document.getElementById('uc-body');
-        if (!screen || !bodyEl) return;
-
-        const gText = u.gender === 'female' ? 'Ж' : (u.gender === 'male' ? 'М' : '—');
-        const visitDateStr = (u.firstSeenAt || u.lastSeenAt)
-            ? new Date(u.firstSeenAt || u.lastSeenAt).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
-            : '—';
-        const regDateStr = u.cycleStart
-            ? new Date(u.cycleStart).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
-            : 'Ещё не получал';
-        const dayStr = u.dayNumber ? `День ${u.dayNumber} из 60` : '—';
-
-        if (titleEl) titleEl.textContent = `${u.name || 'Без имени'} (#${cleanId.slice(0, 8)})`;
-        if (badgeEl) {
-            badgeEl.className = u.isVip ? 'badge-active' : 'badge-visited';
-            badgeEl.textContent = u.isVip ? '👑 VIP 60 дней' : 'Бесплатный старт';
+function validateDietAndEnergyJson(de, safety, calculations) {
+    if (!de || !Array.isArray(de.mealPlan) || de.mealPlan.length !== 7) {
+        return 'Меню должно содержать все 7 дней недели (Понедельник — Воскресенье).';
+    }
+    const seenDays = new Set();
+    for (const day of de.mealPlan) {
+        if (!day || typeof day.day !== 'string' || !day.day.trim()) return 'У одного из дней меню отсутствует название.';
+        const dayKey = day.day.trim().toLowerCase();
+        if (seenDays.has(dayKey)) return `День меню "${day.day}" повторяется.`;
+        seenDays.add(dayKey);
+        const str = JSON.stringify(day).toLowerCase();
+        if (/(свинин|бекон|сало|свиной|pork|bacon)/i.test(str)) return 'В меню обнаружены продукты из свинины.';
+        if (['breakfast', 'lunch', 'dinner', 'snack'].some((key) => typeof day[key] !== 'string' || !day[key].trim())) {
+            return `В дне "${day.day}" не хватает приёмов пищи.`;
         }
+    }
+    const russianWeek = ['понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота', 'воскресенье'];
+    const englishWeek = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+    if (![russianWeek, englishWeek].some((week) => week.every((day) => seenDays.has(day)))) {
+        return 'Меню должно содержать каждый день недели ровно один раз.';
+    }
+    if (!Array.isArray(de.shoppingList) || de.shoppingList.length < 6 ||
+        de.shoppingList.some((item) => !item || typeof item.product !== 'string' || !item.product.trim() || typeof item.amount !== 'string' || !item.amount.trim())) {
+        return 'Продуктовая корзина пуста или содержит неполные позиции.';
+    }
+    if (/(свинин|бекон|сало|свиной|pork|bacon)/i.test(JSON.stringify(de.shoppingList))) {
+        return 'В продуктовой корзине обнаружены продукты из свинины.';
+    }
+    if (safety.blockAutoDeficit) {
+        const dietText = JSON.stringify(de.diet || {});
+        const assignedDeficit = /(?:дефицит|снизить|снижение|сократить|сокращение|уменьшить|уменьшение)[^.\n]{0,50}\d+\s*(?:ккал|kcal|калори[йи])/i.test(dietText);
+        if (assignedDeficit) return 'Назначен дефицит калорий при недостаточной массе тела.';
+    }
+    if (!de.energy || ['biorhythmAssessment', 'anchorRoutine', 'trainingAndCaffeine', 'eveningSleepProtocol', 'recoveryTechniques', 'linkToDietAndTraining'].some((key) => typeof de.energy[key] !== 'string' || de.energy[key].trim().length < 8)) {
+        return 'Неполный раздел сна и восстановления.';
+    }
 
-        const vipBtnHtml = u.isVip
-            ? `<button type="button" class="btn btn-warn" onclick="toggleUserVip60('${esc(cleanId)}', true)">🔒 Закрыть VIP (вернуть тест 3 дня)</button>`
-            : `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-                <button type="button" class="btn" style="background:#0284c7;padding:10px;" onclick="toggleUserVip60('${esc(cleanId)}', false, 'Тариф Наставник')">🟢 VIP Наставник</button>
-                <button type="button" class="btn btn-green" style="padding:10px;" onclick="toggleUserVip60('${esc(cleanId)}', false, 'VIP Максимум')">👑 VIP Максимум</button>
-              </div>`;
+    const stripClockTimes = (txt) => String(txt || '')
+        .replace(/(?:в|с|до|около|после)\s*\d{1,2}[:.]\d{2}(?:\s*[-–—]\s*\d{1,2}[:.]\d{2})?/gi, 'в комфортное время')
+        .replace(/\b\d{1,2}[:.]\d{2}(?:\s*[-–—]\s*\d{1,2}[:.]\d{2})?\b/g, 'по якорям дня');
+    for (const k of Object.keys(de.energy)) {
+        if (typeof de.energy[k] === 'string') de.energy[k] = stripClockTimes(de.energy[k]);
+    }
 
 
-        const banBtnHtml = u.isBanned
-            ? `<button type="button" class="btn btn-green" onclick="banUserById('${esc(cleanId)}', true); closeUserCardModal();">✅ Разбанить</button>`
-            : `<button type="button" class="btn" style="background:#7f1d1d;" onclick="banUserById('${esc(cleanId)}', false); closeUserCardModal();">🚫 Забанить</button>`;
-
-        bodyEl.innerHTML = `
-            <div style="background:#1e293b;border:1px solid #334155;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;">
-                <div style="font-weight:800;font-size:15px;color:#38bdf8;">📋 Профиль и статус участника</div>
-                <div class="acc-grid">
-                    <div class="acc-cell"><strong>Вход (дата/время):</strong><br>${visitDateStr}</div>
-                    <div class="acc-cell"><strong>Откуда:</strong><br>${esc(u.location || '—')}</div>
-                    <div class="acc-cell"><strong>Источник:</strong><br>${esc(u.entrySource || 'Прямой заход')}</div>
-                    <div class="acc-cell"><strong>Устройство:</strong><br>${esc(u.deviceApp || '—')}</div>
-                    <div class="acc-cell"><strong>Получил план:</strong><br>${regDateStr}</div>
-                    <div class="acc-cell"><strong>Прогресс:</strong><br>${dayStr}</div>
-                    <div class="acc-cell"><strong>Пол / Возраст:</strong><br>${gText} / ${esc(u.age)}</div>
-                    <div class="acc-cell"><strong>Цель:</strong><br>${esc(goalLabels[u.goal] || u.goal || '—')}</div>
-                </div>
-                <div style="font-size:11.5px;color:#94a3b8;word-break:break-all;text-align:center;" onclick="navigator.clipboard?.writeText('${esc(cleanId)}')">
-                    ID: <span style="font-family:monospace;color:#38bdf8;">${esc(cleanId)}</span>
-                </div>
-            </div>
-
-            <div style="display:grid;grid-template-columns:1fr;gap:8px;">
-                ${vipBtnHtml}
-                ${u.hasProgram ? `<button type="button" class="btn" style="background:#0284c7;padding:11px;" onclick="closeUserCardModal(); startDirectChat('${esc(cleanId)}')">💬 Открыть личный чат с юзером</button>` : ''}
-                ${u.hasProgram ? `<button type="button" class="btn" style="background:#3730a3;padding:11px;" onclick="loadUserPlanInCard('${esc(cleanId)}')">📖 Посмотреть программу и режим юзера</button>` : ''}
-            </div>
-
-            <div id="uc-plan-viewer" style="display:none;background:#1e293b;border:1px solid #38bdf8;border-radius:14px;padding:14px;font-size:13.5px;line-height:1.55;white-space:pre-wrap;color:#f1f5f9;"></div>
-
-            <div style="display:grid;grid-template-columns:repeat(3, 1fr);gap:8px;margin-top:auto;padding-top:10px;border-top:1px solid #334155;">
-                <button type="button" class="btn btn-warn" onclick="resetUserById('${esc(cleanId)}'); closeUserCardModal();">🔄 Сбросить</button>
-                ${banBtnHtml}
-                <button type="button" class="btn" style="background:#dc2626;" onclick="deleteUserById('${esc(cleanId)}'); closeUserCardModal();">🗑️ Удалить</button>
-            </div>
-        `;
-
-        screen.style.display = 'flex';
-    };
-
-    window.toggleUserVip60 = async function(clientId, revoke, planTitle = 'VIP Максимум') {
-        try {
-            const res = await fetch('/api/mentor/grant-vip', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ password: savedPass, clientId, revoke: Boolean(revoke), planTitle })
-            });
-
-            const data = await res.json();
-            if (data.success) {
-                alert(revoke ? '🔒 VIP-доступ закрыт.' : '🔓 Полный цикл на 60 дней разблокирован для этого участника!');
-                await loadUsersStats();
-                openUserCardModal(clientId);
-            } else {
-                alert(data.error || 'Ошибка');
-            }
-        } catch (e) {
-            alert('Ошибка сети');
-        }
-    };
-
-    let cachedCardPlanData = null;
-
-    window.renderCardPlanSection = async function(section, subIndex = 1) {
-        if (!cachedCardPlanData) return;
-        const bodyBox = document.getElementById('uc-sec-content');
-        const subBar = document.getElementById('uc-sec-subbar');
-        if (!bodyBox || !subBar) return;
-
-        ['fitness', 'diet', 'rest'].forEach(s => {
-            const b = document.getElementById('uc-tab-' + s);
-            if (b) b.style.background = (s === section) ? '#0284c7' : '#334155';
+    if (['nutritionAssessment', 'dailyCaloriesAndMacros', 'hydrationProtocol', 'cookingGuidelines', 'week5Protocol', 'linkToTraining'].some((key) => typeof de.diet?.[key] !== 'string' || de.diet[key].trim().length < 15)) {
+        return 'Неполный раздел питания: отсутствует оценка, суточные ориентиры, приготовление, протокол 5-й недели или связка с тренировками.';
+    }
+    const calorieValues = [...String(de.diet.dailyCaloriesAndMacros).matchAll(/(\d{3,4})\s*(?:ккал|kcal)/gi)]
+        .map((match) => Number(match[1]));
+    if (!calorieValues.length) return 'В рационе не указана проверяемая целевая калорийность.';
+    if (calculations?.targetKcal && calorieValues.some((value) => Math.abs(value - calculations.targetKcal) > 200)) {
+        return 'Одна или несколько указанных калорийностей расходятся с серверным расчётом targetKcal.';
+    }
+    return null;
+}
+// ==================== МОДУЛЬ 3: РЕНДЕР ПРОВЕРЕННОГО JSON В 3 ТЕКСТА ====================
+function formatValidatedProgram(tr, de, disclaimer) {
+    const tLines = [
+        `1) Спортивный расчёт профиля и стратегия:\n${tr.profileAnalysis}\n${tr.strategyExplanation}`,
+        `2) Тренировочный график:\n${tr.weeklySchedule}`,
+        `3) Разминка (5–10 мин):\n${tr.warmup}`,
+        `4) Каркас тренировочного цикла и техника упражнений:`
+    ];
+    tr.workoutDays.forEach((d, idx) => {
+        tLines.push(`\n🔹 ${d.dayTitle || `День ${idx + 1}`}:`);
+        d.exercises.forEach((ex, i) => {
+            tLines.push(
+                `${i + 1}. ${ex.name} — ${ex.setsAndReps} | Отдых: ${ex.rest} | Инвентарь: ${ex.equipment} | Группа: ${ex.targetMuscle}\n` +
+                `   Техника и дыхание: ${ex.technique}`
+            );
         });
+    });
+    tLines.push(`\n5) Прогрессия и периодизация на 60 дней (8 недель + 4 дня):`);
+    tr.periodization60Days.forEach((w) => {
+        tLines.push(`• ${w.period}: ${w.focus} | Нагрузка: ${w.trainingLoad}`);
+    });
+    tLines.push(`\n6) Кардио и повседневная активность:\n${tr.cardioProtocol}`);
+    if (tr.progressTracking) tLines.push(`7) Контроль прогресса:\n${tr.progressTracking}`);
+    if (tr.linkToDietAndSleep) tLines.push(`8) Связка с питанием и восстановлением:\n${tr.linkToDietAndSleep}`);
 
-        if (section === 'rest') {
-            subBar.style.display = 'none';
-            bodyBox.textContent = cachedCardPlanData.plans?.energy || 'Раздел «Отдых и режим» ещё не сформирован.';
-            return;
-        }
+    const dt = de.diet || {};
+    const dLines = [
+        `1) 🎯 Индивидуальная оценка и норма на день:\n${dt.nutritionAssessment}\n${dt.dailyCaloriesAndMacros}`,
+        `2) 💧 Вода и питьевой режим:\n${dt.hydrationProtocol}`,
+        `3) 🛒 Продуктовая корзина на 7 дней:`
+    ];
+    de.shoppingList.forEach((item) => {
+        dLines.push(`• ${item.product} — ${item.amount}${item.note ? ` (${item.note})` : ''}`);
+    });
+    dLines.push(`\n4) 🍽️ Меню на 7 дней:`);
+    de.mealPlan.forEach((m) => {
+        dLines.push(
+            `\n📅 ${m.day}:\n` +
+            `• Завтрак: ${m.breakfast}\n` +
+            `• Обед: ${m.lunch}\n` +
+            `• Ужин: ${m.dinner}\n` +
+            `• Перекус: ${m.snack || 'По голоду'}`
+        );
+    });
+    if (dt.cookingGuidelines) dLines.push(`\n5) 🍳 Щадящее приготовление:\n${dt.cookingGuidelines}`);
+    if (dt.week5Protocol) dLines.push(`6) 🔄 Протокол 5-й недели:\n${dt.week5Protocol}`);
+    if (dt.linkToTraining) dLines.push(`7) 🔗 Связка с тренировками:\n${dt.linkToTraining}`);
 
-        if (section === 'fitness') {
-            subBar.style.display = 'flex';
-            subBar.innerHTML = [1, 2, 3].map(st => {
-                const lbl = st === 1 ? 'Этап 1 (Нед. 1–3)' : (st === 2 ? 'Этап 2 (Нед. 4–6)' : 'Этап 3 (Нед. 7–9)');
-                const active = Number(subIndex) === st;
-                return `<button type="button" class="btn" style="flex:1;background:${active ? '#10b981' : '#0f172a'};border:1px solid #475569;font-size:12px;" onclick="renderCardPlanSection('fitness', ${st})">${lbl}</button>`;
-            }).join('');
+    const en = de.energy || {};
+    const eLines = [
+        `1) Оценка биоритмов:\n${en.biorhythmAssessment}`,
+        `2) Якорный распорядок дня:\n${en.anchorRoutine}`,
+        `3) Окна тренировок и кофеина:\n${en.trainingAndCaffeine}`,
+        `4) Вечерний протокол сна:\n${en.eveningSleepProtocol}`,
+        `5) Техники восстановления:\n${en.recoveryTechniques}`,
+        `6) Связка с питанием и тренировками:\n${en.linkToDietAndTraining}`
+    ];
 
-            const existing = cachedCardPlanData.trainingStages?.[String(subIndex)] || (subIndex === 1 ? cachedCardPlanData.plans?.trainer : '');
-            if (existing) {
-                bodyBox.textContent = existing;
-                return;
-            }
-            bodyBox.textContent = `⏳ Формируем Этап ${subIndex} тренировок для участника...`;
+    return {
+        trainer: tLines.join('\n\n') + disclaimer,
+        diet: dLines.join('\n\n') + disclaimer,
+        energy: eLines.join('\n\n') + disclaimer
+    };
+}
+
+// ==================== МОДУЛЬ 4: ПАРАЛЛЕЛЬНАЯ ГЕНЕРАЦИЯ С АВТОПОВТОРОМ ====================
+async function generateValidatedProgram({ askJsonAI, userData, userContext, langInstruction, disclaimer }) {
+    const evalRes = evaluateHealthAndTargets(userData);
+    if (!evalRes.ok) throw new Error(evalRes.error);
+
+    const { safety, calculations } = evalRes;
+    const systemDataSummary = JSON.stringify({ safety, calculations });
+
+    const trainerSys = [
+        'Ты — персональный тренер системы «Баланс тела», работающий строго на базе классической методологии силовой подготовки (принципы приоритета, прогрессивной перегрузки, контроля негативной фазы 2–3 сек, нейромышечной связи и периодизации) и доказательной спортивной медицины. Не упоминай фамилии авторов методик в тексте для пользователя, не ставь диагнозы и не используй аббревиатуру «ОДА» (пиши «спина и суставы»). Верни СТРОГО валидный JSON-объект без markdown-обёртки.',
+        langInstruction,
+        `Проверенные расчёты и медицинские флаги: ${systemDataSummary}`,
+        'СПОРТИВНАЯ СПЕЦИАЛИЗАЦИЯ ПО ДИСЦИПЛИНАМ (если пользователь указал в анкете вид спорта — бокс, самбо, борьба, футбол, хоккей, теннис, бег, плавание, лыжи и др.): обязательно применяй принцип приоритета целевых групп мышц и специальной физической подготовки именно этой дисциплины (для бокса и ударных — плечевой пояс, ротаторы, широчайшие, взрывной кор и ноги; для самбо и борьбы — шея, предплечья и хват, спина, тазовый пояс; для футбола и игровых — стабилизаторы колена и голеностопа, задняя цепь, стартовая мощность; для бега и плавания — выносливость кора, плечевой пояс или стопа и ягодицы), органично встраивая их в 3-дневный цикл с учётом пола, уровня подготовки и ограничений здоровья.',
+
+        'АДАПТИВНЫЙ СПЛИТ (от 3 до 6 тренировочных дней в неделю в зависимости от уровня подготовки, цели и вида спорта): workoutDays — массив из 3–6 тренировочных дней (День 1, День 2 и т.д.). Правила выбора числа дней и методики: 1) Новичок или цель «Оздоровление» / «Снижение веса» — 3–4 сбалансированные тренировки в неделю (3 подхода по 10–12 повторений, постановка техники, укрепление связок). 2) Средний уровень или «Выносливость» — 4 тренировки в неделю (сплит Верх / Низ или Тяни / Толкай, 3–4 подхода по 8–10 повторений). 3) Опытный мужчина с целью «Набор мышечной массы» — классический 5- или 6-дневный сплит по принципам Вейдера (например: Дни 1–3 Грудь–Спина–Ноги, Дни 4–6 Плечи–Руки–Пресс; 4 рабочих подхода по 8 повторений с прогрессией до силовой фазы 6×6 на 3-м этапе). 4) Бокс и единоборства (если указаны в анкете) — 4–5 тренировочных дней, где силовая база сочетается со специальной скоростно-силовой работой на плечевой пояс, ротаторы, взрывной кор и выносливость без закрепощения мышц. Каждый день содержит dayTitle и exercises (3–8 объектов для силового дня, 2–6 для кардио/восстановления) с обязательными строковыми полями name, setsAndReps, rest, equipment, targetMuscle, technique (не менее 40 символов).',
+        'Правила безопасности и разделения по полу: Обязательно учитывай уровень подготовки и инвентарь. 1) Для ЖЕНЩИН — современная женская фитнес-программа на 3–4 дня в динамичном темпе (отдых 30–45 сек): сочетание аэробных элементов (степ-тач, приставные шаги, захлёст голени, подъём колена — строго без прыжков при ограничениях) с прицельной проработкой ягодиц в разных углах, внутренней и внешней поверхности бедра (плие, отведения, ягодичный мостик), глубоких мышц живота (планка, «мёртвый жук»), лёгкого тонуса спины и обязательным блоком стретчинга. Тяжёлые веса включать ТОЛЬКО если женщина выбрала цель «Набор мышечной массы» или прямо попросила силовую нагрузку. Запрещено давать женщинам мужской бодибилдерский сплит без её запроса. 2) Для МУЖЧИН — мужской сплит на 3–6 дней строго по правилам выше. Дорожка строго по accessTrack; ПОЛНОСТЬЮ ЗАПРЕЩЕНЫ тяги полотенцем и имитационные упражнения. В weeklySchedule запрещены жёсткие часы — заниматься в удобное время с паузой 1,5–2 часа после еды. При varicose, spineOrJoints или obesity исключить прыжки, становую с пола и приседания со штангой на плечах.',
+
+
+        'ОБЯЗАТЕЛЬНЫЙ ГРАФИК И БИОМЕХАНИКА БЕЗОПАСНОСТИ: 1) В weeklySchedule чётко укажи, что базовые тренировки проводятся ЧЕРЕЗ ДЕНЬ с обязательным днём отдыха между занятиями (например, Понедельник — Среда — Пятница или Вторник — Четверг — Суббота), а при хорошем самочувствии и желании можно добавить 4-ю лёгкую или кардио-тренировку (без жёстких часов, с паузой 1,5–2 часа после еды). 2) Если у пользователя боли в коленях или лишний вес — ЗАПРЕЩЕНЫ приседания у стены до параллели бедра 90°: разрешён только неглубокий полуприсед с опорой спины о стену (угол в коленях 120–130°) или подъём со стула. 3) Если у пользователя грыжи, радикулит или боли в спине — ЗАПРЕЩЕНЫ подъёмы прямых ног лёжа: упражнения на пресс лёжа на спине выполняются ТОЛЬКО с согнутыми в коленях ногами (подтягивание согнутых коленей к груди или «мёртвый жук») и с обязательной подкладкой под плечи и голову (свёрнутое полотенце или плоская подушка, приподнимающая верхнюю часть корпуса на 10–15°), чтобы поясница оставалась плотно прижатой к полу. 4) Не перегружай поясницу и пресс 3 дня подряд — равномерно включай упражнения для верха спины и плечевого пояса.',
+        'JSON-схема: workoutDays должен содержать строго три элемента с dayTitle «День 1», «День 2», «День 3»; в каждом exercises — массив объектов с обязательными строковыми полями name, setsAndReps, rest, equipment, targetMuscle, technique (никаких альтернативных структур для кардио). Полная схема: { "profileAnalysis": "string", "strategyExplanation": "string", "weeklySchedule": "string", "warmup": "string", "workoutDays": [ { "dayTitle": "День 1", "exercises": [ { "name": "string", "setsAndReps": "string", "rest": "string", "equipment": "string", "targetMuscle": "string", "technique": "подробно: исходное положение, траектория, плавный темп, дыхание, частые ошибки" } ] }, { "dayTitle": "День 2", "exercises": [ { "name": "кардио или упражнение", "setsAndReps": "string", "rest": "string", "equipment": "string", "targetMuscle": "string", "technique": "подробная безопасная техника" } ] }, { "dayTitle": "День 3", "exercises": [ { "name": "string", "setsAndReps": "string", "rest": "string", "equipment": "string", "targetMuscle": "string", "technique": "подробная безопасная техника" } ] } ], "periodization60Days": [ { "period": "Дни 1–7", "focus": "string", "trainingLoad": "string" }, { "period": "Дни 8–14", "focus": "string", "trainingLoad": "string" }, { "period": "Дни 15–21", "focus": "string", "trainingLoad": "string" }, { "period": "Дни 22–28", "focus": "string", "trainingLoad": "string" }, { "period": "Дни 29–35", "focus": "string", "trainingLoad": "string" }, { "period": "Дни 36–42", "focus": "string", "trainingLoad": "string" }, { "period": "Дни 43–49", "focus": "string", "trainingLoad": "string" }, { "period": "Дни 50–60", "focus": "string", "trainingLoad": "string" } ], "cardioProtocol": "string", "progressTracking": "string", "linkToDietAndSleep": "string" }'
+    ].join('\n');
+
+
+
+    const regionHint = detectUserRegion(userData);
+    const dietEnergySys = [
+        'Ты — специалист по доказательному питанию и восстановлению системы «Баланс тела». Не упоминай фамилии авторов и не используй канцеляризм «опорно-двигательного аппарата» (пиши «спины и суставов»). Верни СТРОГО валидный JSON-объект без markdown-обёртки.',
+        langInstruction,
+        `Проверенные расчёты и медицинские флаги: ${systemDataSummary}`,
+        regionHint,
+        'Правила: Используй targetKcal из расчётов; если blockAutoDeficit=true — не назначай дефицит калорий. Если в профиле указано, что в прошлом уже были диеты (эффект йо-йо), сделай упор на высокую сытность каждого приёма пищи (белок + клетчатка + сложные углеводы) для защиты от срывов и адаптации обмена веществ. Исключи свинину, бекон, сало и деликатесы (киноа, кейл, спаржа). Разнообразь овощи: не ставь брокколи чаще 2 раз в неделю, чередуй доступные овощи (белокочанная/пекинская капуста, кабачок, морковь, свёкла, огурцы, томаты, стручковая фасоль), а в поле note каждой позиции shoppingList ОБЯЗАТЕЛЬНО указывай равноценную замену 1:1 по весу (например: «замена: белокочанная капуста или кабачок в том же весе»). Для яиц в меню всегда указывай термический способ приготовления (вкрутую, «в мешочек» или паровой омлет без жарки в масле; сырые яйца запрещены). В mealPlan и во всех полях energy КАТЕГОРИЧЕСКИ ЗАПРЕЩЕНЫ конкретные часы (никаких 7:00, 13:00, 15:00, 19:00, 22:00) — только якоря дня (после подъёма, по голоду и правилу трети желудка, за 3 часа до сна). Меню на все 7 дней (Понедельник — Воскресенье) из вкусных домашних блюд, вес строго «продукт — X г/мл/шт.» с указанием сырой/готовый.',
+
+        'JSON-схема: { "diet": { "nutritionAssessment": "string", "dailyCaloriesAndMacros": "string", "hydrationProtocol": "string", "cookingGuidelines": "string", "week5Protocol": "string", "linkToTraining": "string" }, "shoppingList": [ { "product": "string", "amount": "string", "note": "string" } ], "mealPlan": [ { "day": "Понедельник ... Воскресенье", "breakfast": "string", "lunch": "string", "dinner": "string", "snack": "string" } ], "energy": { "biorhythmAssessment": "string", "anchorRoutine": "string", "trainingAndCaffeine": "string", "eveningSleepProtocol": "string", "recoveryTechniques": "string", "linkToDietAndTraining": "string" } }'
+    ].join('\n');
+
+
+
+    const userPrompt = `Составь индивидуальную программу на 60 дней строго по JSON-схеме. Периодизация ОБЯЗАТЕЛЬНО должна содержать ровно 8 непересекающихся интервалов: дни 1–7, 8–14, 15–21, 22–28, 29–35, 36–42, 43–49 и 50–60. Не создавай девятый период и не пропускай дни. Для каждого интервала заполни period, focus и trainingLoad. Для профиля:\n\n${userContext}`;
+
+    async function runStage(sys, validatorFn) {
+        let lastErr = null;
+        for (let attempt = 1; attempt <= 2; attempt++) {
+            const promptWithFix = lastErr ? `${userPrompt}\n\nИСПРАВЬ ОШИБКУ ПРЕДЫДУЩЕЙ ПОПЫТКИ: ${lastErr}` : userPrompt;
             try {
-                const res = await fetch('/api/training-stage', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'x-mentor-key': savedPass },
-                    body: JSON.stringify({ userData: cachedCardPlanData.profile, stageNumber: subIndex })
-                });
-                const d = await res.json();
-                if (d.success && d.trainerText) {
-                    cachedCardPlanData.trainingStages[String(subIndex)] = d.trainerText;
-                    bodyBox.textContent = d.trainerText;
-                } else {
-                    bodyBox.textContent = d.error || 'Не удалось загрузить этап.';
+                const raw = await askJsonAI(sys, promptWithFix, 6500);
+                if (typeof raw !== 'string' || !raw.trim()) throw new Error('Модель вернула пустой ответ.');
+                const cleaned = raw.trim()
+                    .replace(/^\uFEFF/, '')
+                    .replace(/^\x60{3}(?:json)?\s*/i, '')
+                    .replace(/\s*\x60{3}$/, '');
+                const firstBrace = cleaned.indexOf('{');
+                const lastBrace = cleaned.lastIndexOf('}');
+                if (firstBrace < 0 || lastBrace <= firstBrace) throw new Error('Ответ модели не содержит JSON-объект.');
+                const parsed = JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
+                if (validatorFn === validateTrainerJson && Array.isArray(parsed.workoutDays) && parsed.workoutDays.length > 3) {
+                    const overflowDays = parsed.workoutDays.slice(3);
+                    const overflowCardio = overflowDays.filter((day) =>
+                        /кардио|вынослив|восстанов|мобилит|растяжк/i.test(String(day?.dayTitle || '')) ||
+                        (Array.isArray(day?.exercises) && day.exercises.some((ex) =>
+                            /кардио|ходьб|велотренаж|эллипс|плаван|дыхательн/i.test(String(ex?.name || ''))))
+                    );
+                    if (overflowCardio.length) {
+                        const summary = overflowCardio.flatMap((day) => (day.exercises || []).map((ex) =>
+                            `${ex.name || 'Кардио-блок'}: ${ex.setsAndReps || 'дозировка по самочувствию'}; отдых: ${ex.rest || 'по необходимости'}`
+                        )).join('. ');
+                        parsed.cardioProtocol = `${parsed.cardioProtocol || ''} Дополнительный кардио-протокол: ${summary}`.trim();
+                    }
+                    parsed.workoutDays = parsed.workoutDays.slice(0, 3);
                 }
-            } catch (e) {
-                bodyBox.textContent = 'Ошибка сети при загрузке этапа.';
+                lastErr = validatorFn(parsed, safety, calculations);
+                if (!lastErr) return parsed;
+            } catch (error) {
+                lastErr = error.message || 'Не удалось разобрать JSON.';
             }
-            return;
         }
+        throw new Error(`Ошибка валидации программы: ${lastErr}`);
+    }
 
-        if (section === 'diet') {
-            subBar.style.display = 'flex';
-            subBar.innerHTML = Array.from({ length: 9 }, (_, i) => i + 1).map(wk => {
-                const active = Number(subIndex) === wk;
-                return `<button type="button" class="btn" style="padding:6px 9px;background:${active ? '#10b981' : '#0f172a'};border:1px solid #475569;font-size:12px;" onclick="renderCardPlanSection('diet', ${wk})">Нед. ${wk}</button>`;
-            }).join('');
+    const [trainerJson, dietEnergyJson] = await Promise.all([
+        runStage(trainerSys, validateTrainerJson),
+        runStage(dietEnergySys, validateDietAndEnergyJson)
+    ]);
 
-            const existing = cachedCardPlanData.weeklyDiets?.[String(subIndex)] || (subIndex === 1 ? cachedCardPlanData.plans?.diet : '');
-            if (existing) {
-                bodyBox.textContent = existing;
-                return;
-            }
-            bodyBox.textContent = `⏳ Формируем меню на Неделю ${subIndex} из 9 для участника...`;
-            try {
-                const res = await fetch('/api/diet-week', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'x-mentor-key': savedPass },
-                    body: JSON.stringify({ userData: cachedCardPlanData.profile, weekNumber: subIndex })
+    return {
+        plans: formatValidatedProgram(trainerJson, dietEnergyJson, disclaimer),
+        calculations,
+        safety
+    };
+}
+
+
+function detectUserRegion(userData) {
+    const lang = String(userData?.lang || 'ru').toLowerCase();
+    const info = String(userData?.additionalInfo || '').toLowerCase();
+    let regionName = 'Россия и страны СНГ';
+    let localFoods = 'гречка, овсянка, перловка, рис, картофель, курица, индейка, говядина, минтай, горбуша, треска, скумбрия, яйца, творог, кефир, сметана 10–15%, белокочанная и пекинская капуста, кабачок, морковь, свёкла, огурцы, томаты, яблоки, сезонные ягоды';
+
+    if (lang === 'kk' || /(казахстан|алматы|астана|шымкент)/i.test(info)) {
+        regionName = 'Казахстан и Центральная Азия';
+        localFoods = 'говядина, конина постная, курица, индейка, судак, сазан, гречка, рис, перловка, овсянка, творог, айран, кефир, кабачок, тыква, морковь, капуста, огурцы, томаты, яблоки';
+    } else if (lang === 'uz' || /(узбекистан|ташкент|самарканд)/i.test(info)) {
+        regionName = 'Узбекистан и Центральная Азия';
+        localFoods = 'говядина, курица, индейка, речная рыба, маш, нут, рис, гречка, овсянка, катык, творог, тыква, баклажан, кабачок, морковь, редька, томаты, огурцы, зелень, яблоки, гранат';
+    } else if (lang === 'tr' || /(турци|стамбул|анталия|turkey)/i.test(info)) {
+        regionName = 'Турция и Средиземноморье';
+        localFoods = 'курица, индейка, говядина, дорада, сибас, скумбрия, чечевица, нут, булгур, рис, йогурт натуральный, творожный сыр (лор), кабачок, баклажан, перец, томаты, огурцы, шпинат, оливки, яблоки, цитрусовые';
+    } else if (['de', 'fr', 'it', 'es', 'pt'].includes(lang) || /(герман|франц|итал|испан|европ|europe)/i.test(info)) {
+        regionName = 'Европа';
+        localFoods = 'курица, индейка, говядина, треска, хек, скумбрия, овсянка, бурый рис, цельнозерновая паста, чечевица, натуральный йогурт, творог/кварк, кабачок, морковь, капуста, томаты, огурцы, шпинат, яблоки, груши';
+    } else if (lang === 'en') {
+        regionName = 'Международный / англоязычный регион';
+        localFoods = 'chicken breast, turkey, lean beef, cod, salmon/mackerel, oats, brown rice, buckwheat, whole-wheat pasta, eggs, Greek yogurt, cottage cheese, zucchini, cabbage, carrots, cucumbers, tomatoes, green beans, apples, berries';
+    }
+
+    return `РЕГИОНАЛЬНАЯ АДАПТАЦИЯ ПРОДУКТОВ (${regionName}): подбирай привычные, недорогие и легко доступные в обычных магазинах этого региона продукты (${localFoods}). Для каждого продукта в корзине указывай равноценную замену 1:1 по весу из того же региона.`;
+}
+
+function validateWeeklyDietOnlyJson(de, safety) {
+    if (!de || !Array.isArray(de.mealPlan) || de.mealPlan.length !== 7) {
+        return 'Меню недели должно содержать ровно 7 дней (Понедельник — Воскресенье).';
+    }
+    const seenDays = new Set();
+    for (const day of de.mealPlan) {
+        if (!day || typeof day.day !== 'string' || !day.day.trim()) return 'У одного из дней меню отсутствует название.';
+        const dayKey = day.day.trim().toLowerCase();
+        if (seenDays.has(dayKey)) return `День меню "${day.day}" повторяется.`;
+        seenDays.add(dayKey);
+        const str = JSON.stringify(day).toLowerCase();
+        if (/(свинин|бекон|сало|свиной|pork|bacon)/i.test(str)) return 'В меню обнаружены продукты из свинины.';
+        if (['breakfast', 'lunch', 'dinner', 'snack'].some((key) => typeof day[key] !== 'string' || !day[key].trim())) {
+            return `В дне "${day.day}" не хватает приёмов пищи.`;
+        }
+    }
+    const russianWeek = ['понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота', 'воскресенье'];
+    const englishWeek = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+    if (![russianWeek, englishWeek].some((week) => week.every((day) => seenDays.has(day)))) {
+        return 'Меню должно содержать каждый день недели ровно один раз.';
+    }
+    if (!Array.isArray(de.shoppingList) || de.shoppingList.length < 6 ||
+        de.shoppingList.some((item) => !item || typeof item.product !== 'string' || !item.product.trim() || typeof item.amount !== 'string' || !item.amount.trim())) {
+        return 'Продуктовая корзина недели пуста или содержит неполные позиции.';
+    }
+    if (/(свинин|бекон|сало|свиной|pork|bacon)/i.test(JSON.stringify(de.shoppingList))) {
+        return 'В продуктовой корзине обнаружены продукты из свинины.';
+    }
+    if (/\b\d{1,2}[:.]\d{2}\b/.test(JSON.stringify(de.mealPlan))) {
+        return 'В меню недели запрещены конкретные часы (например, 8:00 или 19:00).';
+    }
+    return null;
+}
+
+async function generateWeeklyDietPlan({ askJsonAI, userData, userContext, langInstruction, weekNumber, previousDishes = [] }) {
+    const evalRes = evaluateHealthAndTargets(userData);
+    if (!evalRes.ok) throw new Error(evalRes.error);
+
+    const { safety, calculations } = evalRes;
+    const weekNum = Math.min(9, Math.max(1, parseInt(weekNumber, 10) || 2));
+    const regionHint = detectUserRegion(userData);
+    const systemDataSummary = JSON.stringify({ safety, calculations });
+
+    const cleanPrev = Array.isArray(previousDishes)
+        ? previousDishes.map((d) => String(d || '').trim()).filter(Boolean).slice(-60)
+        : [];
+
+    const sys = [
+        'Ты — специалист по доказательному питанию системы «Баланс тела». Не упоминай фамилии авторов и не используй канцеляризм «опорно-двигательного аппарата». Верни СТРОГО валидный JSON-объект без markdown-обёртки.',
+        langInstruction,
+        `Проверенные расчёты и медицинские флаги: ${systemDataSummary}`,
+        regionHint,
+        `ЗАДАЧА: Составь НОВОЕ меню на Неделю ${weekNum} из 9 (дни ${(weekNum - 1) * 7 + 1}–${weekNum * 7} программы) и продуктовую корзину на 7 дней.`,
+        cleanPrev.length > 0
+            ? `СТРОГИЙ ЗАПРЕТ ПОВТОРОВ БЛЮД: пользователь уже ел эти блюда в прошлые недели — НЕ повторяй их, придумай новые сочетания круп, белка, способов приготовления и овощей:\n- ${cleanPrev.join('\n- ')}`
+            : 'Обеспечь максимальное кулинарное разнообразие на все 7 дней без однотипных гарниров и овощей подряд.',
+        'Правила: Используй targetKcal из расчётов; если blockAutoDeficit=true — не назначай дефицит калорий. Исключи свинину, бекон, сало и деликатесы (киноа, кейл, спаржа). Брокколи — не чаще 1–2 раз в неделю, чередуй разные региональные овощи. В поле note каждой позиции shoppingList ОБЯЗАТЕЛЬНО указывай равноценную замену 1:1 по весу. Для яиц всегда указывай термическую готовность (вкрутую, «в мешочек», паровой омлет). В mealPlan КАТЕГОРИЧЕСКИ ЗАПРЕЩЕНЫ конкретные часы — только приёмы пищи без времени. Вес строго «продукт — X г/мл/шт.» с указанием сырой/готовый.',
+        'JSON-схема: { "weekSummary": "краткий фокус недели в 1–2 предложениях", "shoppingList": [ { "product": "string", "amount": "string", "note": "string" } ], "mealPlan": [ { "day": "Понедельник ... Воскресенье", "breakfast": "string", "lunch": "string", "dinner": "string", "snack": "string" } ] }'
+    ].join('\n');
+
+    const usr = `Составь меню на Неделю ${weekNum} из 9 (7 дней без повторов прошлых блюд) для профиля:\n\n${userContext}`;
+
+    let lastErr = null;
+    for (let attempt = 1; attempt <= 2; attempt++) {
+        const promptWithFix = lastErr ? `${usr}\n\nИСПРАВЬ ОШИБКУ ПРЕДЫДУЩЕЙ ПОПЫТКИ: ${lastErr}` : usr;
+        try {
+            const raw = await askJsonAI(sys, promptWithFix, 4500);
+            const cleaned = String(raw || '').trim()
+                .replace(/^\uFEFF/, '')
+                .replace(/^\x60{3}(?:json)?\s*/i, '')
+                .replace(/\s*\x60{3}$/, '');
+            const firstBrace = cleaned.indexOf('{');
+            const lastBrace = cleaned.lastIndexOf('}');
+            if (firstBrace < 0 || lastBrace <= firstBrace) throw new Error('Ответ модели не содержит JSON-объект.');
+            const parsed = JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
+            lastErr = validateWeeklyDietOnlyJson(parsed, safety);
+            if (!lastErr) {
+                const lines = [
+                    `📅 **Меню на Неделю ${weekNum} из 9** (Дни ${(weekNum - 1) * 7 + 1}–${weekNum * 7})`,
+                    parsed.weekSummary ? `${parsed.weekSummary}` : '',
+                    `3) 🛒 Продуктовая корзина на Неделю ${weekNum} (с заменами 1:1):`
+                ].filter(Boolean);
+                parsed.shoppingList.forEach((item) => {
+                    lines.push(`• ${item.product} — ${item.amount}${item.note ? ` (${item.note})` : ''}`);
                 });
-                const d = await res.json();
-                if (d.success && d.dietText) {
-                    cachedCardPlanData.weeklyDiets[String(subIndex)] = d.dietText;
-                    bodyBox.textContent = d.dietText;
-                } else {
-                    bodyBox.textContent = d.error || 'Не удалось загрузить неделю.';
-                }
-            } catch (e) {
-                bodyBox.textContent = 'Ошибка сети при загрузке недели.';
+                lines.push(`\n4) 🍽️ Меню на 7 дней (Неделя ${weekNum}):`);
+                parsed.mealPlan.forEach((m) => {
+                    lines.push(
+                        `\n📅 ${m.day}:\n` +
+                        `• Завтрак: ${m.breakfast}\n` +
+                        `• Обед: ${m.lunch}\n` +
+                        `• Ужин: ${m.dinner}\n` +
+                        `• Перекус: ${m.snack || 'По голоду'}`
+                    );
+                });
+                return {
+                    weekNumber: weekNum,
+                    dietText: lines.join('\n\n'),
+                    mealPlan: parsed.mealPlan,
+                    shoppingList: parsed.shoppingList
+                };
+            }
+        } catch (err) {
+            lastErr = err.message || 'Не удалось разобрать JSON недели.';
+        }
+    }
+    throw new Error(`Ошибка генерации меню недели ${weekNum}: ${lastErr}`);
+}
+
+function validateTrainerStageJson(tr, safety) {
+    if (!tr || !Array.isArray(tr.workoutDays) || tr.workoutDays.length !== 3) {
+        return 'Этап должен содержать ровно 3 тренировочных дня (День 1, День 2, День 3).';
+    }
+    if (typeof tr.stageFocus !== 'string' || tr.stageFocus.trim().length < 15) {
+        return 'Отсутствует описание задачи этапа (stageFocus).';
+    }
+    for (const day of tr.workoutDays) {
+        if (!day || typeof day.dayTitle !== 'string' || !Array.isArray(day.exercises) || day.exercises.length < 3 || day.exercises.length > 8) {
+            return `Некорректное количество упражнений в дне "${day?.dayTitle || ''}" (нужно от 3 до 8).`;
+        }
+        for (const ex of day.exercises) {
+            if (!ex || ['name', 'setsAndReps', 'rest', 'equipment', 'targetMuscle'].some((k) => typeof ex[k] !== 'string' || !ex[k].trim())) {
+                return 'В упражнении отсутствуют обязательные параметры нагрузки или инвентаря.';
+            }
+            const name = String(ex.name || '').toLowerCase();
+            if (/тяга\s+полотенц|имитаци/i.test(name)) return 'Обнаружено запрещённое упражнение с полотенцем.';
+            if ((safety.varicose || safety.spineOrJoints || safety.obesity) &&
+                /(прыжк|берпи|джампинг|плиометр|становая|приседания?\s+со\s+штангой|jump|burpee|deadlift)/i.test(name)) {
+                return `Обнаружено травмоопасное упражнение (${ex.name}) при указанных ограничениях.`;
+            }
+            if (typeof ex.technique !== 'string' || ex.technique.trim().length < 40) {
+                return `Не расписана подробная техника для упражнения: ${ex.name}`;
             }
         }
-    };
+    }
+    return null;
+}
 
-       window.collapseUserPlanInCard = function() {
-        const viewer = document.getElementById('uc-plan-viewer');
-        if (viewer) viewer.style.display = 'none';
-        const body = document.getElementById('uc-body');
-        if (body) body.scrollTop = 0;
-    };
+async function generateTrainingStagePlan({ askJsonAI, userData, userContext, langInstruction, stageNumber, previousExercises = [] }) {
+    const evalRes = evaluateHealthAndTargets(userData);
+    if (!evalRes.ok) throw new Error(evalRes.error);
 
-    window.clearSingleChat = async function() {
-        if (!selectedClientId) return;
-        if (!confirm('Очистить и удалить переписку с этим участником?')) return;
+    const { safety, calculations } = evalRes;
+    const stageNum = stageNumber === 3 ? 3 : 2;
+    const weeksLabel = stageNum === 2 ? 'Недели 4–6 (Дни 22–42)' : 'Недели 7–9 (Дни 43–60)';
+    const stageGoal = stageNum === 2
+        ? 'Смена углов проработки мышц, прорыв адаптации и плавное повышение объёма/интенсивности'
+        : 'Пик формы, детализация мышечного тонуса, выносливость и закрепление результата к 60-му дню';
+
+    const cleanPrev = Array.isArray(previousExercises)
+        ? previousExercises.map((e) => String(e || '').trim()).filter(Boolean).slice(-45)
+        : [];
+
+    const isFemale = userData?.gender === 'female';
+    const genderMethodRule = isFemale
+        ? 'МЕТОДИКА ДЛЯ ЖЕНЩИН (Женская система Вейдера + функциональные дополнения): прицельная проработка ягодичных мышц под новыми углами, внутренней и внешней поверхности бедра, линии талии и осанки в сочетании с глубоким кором, укреплением тазового дна, лёгкой аэробной динамикой (без прыжков при ограничениях) и обязательным финальным блоком стретчинга на гибкость в каждом тренировочном дне. Не назначай мужской бодибилдерский сплит («День груди/плеч»), если женщина прямо не указала «Набор мышечной массы».'
+        : 'МЕТОДИКА ДЛЯ МУЖЧИН (Классическая система Джо Вейдера): сплит на 3 дня (День 1: Ноги + Спина + Кор; День 2: Грудь + Плечи + Трицепс; День 3: Спина + Задняя дельта + Бицепс + Кор) со сменой углов воздействия на мышцы, приоритетом отстающих групп и контролем негативной фазы 2–3 сек.';
+
+    const sys = [
+        'Ты — персональный тренер системы «Баланс тела». Не упоминай фамилии авторов в тексте для пользователя и не используй канцеляризм «ОДА» (пиши «спина и суставы»). Верни СТРОГО валидный JSON-объект без markdown-обёртки.',
+        langInstruction,
+        `Проверенные расчёты и медицинские флаги: ${JSON.stringify({ safety, calculations })}`,
+        `ЗАДАЧА: Составь НОВЫЙ 3-дневный тренировочный комплекс на Этап ${stageNum} из 3 (${weeksLabel}). Фокус этапа: ${stageGoal}.`,
+        genderMethodRule,
+        'СПОРТИВНАЯ СПЕЦИАЛИЗАЦИЯ (если в анкете указан вид спорта — бокс, самбо, борьба, футбол, хоккей, теннис, бег, плавание и др.): обязательно учитывай специфику этого вида спорта и укрепляй целевые мышечные группы.',
+        cleanPrev.length > 0
+            ? `ОБНОВЛЕНИЕ УПРАЖНЕНИЙ: пользователь уже выполнял эти упражнения на прошлом этапе — замени их на другие эффективные варианты и углы под тот же инвентарь (${calculations.accessTrack}), чтобы мышцы получили новый стимул:\n- ${cleanPrev.join('\n- ')}`
+            : 'Подбери разнообразные, технически чёткие упражнения строго под доступный инвентарь.',
+        'БИОМЕХАНИКА БЕЗОПАСНОСТИ: 1) При болях в коленях или лишнем весе — полуприсед у стены только с углом 120–130° или подъём со стула (запрещён угол 90°). 2) При грыжах/болях в спине — пресс лёжа только с согнутыми в коленях ногами и подкладкой под плечи и голову на 10–15°. 3) Запрещены прыжки при варикозе/ожирении/спине и любые упражнения с полотенцем.',
+        'ЕДИНОЕ ОФОРМЛЕНИЕ ВСЕХ УПРАЖНЕНИЙ: каждое упражнение для любого пола оформляется как объект с полями name, setsAndReps, rest, equipment, targetMuscle, technique (не менее 40 символов: исходное положение, траектория, темп, дыхание).',
+        'JSON-схема: { "stageFocus": "краткое описание цели этапа и изменений в 2–3 предложениях", "warmup": "разминка 8–10 минут под этот этап", "workoutDays": [ { "dayTitle": "День 1", "exercises": [ { "name": "string", "setsAndReps": "string", "rest": "string", "equipment": "string", "targetMuscle": "string", "technique": "string" } ] }, { "dayTitle": "День 2", "exercises": [] }, { "dayTitle": "День 3", "exercises": [] } ] }'
+    ].join('\n');
+
+    const usr = `Составь 3-дневный комплекс упражнений на Этап ${stageNum} (${weeksLabel}) для профиля:\n\n${userContext}`;
+
+    let lastErr = null;
+    for (let attempt = 1; attempt <= 2; attempt++) {
+        const promptWithFix = lastErr ? `${usr}\n\nИСПРАВЬ ОШИБКУ ПРЕДЫДУЩЕЙ ПОПЫТКИ: ${lastErr}` : usr;
         try {
-            const res = await fetch('/api/mentor/clear-chats', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ password: savedPass, clientId: selectedClientId })
-            });
-            const data = await res.json();
-            if (data.success) {
-                selectedClientId = null;
-                layoutEl.classList.remove('mobile-chat-open');
-                await loadChats();
-                renderActiveChat();
-            }
-        } catch (e) {}
-    };
-
-    window.loadUserPlanInCard = async function(clientId) {
-
-        const viewer = document.getElementById('uc-plan-viewer');
-        if (!viewer) return;
-        viewer.style.display = 'block';
-        viewer.style.whiteSpace = 'normal';
-        viewer.innerHTML = '⏳ Загружаем весь 60-дневный цикл участника...';
-        try {
-            const res = await fetch('/api/mentor/user-plan', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ password: savedPass, clientId })
-            });
-            const data = await res.json();
-            if (!data.success) {
-                viewer.textContent = data.error || 'Не удалось загрузить программу';
-                return;
-            }
-            cachedCardPlanData = data;
-            const curWeek = Math.min(9, Math.max(1, Math.ceil((data.dayNumber || 1) / 7)));
-            const curStage = curWeek <= 3 ? 1 : (curWeek <= 6 ? 2 : 3);
-
-            viewer.innerHTML = `
-                <div style="position:sticky;top:-14px;z-index:10;background:#1e293b;padding:8px 0;margin:-8px 0 8px;border-bottom:1px solid #334155;">
-                    <div style="display:flex;justify-content:flex-end;margin-bottom:6px;">
-                        <button type="button" class="btn" style="background:#334155;border:1px solid #64748b;padding:5px 12px;font-size:12px;" onclick="collapseUserPlanInCard()">▲ Свернуть</button>
-                    </div>
-                    <div style="display:grid;grid-template-columns:repeat(3, 1fr);gap:6px;margin-bottom:6px;">
-                        <button type="button" id="uc-tab-fitness" class="btn" style="padding:9px 6px;" onclick="renderCardPlanSection('fitness', ${curStage})">🏋️ Фитнес</button>
-                        <button type="button" id="uc-tab-diet" class="btn" style="padding:9px 6px;" onclick="renderCardPlanSection('diet', ${curWeek})">🥗 Диета</button>
-                        <button type="button" id="uc-tab-rest" class="btn" style="padding:9px 6px;" onclick="renderCardPlanSection('rest', 1)">⚡ Отдых</button>
-                    </div>
-                    <div id="uc-sec-subbar" style="display:flex;flex-wrap:wrap;gap:5px;"></div>
-                </div>
-                <div id="uc-sec-content" style="white-space:pre-wrap;line-height:1.55;font-size:13.5px;color:#f1f5f9;"></div>
-            `;
-
-            renderCardPlanSection('fitness', curStage);
-        } catch (e) {
-            viewer.textContent = 'Ошибка сети при загрузке программы';
-        }
-    };
-
-
-    if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.addEventListener('message', (ev) => {
-            if (ev.data?.type === 'OPEN_PUSH_URL' && ev.data?.url) {
-                const u = new URL(ev.data.url, window.location.origin);
-                const chatCid = u.searchParams.get('openChat');
-                const userCid = u.searchParams.get('openUser');
-                if (chatCid) {
-                    loadChats().then(() => {
-                        selectedClientId = chatCid;
-                        setAdminTab('chats');
-                        layoutEl.classList.add('mobile-chat-open');
-                        renderUserList();
-                        renderActiveChat();
+            const raw = await askJsonAI(sys, promptWithFix, 4800);
+            const cleaned = String(raw || '').trim()
+                .replace(/^\uFEFF/, '')
+                .replace(/^\x60{3}(?:json)?\s*/i, '')
+                .replace(/\s*\x60{3}$/, '');
+            const firstBrace = cleaned.indexOf('{');
+            const lastBrace = cleaned.lastIndexOf('}');
+            if (firstBrace < 0 || lastBrace <= firstBrace) throw new Error('Ответ модели не содержит JSON-объект.');
+            const parsed = JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
+            lastErr = validateTrainerStageJson(parsed, safety);
+            if (!lastErr) {
+                const lines = [
+                    `1) 🎯 Фокус Этапа ${stageNum} из 3 (${weeksLabel}):\n${parsed.stageFocus}`,
+                    `3) Разминка (8–10 мин):\n${parsed.warmup || 'Суставная разминка сверху вниз и плавный разогрев целевых мышц.'}`,
+                    `4) Каркас тренировочного цикла (Этап ${stageNum} • ${weeksLabel}):`
+                ];
+                parsed.workoutDays.forEach((d, idx) => {
+                    lines.push(`\n🔹 ${d.dayTitle || `День ${idx + 1}`}:`);
+                    d.exercises.forEach((ex, i) => {
+                        lines.push(
+                            `${i + 1}. ${ex.name} — ${ex.setsAndReps} | Отдых: ${ex.rest} | Инвентарь: ${ex.equipment} | Группа: ${ex.targetMuscle}\n` +
+                            `   Техника и дыхание: ${ex.technique}`
+                        );
                     });
-                } else if (userCid) {
-                    setAdminTab('users');
-                    loadUsersStats().then(() => openUserCardModal(userCid));
-                }
+                });
+                return {
+                    stageNumber: stageNum,
+                    trainerText: lines.join('\n\n')
+                };
             }
-        });
+        } catch (err) {
+            lastErr = err.message || 'Не удалось разобрать JSON тренировочного этапа.';
+        }
     }
+    throw new Error(`Ошибка генерации тренировочного Этапа ${stageNum}: ${lastErr}`);
+}
 
-    if (!savedPass && localStorage.getItem('bt_papa_key')) {
+function calculatePulseZone(restingHr, maxHeartRate) {
+    const rest = Number(restingHr);
+    const max = Number(maxHeartRate);
+    // Karvonen requires measured resting and maximum heart rates; do not infer max HR from age.
+    if (!Number.isFinite(rest) || rest < 40 || rest > 100 ||
+        !Number.isFinite(max) || max < 80 || max > 230 || max <= rest + 20) return null;
+    const low = Math.round((max - rest) * 0.60 + rest);
+    const high = Math.round((max - rest) * 0.70 + rest);
+    return `${low}–${high} уд/мин (зона умеренной интенсивности 60–70%, по Карвонену)`;
+}
 
-        savedPass = localStorage.getItem('bt_papa_key');
-    }
-
-    if (savedPass) {
-        const params = new URLSearchParams(window.location.search);
-        const openChatCid = params.get('openChat');
-        const openUserCid = params.get('openUser');
-        if (openUserCid) {
-            const cleanUrl = new URL(window.location.href);
-            cleanUrl.searchParams.delete('openUser');
-            window.history.replaceState({}, '', cleanUrl.toString());
-            loadChats().then(() => {
-                setAdminTab('users');
-                loadUsersStats().then(() => openUserCardModal(openUserCid));
-            });
-        } else
+module.exports = { generateValidatedProgram, generateWeeklyDietPlan, generateTrainingStagePlan, evaluateHealthAndTargets, calculatePulseZone };
 
 
-        loadChats().then(() => {
-            if (openChatCid) {
-                const cleanUrl = new URL(window.location.href);
-                cleanUrl.searchParams.delete('openChat');
-                window.history.replaceState({}, '', cleanUrl.toString());
-                selectedClientId = openChatCid;
-                setAdminTab('chats');
-                layoutEl.classList.add('mobile-chat-open');
-                renderUserList();
-                renderActiveChat();
-            } else {
-                setAdminTab('users');
-            }
-        });
-    }
-</script>
 
-</body>
-</html>
