@@ -4178,139 +4178,104 @@ if (shouldInvalidatePlanCache) {
                 });
 
                 (function initMainScreenAudioPlayer() {
-                    const TRACKS = {
-                        power: [
-                            { title: 'Силовой драйв • Трек 1', src: '/power-1.mp3' },
-                            { title: 'Силовой драйв • Трек 2', src: '/power-2.mp3' },
-                            { title: 'Силовой драйв • Трек 3', src: '/power-3.mp3' },
-                            { title: 'Силовой драйв • Трек 4', src: '/power-4.mp3' }
-                        ],
-                        cardio: [
-                            { title: 'Кардио ритм • Трек 1', src: '/cardio-1.mp3' },
-                            { title: 'Кардио ритм • Трек 2', src: '/cardio-2.mp3' },
-                            { title: 'Кардио ритм • Трек 3', src: '/cardio-3.mp3' },
-                            { title: 'Кардио ритм • Трек 4', src: '/cardio-4.mp3' }
-                        ],
-                        relax: [
-                            { title: 'Разминка и баланс • Трек 1', src: '/relax-1.mp3' },
-                            { title: 'Разминка и баланс • Трек 2', src: '/relax-2.mp3' }
-                        ]
-                    };
+                    const PLAYLIST = [
+                        { title: 'Трек 1 из 10', src: '/power-1.mp3' },
+                        { title: 'Трек 2 из 10', src: '/power-2.mp3' },
+                        { title: 'Трек 3 из 10', src: '/power-3.mp3' },
+                        { title: 'Трек 4 из 10', src: '/power-4.mp3' },
+                        { title: 'Трек 5 из 10', src: '/cardio-1.mp3' },
+                        { title: 'Трек 6 из 10', src: '/cardio-2.mp3' },
+                        { title: 'Трек 7 из 10', src: '/cardio-3.mp3' },
+                        { title: 'Трек 8 из 10', src: '/cardio-4.mp3' },
+                        { title: 'Трек 9 из 10', src: '/relax-1.mp3' },
+                        { title: 'Трек 10 из 10', src: '/relax-2.mp3' }
+                    ];
 
                     if (!window._btAudioEl) {
                         window._btAudioEl = new Audio();
                         window._btAudioEl.preload = 'none';
                     }
                     const audio = window._btAudioEl;
-                    let curStyle = localStorage.getItem('bt_wp_style') || 'power';
                     let curIdx = Number(localStorage.getItem('bt_wp_idx') || 0);
+                    if (curIdx < 0 || curIdx >= PLAYLIST.length) curIdx = 0;
                     let repeatOne = localStorage.getItem('bt_wp_repeat_one') === '1';
 
                     const titleEl = document.getElementById('main-wp-title');
-                    const statusEl = document.getElementById('main-wp-status');
                     const playBtn = document.getElementById('main-wp-play');
                     const stopBtn = document.getElementById('main-wp-stop');
                     const nextBtn = document.getElementById('main-wp-next');
                     const repBtn = document.getElementById('main-wp-repeat');
-                    const styleBtns = document.querySelectorAll('.main-wp-style');
 
                     function renderUI() {
-                        const list = TRACKS[curStyle] || TRACKS.power;
-                        if (curIdx >= list.length) curIdx = 0;
-                        const track = list[curIdx];
-                        const isGold = document.body.classList.contains('theme-royal-gold');
-
+                        const track = PLAYLIST[curIdx] || PLAYLIST[0];
                         if (titleEl) titleEl.textContent = '🎵 ' + track.title;
                         if (playBtn) playBtn.textContent = audio.paused ? '▶️' : '⏸️';
-                        if (statusEl) statusEl.textContent = audio.paused ? 'Пауза' : 'Играет';
-                        if (repBtn) {
-                            repBtn.textContent = repeatOne ? '🔂 1' : '🔁';
-                            repBtn.style.setProperty('border', repeatOne ? '2px solid #fbbf24' : '', 'important');
-                        }
-                        styleBtns.forEach((btn) => {
-                            const active = btn.dataset.style === curStyle;
-                            btn.style.setProperty('border', active ? (isGold ? '2px solid #fff7cc' : '2px solid #ffffff') : '', 'important');
-                            btn.style.setProperty('box-shadow', active ? (isGold ? '0 0 12px rgba(255, 230, 140, 0.45)' : '0 0 12px rgba(56, 189, 248, 0.45)') : '', 'important');
-                        });
+                        if (repBtn) repBtn.textContent = repeatOne ? '🔂' : '🔁';
                     }
 
-                    function loadAndPlay(autoPlay = true) {
-                        const list = TRACKS[curStyle] || TRACKS.power;
-                        if (curIdx >= list.length) curIdx = 0;
-                        const track = list[curIdx];
-                        localStorage.setItem('bt_wp_style', curStyle);
+                    function playCurrent() {
+                        const track = PLAYLIST[curIdx] || PLAYLIST[0];
                         localStorage.setItem('bt_wp_idx', String(curIdx));
-                        if (!audio.src.endsWith(track.src)) {
-                            audio.src = track.src;
-                        }
-                        if (autoPlay) {
-                            if (statusEl) statusEl.textContent = 'Загрузка...';
-                            audio.play().catch(() => {
-                                showToast('Не удалось воспроизвести трек: ' + track.src, true);
+                        audio.src = track.src;
+                        audio.load();
+                        renderUI();
+                        const p = audio.play();
+                        if (p && typeof p.catch === 'function') {
+                            p.catch((err) => {
+                                renderUI();
+                                showToast('Файл не найден: ' + track.src, true);
                             });
                         }
-                        renderUI();
                     }
 
-                    audio.addEventListener('ended', () => {
+                    audio.onended = () => {
                         if (repeatOne) {
                             audio.currentTime = 0;
                             audio.play().catch(() => {});
                         } else {
-                            const list = TRACKS[curStyle] || TRACKS.power;
-                            curIdx = (curIdx + 1) % list.length;
-                            loadAndPlay(true);
+                            curIdx = (curIdx + 1) % PLAYLIST.length;
+                            playCurrent();
                         }
-                    });
-                    audio.addEventListener('play', renderUI);
-                    audio.addEventListener('pause', renderUI);
+                    };
+                    audio.onplay = renderUI;
+                    audio.onpause = renderUI;
 
-                    styleBtns.forEach((btn) => {
-                        btn.addEventListener('click', () => {
-                            curStyle = btn.dataset.style || 'power';
-                            curIdx = 0;
-                            loadAndPlay(true);
-                        });
-                    });
-
-                    playBtn?.addEventListener('click', () => {
+                    playBtn?.addEventListener('click', (e) => {
+                        e.stopPropagation();
                         if (!audio.getAttribute('src')) {
-                            loadAndPlay(true);
+                            playCurrent();
                         } else if (audio.paused) {
-                            audio.play().catch(() => {});
+                            audio.play().catch(() => playCurrent());
                         } else {
                             audio.pause();
                         }
                     });
 
-                    stopBtn?.addEventListener('click', () => {
+                    stopBtn?.addEventListener('click', (e) => {
+                        e.stopPropagation();
                         audio.pause();
                         audio.currentTime = 0;
                         audio.removeAttribute('src');
                         audio.load();
                         renderUI();
-                        if (statusEl) statusEl.textContent = 'Остановлено';
                     });
 
-
-                    nextBtn?.addEventListener('click', () => {
-                        const list = TRACKS[curStyle] || TRACKS.power;
-                        curIdx = (curIdx + 1) % list.length;
-                        loadAndPlay(true);
+                    nextBtn?.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        curIdx = (curIdx + 1) % PLAYLIST.length;
+                        playCurrent();
                     });
 
-                    repBtn?.addEventListener('click', () => {
+                    repBtn?.addEventListener('click', (e) => {
+                        e.stopPropagation();
                         repeatOne = !repeatOne;
                         localStorage.setItem('bt_wp_repeat_one', repeatOne ? '1' : '0');
                         renderUI();
                     });
 
-                    document.querySelectorAll('input[name="test-gender"]').forEach((r) => {
-                        r.addEventListener('change', renderUI);
-                    });
-
                     renderUI();
                 })();
+
 
 
 
