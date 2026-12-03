@@ -115,9 +115,10 @@ body.theme-royal-gold .form-section img {
     padding-bottom: 12px !important;
 }
 
-#active-day-view > div:first-child {
+#active-day-view > div:first-of-type {
     margin-bottom: 52px !important;
 }
+
 
 #programs-60-box {
     margin-top: auto !important;
