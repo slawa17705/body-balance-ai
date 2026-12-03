@@ -3394,17 +3394,22 @@ if (shouldInvalidatePlanCache) {
 
                 function getSavedPlansMap() {
                     const map = {};
+                    const curKey = getPlanProfileKey(getFormData());
                     ['trainer', 'diet', 'energy'].forEach((k) => {
                         const raw = localStorage.getItem('bt_res_' + k);
                         if (raw) {
                             try {
                                 const parsed = JSON.parse(raw);
-                                if (parsed && parsed.text && parsed.version === Number(CLIENT_PLAN_VERSION) && parsed.profileKey === getPlanProfileKey(getFormData())) map[k] = parsed;
+                                if (parsed && parsed.text && parsed.version === Number(CLIENT_PLAN_VERSION) &&
+                                    (parsed.serverRestored || parsed.profileKey === curKey)) {
+                                    map[k] = parsed;
+                                }
                             } catch (e) { }
                         }
                     });
                     return map;
                 }
+
 
                 function getCycleDayNumber() {
                     const plans = getSavedPlansMap();
@@ -5185,6 +5190,7 @@ if (shouldInvalidatePlanCache) {
                             if (data.profile) {
                                 localStorage.setItem('bt_user_profile', JSON.stringify(data.profile));
                                 restoreUserProfileFromStorage();
+                                saveUserProfileToStorage();
                                 applyGenderTheme();
                             }
                             const startTs = Number(data.cycleStart) || Date.now();
@@ -5198,14 +5204,17 @@ if (shouldInvalidatePlanCache) {
                                             text: data.plans[k],
                                             time: startTs,
                                             version: Number(CLIENT_PLAN_VERSION),
-                                            profileKey: pKey
+                                            profileKey: pKey,
+                                            serverRestored: true
                                         }));
                                     }
                                 });
                             }
+                            forceFormMode = false;
                             renderArchive();
                             renderCheckinGrid();
                             refreshMainScreenMode();
+
                         }
 
                     } catch (e) {}
@@ -5543,53 +5552,8 @@ footer a, .footer a, [class*="footer"] a {
     setInterval(checkNewMentorMessages, 30000);
 })();
 </script>
-<script>
-(function initCommercialShield() {
-    if (localStorage.getItem('bt_papa_key') || localStorage.getItem('bt_mentor_pass')) return;
-
-    document.addEventListener('contextmenu', function (e) {
-        e.preventDefault();
-    }, true);
-
-    document.addEventListener('dragstart', function (e) {
-        e.preventDefault();
-    }, true);
-
-    document.addEventListener('keydown', function (e) {
-        const key = String(e.key || '').toUpperCase();
-        const ctrl = e.ctrlKey || e.metaKey;
-        if (
-            key === 'F12' ||
-            (ctrl && e.shiftKey && ['I', 'J', 'C', 'K'].includes(key)) ||
-            (ctrl && ['U', 'S'].includes(key))
-        ) {
-            e.preventDefault();
-            e.stopPropagation();
-            return false;
-        }
-    }, true);
-
-    let shieldLocked = false;
-    function showShieldOverlay() {
-        if (shieldLocked) return;
-        shieldLocked = true;
-        document.body.innerHTML = '<div style="position:fixed;inset:0;background:#020617;color:#f8fafc;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:system-ui,sans-serif;z-index:999999;"><div style="font-size:38px;margin-bottom:12px;">🔒</div><div style="font-size:18px;font-weight:800;margin-bottom:8px;">Защищённый режим приложения «Баланс тела»</div><div style="font-size:14px;color:#94a3b8;max-width:360px;">Закройте панель разработчика и обновите страницу для продолжения работы.</div></div>';
-    }
-    const isMobileTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '');
-    if (!isMobileTouch) {
-        setInterval(function () {
-            if (localStorage.getItem('bt_papa_key') || localStorage.getItem('bt_mentor_pass')) return;
-            const widthDiff = window.outerWidth - window.innerWidth > 220;
-            const heightDiff = window.outerHeight - window.innerHeight > 220;
-            if (widthDiff || heightDiff) {
-                showShieldOverlay();
-            }
-        }, 1000);
-    }
-
-})();
-</script>
 </body>
+
 
 
 </html>
