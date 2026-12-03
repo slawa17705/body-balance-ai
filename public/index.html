@@ -1082,6 +1082,14 @@
             <button type="button" class="drawer-close" id="drawer-close">&times;</button>
         </div>
 
+        <div id="drawer-admin-return-card" class="drawer-card" style="display: none; border-color: #f59e0b;">
+            <div style="font-size: 12px; font-weight: 700; color: #fde68a; margin-bottom: 6px;">🧪 Активен тестовый режим юзера</div>
+            <button type="button" id="back-to-admin-cabinet-btn" class="drawer-btn" style="margin: 0; font-weight: 700; justify-content: center;">
+                👑 Вернуться в кабинет админа
+            </button>
+        </div>
+
+
         <!-- 1. Язык -->
         <div class="drawer-card">
             <h4 id="lbl-lang">🌐 Язык / Language</h4>
@@ -1192,13 +1200,8 @@
 
 
 
-            <!-- ПЛАШКА ВОЗВРАТА В КАБИНЕТ АДМИНИСТРАТОРА (видна только в тестовом режиме юзера) -->
-            <div id="admin-test-banner" style="display: none; margin-bottom: 12px; padding: 4px 2px; background: transparent; border: none; align-items: center; justify-content: space-between; gap: 8px;">
-                <span style="font-size: 13px; font-weight: 700; color: #fde68a;">🧪 Режим юзера</span>
-                <button type="button" id="back-to-admin-cabinet-btn" class="drawer-btn" style="width: auto; margin: 0; padding: 6px 12px; font-size: 12px; font-weight: 700;">
-                    👑 В кабинет админа
-                </button>
-            </div>
+            <div id="admin-test-banner" style="display: none !important;"></div>
+
 
 
             <!-- КАБИНЕТ АДМИНИСТРАТОРА -->
@@ -3518,7 +3521,9 @@ if (shouldInvalidatePlanCache) {
 
                     if (adminView) adminView.style.display = 'none';
 
-                    if (adminTestBanner) adminTestBanner.style.display = (isVerifiedAdmin && adminUserTestMode) ? 'flex' : 'none';
+                                        const drawerAdminCard = document.getElementById('drawer-admin-return-card');
+                    if (drawerAdminCard) drawerAdminCard.style.display = (isVerifiedAdmin && adminUserTestMode) ? 'block' : 'none';
+
 
                     const activeHeaderLogo = document.getElementById('active-header-logo');
                     if (!hasPlans || forceFormMode) {
