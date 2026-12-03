@@ -46,7 +46,6 @@
     margin-left: 8px !important;
 }
 
-
 #questionnaire-view {
     flex: 1 !important;
     display: flex !important;
@@ -90,8 +89,7 @@
 #active-day-view #open-today-plan-btn,
 #active-day-view #open-gym-finder-btn,
 #active-day-view #open-vip-chat-btn,
-#active-day-view .today-check-pill,
-#active-day-view #main-workout-player {
+#active-day-view .today-check-pill {
     height: 52px !important;
     min-height: 52px !important;
     max-height: 52px !important;
@@ -99,7 +97,6 @@
     font-size: 15px !important;
     box-sizing: border-box !important;
 }
-
 
 #questionnaire-view .radio-title {
     font-size: 17px !important;
@@ -122,12 +119,10 @@ body.theme-royal-gold .form-section img {
     filter: sepia(100%) saturate(460%) hue-rotate(6deg) brightness(1.02) contrast(1.08) drop-shadow(0 6px 18px rgba(69, 42, 1, 0.55)) !important;
 }
 
-/* Фон карточки на полтона светлее для более мягкого контраста */
 body:not(.theme-royal-gold) .form-section {
     background: linear-gradient(180deg, #1b3158 0%, #152747 100%) !important;
 }
 
-/* Крупный логотип в шапке активного дня на ПК и миниатюрная плашка тарифа 18px */
 #active-header-logo {
     width: 72px !important;
     height: 72px !important;
@@ -160,7 +155,6 @@ body:not(.theme-royal-gold) .form-section {
     flex-shrink: 0 !important;
 }
 
-/* Все 4 кнопки внутри «Мои программы (60 дней)» — единой высоты 52px как остальные кнопки */
 #programs-60-box .drawer-btn,
 #programs-60-box #open-shopping-btn {
     height: 52px !important;
@@ -178,7 +172,6 @@ body:not(.theme-royal-gold) .form-section {
     gap: 8px !important;
 }
 
-/* Раскладка активного дня на ПК: цитата сверху, 60 дней выше центра, залы и чат у нижнего края */
 #active-day-view {
     flex: 1 !important;
     display: flex !important;
@@ -196,7 +189,6 @@ body:not(.theme-royal-gold) .form-section {
     margin-bottom: auto !important;
 }
 
-
 #programs-60-box #lbl-archive {
     margin-bottom: 2px !important;
 }
@@ -209,6 +201,7 @@ body:not(.theme-royal-gold) .form-section {
     margin-top: 0 !important;
     margin-bottom: 8px !important;
 }
+
 /* ==================== 2. ПЛАНШЕТЫ (601px — 900px) ==================== */
 @media (max-width: 900px) and (min-width: 601px) {
     .container,
@@ -232,14 +225,12 @@ body:not(.theme-royal-gold) .form-section {
     #active-day-view #open-today-plan-btn,
     #active-day-view #open-gym-finder-btn,
     #active-day-view #open-vip-chat-btn,
-    #active-day-view .today-check-pill,
-    #active-day-view #main-workout-player {
+    #active-day-view .today-check-pill {
         height: 40px !important;
         min-height: 40px !important;
         max-height: 40px !important;
         font-size: 14.5px !important;
     }
-
     #questionnaire-view .radio-title {
         font-size: 16.5px !important;
     }
@@ -249,7 +240,7 @@ body:not(.theme-royal-gold) .form-section {
     }
 }
 
-/* ==================== 3. СТАНДАРТНЫЕ И КРУПНЫЕ СМАРТФОНЫ (376px — 600px) ==================== */
+/* ==================== 3. СТАНДАРТНЫЕ СМАРТФОНЫ (376px — 600px) ==================== */
 @media (max-width: 600px) {
     .container,
     .seo-guide {
@@ -282,7 +273,6 @@ body:not(.theme-royal-gold) .form-section {
         margin-top: auto !important;
         margin-bottom: auto !important;
     }
-
     #programs-60-box #archive-list {
         gap: 5px !important;
     }
@@ -354,15 +344,14 @@ body:not(.theme-royal-gold) .form-section {
     #active-day-view #open-today-plan-btn,
     #active-day-view #open-gym-finder-btn,
     #active-day-view #open-vip-chat-btn,
-    #active-day-view .today-check-pill,
-    #active-day-view #main-workout-player {
+    #active-day-view .today-check-pill {
+        
         height: 38px !important;
         min-height: 38px !important;
         max-height: 38px !important;
         padding: 0 8px !important;
         font-size: 13px !important;
     }
-
     #questionnaire-view .radio-title {
         font-size: 14px !important;
     }
@@ -426,15 +415,13 @@ body:not(.theme-royal-gold) .form-section {
     #active-day-view #open-today-plan-btn,
     #active-day-view #open-gym-finder-btn,
     #active-day-view #open-vip-chat-btn,
-    #active-day-view .today-check-pill,
-    #active-day-view #main-workout-player {
+    #active-day-view .today-check-pill {
         height: 36px !important;
         min-height: 36px !important;
         max-height: 36px !important;
         padding: 0 6px !important;
         font-size: 12px !important;
     }
-
     #questionnaire-view .radio-title {
         font-size: 11px !important;
     }
@@ -445,5 +432,23 @@ body:not(.theme-royal-gold) .form-section {
         height: 82px !important;
         min-height: 82px !important;
         max-height: 82px !important;
+    }
+}
+
+/* ==================== 5. КРУПНЫЕ СМАРТФОНЫ (iPhone 12/13/14/15/16 Pro Max и аналоги от 410px ширины и 760px высоты) ==================== */
+@media (min-width: 410px) and (max-width: 600px) and (min-height: 760px) {
+    body #questionnaire-view input[type="text"],
+    body #questionnaire-view input[type="number"],
+    body #questionnaire-view select,
+    body #questionnaire-view .radio-content,
+    body #questionnaire-view #trainer-btn,
+    body #active-day-view #open-today-plan-btn,
+    body #active-day-view #open-gym-finder-btn,
+    body #active-day-view #open-vip-chat-btn,
+    body #active-day-view .today-check-pill {
+        height: 54px !important;
+        min-height: 54px !important;
+        max-height: 54px !important;
+        font-size: 16.5px !important;
     }
 }
