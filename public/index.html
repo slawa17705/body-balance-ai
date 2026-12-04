@@ -4553,9 +4553,15 @@ if (shouldInvalidatePlanCache) {
                     let curIdx = Math.max(0, Math.min(PLAYLIST.length - 1, Number(localStorage.getItem('bt_wp_idx') || 0)));
                     let repeatOne = localStorage.getItem('bt_wp_repeat_one') === '1';
 
-                    const audio = new Audio();
-                    audio.preload = 'none';
-                    audio.playsInline = true;
+                    const channels = [new Audio(), new Audio()];
+                    channels.forEach((ch) => {
+                        ch.preload = 'none';
+                        ch.playsInline = true;
+                        ch.setAttribute('playsinline', '');
+                    });
+                    let activeChIdx = 0;
+                    const getActiveAudio = () => channels[activeChIdx];
+                    const getStandbyAudio = () => channels[1 - activeChIdx];
 
                     const playerWrap = document.getElementById('main-workout-player');
                     const playBtn = document.getElementById('main-wp-play');
@@ -4567,9 +4573,53 @@ if (shouldInvalidatePlanCache) {
                     let isFastRate = false;
                     let nextClickTimer = null;
 
+                    function syncMediaSessionPosition() {
+                        if (!('mediaSession' in navigator) || typeof navigator.mediaSession.setPositionState !== 'function') return;
+                        const a = getActiveAudio();
+                        if (!a || !isFinite(a.duration) || a.duration <= 0) return;
+                        try {
+                            navigator.mediaSession.setPositionState({
+                                duration: a.duration,
+                                playbackRate: a.playbackRate || 1.0,
+                                position: Math.min(a.duration, Math.max(0, a.currentTime || 0))
+                            });
+                        } catch (e) {}
+                    }
+
+                    function updateMediaSessionMetadata() {
+                        if (!('mediaSession' in navigator)) return;
+                        const track = PLAYLIST[curIdx] || PLAYLIST[0];
+                        const a = getActiveAudio();
+                        const isPlaying = !a.paused && Boolean(a.getAttribute('src'));
+                        try {
+                            navigator.mediaSession.metadata = new MediaMetadata({
+                                title: track.title,
+                                artist: 'Баланс Тела AI',
+                                album: 'Тренировка 60 дней',
+                                artwork: [{ src: 'https://balans-tela.ru', sizes: '512x512', type: 'image/png' }]
+                            });
+                            navigator.mediaSession.playbackState = isPlaying ? 'playing' : 'paused';
+                        } catch (e) {}
+                        syncMediaSessionPosition();
+                    }
+
+                    function preloadNextChannel() {
+                        const nextIdx = repeatOne ? curIdx : (curIdx + 1) % PLAYLIST.length;
+                        const nextTrack = PLAYLIST[nextIdx] || PLAYLIST[0];
+                        const standby = getStandbyAudio();
+                        standby.pause();
+                        standby.currentTime = 0;
+                        standby.preload = 'auto';
+                        if (standby.getAttribute('src') !== nextTrack.src) {
+                            standby.src = nextTrack.src;
+                            standby.load();
+                        }
+                    }
+
                     function renderUI() {
-                        const isPlaying = !audio.paused && Boolean(audio.getAttribute('src'));
-                        audio.playbackRate = isFastRate ? 1.25 : 1.0;
+                        const a = getActiveAudio();
+                        const isPlaying = !a.paused && Boolean(a.getAttribute('src'));
+                        a.playbackRate = isFastRate ? 1.25 : 1.0;
                         if (playerWrap) playerWrap.classList.toggle('is-playing', isPlaying);
                         if (iconPlay) iconPlay.style.display = isPlaying ? 'none' : 'block';
                         if (iconPause) iconPause.style.display = isPlaying ? 'block' : 'none';
@@ -4581,7 +4631,9 @@ if (shouldInvalidatePlanCache) {
                             nextBtn.classList.toggle('is-fast-on', isFastRate);
                             nextBtn.setAttribute('aria-pressed', String(isFastRate));
                         }
+                        updateMediaSessionMetadata();
                     }
+
 
                     let failedAttempts = 0;
                     function skipBrokenTrack() {
@@ -5094,6 +5146,14 @@ if (shouldInvalidatePlanCache) {
                     const data = await res.json();
                     if (data.success) {
                         renderVipMessages(data.messages);
+                        if (Array.isArray(data.messages) && data.messages.some((m) => m.sender === 'mentor' && m.status !== 'read')) {
+                            fetch('/api/' + 'vip-read', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: '{}'
+                            }).catch(() => {});
+                        }
+
                         const trialBanner = document.getElementById('vip-trial-banner');
                         const paywallBox = document.getElementById('vip-paywall-box');
                         const inputRow = document.getElementById('vip-chat-input')?.parentElement;
