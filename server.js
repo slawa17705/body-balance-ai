@@ -307,6 +307,10 @@ function upsertUserMeta(req, extra = {}) {
             if (extra.deviceApp) {
                 prev.deviceApp = String(extra.deviceApp).trim().slice(0, 60);
             }
+            if (extra.hwHash) {
+                prev.hwHash = String(extra.hwHash).trim().slice(0, 32);
+            }
+
 
             if (extra.planKey) prev.lastPlanKey = extra.planKey;
             if (extra.hasProgram) {
@@ -1977,10 +1981,28 @@ app.post('/api/restore-plan', (req, res) => {
         // 2. Поиск по аппаратному слепку любого гаджета (iPhone, Android, ПК)
         if (!matched && hwHash) {
             const candidates = Object.values(profiles)
-                .filter((p) => p && !p.isDeleted && p.hasProgram && p.hwHash === hwHash && p.savedPlans && Object.keys(p.savedPlans).length > 0)
+                .filter((p) => p && !p.isDeleted && !p.isBanned && p.hasProgram && p.hwHash === hwHash && p.savedPlans && Object.keys(p.savedPlans).length > 0)
                 .sort((a, b) => (b.cycleStart || b.lastSeenAt || 0) - (a.cycleStart || a.lastSeenAt || 0));
             if (candidates.length > 0) matched = candidates[0];
         }
+
+        // 3. Резервный поиск для iOS (при добавлении ярлыка на экран «Домой» Safari и WebApp дают разный hwHash на одном iPhone)
+        const uaStr = String(req.headers['user-agent'] || '');
+        const isAppleMobile = /iPhone|iPad|iPod/i.test(uaStr);
+        if (!matched && isAppleMobile && rawIp && rawIp !== 'unknown' && rawIp !== '127.0.0.1' && rawIp !== '::1') {
+            const iosCandidates = Object.values(profiles)
+                .filter((p) => p && !p.isDeleted && !p.isBanned && p.hasProgram && p.lastIp === rawIp && /^iOS\b/i.test(String(p.deviceApp || '')) && p.savedPlans && Object.keys(p.savedPlans).length > 0)
+                .sort((a, b) => (b.cycleStart || b.lastSeenAt || 0) - (a.cycleStart || a.lastSeenAt || 0));
+            if (iosCandidates.length === 1) {
+                matched = iosCandidates[0];
+                if (hwHash) {
+                    userProfilesStore.updateCache((all) => {
+                        if (all[matched.clientId]) all[matched.clientId].hwHash = hwHash;
+                    });
+                }
+            }
+        }
+
 
 
         if (!matched || !matched.savedPlans || Object.keys(matched.savedPlans).length === 0) {
