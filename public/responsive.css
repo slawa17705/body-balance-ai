@@ -176,8 +176,8 @@ body:not(.theme-royal-gold) .form-section {
     flex: 1 !important;
     display: flex !important;
     flex-direction: column !important;
-    justify-content: flex-start !important;
-    padding-bottom: 12px !important;
+    justify-content: space-between !important;
+    padding-bottom: 0 !important;
 }
 
 #active-day-view > div:first-of-type {
@@ -185,9 +185,9 @@ body:not(.theme-royal-gold) .form-section {
 }
 
 #main-workout-player {
-    margin-top: auto !important;
-    margin-bottom: auto !important;
+    margin: auto !important;
 }
+
 
 #programs-60-box #lbl-archive {
     margin-bottom: 2px !important;
