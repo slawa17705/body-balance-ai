@@ -3004,20 +3004,55 @@ if (shouldInvalidatePlanCache) {
 
 
                 // ==================== 2. АРХИВ ПРОГРАММ (.TXT С UTF-8 BOM + ПЕЧАТЬ) ====================
+                function buildStartProfileCardLines() {
+                    const p = typeof getFormData === 'function' ? getFormData() : {};
+                    const userName = (p.name && p.name.trim()) || 'Участник';
+                    const genderStr = p.gender === 'female' ? 'Женский' : 'Мужской';
+                    const goalMap = {
+                        'weight-loss': 'Снижение лишнего веса',
+                        'muscle-gain': 'Набор мышечной массы',
+                        'endurance': 'Кардио и выносливость',
+                        'health': 'Оздоровление и тонус'
+                    };
+                    const actMap = {
+                        low: 'Низкая (< 5 тыс. шагов)',
+                        medium: 'Средняя (2–3 трен./нед)',
+                        high: 'Высокая (4+ трен./нед)'
+                    };
+                    const startTs = Number(localStorage.getItem('bt_checkin_start')) || Date.now();
+                    const startDateStr = new Date(startTs).toLocaleDateString('ru-RU');
+                    const bmiVal = (p.weight > 0 && p.height > 0)
+                        ? (p.weight / Math.pow(p.height / 100, 2)).toFixed(1)
+                        : '—';
+
+                    return [
+                        'ИСХОДНЫЕ ДАННЫЕ ПРОФИЛЯ (ТОЧКА СТАРТА):',
+                        `• Имя: ${userName}`,
+                        `• Пол и возраст: ${genderStr}, ${p.age || '—'} лет`,
+                        `• Рост: ${p.height || '—'} см | Стартовый вес: ${p.weight || '—'} кг (ИМТ: ${bmiVal})`,
+                        `• Цель: ${goalMap[p.goal] || p.goal || '—'}`,
+                        `• Активность: ${actMap[p.activity] || p.activity || '—'}`,
+                        p.additionalInfo ? `• Особенности / травмы: ${p.additionalInfo}` : '',
+                        `• Дата старта цикла (60 дней): ${startDateStr}`
+                    ].filter(Boolean);
+                }
+
                 function downloadPlanTxt(title, rawText) {
-                    const userName = document.getElementById('test-name').value.trim() || 'User';
                     const clean = rawText.replace(/\*\*/g, '').replace(/^#{1,4}\s+/gm, '');
+                    const profileLines = buildStartProfileCardLines();
                     const content = '\uFEFF' + [
                         '========================================',
                         title.toUpperCase(),
                         '========================================',
                         '',
+                        ...profileLines,
+                        '',
+                        '========================================',
+                        '',
                         clean,
                         '',
                         '----------------------------------------',
-                        `Дата / Date: ${new Date().toLocaleString()}`,
-                        `Имя / Name: ${userName}`,
-                        'Баланс тела AI',
+                        `Выгружено: ${new Date().toLocaleString('ru-RU')} • Баланс тела AI`,
                         '----------------------------------------'
                     ].join('\n');
 
@@ -3034,14 +3069,17 @@ if (shouldInvalidatePlanCache) {
                 function printPlan(title, rawText) {
                     const win = window.open('', '_blank');
                     if (!win) { showToast('Разрешите всплывающие окна', true); return; }
-                    const userName = escapeHTML(document.getElementById('test-name').value.trim() || 'User');
+                    const profileHtml = buildStartProfileCardLines()
+                        .map((line, i) => i === 0 ? `<strong>${escapeHTML(line)}</strong>` : escapeHTML(line))
+                        .join('<br>');
                     const docHtml = '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>' + escapeHTML(title) +
-                        '</title><style>body{font-family:Arial,sans-serif;padding:24px;line-height:1.6;color:#1e293b;max-width:800px;margin:auto}h1{color:#0284c7;font-size:20px}h3{margin-top:18px}</style></head><body><h1>' +
-                        escapeHTML(title) + '</h1><div>' + userName + ' &bull; ' + new Date().toLocaleDateString() +
+                        '</title><style>body{font-family:Arial,sans-serif;padding:24px;line-height:1.6;color:#1e293b;max-width:800px;margin:auto}h1{color:#0284c7;font-size:20px}h3{margin-top:18px}.start-box{background:#f1f5f9;border-left:4px solid #0284c7;padding:12px 14px;border-radius:8px;margin:12px 0;font-size:14px}</style></head><body><h1>' +
+                        escapeHTML(title) + '</h1><div class="start-box">' + profileHtml +
                         '</div><hr>' + formatMarkdownToHTML(rawText) + '<' + 'script>window.onload=function(){setTimeout(function(){window.print()},300)}<' + '/script></body></html>';
                     win.document.write(docHtml);
                     win.document.close();
                 }
+
 
                 function renderArchive() {
                     const box = document.getElementById('archive-list');
