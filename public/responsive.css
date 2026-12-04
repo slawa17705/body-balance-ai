@@ -235,10 +235,17 @@ body:not(.theme-royal-gold) .form-section {
         font-size: 16.5px !important;
     }
     #questionnaire-view img {
-        width: 94px !important;
-        height: 94px !important;
+        width: 98px !important;
+        height: 98px !important;
+    }
+    #main-workout-player {
+        --wp-circle: 16.5mm !important;
+        --wp-wave-h: 49.5mm !important;
+        --wp-sq: 7.5mm !important;
     }
 }
+
+
 
 /* ==================== 3. СТАНДАРТНЫЕ СМАРТФОНЫ (376px — 600px) ==================== */
 @media (max-width: 600px) {
@@ -270,9 +277,13 @@ body:not(.theme-royal-gold) .form-section {
         white-space: nowrap !important;
     }
     #main-workout-player {
+        --wp-circle: 12mm !important;
+        --wp-wave-h: 36mm !important;
+        --wp-sq: 4.8mm !important;
         margin-top: auto !important;
         margin-bottom: auto !important;
     }
+
     #programs-60-box #archive-list {
         gap: 5px !important;
     }
@@ -433,6 +444,11 @@ body:not(.theme-royal-gold) .form-section {
         min-height: 82px !important;
         max-height: 82px !important;
     }
+    #main-workout-player {
+        --wp-circle: 11mm !important;
+        --wp-wave-h: 33mm !important;
+        --wp-sq: 4.5mm !important;
+    }
 }
 
 /* ==================== 5. КРУПНЫЕ СМАРТФОНЫ (iPhone 12/13/14/15/16 Pro Max и аналоги от 410px ширины и 760px высоты) ==================== */
@@ -451,4 +467,10 @@ body:not(.theme-royal-gold) .form-section {
         max-height: 54px !important;
         font-size: 16.5px !important;
     }
+    body #main-workout-player {
+        --wp-circle: 13mm !important;
+        --wp-wave-h: 39mm !important;
+        --wp-sq: 5mm !important;
+    }
 }
+
