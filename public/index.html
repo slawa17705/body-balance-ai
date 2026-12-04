@@ -2394,16 +2394,20 @@ const _origFetch = window.fetch;
 window.fetch = function(url, opts = {}) {
     if (typeof url === 'string' && url.startsWith('/api/')) {
         const papaKey = localStorage.getItem('bt_papa_key');
+        const isTestUser = localStorage.getItem('bt_admin_test_mode') === '1';
         const hwHash = window.btHardwareHash || '';
         const cid = window.btFullServerClientId || localStorage.getItem('bt_server_cid') || '';
         const extra = { 'x-device-id': myDeviceId };
         if (hwHash) extra['x-hw-hash'] = hwHash;
         if (cid) extra['x-client-id'] = cid;
-        if (papaKey) extra['x-mentor-key'] = papaKey;
+        if (papaKey && (!isTestUser || url.includes('admin-reset'))) {
+            extra['x-mentor-key'] = papaKey;
+        }
         opts.headers = Object.assign({}, opts.headers, extra);
     }
     return _origFetch.call(this, url, opts);
 };
+
 
 const shouldInvalidatePlanCache = localStorage.getItem('bt_plan_ver') !== CLIENT_PLAN_VERSION;
 const invalidatedCycleKeys = ['bt_checkin_5d', 'bt_checkin_start', 'bt_daily_prompted'];
