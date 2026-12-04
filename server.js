@@ -286,6 +286,19 @@ function upsertUserMeta(req, extra = {}) {
                 resetAt: 0
             };
             prev.lastSeenAt = now;
+            if (!Array.isArray(prev.visitLog)) prev.visitLog = [];
+            const sevenDaysAgo = now - 7 * 24 * 60 * 60 * 1000;
+            prev.visitLog = prev.visitLog.filter((v) => v && Number(v.ts) >= sevenDaysAgo);
+            const lastLoggedTs = prev.visitLog.length ? Number(prev.visitLog[0].ts || 0) : 0;
+            if (now - lastLoggedTs > 15 * 60 * 1000) {
+                prev.visitLog.unshift({
+                    ts: now,
+                    device: String(extra.deviceApp || prev.deviceApp || '—').slice(0, 60),
+                    source: String(extra.entrySource || prev.entrySource || 'Прямой заход').slice(0, 60)
+                });
+                if (prev.visitLog.length > 10) prev.visitLog = prev.visitLog.slice(0, 10);
+            }
+
 
             if (rawIp && rawIp !== 'unknown') {
                 if (prev.lastIp !== rawIp || !prev.location) shouldResolveGeo = true;
@@ -2731,8 +2744,9 @@ app.post('/api/mentor/' + 'users-stats', async (req, res) => {
             location: p.location || p.lastIp || '—',
             entrySource: p.entrySource || 'Прямой заход',
             deviceApp: p.deviceApp || '—',
-            firstSeenAt: p.firstSeenAt || 0,
+            firstSeenAt: p.cycleStart && p.firstSeenAt ? Math.min(p.firstSeenAt, p.cycleStart) : (p.firstSeenAt || 0),
             lastSeenAt: p.lastSeenAt || 0,
+            visitLog: Array.isArray(p.visitLog) ? p.visitLog : [],
             cycleStart: p.cycleStart || 0,
             dayNumber,
             hasProgram: Boolean(p.hasProgram),
