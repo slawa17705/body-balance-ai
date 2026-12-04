@@ -296,8 +296,8 @@ body:not(.theme-royal-gold) .form-section {
         font-size: 12.5px !important;
     }
     #active-bottom-actions {
-        margin-top: auto !important;
-        margin-bottom: 4px !important;
+        margin-top: 0 !important;
+        margin-bottom: 0 !important;
     }
     #main-card-title {
         font-size: 14.5px !important;
