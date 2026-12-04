@@ -5774,8 +5774,9 @@ if (shouldInvalidatePlanCache) {
                 window.btHardwareHash = getDeviceHardwareHash();
 
                 async function tryRestorePlanFromHardware() {
-                    if (isVerifiedAdmin || adminUserTestMode || localStorage.getItem('bt_papa_key')) return;
+                    if (isVerifiedAdmin && !adminUserTestMode) return;
                     const existingPlans = getSavedPlansMap();
+
 
                     if (Object.keys(existingPlans).length > 0) return;
                     try {
