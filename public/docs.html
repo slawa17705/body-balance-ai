@@ -44,17 +44,23 @@
             gap: 10px;
             flex-wrap: wrap;
         }
+        .doc-nav-left, .doc-nav-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
         .doc-btn {
             display: inline-flex;
             align-items: center;
-            gap: 8px;
-            padding: 8px 15px;
+            gap: 6px;
+            padding: 8px 13px;
             border-radius: 10px;
             background: linear-gradient(180deg, #fce39c 0%, #e5a93b 52%, #b87414 100%);
             border: 1.5px solid #fff5d6;
             box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.85), 0 4px 12px rgba(0, 0, 0, 0.55);
             color: #2b1100;
-            font-size: 13.5px;
+            font-size: 13px;
             font-weight: 800;
             text-decoration: none;
             cursor: pointer;
@@ -118,8 +124,27 @@
         ul { margin: 0 0 16px; padding-left: 24px; }
         li::marker { color: #9e4706; }
         strong { color: #6e2b02; font-weight: 700; }
+        a.inline-doc-link { color: #7c2d03; font-weight: 700; text-decoration: underline; }
         code { font-family: Consolas, Monaco, monospace; background: rgba(138, 66, 8, 0.12); border: 1px solid rgba(138, 66, 8, 0.32); padding: 1px 6px; border-radius: 5px; color: #5e2202; font-size: 15.5px; }
-        .doc-footer-seal-wrap { margin-top: 32px; padding-top: 22px; border-top: 1.5px solid rgba(138, 66, 8, 0.35); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+        .doc-related-nav {
+            margin-top: 26px;
+            padding: 16px 18px;
+            border-radius: 12px;
+            background: rgba(138, 66, 8, 0.1);
+            border: 1px solid rgba(138, 66, 8, 0.32);
+        }
+        .doc-related-nav p {
+            margin: 0 0 8px;
+            font-size: 16px;
+            font-weight: 800;
+            color: #4a1c02;
+        }
+        .doc-related-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px 18px;
+        }
+        .doc-footer-seal-wrap { margin-top: 28px; padding-top: 22px; border-top: 1.5px solid rgba(138, 66, 8, 0.35); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
         .doc-footer-info { flex: 1; min-width: 240px; font-size: 15.5px; color: #5c2302; line-height: 1.55; }
         .official-seal { width: 148px; height: 148px; border-radius: 50%; border: 3px double #8c3d04; outline: 1.5px solid rgba(140, 61, 4, 0.65); outline-offset: -7px; background: radial-gradient(circle at 35% 30%, rgba(255, 248, 220, 0.55), rgba(184, 96, 16, 0.22)); box-shadow: inset 0 0 14px rgba(120, 48, 2, 0.35), 0 4px 14px rgba(92, 38, 4, 0.25); display: flex; flex-direction: column; align-items: center; justify-content: center; transform: rotate(-7deg); user-select: none; flex-shrink: 0; }
         .official-seal-ring-top, .official-seal-ring-bottom { font-size: 9px; font-weight: 800; letter-spacing: 1.1px; text-transform: uppercase; color: #783203; line-height: 1.1; text-align: center; }
@@ -136,7 +161,7 @@
         }
         @media print {
             body { background: #fff !important; color: #1a0a00 !important; padding: 0 !important; }
-            .doc-topbar, .parchment-sheet::before { display: none !important; }
+            .doc-topbar, .doc-related-nav, .parchment-sheet::before { display: none !important; }
             .parchment-frame, .parchment-sheet, .parchment-border { max-width: 100% !important; margin: 0 !important; padding: 0 !important; background: #fff !important; background-image: none !important; border: none !important; outline: none !important; box-shadow: none !important; }
             h1, h2, h3, p, li, strong, .doc-meta, code, .doc-footer-info { color: #1a0a00 !important; text-shadow: none !important; background: transparent !important; }
         }
@@ -145,10 +170,14 @@
 <body>
 <div class="doc-topbar">
     <div class="doc-topbar-inner">
-        <a href="/" class="doc-btn">← На главную</a>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="doc-btn" onclick="downloadDocTxt()">📥 Скачать документацию (.TXT)</button>
-            <button type="button" class="doc-btn" onclick="window.print()">🖨️ Сохранить в PDF</button>
+        <div class="doc-nav-left">
+            <a href="/" class="doc-btn">← На главную</a>
+            <a href="/blog/" class="doc-btn">❓ База знаний</a>
+            <a href="/privacy.html" class="doc-btn">🔒 Конфиденциальность</a>
+        </div>
+        <div class="doc-nav-right">
+            <button type="button" class="doc-btn" onclick="downloadDocTxt()">📥 Скачать (.TXT)</button>
+            <button type="button" class="doc-btn" onclick="window.print()">🖨️ PDF</button>
         </div>
     </div>
 </div>
@@ -168,9 +197,8 @@
             <h2>1. Назначение и архитектура системы</h2>
             <p><strong>«Баланс тела»</strong> — это кроссплатформенное веб-приложение (PWA), предназначенное для автоматизированного расчёта персональных 60-дневных программ тренировок, питания и режима восстановления, ежедневного трекинга прогресса и централизованного управления участниками через административный пульт.</p>
             <ul>
-                <li><strong>Официальная публикация в RuStore и работа как PWA:</strong> Android-версия приложения официально доступна в российском каталоге <a href="https://rustore.ru" target="_blank" rel="noopener">RuStore</a> с автоматической синхронизацией всех серверных обновлений. Также система открывается по прямой ссылке <code>https://balans-tela.ru</code> и устанавливается на главный экран смартфона или ПК (iOS, Android, Huawei HMS, Windows, macOS) без магазинов приложений.</li>
-                <li><strong>Двойное резервирование данных:</strong>
-профиль, программы и отметки пользователя сохраняются в <code>localStorage</code>, <code>IndexedDB</code> и на сервере, что исключает потерю прогресса при перезагрузке страницы или закрытии браузера.</li>
+                <li><strong>Официальная публикация в RuStore и работа как PWA:</strong> Android-версия приложения официально доступна в российском каталоге <a href="https://rustore.ru" target="_blank" rel="noopener" class="inline-doc-link">RuStore</a> с автоматической синхронизацией всех серверных обновлений. Также система открывается по прямой ссылке <a href="/" class="inline-doc-link">https://balans-tela.ru</a> и устанавливается на главный экран смартфона или ПК (iOS, Android, Huawei HMS, Windows, macOS) без магазинов приложений.</li>
+                <li><strong>Двойное резервирование данных:</strong> профиль, программы и отметки пользователя сохраняются в <code>localStorage</code>, <code>IndexedDB</code> и на сервере, что исключает потерю прогресса при перезагрузке страницы или закрытии браузера.</li>
                 <li><strong>Адаптивность и 13 языков:</strong> интерфейс автоматически подстраивается под ширину любого экрана, переключает цветовую тему в зависимости от пола пользователя и поддерживает 13 языков (русский, английский, казахский, узбекский, турецкий, немецкий, французский, испанский, итальянский, португальский, арабский, китайский, хинди).</li>
             </ul>
 
@@ -188,6 +216,7 @@
                 <li><strong>🥗 Диета (9 недель меню + корзина покупок):</strong> сбалансированное меню на 7 дней недели из привычных региональных продуктов с указанием веса порций и равноценных замен <code>1:1</code>. К каждой неделе формируется интерактивный список продуктов на 7 дней с чекбоксами для вычёркивания купленного в магазине.</li>
                 <li><strong>⚡ Отдых и режим дня:</strong> якорный распорядок суток без жёсткой привязки к часам, протокол гигиены сна и короткие разминки при сидячей работе.</li>
             </ul>
+
             <h3>2.3. Ежедневный трекер, чаты и подписки</h3>
             <ul>
                 <li><strong>Экран активного дня:</strong> счётчик «День X из 60», персональное приветствие, золотой фонд из 60 реальных цитат легендарных чемпионов с указанием авторов, сводный экран «План на сегодня» (вкладки «Фитнес», «Питание», «Режим») и 3 отжимаемых вечерних чекбокса (тренировка, питание, сон) с диалогом обратной связи (до 2 вопросов в день и фильтром цензуры/темы).</li>
@@ -196,7 +225,6 @@
                 <li><strong>Общий чат «Клуб единомышленников»:</strong> сообщество участников с подтверждением правил и автоматической модерацией (блокировка мата, оскорблений, политики, рекламы, ссылок и продажи БАДов).</li>
                 <li><strong>Система доступа:</strong> стартовый тестовый режим на 3 дня (Этап 1, Неделя 1, чат с наставником) и полный VIP-доступ на 60 дней (Недели 2–9 и Этапы 2–3) с выбором тарифа на витрине и возможностью доплаты разницы при переходе на старший тариф.</li>
             </ul>
-
             <h2>3. Административная часть («Пульт управления»)</h2>
             <ul>
                 <li><strong>Живой мониторинг и статус присутствия:</strong> статистика входов, активных программ, пользователей за сегодня и индикатор живого онлайн-статуса («🟢 В сети» / «⚪ Не в сети») в реальном времени на базе Server-Sent Events (SSE).</li>
@@ -209,7 +237,7 @@
             <ul>
                 <li><strong>Изоляция устройств и атомарное хранилище:</strong> идентификация через серверные <code>HttpOnly Cookie</code> исключает смешивание профилей даже при работе нескольких устройств в одной Wi-Fi сети, а кэш программ и двойные квоты (по сессии и IP) сохраняются атомарно на постоянном диске <code>/data</code>.</li>
                 <li><strong>Защита сервера и админки:</strong> проверка пароля с защитой от перебора, подпись сессий <code>HMAC-SHA256</code>, контроль источников запроса (<code>Origin</code> / <code>Referer</code>) и шифрование HTTPS / HSTS.</li>
-                <li><strong>Информационный характер:</strong> рекомендации системы носят справочно-рекомендательный характер и не заменяют консультацию врача. Обработка данных ведётся в соответствии с Политикой конфиденциальности (<code>balans-tela.ru/privacy.html</code>).</li>
+                <li><strong>Информационный характер:</strong> рекомендации системы носят справочно-рекомендательный характер и не заменяют консультацию врача. Обработка данных ведётся в соответствии с <a href="/privacy.html" class="inline-doc-link">Политикой конфиденциальности (balans-tela.ru/privacy.html)</a>.</li>
             </ul>
 
             <h2>5. Планируемое развитие и масштабирование</h2>
@@ -219,6 +247,15 @@
                 <li><strong>Защищённый кабинет VIP-привилегий:</strong> автоматическая выдача персональных клубных ключей и ссылок через изолированные переменные сервера.</li>
                 <li><strong>Брендирование (White-Label):</strong> запуск отдельных версий системы под логотипом и доменом партнёрских клубов.</li>
             </ul>
+
+            <div class="doc-related-nav">
+                <p>Полезные разделы системы «Баланс тела»:</p>
+                <div class="doc-related-links">
+                    <a href="/" class="inline-doc-link">🏠 Главная страница и расчёт плана</a>
+                    <a href="/blog/" class="inline-doc-link">❓ База знаний по фитнесу и КБЖУ</a>
+                    <a href="/privacy.html" class="inline-doc-link">🔒 Политика конфиденциальности</a>
+                </div>
+            </div>
 
             <div class="doc-footer-seal-wrap">
                 <div class="doc-footer-info">
@@ -255,6 +292,7 @@
         if (!article) return;
         const lines = [];
         article.querySelectorAll('h1, h2, h3, p, li, .doc-meta, .doc-footer-info').forEach((el) => {
+            if (el.closest('.doc-related-nav')) return;
             const txt = el.innerText.replace(/\s+/g, ' ').trim();
             if (!txt) return;
             if (el.tagName === 'H1') lines.push('====================================================================\n' + txt.toUpperCase() + '\n====================================================================\n');
