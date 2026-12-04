@@ -3238,25 +3238,28 @@ app.post('/api/mentor/reply', async (req, res) => {
     saveVipChats(chats);
     broadcastChatEvent({ type: 'new_message' });
 
-    const subs = loadPushSubs();
-    const targetSub = Object.values(subs).find((s) =>
-        (s.clientId && s.clientId === clientId) ||
-        (chats[clientId].pushEndpoint && s.subscription?.endpoint === chats[clientId].pushEndpoint)
-    );
-    if (targetSub?.subscription) {
-        try {
-            await webpush.sendNotification(targetSub.subscription, JSON.stringify({
-                title: '💬 Новый ответ от наставника «Баланс тела»',
-                body: cleanReply.slice(0, 120),
-                url: '/?open=vip_chat'
-            }));
-            if (newMsgObj.status !== 'read') {
-                newMsgObj.status = 'delivered';
-                saveVipChats(chats);
-                broadcastChatEvent({ type: 'msg_status', clientId, status: 'delivered' });
-            }
-        } catch (e) {}
+    if (!isClientOnlineNow) {
+        const subs = loadPushSubs();
+        const targetSub = Object.values(subs).find((s) =>
+            (s.clientId && s.clientId === clientId) ||
+            (chats[clientId].pushEndpoint && s.subscription?.endpoint === chats[clientId].pushEndpoint)
+        );
+        if (targetSub?.subscription) {
+            try {
+                await webpush.sendNotification(targetSub.subscription, JSON.stringify({
+                    title: '💬 Новый ответ от наставника «Баланс тела»',
+                    body: cleanReply.slice(0, 120),
+                    url: '/?open=vip_chat'
+                }));
+                if (newMsgObj.status !== 'read') {
+                    newMsgObj.status = 'delivered';
+                    saveVipChats(chats);
+                    broadcastChatEvent({ type: 'msg_status', clientId, status: 'delivered' });
+                }
+            } catch (e) {}
+        }
     }
+
 
     res.json({ success: true, messages: chats[clientId].messages });
 
