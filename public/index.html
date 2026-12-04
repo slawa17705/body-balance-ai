@@ -4550,16 +4550,12 @@ if (shouldInvalidatePlanCache) {
                         { title: 'Трек 14', src: '/audio/track-14.mp3' }
                     ];
 
-
-
-                    if (!window._btAudioEl) {
-                        window._btAudioEl = new Audio();
-                        window._btAudioEl.preload = 'none';
-                    }
-                    const audio = window._btAudioEl;
-                    let curIdx = Number(localStorage.getItem('bt_wp_idx') || 0);
-                    if (curIdx < 0 || curIdx >= PLAYLIST.length) curIdx = 0;
+                    let curIdx = Math.max(0, Math.min(PLAYLIST.length - 1, Number(localStorage.getItem('bt_wp_idx') || 0)));
                     let repeatOne = localStorage.getItem('bt_wp_repeat_one') === '1';
+
+                    const audio = new Audio();
+                    audio.preload = 'none';
+                    audio.playsInline = true;
 
                     const playerWrap = document.getElementById('main-workout-player');
                     const playBtn = document.getElementById('main-wp-play');
@@ -4588,12 +4584,11 @@ if (shouldInvalidatePlanCache) {
                     }
 
                     let failedAttempts = 0;
-
                     function skipBrokenTrack() {
                         failedAttempts += 1;
                         if (failedAttempts >= PLAYLIST.length) {
                             failedAttempts = 0;
-                            audio.removeAttribute('src');
+                            getActiveAudio().removeAttribute('src');
                             renderUI();
                             showToast('Аудиофайлы временно недоступны', true);
                             return;
@@ -4602,13 +4597,30 @@ if (shouldInvalidatePlanCache) {
                         playCurrent();
                     }
 
-                    function playCurrent() {
+                    function playCurrent(useStandby = false) {
                         const track = PLAYLIST[curIdx] || PLAYLIST[0];
                         localStorage.setItem('bt_wp_idx', String(curIdx));
-                        audio.src = track.src;
-                        audio.playbackRate = isFastRate ? 1.25 : 1.0;
-                        const p = audio.play();
+
+                        if (useStandby) {
+                            const prevAudio = getActiveAudio();
+                            prevAudio.pause();
+                            prevAudio.currentTime = 0;
+                            activeChIdx = 1 - activeChIdx;
+                        } else {
+                            getStandbyAudio().pause();
+                        }
+
+                        const a = getActiveAudio();
+                        if (a.getAttribute('src') !== track.src) {
+                            a.src = track.src;
+                        }
+                        a.currentTime = 0;
+                        a.playbackRate = isFastRate ? 1.25 : 1.0;
+
+                        const p = a.play();
                         renderUI();
+                        preloadNextChannel();
+
                         if (p && typeof p.catch === 'function') {
                             p.catch((err) => {
                                 if (!err || err.name === 'AbortError') return;
@@ -4621,39 +4633,119 @@ if (shouldInvalidatePlanCache) {
                         }
                     }
 
-                    audio.onplaying = () => {
-                        failedAttempts = 0;
-                        renderUI();
-                    };
-
-                    audio.onerror = () => {
-                        if (!audio.getAttribute('src')) return;
-                        skipBrokenTrack();
-                    };
-
-                    audio.onended = () => {
-                        if (repeatOne) {
-                            audio.currentTime = 0;
-                            audio.playbackRate = isFastRate ? 1.25 : 1.0;
-                            audio.play().catch(() => {});
-                        } else {
+                    function stopAllPlayback() {
+                        channels.forEach((ch) => {
+                            ch.pause();
+                            ch.currentTime = 0;
+                            ch.removeAttribute('src');
+                        });
+                        isFastRate = false;
+                        if (!repeatOne) {
                             curIdx = (curIdx + 1) % PLAYLIST.length;
-                            playCurrent();
+                            localStorage.setItem('bt_wp_idx', String(curIdx));
                         }
-                    };
+                        if ('mediaSession' in navigator) {
+                            try { navigator.mediaSession.playbackState = 'none'; } catch (e) {}
+                        }
+                        renderUI();
+                    }
 
-                    audio.onplay = renderUI;
-                    audio.onpause = renderUI;
+                    channels.forEach((ch, idx) => {
+                        ch.addEventListener('playing', () => {
+                            if (idx !== activeChIdx) return;
+                            failedAttempts = 0;
+                            renderUI();
+                        });
+                        ch.addEventListener('play', () => {
+                            if (idx === activeChIdx) renderUI();
+                        });
+                        ch.addEventListener('pause', () => {
+                            if (idx === activeChIdx) renderUI();
+                        });
+                        ch.addEventListener('loadedmetadata', () => {
+                            if (idx === activeChIdx) syncMediaSessionPosition();
+                        });
+                        ch.addEventListener('seeked', () => {
+                            if (idx === activeChIdx) syncMediaSessionPosition();
+                        });
+                        ch.addEventListener('error', () => {
+                            if (idx !== activeChIdx || !ch.getAttribute('src')) return;
+                            skipBrokenTrack();
+                        });
+                        ch.addEventListener('ended', () => {
+                            if (idx !== activeChIdx) return;
+                            if (repeatOne) {
+                                ch.currentTime = 0;
+                                ch.playbackRate = isFastRate ? 1.25 : 1.0;
+                                ch.play().catch(() => {});
+                                syncMediaSessionPosition();
+                            } else {
+                                curIdx = (curIdx + 1) % PLAYLIST.length;
+                                playCurrent(true);
+                            }
+                        });
+                    });
+                    if ('mediaSession' in navigator) {
+                        const safeAction = (action, handler) => {
+                            try { navigator.mediaSession.setActionHandler(action, handler); } catch (e) {}
+                        };
+                        safeAction('play', () => {
+                            const a = getActiveAudio();
+                            if (!a.getAttribute('src')) playCurrent(false);
+                            else a.play().catch(() => playCurrent(false));
+                        });
+                        safeAction('pause', () => {
+                            getActiveAudio().pause();
+                        });
+                        safeAction('stop', () => {
+                            stopAllPlayback();
+                        });
+                        safeAction('nexttrack', () => {
+                            curIdx = (curIdx + 1) % PLAYLIST.length;
+                            playCurrent(true);
+                        });
+                        safeAction('previoustrack', () => {
+                            const a = getActiveAudio();
+                            if (a.currentTime > 4) {
+                                a.currentTime = 0;
+                                syncMediaSessionPosition();
+                            } else {
+                                curIdx = (curIdx - 1 + PLAYLIST.length) % PLAYLIST.length;
+                                playCurrent(false);
+                            }
+                        });
+                        safeAction('seekbackward', (details) => {
+                            const a = getActiveAudio();
+                            const step = (details && details.seekOffset) || 10;
+                            a.currentTime = Math.max(0, (a.currentTime || 0) - step);
+                            syncMediaSessionPosition();
+                        });
+                        safeAction('seekforward', (details) => {
+                            const a = getActiveAudio();
+                            const step = (details && details.seekOffset) || 10;
+                            const dur = isFinite(a.duration) ? a.duration : (a.currentTime + step);
+                            a.currentTime = Math.min(dur, (a.currentTime || 0) + step);
+                            syncMediaSessionPosition();
+                        });
+                        safeAction('seekto', (details) => {
+                            const a = getActiveAudio();
+                            if (details && typeof details.seekTime === 'number') {
+                                a.currentTime = Math.max(0, details.seekTime);
+                                syncMediaSessionPosition();
+                            }
+                        });
+                    }
 
                     playBtn?.addEventListener('click', (e) => {
                         e.stopPropagation();
-                        if (!audio.getAttribute('src')) {
-                            playCurrent();
-                        } else if (audio.paused) {
-                            audio.playbackRate = isFastRate ? 1.25 : 1.0;
-                            audio.play().catch(() => playCurrent());
+                        const a = getActiveAudio();
+                        if (!a.getAttribute('src')) {
+                            playCurrent(false);
+                        } else if (a.paused) {
+                            a.playbackRate = isFastRate ? 1.25 : 1.0;
+                            a.play().catch(() => playCurrent(false));
                         } else {
-                            audio.pause();
+                            a.pause();
                         }
                     });
 
@@ -4669,13 +4761,14 @@ if (shouldInvalidatePlanCache) {
                         }
                         nextClickTimer = setTimeout(() => {
                             nextClickTimer = null;
-                            const wasPlaying = !audio.paused && Boolean(audio.getAttribute('src'));
+                            const a = getActiveAudio();
+                            const wasPlaying = !a.paused && Boolean(a.getAttribute('src'));
                             curIdx = (curIdx + 1) % PLAYLIST.length;
                             localStorage.setItem('bt_wp_idx', String(curIdx));
                             if (wasPlaying) {
-                                playCurrent();
+                                playCurrent(true);
                             } else {
-                                audio.removeAttribute('src');
+                                channels.forEach((ch) => { ch.pause(); ch.removeAttribute('src'); });
                                 renderUI();
                             }
                         }, 300);
@@ -4683,26 +4776,19 @@ if (shouldInvalidatePlanCache) {
 
                     stopBtn?.addEventListener('click', (e) => {
                         e.stopPropagation();
-                        audio.pause();
-                        audio.currentTime = 0;
-                        audio.removeAttribute('src');
-                        audio.load();
-                        isFastRate = false;
-                        if (!repeatOne) {
-                            curIdx = (curIdx + 1) % PLAYLIST.length;
-                            localStorage.setItem('bt_wp_idx', String(curIdx));
-                        }
-                        renderUI();
+                        stopAllPlayback();
                     });
 
                     repBtn?.addEventListener('click', (e) => {
                         e.stopPropagation();
                         repeatOne = !repeatOne;
                         localStorage.setItem('bt_wp_repeat_one', repeatOne ? '1' : '0');
+                        preloadNextChannel();
                         renderUI();
                     });
 
                     renderUI();
+
 
 
                 })();
