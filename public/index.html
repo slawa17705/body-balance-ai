@@ -1125,10 +1125,256 @@
   
 </style>
 
+<style>
+/* ==================== АВТОРСКИЙ ПЛЕЕР «БЛЮДЦЕ + ВОЛНА 3X + КВАДРАТЫ» ==================== */
+.bt-saucer-player {
+    --wp-circle: 20mm;
+    --wp-wave-h: 60mm;
+    --wp-sq: 10mm;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 0;
+    margin: auto 0;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    box-sizing: border-box;
+    user-select: none;
+}
+
+/* Левый круг «блюдце» (на полтона светлее фона карточки + вогнутый рельеф) */
+.bt-saucer-btn {
+    position: relative;
+    width: var(--wp-circle);
+    height: var(--wp-circle);
+    min-width: var(--wp-circle);
+    min-height: var(--wp-circle);
+    border-radius: 50%;
+    padding: 0;
+    margin: 0;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.16s ease, box-shadow 0.2s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.bt-saucer-btn:active {
+    transform: scale(0.95);
+}
+
+body:not(.theme-royal-gold) .bt-saucer-btn {
+    background: radial-gradient(circle at 32% 28%, #1e5ab5 0%, #103b82 55%, #071e47 100%) !important;
+    border: 1.5px solid rgba(186, 230, 253, 0.72) !important;
+    box-shadow:
+        inset 0 4px 10px rgba(1, 6, 18, 0.88),
+        inset 0 -3px 8px rgba(186, 230, 253, 0.42),
+        0 6px 16px rgba(2, 8, 22, 0.65) !important;
+}
+
+body.theme-royal-gold .bt-saucer-btn {
+    background: radial-gradient(circle at 32% 28%, #b87314 0%, #7a4504 55%, #3d2000 100%) !important;
+    border: 1.5px solid rgba(255, 243, 176, 0.82) !important;
+    box-shadow:
+        inset 0 4px 10px rgba(22, 10, 0, 0.88),
+        inset 0 -3px 8px rgba(255, 238, 155, 0.48),
+        0 6px 16px rgba(28, 12, 0, 0.65) !important;
+}
+
+/* 3D-треугольник / Пауза внутри блюдца (в цвет кнопок) */
+.bt-3d-glyph {
+    width: 48%;
+    height: 48%;
+    display: block;
+    pointer-events: none;
+    transition: transform 0.18s ease;
+}
+
+body:not(.theme-royal-gold) .bt-3d-glyph {
+    fill: url(#bt-glyph-sapphire);
+    stroke: rgba(186, 230, 253, 0.85);
+    stroke-width: 1.2;
+    filter: drop-shadow(0 2px 3px rgba(1, 5, 16, 0.9)) drop-shadow(0 -1px 1px rgba(224, 242, 254, 0.5));
+}
+
+body.theme-royal-gold .bt-3d-glyph {
+    fill: url(#bt-glyph-ruby);
+    stroke: rgba(255, 240, 185, 0.88);
+    stroke-width: 1.2;
+    filter: drop-shadow(0 2px 3px rgba(20, 0, 5, 0.9)) drop-shadow(0 -1px 1px rgba(255, 248, 210, 0.55));
+}
+
+/* Центральная звуковая волна (высота строго 3× от диаметра круга) */
+.bt-wave-box {
+    position: relative;
+    flex: 1;
+    height: var(--wp-wave-h);
+    min-width: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.bt-wave-axis {
+    position: absolute;
+    left: 2%;
+    right: 2%;
+    top: 50%;
+    height: 1.5px;
+    transform: translateY(-50%);
+    border-radius: 2px;
+    pointer-events: none;
+}
+
+.bt-wave-bars {
+    position: relative;
+    width: 92%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2px;
+    z-index: 2;
+}
+
+.bt-wave-bars span {
+    display: block;
+    width: 2px;
+    height: var(--h, 50%);
+    border-radius: 99px;
+    transform: scaleY(0.42);
+    transform-origin: center;
+    transition: transform 0.28s ease;
+}
+
+.bt-saucer-player.is-playing .bt-wave-bars span {
+    animation: btWavePulse 0.72s ease-in-out infinite alternate;
+    animation-delay: var(--d, 0s);
+}
+
+@keyframes btWavePulse {
+    0% { transform: scaleY(0.28); }
+    100% { transform: scaleY(1); }
+}
+
+body:not(.theme-royal-gold) .bt-wave-axis,
+body:not(.theme-royal-gold) .bt-wave-bars span {
+    background: linear-gradient(180deg, #7dd3fc 0%, #092347 50%, #7dd3fc 100%);
+    box-shadow: 0 0 4px rgba(125, 211, 252, 0.55);
+}
+
+body.theme-royal-gold .bt-wave-axis,
+body.theme-royal-gold .bt-wave-bars span {
+    background: linear-gradient(180deg, #ffe680 0%, #3b0416 50%, #ffe680 100%);
+    box-shadow: 0 0 4px rgba(255, 230, 128, 0.55);
+}
+
+/* Правая группа из двух квадратов (Повтор и Стоп) */
+.bt-sq-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.bt-sq-hit {
+    position: relative;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 6px 0 6px 6px;
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.bt-sq-hit:first-child {
+    padding-left: 4px;
+    padding-right: 2px;
+}
+
+.bt-sq-visual {
+    width: var(--wp-sq);
+    height: var(--wp-sq);
+    min-width: var(--wp-sq);
+    min-height: var(--wp-sq);
+    border-radius: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.15s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    box-sizing: border-box;
+}
+
+.bt-sq-hit:active .bt-sq-visual {
+    transform: scale(0.92);
+}
+
+/* Квадрат «Повтор» — в цвет блюдца (светлее фона), иконка внутри — в цвет кнопок и волн */
+body:not(.theme-royal-gold) .bt-sq-repeat {
+    background: radial-gradient(circle at 30% 30%, #1e5ab5 0%, #0d3575 100%) !important;
+    border: 1px solid rgba(186, 230, 253, 0.65) !important;
+    box-shadow: inset 0 2px 5px rgba(1, 6, 18, 0.8), 0 3px 8px rgba(2, 8, 22, 0.5) !important;
+}
+
+body.theme-royal-gold .bt-sq-repeat {
+    background: radial-gradient(circle at 30% 30%, #b87314 0%, #6e3d03 100%) !important;
+    border: 1px solid rgba(255, 243, 176, 0.75) !important;
+    box-shadow: inset 0 2px 5px rgba(22, 10, 0, 0.8), 0 3px 8px rgba(28, 12, 0, 0.5) !important;
+}
+
+.bt-rep-glyph {
+    width: 72%;
+    height: 72%;
+    display: block;
+}
+
+body:not(.theme-royal-gold) .bt-rep-glyph {
+    stroke: #041126;
+    filter: drop-shadow(0 0 1px rgba(186, 230, 253, 0.85));
+}
+
+body.theme-royal-gold .bt-rep-glyph {
+    stroke: #2b0210;
+    filter: drop-shadow(0 0 1px rgba(255, 243, 176, 0.9));
+}
+
+/* Подсветка активного повтора одного трека */
+.bt-sq-hit.is-repeat-on .bt-sq-repeat {
+    border: 1.5px solid #ffffff !important;
+    box-shadow: 0 0 10px rgba(255, 255, 255, 0.75), inset 0 1px 3px rgba(255, 255, 255, 0.45) !important;
+}
+
+/* Крайний правый квадрат «Стоп» — сплошной в цвет кнопок */
+body:not(.theme-royal-gold) .bt-sq-stop {
+    background: #092347 !important;
+    border: 1px solid rgba(186, 230, 253, 0.65) !important;
+    border-top: 1.5px solid rgba(255, 255, 255, 0.8) !important;
+    box-shadow: inset 0 1px 3px rgba(255, 255, 255, 0.35), inset 0 -3px 6px rgba(2, 8, 22, 0.85), 0 4px 10px rgba(3, 12, 34, 0.5) !important;
+}
+
+body.theme-royal-gold .bt-sq-stop {
+    background-color: #3b0416 !important;
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.25) 0%, rgba(15, 0, 5, 0.5) 100%) !important;
+    border: 1px solid rgba(255, 215, 160, 0.65) !important;
+    border-top: 1.5px solid rgba(255, 250, 230, 0.9) !important;
+    box-shadow: inset 0 1px 3px rgba(255, 255, 255, 0.5), inset 0 -3px 6px rgba(15, 0, 5, 0.85), 0 4px 10px rgba(35, 2, 12, 0.5) !important;
+}
+</style>
 <link rel="stylesheet" href="/responsive.css">
 <style>
 #questionnaire-view { display: flex !important; flex-direction: column !important; }
 </style>
+
 
 
 </head>
@@ -1364,18 +1610,69 @@
                 </div>
 
 
-                <!-- 4. Компактный аудиоплеер по центру экрана в едином стиле и высоте кнопок -->
-                <div id="main-workout-player" class="drawer-btn" style="width: 100%; margin: auto 0; padding: 0 10px; border-radius: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: default;">
-                    <div id="main-wp-title" style="flex: 1; min-width: 0; font-size: 13.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                        🎵 Трек 1 из 10
+                <!-- 4. Авторский аудиоплеер «блюдце + звуковая волна 3× + два квадрата» -->
+                <div id="main-workout-player" class="bt-saucer-player">
+                    <button type="button" id="main-wp-play" class="bt-saucer-btn" title="Старт / Пауза" aria-label="Старт или пауза">
+                        <svg id="main-wp-icon-play" class="bt-3d-glyph" viewBox="0 0 36 36" aria-hidden="true">
+                            <defs>
+                                <linearGradient id="bt-glyph-sapphire" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stop-color="#38bdf8"/>
+                                    <stop offset="35%" stop-color="#0d3b82"/>
+                                    <stop offset="100%" stop-color="#041126"/>
+                                </linearGradient>
+                                <linearGradient id="bt-glyph-ruby" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stop-color="#ffe680"/>
+                                    <stop offset="35%" stop-color="#7a0b2e"/>
+                                    <stop offset="100%" stop-color="#2b0210"/>
+                                </linearGradient>
+                            </defs>
+                            <polygon points="12,7 30,18 12,29" />
+                        </svg>
+                        <svg id="main-wp-icon-pause" class="bt-3d-glyph" viewBox="0 0 36 36" style="display:none;" aria-hidden="true">
+                            <rect x="10" y="8" width="5.5" height="20" rx="1.5" />
+                            <rect x="20.5" y="8" width="5.5" height="20" rx="1.5" />
+                        </svg>
+                    </button>
+
+                    <div id="main-wp-wave" class="bt-wave-box" aria-hidden="true">
+                        <div class="bt-wave-axis"></div>
+                        <div class="bt-wave-bars">
+                            <span style="--h:34%;--d:0.00s"></span>
+                            <span style="--h:68%;--d:0.12s"></span>
+                            <span style="--h:46%;--d:0.24s"></span>
+                            <span style="--h:84%;--d:0.08s"></span>
+                            <span style="--h:52%;--d:0.30s"></span>
+                            <span style="--h:100%;--d:0.16s"></span>
+                            <span style="--h:60%;--d:0.36s"></span>
+                            <span style="--h:88%;--d:0.20s"></span>
+                            <span style="--h:42%;--d:0.05s"></span>
+                            <span style="--h:74%;--d:0.28s"></span>
+                            <span style="--h:48%;--d:0.14s"></span>
+                            <span style="--h:92%;--d:0.34s"></span>
+                            <span style="--h:56%;--d:0.10s"></span>
+                            <span style="--h:76%;--d:0.22s"></span>
+                            <span style="--h:38%;--d:0.18s"></span>
+                            <span style="--h:64%;--d:0.26s"></span>
+                        </div>
                     </div>
-                    <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
-                        <button type="button" id="main-wp-play" title="Старт / Пауза" style="background: none; border: none; color: inherit; font-size: 16px; padding: 4px 6px; cursor: pointer; line-height: 1;">▶️</button>
-                        <button type="button" id="main-wp-stop" title="Полный стоп" style="background: none; border: none; color: inherit; font-size: 16px; padding: 4px 6px; cursor: pointer; line-height: 1;">⏹️</button>
-                        <button type="button" id="main-wp-next" title="Следующий трек" style="background: none; border: none; color: inherit; font-size: 16px; padding: 4px 6px; cursor: pointer; line-height: 1;">⏭️</button>
-                        <button type="button" id="main-wp-repeat" title="Повтор" style="background: none; border: none; color: inherit; font-size: 13px; font-weight: 700; padding: 4px 6px; cursor: pointer; line-height: 1;">🔁</button>
+
+                    <div class="bt-sq-group">
+                        <button type="button" id="main-wp-repeat" class="bt-sq-hit" title="Повтор одного трека" aria-label="Повтор одного трека">
+                            <span class="bt-sq-visual bt-sq-repeat">
+                                <svg class="bt-rep-glyph" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <polyline points="17 2 21 6 17 10"></polyline>
+                                    <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+                                    <polyline points="7 22 3 18 7 14"></polyline>
+                                    <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+                                </svg>
+                            </span>
+                        </button>
+                        <button type="button" id="main-wp-stop" class="bt-sq-hit" title="Полный стоп" aria-label="Стоп">
+                            <span class="bt-sq-visual bt-sq-stop"></span>
+                        </button>
                     </div>
                 </div>
+
 
 
 
@@ -4201,17 +4498,22 @@ if (shouldInvalidatePlanCache) {
                     if (curIdx < 0 || curIdx >= PLAYLIST.length) curIdx = 0;
                     let repeatOne = localStorage.getItem('bt_wp_repeat_one') === '1';
 
-                    const titleEl = document.getElementById('main-wp-title');
+                    const playerWrap = document.getElementById('main-workout-player');
                     const playBtn = document.getElementById('main-wp-play');
+                    const iconPlay = document.getElementById('main-wp-icon-play');
+                    const iconPause = document.getElementById('main-wp-icon-pause');
                     const stopBtn = document.getElementById('main-wp-stop');
-                    const nextBtn = document.getElementById('main-wp-next');
                     const repBtn = document.getElementById('main-wp-repeat');
 
                     function renderUI() {
-                        const track = PLAYLIST[curIdx] || PLAYLIST[0];
-                        if (titleEl) titleEl.textContent = '🎵 ' + track.title;
-                        if (playBtn) playBtn.textContent = audio.paused ? '▶️' : '⏸️';
-                        if (repBtn) repBtn.textContent = repeatOne ? '🔂' : '🔁';
+                        const isPlaying = !audio.paused && Boolean(audio.getAttribute('src'));
+                        if (playerWrap) playerWrap.classList.toggle('is-playing', isPlaying);
+                        if (iconPlay) iconPlay.style.display = isPlaying ? 'none' : 'block';
+                        if (iconPause) iconPause.style.display = isPlaying ? 'block' : 'none';
+                        if (repBtn) {
+                            repBtn.classList.toggle('is-repeat-on', repeatOne);
+                            repBtn.setAttribute('aria-pressed', String(repeatOne));
+                        }
                     }
 
                     function playCurrent() {
@@ -4258,13 +4560,11 @@ if (shouldInvalidatePlanCache) {
                         audio.currentTime = 0;
                         audio.removeAttribute('src');
                         audio.load();
+                        if (!repeatOne) {
+                            curIdx = (curIdx + 1) % PLAYLIST.length;
+                            localStorage.setItem('bt_wp_idx', String(curIdx));
+                        }
                         renderUI();
-                    });
-
-                    nextBtn?.addEventListener('click', (e) => {
-                        e.stopPropagation();
-                        curIdx = (curIdx + 1) % PLAYLIST.length;
-                        playCurrent();
                     });
 
                     repBtn?.addEventListener('click', (e) => {
@@ -4275,6 +4575,7 @@ if (shouldInvalidatePlanCache) {
                     });
 
                     renderUI();
+
                 })();
 
 
