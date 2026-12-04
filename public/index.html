@@ -5180,7 +5180,7 @@ if (shouldInvalidatePlanCache) {
                 vipChatModal.classList.add('open');
                 try {
                     window._lastVipMsgHash = '';
-                    const res = await fetch('/api/' + 'vip-messages');
+                    const res = await fetch('/api/' + 'vip-messages', { cache: 'no-store' });
                     const data = await res.json();
                     if (data.success) {
                         renderVipMessages(data.messages);
@@ -5374,7 +5374,13 @@ if (shouldInvalidatePlanCache) {
                     setTimeout(connectUserChatStream, 3000);
                 };
             }
-            connectUserChatStream();
+                      connectUserChatStream();
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible' && vipChatModal?.classList.contains('open')) {
+                    openVipChatModal();
+                }
+            });
+
 
 
 
