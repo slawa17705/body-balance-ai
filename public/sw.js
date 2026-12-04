@@ -1,6 +1,8 @@
 // ==================== НАСТРОЙКИ КЭШИРОВАНИЯ ====================
-const CACHE_NAME = 'fitness-ai-v10';
+const CACHE_NAME = 'fitness-ai-v11';
+const AUDIO_CACHE_NAME = 'fitness-ai-audio-v1';
 const STATIC_CACHE_URLS = [
+
     '/',
     '/index.html',
     '/style.css',
@@ -33,11 +35,12 @@ self.addEventListener('activate', event => {
         caches.keys().then(cacheNames => {
             return Promise.all(
                 cacheNames.map(cacheName => {
-                    if (cacheName.startsWith('fitness-ai-') && cacheName !== CACHE_NAME) {
+                    if (cacheName.startsWith('fitness-ai-') && cacheName !== CACHE_NAME && cacheName !== AUDIO_CACHE_NAME) {
                         console.log(`🗑️ Удаляем старый кэш: ${cacheName}`);
                         return caches.delete(cacheName);
                     }
                 })
+
             );
         }).then(() => self.clients.claim())
     );
@@ -62,6 +65,12 @@ self.addEventListener('fetch', event => {
         return;
     }
 
+    // Для аудиофайлов (.mp3) — мгновенно из офлайн-кэша или с сохранением при первом прослушивании
+    if (url.pathname.endsWith('.mp3')) {
+        event.respondWith(handleAudioRequest(event));
+        return;
+    }
+
     // Для статических файлов — сначала сеть, при отсутствии интернета кэш
     if (STATIC_CACHE_URLS.some(staticUrl => url.pathname === staticUrl)) {
         event.respondWith(handleStaticRequest(event));
@@ -71,6 +80,27 @@ self.addEventListener('fetch', event => {
     // Для остальных GET-запросов — сеть с fallback в кэш
     event.respondWith(handleOtherRequest(event));
 });
+
+async function handleAudioRequest(event) {
+    const cache = await caches.open(AUDIO_CACHE_NAME);
+    const cleanUrl = new URL(event.request.url).pathname;
+    const cachedResponse = await cache.match(cleanUrl);
+    if (cachedResponse) {
+        return cachedResponse;
+    }
+
+    try {
+        // Запрашиваем файл целиком (без Range), чтобы корректно сохранить его для офлайн-режима
+        const fullResponse = await fetch(cleanUrl);
+        if (fullResponse && fullResponse.status === 200) {
+            await cache.put(cleanUrl, fullResponse.clone());
+        }
+        return fullResponse;
+    } catch (error) {
+        return new Response('', { status: 503 });
+    }
+}
+
 
 async function handleStaticRequest(event) {
     const cache = await caches.open(CACHE_NAME);
