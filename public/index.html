@@ -3761,16 +3761,20 @@ if (shouldInvalidatePlanCache) {
                         if (!res.ok || !data.success || !data.plans) throw new Error(data.error || 'Server error');
 
                         const now = Date.now();
+                        const respTier = data.tier === 'vip' ? 'vip' : 'trial';
+                        localStorage.setItem('bt_plan_tier', respTier);
                         ['trainer', 'diet', 'energy'].forEach((k) => {
                             if (data.plans[k]) {
                                 localStorage.setItem('bt_res_' + k, JSON.stringify({
                                     text: data.plans[k],
                                     time: now,
+                                    tier: respTier,
                                     version: Number(CLIENT_PLAN_VERSION),
                                     profileKey: profileKey
                                 }));
                             }
                         });
+
 
                         if (!localStorage.getItem('bt_checkin_start')) {
                             localStorage.setItem('bt_checkin_start', String(now));
@@ -5928,9 +5932,46 @@ if (shouldInvalidatePlanCache) {
 
 
                                                if (data.clientId) updateTopIdBadge(data.clientId);
-                        if (data.vipStatus) {
+                         if (data.vipStatus) {
                             window.btUserVipStatus = data.vipStatus;
+                            const curStoredTier = localStorage.getItem('bt_plan_tier') || 'trial';
+                            const hasSaved = Object.keys(getSavedPlansMap()).length > 0;
+                            if (data.vipStatus.mode === 'vip' && hasSaved && curStoredTier !== 'vip' && !window._btUpgradingToVip) {
+                                window._btUpgradingToVip = true;
+                                showToast('👑 VIP активирован! Пересчитываем полный курс на 60 дней...');
+                                fetch('/api/' + 'full-program', {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({ userData: getFormData() })
+                                })
+                                    .then((r) => r.json())
+                                    .then((upData) => {
+                                        if (upData && upData.success && upData.plans) {
+                                            const upNow = Date.now();
+                                            const pKey = getPlanProfileKey(getFormData());
+                                            localStorage.setItem('bt_plan_tier', 'vip');
+                                            localStorage.setItem('bt_checkin_start', String(upNow));
+                                            ['trainer', 'diet', 'energy'].forEach((k) => {
+                                                if (upData.plans[k]) {
+                                                    localStorage.setItem('bt_res_' + k, JSON.stringify({
+                                                        text: upData.plans[k],
+                                                        time: upNow,
+                                                        tier: 'vip',
+                                                        version: Number(CLIENT_PLAN_VERSION),
+                                                        profileKey: pKey
+                                                    }));
+                                                }
+                                            });
+                                            renderArchive();
+                                            refreshMainScreenMode();
+                                            showToast('✅ Полный VIP-курс на 60 дней готов!');
+                                        }
+                                    })
+                                    .catch(() => {})
+                                    .finally(() => { window._btUpgradingToVip = false; });
+                            }
                             const pill = document.getElementById('access-mode-pill');
+
                             const dot = document.getElementById('access-mode-dot');
                             const lbl = document.getElementById('access-mode-label');
                             if (pill && dot && lbl) {
