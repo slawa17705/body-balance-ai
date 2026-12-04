@@ -1104,6 +1104,9 @@ app.post('/api/full-program', validateProgramRequest, async (req, res) => {
     const userData = req.body.userData;
     const lang = String(userData.lang || 'ru').toLowerCase();
     const bmiData = calculateBMIAndObesity(userData.weight, userData.height);
+    const vipState = getVipAccessStatus(req.coreClientKey);
+    const requestedTier = (mentorBypass || vipState.mode === 'vip') ? 'vip' : 'trial';
+
     let initialCache;
     try {
         initialCache = loadCache();
@@ -1115,11 +1118,14 @@ app.post('/api/full-program', validateProgramRequest, async (req, res) => {
     const now = Date.now();
 
     const cachedPlans = initialCache[planKey]?.plans || {};
+    const cachedTier = initialCache[planKey]?.tier || 'trial';
     if (
+        (requestedTier !== 'vip' || cachedTier === 'vip') &&
         cachedPlans.trainer?.version === PLAN_VERSION && (now - cachedPlans.trainer.timestamp) < TWO_MONTHS_MS &&
         cachedPlans.diet?.version === PLAN_VERSION && (now - cachedPlans.diet.timestamp) < TWO_MONTHS_MS &&
         cachedPlans.energy?.version === PLAN_VERSION && (now - cachedPlans.energy.timestamp) < TWO_MONTHS_MS
     ) {
+
         const daysLeft = Math.ceil((TWO_MONTHS_MS - (now - cachedPlans.trainer.timestamp)) / (24 * 60 * 60 * 1000));
         return res.json({
             success: true,
@@ -1139,21 +1145,25 @@ try {
         const reqClientId = String(req.coreClientKey || '').trim();
 
 
-        // Жёсткая проверка: если у обычного пользователя/гаджета уже есть активная 60-дневная программа — отдаём её мгновенно без вызова ИИ
+        // Проверяем сохранённую программу (если юзер перешёл на VIP, а старый план был trial — пересчитываем на 60 дней!)
         if (!mentorBypass) {
             try {
                 const allProfiles = userProfilesStore.loadCache();
                 const existingActive = Object.values(allProfiles).find((p) => {
                     if (!p || p.isDeleted || !p.hasProgram || !p.savedPlans || Object.keys(p.savedPlans).length === 0) return false;
+                    const maxDays = p.planTier === 'vip' ? 60 : 3;
                     const daysUsed = Math.floor((Date.now() - (Number(p.cycleStart) || 0)) / (24 * 60 * 60 * 1000));
-                    if (daysUsed >= 60) return false;
+                    if (daysUsed >= maxDays) return false;
+                    if (requestedTier === 'vip' && p.planTier !== 'vip') return false;
                     return (reqClientId && p.clientId === reqClientId) || (reqHwHash && p.hwHash === reqHwHash);
                 });
                 if (existingActive) {
-                    const daysLeft = Math.max(1, 60 - Math.floor((Date.now() - (Number(existingActive.cycleStart) || 0)) / (24 * 60 * 60 * 1000)));
+                    const maxDays = existingActive.planTier === 'vip' ? 60 : 3;
+                    const daysLeft = Math.max(1, maxDays - Math.floor((Date.now() - (Number(existingActive.cycleStart) || 0)) / (24 * 60 * 60 * 1000)));
                     return res.json({
                         success: true,
                         cached: true,
+                        tier: existingActive.planTier || 'trial',
                         daysLeft,
                         bmiData,
                         plans: existingActive.savedPlans,
@@ -1165,7 +1175,7 @@ try {
         }
 
         const result = await generateValidatedProgram({
-            askJsonAI: async (systemPrompt, userPrompt, requestedMaxTokens = 6500) => {
+            askJsonAI: async (systemPrompt, userPrompt, requestedMaxTokens = 4200) => {
                 const raw = await askAI(systemPrompt, userPrompt, Math.min(requestedMaxTokens, 7000), AI_MODEL);
                 if (typeof raw !== 'string' || !raw.trim()) throw new Error('Модель вернула пустой ответ.');
                 return raw;
@@ -1173,8 +1183,10 @@ try {
             userData,
             userContext: formatUserContext(userData, bmiData),
             langInstruction: getLangInstruction(lang),
-            disclaimer: getDisclaimer(lang)
+            disclaimer: getDisclaimer(lang),
+            tier: requestedTier
         });
+
 
         const plans = result.plans;
         if (!plans || ['trainer', 'diet', 'energy'].some((key) => typeof plans[key] !== 'string' || !plans[key].trim())) {
@@ -1186,10 +1198,12 @@ try {
             if (!latestCache[planKey]) latestCache[planKey] = { createdAt: now, plans: {} };
             if (!latestCache[planKey].plans || typeof latestCache[planKey].plans !== 'object') latestCache[planKey].plans = {};
             const savedAt = Date.now();
+            latestCache[planKey].tier = requestedTier;
             latestCache[planKey].plans.trainer = { advice: plans.trainer, timestamp: savedAt, version: PLAN_VERSION };
             latestCache[planKey].plans.diet = { advice: plans.diet, timestamp: savedAt, version: PLAN_VERSION };
             latestCache[planKey].plans.energy = { advice: plans.energy, timestamp: savedAt, version: PLAN_VERSION };
         });
+
         if (!mentorBypass && quotaReservation?.sessionPlanKey) {
             saveFullProgramForSession(quotaReservation.sessionPlanKey, {
                 bmiData,
@@ -1213,7 +1227,9 @@ try {
                     const target = profiles[reqClientId];
                     target.isDeleted = false;
                     target.hasProgram = true;
+                    target.planTier = requestedTier;
                     target.status = 'active';
+
                     target.cycleStart = target.cycleStart || Date.now();
                     target.lastSeenAt = Date.now();
                     if (reqHwHash) target.hwHash = reqHwHash;
@@ -3106,8 +3122,20 @@ app.post('/api/mentor/grant-vip', (req, res) => {
         };
     }
     saveVipCodes(codes);
+    if (!revoke) {
+        try {
+            userProfilesStore.updateCache((profiles) => {
+                if (profiles[targetId]) {
+                    profiles[targetId].planTier = 'vip';
+                    profiles[targetId].cycleStart = now;
+                }
+            });
+            broadcastChatEvent({ type: 'vip_activated', clientId: targetId });
+        } catch (e) {}
+    }
     res.json({ success: true, isVip: !revoke, planTitle: revoke ? '' : planTitle, expiresAt: revoke ? 0 : (now + TWO_MONTHS_MS) });
 });
+
 
 
 app.post('/api/mentor/user-plan', (req, res) => {
