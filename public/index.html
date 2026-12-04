@@ -4634,7 +4634,7 @@ if (shouldInvalidatePlanCache) {
                                 title: track.title,
                                 artist: 'Баланс Тела AI',
                                 album: 'Тренировка 60 дней',
-                                artwork: [{ src: 'https://balans-tela.ru', sizes: '512x512', type: 'image/png' }]
+                                artwork: [{ src: window.location.origin + '/icon-512.png', sizes: '512x512', type: 'image/png' }]
                             });
                             navigator.mediaSession.playbackState = isPlaying ? 'playing' : 'paused';
                         } catch (e) {}
