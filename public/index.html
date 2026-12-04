@@ -1126,24 +1126,26 @@
 </style>
 
 <style>
-/* ==================== АВТОРСКИЙ ПЛЕЕР «БЛЮДЦЕ + ВОЛНА 3X + КВАДРАТЫ» ==================== */
+/* ==================== АВТОРСКИЙ ПЛЕЕР «БЛЮДЦЕ + НЕЙРО-ВОЛНА 3X + КВАДРАТЫ» ==================== */
 .bt-saucer-player {
     --wp-circle: 20mm;
     --wp-wave-h: 60mm;
     --wp-sq: 10mm;
-    width: 100%;
+    width: calc(66.67% + var(--wp-circle));
+    max-width: 100%;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: 8px;
     padding: 0;
-    margin: auto 0;
+    margin: auto;
     background: transparent !important;
     border: none !important;
     box-shadow: none !important;
     box-sizing: border-box;
     user-select: none;
 }
+
 
 /* Левый круг «блюдце» (на полтона светлее фона карточки + вогнутый рельеф) */
 .bt-saucer-btn {
@@ -1209,71 +1211,100 @@ body.theme-royal-gold .bt-3d-glyph {
     filter: drop-shadow(0 2px 3px rgba(20, 0, 5, 0.9)) drop-shadow(0 -1px 1px rgba(255, 248, 210, 0.55));
 }
 
-/* Центральная звуковая волна (высота строго 3× от диаметра круга) */
+/* Центральная изящная звуковая волна в стиле нейросети (высота строго 3× от круга) */
 .bt-wave-box {
     position: relative;
     flex: 1;
     height: var(--wp-wave-h);
-    min-width: 60px;
+    min-width: 48px;
     display: flex;
     align-items: center;
     justify-content: center;
     overflow: hidden;
 }
 
-.bt-wave-axis {
-    position: absolute;
-    left: 2%;
-    right: 2%;
-    top: 50%;
-    height: 1.5px;
-    transform: translateY(-50%);
-    border-radius: 2px;
-    pointer-events: none;
-}
-
-.bt-wave-bars {
-    position: relative;
-    width: 92%;
+.bt-neural-svg {
+    width: 96%;
     height: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 2px;
-    z-index: 2;
-}
-
-.bt-wave-bars span {
     display: block;
-    width: 2px;
-    height: var(--h, 50%);
-    border-radius: 99px;
-    transform: scaleY(0.42);
+    overflow: visible;
+}
+
+.bt-neural-axis {
+    stroke-width: 1.2;
+    opacity: 0.55;
+}
+
+.bt-neural-curve {
+    fill: none;
+    stroke-linecap: round;
+    transform-box: fill-box;
     transform-origin: center;
-    transition: transform 0.28s ease;
+    transition: transform 0.35s ease, opacity 0.35s ease;
 }
 
-.bt-saucer-player.is-playing .bt-wave-bars span {
-    animation: btWavePulse 0.72s ease-in-out infinite alternate;
-    animation-delay: var(--d, 0s);
+.bt-nc-1 { stroke-width: 2.2; opacity: 0.92; transform: scaleY(0.32); }
+.bt-nc-2 { stroke-width: 1.8; opacity: 0.72; transform: scaleY(0.26); }
+.bt-nc-3 { stroke-width: 1.3; opacity: 0.52; transform: scaleY(0.22); }
+.bt-nc-4 { stroke-width: 1.5; opacity: 0.62; transform: scaleY(0.28); }
+
+.bt-saucer-player.is-playing .bt-nc-1 {
+    animation: btNeuralFlowA 1.15s ease-in-out infinite alternate;
+}
+.bt-saucer-player.is-playing .bt-nc-2 {
+    animation: btNeuralFlowB 1.45s ease-in-out infinite alternate;
+}
+.bt-saucer-player.is-playing .bt-nc-3 {
+    animation: btNeuralFlowC 0.95s ease-in-out infinite alternate;
+}
+.bt-saucer-player.is-playing .bt-nc-4 {
+    animation: btNeuralFlowB 1.65s ease-in-out infinite alternate-reverse;
 }
 
-@keyframes btWavePulse {
-    0% { transform: scaleY(0.28); }
-    100% { transform: scaleY(1); }
+@keyframes btNeuralFlowA {
+    0% { transform: scaleY(0.35) scaleX(0.97); }
+    100% { transform: scaleY(1.0) scaleX(1.03); }
 }
 
-body:not(.theme-royal-gold) .bt-wave-axis,
-body:not(.theme-royal-gold) .bt-wave-bars span {
-    background: linear-gradient(180deg, #7dd3fc 0%, #092347 50%, #7dd3fc 100%);
-    box-shadow: 0 0 4px rgba(125, 211, 252, 0.55);
+@keyframes btNeuralFlowB {
+    0% { transform: scaleY(0.92) scaleX(1.02); }
+    100% { transform: scaleY(0.30) scaleX(0.98); }
 }
 
-body.theme-royal-gold .bt-wave-axis,
-body.theme-royal-gold .bt-wave-bars span {
-    background: linear-gradient(180deg, #ffe680 0%, #3b0416 50%, #ffe680 100%);
-    box-shadow: 0 0 4px rgba(255, 230, 128, 0.55);
+@keyframes btNeuralFlowC {
+    0% { transform: scaleY(0.25); }
+    50% { transform: scaleY(0.88); }
+    100% { transform: scaleY(0.45); }
 }
+
+body:not(.theme-royal-gold) .bt-neural-axis {
+    stroke: #7dd3fc;
+}
+body:not(.theme-royal-gold) .bt-nc-1 {
+    stroke: #bae6fd;
+    filter: drop-shadow(0 0 5px rgba(56, 189, 248, 0.75));
+}
+body:not(.theme-royal-gold) .bt-nc-2,
+body:not(.theme-royal-gold) .bt-nc-3,
+body:not(.theme-royal-gold) .bt-nc-4 {
+    stroke: #38bdf8;
+    filter: drop-shadow(0 0 3px rgba(14, 165, 233, 0.55));
+}
+
+body.theme-royal-gold .bt-neural-axis {
+    stroke: #ffe680;
+}
+body.theme-royal-gold .bt-nc-1 {
+    stroke: #fff3b0;
+    filter: drop-shadow(0 0 5px rgba(255, 217, 102, 0.8));
+}
+body.theme-royal-gold .bt-nc-2,
+body.theme-royal-gold .bt-nc-3,
+body.theme-royal-gold .bt-nc-4 {
+    stroke: #f59e0b;
+    filter: drop-shadow(0 0 3px rgba(217, 119, 6, 0.6));
+}
+
 
 /* Правая группа из двух квадратов (Повтор и Стоп) */
 .bt-sq-group {
@@ -1610,7 +1641,7 @@ body.theme-royal-gold .bt-sq-stop {
                 </div>
 
 
-                <!-- 4. Авторский аудиоплеер «блюдце + звуковая волна 3× + два квадрата» -->
+                <!-- 4. Авторский аудиоплеер «блюдце + плавная нейро-волна 3× + два квадрата» -->
                 <div id="main-workout-player" class="bt-saucer-player">
                     <button type="button" id="main-wp-play" class="bt-saucer-btn" title="Старт / Пауза" aria-label="Старт или пауза">
                         <svg id="main-wp-icon-play" class="bt-3d-glyph" viewBox="0 0 36 36" aria-hidden="true">
@@ -1635,25 +1666,13 @@ body.theme-royal-gold .bt-sq-stop {
                     </button>
 
                     <div id="main-wp-wave" class="bt-wave-box" aria-hidden="true">
-                        <div class="bt-wave-axis"></div>
-                        <div class="bt-wave-bars">
-                            <span style="--h:34%;--d:0.00s"></span>
-                            <span style="--h:68%;--d:0.12s"></span>
-                            <span style="--h:46%;--d:0.24s"></span>
-                            <span style="--h:84%;--d:0.08s"></span>
-                            <span style="--h:52%;--d:0.30s"></span>
-                            <span style="--h:100%;--d:0.16s"></span>
-                            <span style="--h:60%;--d:0.36s"></span>
-                            <span style="--h:88%;--d:0.20s"></span>
-                            <span style="--h:42%;--d:0.05s"></span>
-                            <span style="--h:74%;--d:0.28s"></span>
-                            <span style="--h:48%;--d:0.14s"></span>
-                            <span style="--h:92%;--d:0.34s"></span>
-                            <span style="--h:56%;--d:0.10s"></span>
-                            <span style="--h:76%;--d:0.22s"></span>
-                            <span style="--h:38%;--d:0.18s"></span>
-                            <span style="--h:64%;--d:0.26s"></span>
-                        </div>
+                        <svg class="bt-neural-svg" viewBox="0 0 240 120" preserveAspectRatio="none">
+                            <line class="bt-neural-axis" x1="2" y1="60" x2="238" y2="60" />
+                            <path class="bt-neural-curve bt-nc-1" d="M 0,60 Q 30,10 60,60 T 120,60 T 180,60 T 240,60" />
+                            <path class="bt-neural-curve bt-nc-2" d="M 0,60 Q 30,108 60,60 T 120,60 T 180,60 T 240,60" />
+                            <path class="bt-neural-curve bt-nc-3" d="M 0,60 Q 20,26 40,60 T 80,60 T 120,60 T 160,60 T 200,60 T 240,60" />
+                            <path class="bt-neural-curve bt-nc-4" d="M 0,60 Q 40,94 80,60 T 160,60 T 240,60" />
+                        </svg>
                     </div>
 
                     <div class="bt-sq-group">
@@ -1672,6 +1691,7 @@ body.theme-royal-gold .bt-sq-stop {
                         </button>
                     </div>
                 </div>
+
 
 
 
@@ -4520,16 +4540,17 @@ if (shouldInvalidatePlanCache) {
                         const track = PLAYLIST[curIdx] || PLAYLIST[0];
                         localStorage.setItem('bt_wp_idx', String(curIdx));
                         audio.src = track.src;
-                        audio.load();
-                        renderUI();
                         const p = audio.play();
+                        renderUI();
                         if (p && typeof p.catch === 'function') {
                             p.catch((err) => {
+                                if (err && err.name === 'AbortError') return;
                                 renderUI();
                                 showToast('Ошибка файла ' + track.src + ': ' + (err?.message || 'не найден'), true);
                             });
                         }
                     }
+
 
                     audio.onended = () => {
                         if (repeatOne) {
