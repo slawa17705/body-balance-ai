@@ -103,7 +103,7 @@ setInterval(() => {
 }, 10 * 60 * 1000).unref();
 
 app.use('/api/', (req, res, next) => {
-    const lightPaths = ['/mentor/chats', '/mentor/users-stats', '/mentor/club-messages', '/client-ping', '/club-messages', '/vip-messages', '/chat-stream', '/push-seen', '/vapid-public-key'];
+    const lightPaths = ['/mentor/chats', '/mentor/users-stats', '/mentor/club-messages', '/client-ping', '/club-messages', '/vip-messages', '/vip-read', '/chat-stream', '/push-seen', '/vapid-public-key'];
     if (lightPaths.includes(req.path)) return next();
     const rawIp = req.ip || req.headers['x-forwarded-for'] || 'unknown';
 
@@ -2333,22 +2333,25 @@ app.get('/api/chat-stream', (req, res) => {
                 if (!isAdminReq && uProf && uProf.hasProgram && !uProf.isDeleted && !uProf.isBanned) {
                     const nowTs = Date.now();
                     const lastAlert = Number(uProf.lastOnlinePushAt || 0);
-                    if (nowTs - lastAlert > 2 * 60 * 60 * 1000) {
+                    if (nowTs - lastAlert > 10 * 60 * 1000) {
                         userProfilesStore.updateCache((all) => {
                             if (all[cid]) all[cid].lastOnlinePushAt = nowTs;
                         });
                         const dayNum = uProf.cycleStart
                             ? Math.min(60, Math.max(1, Math.floor((nowTs - Number(uProf.cycleStart)) / (24 * 60 * 60 * 1000)) + 1))
                             : 1;
+                        const goalLabel = uProf.goal ? ` • Цель: ${uProf.goal}` : '';
+                        const locLabel = uProf.location ? ` • ${uProf.location}` : '';
                         const subs = loadPushSubs();
                         if (subs['mentor_admin']?.subscription) {
                             webpush.sendNotification(subs['mentor_admin'].subscription, JSON.stringify({
-                                title: `🟢 В сети: ${uProf.name || 'Участник'}`,
-                                body: `Открыл(а) программу • День ${dayNum} из 60`,
+                                title: `🟢 В сети: ${uProf.name || 'Участник'} (День ${dayNum}/60)`,
+                                body: `Открыл(а) приложение${goalLabel}${locLabel}. Нажмите, чтобы открыть карточку.`,
                                 url: '/pult-9842-rasim.html?openUser=' + encodeURIComponent(cid)
                             })).catch(() => {});
                         }
                     }
+
                 }
             } catch (e) {}
         }
@@ -2888,7 +2891,29 @@ app.post('/api/mentor/' + 'ban-user', (req, res) => {
 });
 
 
+app.post('/api/vip-read', (req, res) => {
+    const clientId = req.coreClientKey;
+    const chats = loadVipChats();
+    const entry = chats[clientId];
+    if (!entry || !Array.isArray(entry.messages)) {
+        return res.json({ ok: true });
+    }
+    let changed = false;
+    entry.messages.forEach((m) => {
+        if (m.sender === 'mentor' && m.status !== 'read') {
+            m.status = 'read';
+            changed = true;
+        }
+    });
+    if (changed) {
+        saveVipChats(chats);
+        broadcastChatEvent({ type: 'chat_read', clientId });
+    }
+    res.json({ ok: true });
+});
+
 app.get('/api/vip-messages', (req, res) => {
+
 
     const clientId = req.coreClientKey;
     const chats = loadVipChats();
@@ -3179,15 +3204,23 @@ app.post('/api/mentor/reply', async (req, res) => {
     }
 
 
-    chats[clientId].messages.push({
+    const isClientOnlineNow = (onlineClientConnections.get(clientId) || 0) > 0;
+    const newMsgObj = {
+        id: 'm_' + Date.now() + '_' + crypto.randomBytes(3).toString('hex'),
         sender: 'mentor',
         text: cleanReply,
-        time: Date.now()
-    });
+        time: Date.now(),
+        status: isClientOnlineNow ? 'delivered' : 'failed'
+    };
+    chats[clientId].messages.push(newMsgObj);
     saveVipChats(chats);
- broadcastChatEvent({ type: 'new_message' });
+    broadcastChatEvent({ type: 'new_message' });
+
     const subs = loadPushSubs();
-    const targetSub = Object.values(subs).find((s) => s.subscription?.endpoint === chats[clientId].pushEndpoint);
+    const targetSub = Object.values(subs).find((s) =>
+        (s.clientId && s.clientId === clientId) ||
+        (chats[clientId].pushEndpoint && s.subscription?.endpoint === chats[clientId].pushEndpoint)
+    );
     if (targetSub?.subscription) {
         try {
             await webpush.sendNotification(targetSub.subscription, JSON.stringify({
@@ -3195,10 +3228,16 @@ app.post('/api/mentor/reply', async (req, res) => {
                 body: cleanReply.slice(0, 120),
                 url: '/?open=vip_chat'
             }));
+            if (newMsgObj.status !== 'read') {
+                newMsgObj.status = 'delivered';
+                saveVipChats(chats);
+                broadcastChatEvent({ type: 'msg_status', clientId, status: 'delivered' });
+            }
         } catch (e) {}
     }
 
     res.json({ success: true, messages: chats[clientId].messages });
+
 });
 
 
