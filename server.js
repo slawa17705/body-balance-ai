@@ -838,11 +838,14 @@ function formatUserContext(userData, bmiData) {
     const fitnessText = (fitnessMap[userData.fitnessLevel] || fitnessMap.beginner) + (safeFitnessDetail ? ` (${safeFitnessDetail})` : '');
     const dietText = (dietMap[userData.dietHistory] || dietMap.none) + (safeDietDetail ? ` (${safeDietDetail})` : '');
 
+    const cleanUserName = sanitizePromptField(userData.name, 40) || 'Участник';
     return `
-Возрастная группа: ${ageBracket}
+Имя пользователя: ${cleanUserName}
+Точный возраст: ${ageNum > 0 ? ageNum + ' лет' : 'не указан'} (${ageBracket})
 Пол: ${genderMap[userData.gender] || userData.gender}
-Вес: ${userData.weight} кг
+Стартовый вес: ${userData.weight} кг
 Рост: ${userData.height || 'не указан'} см
+
 Рассчитанный ИМТ: ${bmiData.bmi} (${bmiData.category})
 Уровень активности: ${activityMap[userData.activity] || userData.activity}
 Главная цель: ${goalMap[userData.goal] || userData.goal}
@@ -908,7 +911,8 @@ const CLINICAL_EXPERTISE_STANDARD = [
 const SHARED_RULES = [
     CLINICAL_EXPERTISE_STANDARD,
     'ЕДИНАЯ СИСТЕМА ДЛЯ ОДНОГО ЧЕЛОВЕКА:',
-    '• В тексте программы НЕ обращайся к пользователю по имени и не называй точный возраст — обращайся строго на «вы».',
+    '• В самом первом пункте программы (оценка профиля) обязательно укажи имя пользователя и зафиксируй его исходные параметры анкеты (пол, точный возраст, рост, стартовый вес, ИМТ и цель), а далее по тексту обращайся по имени и на «вы».',
+
     '• Все три раздела программы (тренировки, питание, режим дня) описывают ОДНОГО И ТОГО ЖЕ пользователя с одними и теми же данными анкеты: пол, возрастная группа, вес, рост, стадия подготовки, доступ к тренировкам, ограничения здоровья. Никогда не противоречь другим разделам и не придумывай новые параметры.',
     '• Учитывай гендерную принадлежность пользователя на каждом шаге: физиологические различия (калорийность, пульсовые зоны, объёмы нагрузки) — но без стереотипов и снижения планки по полу. Нагрузка и питание — по фактическим данным анкеты.',
     '• Никаких жёстких часов и режима «по циферблату»: тренировки, питание и сон строятся от ЯКОРЕЙ дня пользователя («после подъёма», «по голоду», «за 3 часа до сна»), а не от конкретного времени.',
