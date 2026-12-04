@@ -1364,26 +1364,27 @@ body.theme-royal-gold .bt-sq-repeat {
 }
 
 .bt-rep-glyph {
-    width: 72%;
-    height: 72%;
+    width: 74%;
+    height: 74%;
     display: block;
+    color: #ffffff;
+    stroke: #ffffff;
+    fill: none;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.85));
 }
 
-body:not(.theme-royal-gold) .bt-rep-glyph {
-    stroke: #041126;
-    filter: drop-shadow(0 0 1px rgba(186, 230, 253, 0.85));
+.bt-rep-glyph[fill="currentColor"] {
+    fill: #ffffff;
+    stroke: none;
 }
 
-body.theme-royal-gold .bt-rep-glyph {
-    stroke: #2b0210;
-    filter: drop-shadow(0 0 1px rgba(255, 243, 176, 0.9));
-}
-
-/* Подсветка активного повтора одного трека */
-.bt-sq-hit.is-repeat-on .bt-sq-repeat {
+/* Подсветка активного повтора или ускорения 1.25× */
+.bt-sq-hit.is-repeat-on .bt-sq-repeat,
+.bt-sq-hit.is-fast-on .bt-sq-repeat {
     border: 1.5px solid #ffffff !important;
-    box-shadow: 0 0 10px rgba(255, 255, 255, 0.75), inset 0 1px 3px rgba(255, 255, 255, 0.45) !important;
+    box-shadow: 0 0 10px rgba(255, 255, 255, 0.85), inset 0 1px 4px rgba(255, 255, 255, 0.5) !important;
 }
+
 
 /* Крайний правый квадрат «Стоп» — сплошной в цвет кнопок */
 body:not(.theme-royal-gold) .bt-sq-stop {
@@ -1676,9 +1677,17 @@ body.theme-royal-gold .bt-sq-stop {
                     </div>
 
                     <div class="bt-sq-group">
+                        <button type="button" id="main-wp-next" class="bt-sq-hit" title="1 нажатие — следующий трек • 2 нажатия — ускорение 1.25×" aria-label="Следующий трек или ускорение">
+                            <span class="bt-sq-visual bt-sq-repeat">
+                                <svg class="bt-rep-glyph" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                    <polygon points="4,5 14,12 4,19" />
+                                    <rect x="16" y="5" width="3.2" height="14" rx="1" />
+                                </svg>
+                            </span>
+                        </button>
                         <button type="button" id="main-wp-repeat" class="bt-sq-hit" title="Повтор одного трека" aria-label="Повтор одного трека">
                             <span class="bt-sq-visual bt-sq-repeat">
-                                <svg class="bt-rep-glyph" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <svg class="bt-rep-glyph" viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                     <polyline points="17 2 21 6 17 10"></polyline>
                                     <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
                                     <polyline points="7 22 3 18 7 14"></polyline>
@@ -1690,6 +1699,7 @@ body.theme-royal-gold .bt-sq-stop {
                             <span class="bt-sq-visual bt-sq-stop"></span>
                         </button>
                     </div>
+
                 </div>
 
 
@@ -4522,11 +4532,15 @@ if (shouldInvalidatePlanCache) {
                     const playBtn = document.getElementById('main-wp-play');
                     const iconPlay = document.getElementById('main-wp-icon-play');
                     const iconPause = document.getElementById('main-wp-icon-pause');
+                    const nextBtn = document.getElementById('main-wp-next');
                     const stopBtn = document.getElementById('main-wp-stop');
                     const repBtn = document.getElementById('main-wp-repeat');
+                    let isFastRate = false;
+                    let nextClickTimer = null;
 
                     function renderUI() {
                         const isPlaying = !audio.paused && Boolean(audio.getAttribute('src'));
+                        audio.playbackRate = isFastRate ? 1.25 : 1.0;
                         if (playerWrap) playerWrap.classList.toggle('is-playing', isPlaying);
                         if (iconPlay) iconPlay.style.display = isPlaying ? 'none' : 'block';
                         if (iconPause) iconPause.style.display = isPlaying ? 'block' : 'none';
@@ -4534,12 +4548,17 @@ if (shouldInvalidatePlanCache) {
                             repBtn.classList.toggle('is-repeat-on', repeatOne);
                             repBtn.setAttribute('aria-pressed', String(repeatOne));
                         }
+                        if (nextBtn) {
+                            nextBtn.classList.toggle('is-fast-on', isFastRate);
+                            nextBtn.setAttribute('aria-pressed', String(isFastRate));
+                        }
                     }
 
                     function playCurrent() {
                         const track = PLAYLIST[curIdx] || PLAYLIST[0];
                         localStorage.setItem('bt_wp_idx', String(curIdx));
                         audio.src = track.src;
+                        audio.playbackRate = isFastRate ? 1.25 : 1.0;
                         const p = audio.play();
                         renderUI();
                         if (p && typeof p.catch === 'function') {
@@ -4551,10 +4570,10 @@ if (shouldInvalidatePlanCache) {
                         }
                     }
 
-
                     audio.onended = () => {
                         if (repeatOne) {
                             audio.currentTime = 0;
+                            audio.playbackRate = isFastRate ? 1.25 : 1.0;
                             audio.play().catch(() => {});
                         } else {
                             curIdx = (curIdx + 1) % PLAYLIST.length;
@@ -4569,10 +4588,35 @@ if (shouldInvalidatePlanCache) {
                         if (!audio.getAttribute('src')) {
                             playCurrent();
                         } else if (audio.paused) {
+                            audio.playbackRate = isFastRate ? 1.25 : 1.0;
                             audio.play().catch(() => playCurrent());
                         } else {
                             audio.pause();
                         }
+                    });
+
+                    nextBtn?.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        if (nextClickTimer) {
+                            clearTimeout(nextClickTimer);
+                            nextClickTimer = null;
+                            isFastRate = !isFastRate;
+                            renderUI();
+                            showToast(isFastRate ? '⚡ Темп ускорен: 1.25×' : '🎵 Обычный темп: 1.0×');
+                            return;
+                        }
+                        nextClickTimer = setTimeout(() => {
+                            nextClickTimer = null;
+                            const wasPlaying = !audio.paused && Boolean(audio.getAttribute('src'));
+                            curIdx = (curIdx + 1) % PLAYLIST.length;
+                            localStorage.setItem('bt_wp_idx', String(curIdx));
+                            if (wasPlaying) {
+                                playCurrent();
+                            } else {
+                                audio.removeAttribute('src');
+                                renderUI();
+                            }
+                        }, 300);
                     });
 
                     stopBtn?.addEventListener('click', (e) => {
@@ -4581,6 +4625,7 @@ if (shouldInvalidatePlanCache) {
                         audio.currentTime = 0;
                         audio.removeAttribute('src');
                         audio.load();
+                        isFastRate = false;
                         if (!repeatOne) {
                             curIdx = (curIdx + 1) % PLAYLIST.length;
                             localStorage.setItem('bt_wp_idx', String(curIdx));
@@ -4596,6 +4641,7 @@ if (shouldInvalidatePlanCache) {
                     });
 
                     renderUI();
+
 
                 })();
 
