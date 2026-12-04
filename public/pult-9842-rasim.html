@@ -550,10 +550,15 @@
             const shortId = esc(fullId.slice(0, 8));
             const isOpen = expandedUserId === fullId;
             const gText = u.gender === 'female' ? 'Ж' : (u.gender === 'male' ? 'М' : '—');
-            const visitDateStr = (u.firstSeenAt || u.lastSeenAt)
-                ? new Date(u.firstSeenAt || u.lastSeenAt).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
-                : '—';
-            const regDateStr = u.cycleStart
+        const fmtDt = (ts) => ts ? new Date(ts).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+        const visitDateStr = fmtDt(u.firstSeenAt || u.lastSeenAt);
+        const lastVisitStr = u.isOnline ? '🟢 Сейчас в сети' : fmtDt(u.lastSeenAt);
+        const logList = Array.isArray(u.visitLog) ? u.visitLog : [];
+        const logHtml = logList.length
+            ? logList.map((v, i) => `<div style="padding:4px 0;border-top:1px solid rgba(51,65,85,0.6);display:flex;justify-content:space-between;gap:8px;"><span>${i + 1}. ${fmtDt(v.ts)}</span><span style="color:#94a3b8;">${esc(v.device || '')}</span></div>`).join('')
+            : '<div style="color:#94a3b8;">История заходов начнёт накапливаться с ближайшего визита.</div>';
+        const regDateStr = u.cycleStart
+
                 ? new Date(u.cycleStart).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
                 : 'Ещё не получал';
             const dayStr = u.dayNumber ? `День ${u.dayNumber} из 60` : '—';
@@ -582,16 +587,21 @@
                     ${statusHtml}
                 </div>
                 <div class="acc-body">
-                    <div class="acc-grid">
-                        <div class="acc-cell"><strong>Вход (дата/время):</strong><br>${visitDateStr}</div>
-                        <div class="acc-cell"><strong>Откуда:</strong><br>${locStr}</div>
-                        <div class="acc-cell"><strong>Источник перехода:</strong><br>${sourceStr}</div>
-                        <div class="acc-cell"><strong>Устройство / Приложение:</strong><br>${deviceAppStr}</div>
-                        <div class="acc-cell"><strong>Получил план:</strong><br>${regDateStr}</div>
-                        <div class="acc-cell"><strong>Прогресс:</strong><br>${dayStr}</div>
-                        <div class="acc-cell"><strong>Пол / Возраст:</strong><br>${gText} / ${esc(u.age)}</div>
-                        <div class="acc-cell"><strong>Цель:</strong><br>${esc(goalLabels[u.goal] || u.goal || '—')}</div>
-                    </div>
+                <div class="acc-grid">
+                    <div class="acc-cell"><strong>Первый вход:</strong><br>${visitDateStr}</div>
+                    <div class="acc-cell"><strong>Последний визит:</strong><br>${lastVisitStr}</div>
+                    <div class="acc-cell"><strong>Получил план:</strong><br>${regDateStr}</div>
+                    <div class="acc-cell"><strong>Прогресс:</strong><br>${dayStr}</div>
+                    <div class="acc-cell"><strong>Откуда:</strong><br>${esc(u.location || '—')}</div>
+                    <div class="acc-cell"><strong>Источник перехода:</strong><br>${esc(u.entrySource || 'Прямой заход')}</div>
+                    <div class="acc-cell"><strong>Устройство:</strong><br>${esc(u.deviceApp || '—')}</div>
+                    <div class="acc-cell"><strong>Пол / Возраст / Цель:</strong><br>${gText} / ${esc(u.age)} • ${esc(goalLabels[u.goal] || u.goal || '—')}</div>
+                </div>
+                <details style="background:rgba(15,23,42,0.55);border:1px solid #334155;border-radius:9px;padding:8px 10px;font-size:12px;">
+                    <summary style="cursor:pointer;font-weight:700;color:#38bdf8;">🕒 История заходов (последние ${logList.length} за 7 дней)</summary>
+                    <div style="margin-top:6px;">${logHtml}</div>
+                </details>
+
 
 
                     <div style="font-size:11.5px;color:#94a3b8;word-break:break-all;cursor:pointer;text-align:center;" onclick="navigator.clipboard?.writeText('${safeFullId}')">
