@@ -5,6 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Почему вес не уходит, а объёмы уменьшаются — Баланс тела</title>
     <meta name="description" content="Разбираем эффект рекомпозиции тела: почему цифра на весах стоит на месте, а талия, бёдра и одежда становятся свободнее на тренировках и диете.">
+    <link rel="canonical" href="https://balans-tela.ru">
+    <link rel="alternate" hreflang="ru" href="https://balans-tela.ru">
+    <link rel="alternate" hreflang="en" href="https://balans-tela.ru">
+    <link rel="alternate" hreflang="x-default" href="https://balans-tela.ru">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="Баланс тела">
+    <meta property="og:title" content="Почему вес не уходит, а объёмы уменьшаются: рекомпозиция тела">
+    <meta property="og:description" content="Разбираем эффект рекомпозиции тела: почему цифра на весах стоит на месте, а талия, бёдра и одежда становятся свободнее.">
+    <meta property="og:url" content="https://balans-tela.ru">
+    <meta property="og:image" content="https://balans-tela.ru">
     <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png">
     <style>
         body {
@@ -23,6 +33,8 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
             padding-bottom: 16px;
             border-bottom: 1px solid rgba(148, 163, 184, 0.15);
             margin-bottom: 24px;
@@ -40,6 +52,12 @@
             width: 32px;
             height: 32px;
             border-radius: 8px;
+        }
+        .nav-group {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
         }
         .back-link {
             color: #38bdf8;
@@ -100,6 +118,19 @@
             margin-bottom: 8px;
             font-size: 15px;
         }
+        .footer-nav {
+            margin-top: 24px;
+            padding-top: 16px;
+            border-top: 1px solid rgba(148, 163, 184, 0.15);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px 20px;
+            font-size: 14px;
+        }
+        .footer-nav a {
+            color: #94a3b8;
+            text-decoration: none;
+        }
     </style>
 </head>
 <body>
@@ -109,7 +140,10 @@
                 <img src="/icon-512.png" alt="Баланс тела">
                 <span>Баланс тела</span>
             </a>
-            <a href="/" class="back-link">← К расчёту плана</a>
+            <div class="nav-group">
+                <a href="/blog/" class="back-link">← Все статьи</a>
+                <a href="/" class="back-link">К расчёту плана →</a>
+            </div>
         </div>
 
         <article>
@@ -144,10 +178,19 @@
 
         <div class="related">
             <strong style="display: block; margin-bottom: 10px; color: #f8fafc;">Читайте также в базе знаний:</strong>
+            <a href="/blog/privychka-i-signal-telu.html">→ Забудьте о весах в первые 2–6 месяцев: как выработать привычку и дать телу новый сигнал</a>
             <a href="/blog/kbzhu-dlya-pohudeniya.html">→ Как рассчитать КБЖУ для безопасного похудения на 0.5–1 кг в неделю</a>
             <a href="/blog/plato-vesa-5-nedelya.html">→ Почему вес встал на диете: эффект плато и правило 5-й недели</a>
             <a href="/blog/trenirovki-pri-travmah.html">→ Адаптивный фитнес: как тренироваться при болях в спине и суставах</a>
             <a href="/blog/cirkadnyj-ritm-energiya.html">→ Циркадный распорядок дня: как наладить сон и энергию за 8 недель</a>
+            <a href="/blog/principy-dzho-vejdera-shvarcenegger.html">→ Принципы Джо Вейдера: как система «отца бодибилдинга» привела Арнольда Шварценеггера к вершине «Мистер Олимпия»</a>
+        </div>
+
+        <div class="footer-nav">
+            <a href="/">🏠 Главная страница</a>
+            <a href="/blog/">❓ Все статьи Базы знаний</a>
+            <a href="/docs.html">📘 Техническая документация</a>
+            <a href="/privacy.html">🔒 Политика конфиденциальности</a>
         </div>
     </div>
 </body>
