@@ -190,9 +190,42 @@ function validateDietAndEnergyJson(de, safety, calculations) {
     return null;
 }
 // ==================== МОДУЛЬ 3: РЕНДЕР ПРОВЕРЕННОГО JSON В 3 ТЕКСТА ====================
-function formatValidatedProgram(tr, de, disclaimer) {
+function buildProgramHeaderBanner(userData, calculations) {
+    if (!userData || typeof userData !== 'object') return '';
+    const isRu = String(userData.lang || 'ru').toLowerCase() === 'ru';
+    const nameStr = String(userData.name || '').trim() || (isRu ? 'Участник' : 'Participant');
+    const genderStr = userData.gender === 'female'
+        ? (isRu ? 'Женский' : 'Female')
+        : (isRu ? 'Мужской' : 'Male');
+    const ageStr = userData.age ? `${userData.age} ${isRu ? 'лет' : 'y.o.'}` : '—';
+    const hStr = userData.height ? `${userData.height} ${isRu ? 'см' : 'cm'}` : '—';
+    const wStr = userData.weight ? `${userData.weight} ${isRu ? 'кг' : 'kg'}` : '—';
+    const bmiStr = calculations?.bmi ? ` (${isRu ? 'ИМТ' : 'BMI'}: ${calculations.bmi})` : '';
+    const goalLabelsRu = {
+        'weight-loss': 'Снижение веса',
+        'muscle-gain': 'Набор мышечной массы',
+        'endurance': 'Кардио и выносливость',
+        'health': 'Оздоровление и тонус'
+    };
+    const goalLabelsEn = {
+        'weight-loss': 'Weight Loss',
+        'muscle-gain': 'Muscle Gain',
+        'endurance': 'Cardio & Endurance',
+        'health': 'General Health'
+    };
+    const goalStr = (isRu ? goalLabelsRu[userData.goal] : goalLabelsEn[userData.goal]) || userData.goal || '—';
+
+    return isRu
+        ? `👤 **Персональный расчёт для:** ${nameStr} • ${genderStr}, ${ageStr} • Рост: ${hStr} • Стартовый вес: ${wStr}${bmiStr} • Цель: ${goalStr}`
+        : `👤 **Personal calculation for:** ${nameStr} • ${genderStr}, ${ageStr} • Height: ${hStr} • Starting weight: ${wStr}${bmiStr} • Goal: ${goalStr}`;
+}
+
+function formatValidatedProgram(tr, de, disclaimer, userData, calculations) {
+    const headerBanner = buildProgramHeaderBanner(userData, calculations);
     const tLines = [
+        ...(headerBanner ? [headerBanner] : []),
         `1) Спортивный расчёт профиля и стратегия:\n${tr.profileAnalysis}\n${tr.strategyExplanation}`,
+
         `2) Тренировочный график:\n${tr.weeklySchedule}`,
         `3) Разминка (5–10 мин):\n${tr.warmup}`,
         `4) Каркас тренировочного цикла и техника упражнений:`
@@ -216,7 +249,9 @@ function formatValidatedProgram(tr, de, disclaimer) {
 
     const dt = de.diet || {};
     const dLines = [
+        ...(headerBanner ? [headerBanner] : []),
         `1) 🎯 Индивидуальная оценка и норма на день:\n${dt.nutritionAssessment}\n${dt.dailyCaloriesAndMacros}`,
+
         `2) 💧 Вода и питьевой режим:\n${dt.hydrationProtocol}`,
         `3) 🛒 Продуктовая корзина на 7 дней:`
     ];
@@ -338,10 +373,11 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
     ]);
 
     return {
-        plans: formatValidatedProgram(trainerJson, dietEnergyJson, disclaimer),
+        plans: formatValidatedProgram(trainerJson, dietEnergyJson, disclaimer, userData, calculations),
         calculations,
         safety
     };
+
 }
 
 
