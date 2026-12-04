@@ -199,20 +199,23 @@
             position: fixed;
             top: 0;
             left: 0;
+            right: 0;
             bottom: 0;
-            width: 310px;
-            max-width: 86vw;
+            width: 100%;
+            max-width: 100vw;
             background: #0f172a;
-            border-right: 1px solid rgba(148, 163, 184, 0.2);
+            border-right: none;
             z-index: 10040;
             transform: translateX(-100%);
             transition: transform 0.25s ease;
             display: flex;
             flex-direction: column;
             padding: 16px;
+            box-sizing: border-box;
             overflow-y: auto;
             color: #f1f5f9;
         }
+
 
         .side-drawer.open {
             transform: translateX(0);
@@ -2262,12 +2265,13 @@ body.theme-royal-gold .bt-sq-stop {
         <!-- Модальное окно: Встроенный чат с VIP-наставником -->
 
         <div class="modal" id="vip-chat-modal" aria-hidden="true" style="z-index: 10054;">
-            <div class="modal-content" style="max-width: 500px;">
-                <div class="modal-header">
-                    <h3>💬 Личный чат с наставником</h3>
-                    <button type="button" class="modal-close" id="vip-chat-close" aria-label="Закрыть">&times;</button>
+            <div class="modal-content" style="max-width: 500px; margin: 12px auto; padding: 14px 12px;">
+                <div class="modal-header" style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 10px;">
+                    <h3 style="margin: 0; font-size: 15.5px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">💬 Личный чат с наставником</h3>
+                    <button type="button" class="modal-close" id="vip-chat-close" aria-label="Закрыть" style="flex-shrink: 0;">&times;</button>
                 </div>
-                <div class="modal-body" style="padding: 14px;">
+                <div class="modal-body" style="padding: 10px;">
+
                     <div id="vip-trial-banner" style="display:none;background:#0284c726;border:1px solid #38bdf8;border-radius:10px;padding:8px 12px;margin-bottom:8px;font-size:12px;color:#7dd3fc;"></div>
 
 <div id="vip-active-club-box" style="display:none;background:linear-gradient(135deg,#064e3b,#0f172a);border:1px solid #10b981;border-radius:12px;padding:12px 14px;margin-bottom:10px;font-size:13px;line-height:1.5;">
@@ -2312,13 +2316,14 @@ body.theme-royal-gold .bt-sq-stop {
                         <div style="color: #94a3b8; text-align: center; margin: auto;">Напишите ваш вопрос наставнику —
                             ответ придёт прямо сюда и уведомлением на экран телефона.</div>
                     </div>
-                    <div style="display: flex; gap: 8px;">
+                    <div style="display: flex; align-items: stretch; gap: 6px; width: 100%; box-sizing: border-box;">
                         <input type="text" id="vip-chat-input" maxlength="1000"
-                            placeholder="Ваш вопрос по тренировкам, питанию или режиму..."
-                            style="flex: 1; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(148,163,184,0.3); background: #0f172a; color: #fff; font-size: 13.5px;">
+                            placeholder="Вопрос наставнику..."
+                            style="flex: 1 1 auto; min-width: 0; width: 100%; padding: 10px 10px; border-radius: 10px; border: 1px solid rgba(148,163,184,0.3); background: #0f172a; color: #fff; font-size: 13.5px; box-sizing: border-box;">
                         <button type="button" id="vip-chat-send" class="modal-btn"
-                            style="background: #10b981; padding: 10px 16px;">Отправить</button>
+                            style="flex: 0 0 auto; white-space: nowrap; background: #10b981; padding: 10px 12px; font-size: 13px; font-weight: 700;">Отправить</button>
                     </div>
+
                 </div>
             </div>
         </div>
@@ -3049,7 +3054,6 @@ if (shouldInvalidatePlanCache) {
 
                     box.innerHTML = `
                         <button type="button" id="drawer-weekly-trainer-btn" class="drawer-btn" style="font-weight:700;">
-
                             <span>🏋️ План тренировок на неделю</span>
                             <span>→</span>
                         </button>
@@ -3061,7 +3065,24 @@ if (shouldInvalidatePlanCache) {
                             <span>⚡ Распорядок дня и режим</span>
                             <span>→</span>
                         </button>
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
+                            <button type="button" id="drawer-download-all-btn" class="drawer-btn" style="margin-top:0;justify-content:center;font-weight:700;">
+                                <span>📥 Скачать (.TXT)</span>
+                            </button>
+                            <button type="button" id="drawer-print-all-btn" class="drawer-btn" style="margin-top:0;justify-content:center;font-weight:700;">
+                                <span>🖨️ Печать</span>
+                            </button>
+                        </div>
                     `;
+
+                    const buildCombinedProgramText = () => {
+                        const latest = getSavedPlansMap();
+                        return [
+                            latest.trainer?.text ? '1. ПРОГРАММА ТРЕНИРОВОК\n\n' + latest.trainer.text : '',
+                            latest.diet?.text ? '2. СБАЛАНСИРОВАННОЕ ПИТАНИЕ\n\n' + latest.diet.text : '',
+                            latest.energy?.text ? '3. РАСПОРЯДОК ДНЯ И РЕЖИМ\n\n' + latest.energy.text : ''
+                        ].filter(Boolean).join('\n\n========================================\n\n');
+                    };
 
                     document.getElementById('drawer-weekly-trainer-btn')?.addEventListener('click', () => {
                         toggleDrawer(false);
@@ -3075,9 +3096,16 @@ if (shouldInvalidatePlanCache) {
                         toggleDrawer(false);
                         openFullWeeklyProgramModal('energy');
                     });
-
-
+                    document.getElementById('drawer-download-all-btn')?.addEventListener('click', () => {
+                        const combined = buildCombinedProgramText();
+                        if (combined) downloadPlanTxt('Персональная программа Баланс Тела (60 дней)', combined);
+                    });
+                    document.getElementById('drawer-print-all-btn')?.addEventListener('click', () => {
+                        const combined = buildCombinedProgramText();
+                        if (combined) printPlan('Персональная программа Баланс Тела (60 дней)', combined);
+                    });
                 }
+
 
 
                 // ==================== 3. КАЛЕНДАРЬ АКТИВНОСТИ (5 ДНЕЙ) + НАСТАВНИК ====================
@@ -4554,6 +4582,21 @@ if (shouldInvalidatePlanCache) {
                         }
                     }
 
+                    let failedAttempts = 0;
+
+                    function skipBrokenTrack() {
+                        failedAttempts += 1;
+                        if (failedAttempts >= PLAYLIST.length) {
+                            failedAttempts = 0;
+                            audio.removeAttribute('src');
+                            renderUI();
+                            showToast('Аудиофайлы временно недоступны', true);
+                            return;
+                        }
+                        curIdx = (curIdx + 1) % PLAYLIST.length;
+                        playCurrent();
+                    }
+
                     function playCurrent() {
                         const track = PLAYLIST[curIdx] || PLAYLIST[0];
                         localStorage.setItem('bt_wp_idx', String(curIdx));
@@ -4563,12 +4606,25 @@ if (shouldInvalidatePlanCache) {
                         renderUI();
                         if (p && typeof p.catch === 'function') {
                             p.catch((err) => {
-                                if (err && err.name === 'AbortError') return;
-                                renderUI();
-                                showToast('Ошибка файла ' + track.src + ': ' + (err?.message || 'не найден'), true);
+                                if (!err || err.name === 'AbortError') return;
+                                if (err.name === 'NotAllowedError') {
+                                    renderUI();
+                                    return;
+                                }
+                                skipBrokenTrack();
                             });
                         }
                     }
+
+                    audio.onplaying = () => {
+                        failedAttempts = 0;
+                        renderUI();
+                    };
+
+                    audio.onerror = () => {
+                        if (!audio.getAttribute('src')) return;
+                        skipBrokenTrack();
+                    };
 
                     audio.onended = () => {
                         if (repeatOne) {
@@ -4580,6 +4636,7 @@ if (shouldInvalidatePlanCache) {
                             playCurrent();
                         }
                     };
+
                     audio.onplay = renderUI;
                     audio.onpause = renderUI;
 
