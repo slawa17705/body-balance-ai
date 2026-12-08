@@ -400,9 +400,10 @@ function backfillLegacyUsers() {
                 const lastMsgTime = Array.isArray(chat?.messages) && chat.messages.length
                     ? Number(chat.messages.at(-1)?.time || Date.now())
                     : Date.now();
-                if (!profiles[cid]) {
+                if (!profiles[cid] && !profiles[cid]?.isDeleted) {
                     profiles[cid] = {
                         clientId: cid,
+
                         name: u.name || 'Участник (чат)',
                         gender: u.gender || '—',
                         age: u.age || '—',
