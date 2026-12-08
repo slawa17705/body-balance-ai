@@ -255,14 +255,25 @@ function upsertUserMeta(req, extra = {}) {
 
         let shouldResolveGeo = false;
         userProfilesStore.updateCache((profiles) => {
-            
-            const existing = profiles[clientId];
-            if (existing?.isDeleted && !extra.hasProgram) return;
+            const hwHeaderKey = 'x-' + 'hw-' + 'hash';
+            const incomingHw = String(extra.hwHash || req.headers[hwHeaderKey] || '').trim().slice(0, 32);
+            const isDeletedById = Boolean(profiles[clientId]?.isDeleted);
+            const isDeletedByHw = Boolean(incomingHw && Object.values(profiles).some((p) => p && p.isDeleted && p.hwHash === incomingHw));
 
-            if (!existing && !extra.hasProgram && isAnonIncoming) return;
-            if (existing?.isDeleted && extra.hasProgram) {
-                delete existing.isDeleted;
+            if (isDeletedById || isDeletedByHw) {
+                profiles[clientId] = {
+                    clientId,
+                    hwHash: incomingHw || profiles[clientId]?.hwHash || '',
+                    isDeleted: true,
+                    deletedAt: profiles[clientId]?.deletedAt || Date.now(),
+                    resetAt: profiles[clientId]?.resetAt || Date.now()
+                };
+                return;
             }
+
+            const existing = profiles[clientId];
+            if (!existing && !extra.hasProgram && isAnonIncoming) return;
+
 
             if (extra.hasProgram && !isAnonIncoming) {
                 const normName = incomingName.toLowerCase();
@@ -1219,6 +1230,19 @@ try {
         if (reqClientId) {
             try {
                 userProfilesStore.updateCache((profiles) => {
+                    const isBlockedDeleted = Boolean(profiles[reqClientId]?.isDeleted) ||
+                        Boolean(reqHwHash && Object.values(profiles).some((p) => p && p.isDeleted && p.hwHash === reqHwHash));
+                    if (isBlockedDeleted) {
+                        profiles[reqClientId] = {
+                            clientId: reqClientId,
+                            hwHash: reqHwHash || profiles[reqClientId]?.hwHash || '',
+                            isDeleted: true,
+                            deletedAt: profiles[reqClientId]?.deletedAt || Date.now(),
+                            resetAt: profiles[reqClientId]?.resetAt || Date.now()
+                        };
+                        return;
+                    }
+
                     if (!profiles[reqClientId]) {
                         profiles[reqClientId] = {
                             clientId: reqClientId,
@@ -1227,8 +1251,8 @@ try {
                         };
                     }
                     const target = profiles[reqClientId];
-                    target.isDeleted = false;
                     target.hasProgram = true;
+
                     target.planTier = requestedTier;
                     target.status = 'active';
 
@@ -2896,8 +2920,16 @@ app.post('/api/mentor/' + 'delete-user', (req, res) => {
         userProfilesStore.updateCache((profiles) => {
             const oldHw = profiles[targetId]?.hwHash || '';
             profiles[targetId] = { clientId: targetId, hwHash: oldHw, isDeleted: true, deletedAt: delTs, resetAt: delTs };
+            if (oldHw) {
+                for (const [otherId, otherProf] of Object.entries(profiles)) {
+                    if (otherId !== targetId && otherProf && otherProf.hwHash === oldHw) {
+                        profiles[otherId] = { clientId: otherId, hwHash: oldHw, isDeleted: true, deletedAt: delTs, resetAt: delTs };
+                    }
+                }
+            }
         });
     } catch (e) {}
+
 
 
     res.json({ success: true, clientId: targetId });
