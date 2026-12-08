@@ -18,6 +18,7 @@ app.set('trust proxy', trustProxySetting === 'true' ? 1 :
     (trustProxySetting === 'false' ? false :
         (/^\d+$/.test(trustProxySetting) ? Number(trustProxySetting) : false)));
 const canonicalHost = String(process.env.CANONICAL_HOST || 'balans-tela.ru').toLowerCase();
+/*
 app.use((req, res, next) => {
     const requestHost = String(req.headers.host || '').toLowerCase().split(':')[0];
     if (requestHost === 'www.' + canonicalHost) {
@@ -25,6 +26,7 @@ app.use((req, res, next) => {
     }
     next();
 });
+*/
 app.use((req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
