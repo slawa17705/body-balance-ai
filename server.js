@@ -3033,7 +3033,7 @@ app.post('/api/mentor/chats', (req, res) => {
         return res.status(403).json({ success: false, error: 'Неверный пароль наставника' });
     }
     setMentorSessionCookie(res, req);
-    setMentorSessionCookie(res, req);
+
     let profiles = {};
     try { profiles = userProfilesStore.loadCache(); } catch (e) {}
     const chats = Object.values(loadVipChats())
