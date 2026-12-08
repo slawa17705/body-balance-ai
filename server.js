@@ -2905,31 +2905,40 @@ app.post('/api/mentor/' + 'delete-user', (req, res) => {
             saveVipChats(chats);
         }
     } catch (e) {}
-
     try {
         updatePushSubs((subs) => {
             for (const [k, v] of Object.entries(subs)) {
-                if (k === targetId || 'push_' + k === targetId || (targetProfile?.name && v?.userData?.name === targetProfile.name)) {
+                if (k === 'mentor_admin' || v?.isAdmin) continue;
+                if (k === targetId || 'push_' + k === targetId || v?.clientId === targetId) {
                     delete subs[k];
                 }
             }
         });
     } catch (e) {}
 
+
     try {
         const delTs = Date.now();
         userProfilesStore.updateCache((profiles) => {
-            const oldHw = profiles[targetId]?.hwHash || '';
-            profiles[targetId] = { clientId: targetId, hwHash: oldHw, isDeleted: true, deletedAt: delTs, resetAt: delTs };
-            if (oldHw) {
-                for (const [otherId, otherProf] of Object.entries(profiles)) {
-                    if (otherId !== targetId && otherProf && otherProf.hwHash === oldHw) {
-                        profiles[otherId] = { clientId: otherId, hwHash: oldHw, isDeleted: true, deletedAt: delTs, resetAt: delTs };
-                    }
+            const oldProf = profiles[targetId] || {};
+            const oldHw = oldProf.hwHash || '';
+            const oldIp = oldProf.lastIp || '';
+            const oldName = String(oldProf.name || '').trim().toLowerCase();
+            const isRealName = oldName && !['без имени', 'участник', 'участник (чат)', 'получил программу'].includes(oldName);
+
+            profiles[targetId] = { clientId: targetId, hwHash: oldHw, lastIp: oldIp, isDeleted: true, deletedAt: delTs, resetAt: delTs };
+
+            for (const [otherId, otherProf] of Object.entries(profiles)) {
+                if (otherId === targetId || !otherProf) continue;
+                const sameHw = Boolean(oldHw && otherProf.hwHash === oldHw);
+                const sameNameAndIp = Boolean(isRealName && oldIp && otherProf.lastIp === oldIp && String(otherProf.name || '').trim().toLowerCase() === oldName);
+                if (sameHw || sameNameAndIp) {
+                    profiles[otherId] = { clientId: otherId, hwHash: otherProf.hwHash || oldHw, lastIp: otherProf.lastIp || oldIp, isDeleted: true, deletedAt: delTs, resetAt: delTs };
                 }
             }
         });
     } catch (e) {}
+
 
 
 
@@ -3024,14 +3033,23 @@ app.post('/api/mentor/chats', (req, res) => {
         return res.status(403).json({ success: false, error: 'Неверный пароль наставника' });
     }
     setMentorSessionCookie(res, req);
-    const chats = Object.values(loadVipChats()).map((c) => {
-        const cid = String(c.clientId || '').trim();
-        return {
-            ...c,
-            isOnline: cid ? (onlineClientConnections.get(cid) || 0) > 0 : false
-        };
-    });
+    setMentorSessionCookie(res, req);
+    let profiles = {};
+    try { profiles = userProfilesStore.loadCache(); } catch (e) {}
+    const chats = Object.values(loadVipChats())
+        .filter((c) => {
+            const cid = String(c.clientId || '').trim();
+            return cid && !profiles[cid]?.isDeleted;
+        })
+        .map((c) => {
+            const cid = String(c.clientId || '').trim();
+            return {
+                ...c,
+                isOnline: cid ? (onlineClientConnections.get(cid) || 0) > 0 : false
+            };
+        });
     res.json({ success: true, chats });
+
 });
 
 app.post('/api/mentor/clear-chats', (req, res) => {
