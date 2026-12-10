@@ -260,16 +260,19 @@ function upsertUserMeta(req, extra = {}) {
             const isDeletedById = Boolean(profiles[clientId]?.isDeleted);
             const isDeletedByHw = Boolean(incomingHw && Object.values(profiles).some((p) => p && p.isDeleted && p.hwHash === incomingHw));
 
-            if (isDeletedById || isDeletedByHw) {
-                profiles[clientId] = {
-                    clientId,
-                    hwHash: incomingHw || profiles[clientId]?.hwHash || '',
-                    isDeleted: true,
-                    deletedAt: profiles[clientId]?.deletedAt || Date.now(),
-                    resetAt: profiles[clientId]?.resetAt || Date.now()
-                };
-                return;
-            }
+if (isDeletedById || isDeletedByHw) {
+    if (extra.hasProgram) {
+        profiles[clientId] = {
+            ...profiles[clientId],
+            isDeleted: false,
+            hwHash: incomingHw || profiles[clientId]?.hwHash || '',
+            hasProgram: true,
+            lastSeenAt: now
+        };
+    } else {
+        return;
+    }
+}
 
             const existing = profiles[clientId];
             if (!existing && !extra.hasProgram && isAnonIncoming) return;
