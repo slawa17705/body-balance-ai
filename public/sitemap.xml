@@ -3,7 +3,21 @@
         xmlns:xhtml="http://w3.org">
   <url>
     <loc>https://balans-tela.ru</loc>
-    <lastmod>2026-12-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://balans-tela.ru/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://balans-tela.ru/?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://balans-tela.ru/?lang=es"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://balans-tela.ru/?lang=de"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://balans-tela.ru/?lang=fr"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://balans-tela.ru/?lang=it"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://balans-tela.ru/?lang=pt"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://balans-tela.ru/?lang=tr"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://balans-tela.ru/?lang=ar"/>
+    <xhtml:link rel="alternate" hreflang="zh" href="https://balans-tela.ru/?lang=zh"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://balans-tela.ru/?lang=hi"/>
+    <xhtml:link rel="alternate" hreflang="kk" href="https://balans-tela.ru/?lang=kk"/>
+    <xhtml:link rel="alternate" hreflang="uz" href="https://balans-tela.ru/?lang=uz"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://balans-tela.ru/"/>
+    <lastmod>2026-12-13</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
