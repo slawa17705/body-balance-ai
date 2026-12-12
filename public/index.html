@@ -6226,6 +6226,27 @@ footer a, .footer a, [class*="footer"] a {
     setInterval(checkNewMentorMessages, 30000);
 })();
 </script>
+
+<script>
+    // Автоматическое переключение языка при заходе по ссылке ?lang=xx
+    (function initLangFromUrl() {
+        try {
+            const urlParams = new URLSearchParams(window.location.search);
+            const urlLang = urlParams.get('lang');
+            if (urlLang) {
+                // Проверяем, поддерживается ли такой язык (список из твоего селекта)
+                const supportedLangs = ['ru', 'en', 'es', 'de', 'fr', 'it', 'pt', 'tr', 'ar', 'zh', 'hi', 'kk', 'uz'];
+                if (supportedLangs.includes(urlLang.toLowerCase())) {
+                    // Вызываем твою функцию смены языка
+                    applyLanguage(urlLang.toLowerCase());
+                }
+            }
+        } catch (e) {
+            console.warn('Ошибка при чтении языка из URL:', e);
+        }
+    })();
+</script>
+
 </body>
 
 
