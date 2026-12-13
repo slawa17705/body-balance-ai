@@ -152,8 +152,12 @@ function validateTrainerJson(tr, safety) {
 
 
 function validateDietAndEnergyJson(de, safety, calculations) {
-    if (!de || !Array.isArray(de.mealPlan) || de.mealPlan.length !== 7) {
-        return 'Меню должно содержать все 7 дней недели (Понедельник — Воскресенье).';
+    const isTrial = de?._tier !== 'vip';
+    const expectedDays = isTrial ? 3 : 7;
+    if (!de || !Array.isArray(de.mealPlan) || de.mealPlan.length !== expectedDays) {
+        return isTrial
+            ? 'Стартовое меню должно содержать ровно 3 дня (День 1, День 2, День 3).'
+            : 'Меню должно содержать все 7 дней недели (Понедельник — Воскресенье).';
     }
     const seenDays = new Set();
     for (const day of de.mealPlan) {
@@ -167,11 +171,14 @@ function validateDietAndEnergyJson(de, safety, calculations) {
             return `В дне "${day.day}" не хватает приёмов пищи.`;
         }
     }
-    const russianWeek = ['понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота', 'воскресенье'];
-    const englishWeek = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
-    if (![russianWeek, englishWeek].some((week) => week.every((day) => seenDays.has(day)))) {
-        return 'Меню должно содержать каждый день недели ровно один раз.';
+    if (!isTrial) {
+        const russianWeek = ['понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота', 'воскресенье'];
+        const englishWeek = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+        if (![russianWeek, englishWeek].some((week) => week.every((day) => seenDays.has(day)))) {
+            return 'Меню должно содержать каждый день недели ровно один раз.';
+        }
     }
+
     if (!Array.isArray(de.shoppingList) || de.shoppingList.length < 6 ||
         de.shoppingList.some((item) => !item || typeof item.product !== 'string' || !item.product.trim() || typeof item.amount !== 'string' || !item.amount.trim())) {
         return 'Продуктовая корзина пуста или содержит неполные позиции.';
@@ -278,12 +285,13 @@ function formatValidatedProgram(tr, de, disclaimer, userData, calculations, tier
         `1) 🎯 Индивидуальная оценка и норма на день:\n${dt.nutritionAssessment}\n${dt.dailyCaloriesAndMacros}`,
 
         `2) 💧 Вода и питьевой режим:\n${dt.hydrationProtocol}`,
-        `3) 🛒 Продуктовая корзина на 7 дней:`
+        isVipTier ? `3) 🛒 Продуктовая корзина на 7 дней:` : `3) 🛒 Продуктовая корзина на 3 стартовых дня:`
     ];
     de.shoppingList.forEach((item) => {
         dLines.push(`• ${item.product} — ${item.amount}${item.note ? ` (${item.note})` : ''}`);
     });
-    dLines.push(`\n4) 🍽️ Меню на 7 дней:`);
+    dLines.push(isVipTier ? `\n4) 🍽️ Меню на 7 дней:` : `\n4) 🍽️ Меню на 3 стартовых дня:`);
+
     de.mealPlan.forEach((m) => {
         dLines.push(
             `\n📅 ${m.day}:\n` +
@@ -344,7 +352,7 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
         `Данные клиента и медицинские флаги: ${systemDataSummary}`,
         regionHint,
         'Технические требования сайта для проверки: верни СТРОГО валидный JSON без markdown. В dailyCaloriesAndMacros укажи ровно рассчитанную калорийность targetKcal в формате «X ккал» (других чисел со словом «ккал» не пиши; при blockAutoDeficit=true дефицит калорий запрещён). Исключи свинину, бекон, сало, колбасы и деликатесы (киноа, кейл, спаржа); при gentleGi (гастрит, изжога) исключи острое, жареное и грубую сырую клетчатку. В shoppingList для каждой позиции в note укажи равноценную замену 1:1 по весу. В mealPlan и energy запрещены конкретные часы (никаких 7:00, 19:00, 22:00) — привязывай еду и сон к ритму дня (после подъёма, до/после тренировки, за 3 часа до сна). В week5Protocol покажи перспективу: первые 3 дня снимают отёки и запускают метаболизм, а за 60 дней система Вейдера закрепляет результат без откатов.',
-        'Схема JSON: {"diet":{"nutritionAssessment":"5–6 предложений","dailyCaloriesAndMacros":"4–5 предложений","hydrationProtocol":"4–5 предложений","cookingGuidelines":"4–5 предложений","week5Protocol":"4–5 предложений","linkToTraining":"4–5 предложений"},"shoppingList":[{"product":"string","amount":"string","note":"string"}],"mealPlan":[{"day":"Понедельник","breakfast":"string","lunch":"string","dinner":"string","snack":"string"}, ... ровно 7 дней: Понедельник, Вторник, Среда, Четверг, Пятница, Суббота, Воскресенье],"energy":{"biorhythmAssessment":"5–6 предложений","anchorRoutine":"4–5 предложений","trainingAndCaffeine":"4–5 предложений","eveningSleepProtocol":"4–5 предложений","recoveryTechniques":"4–5 предложений","linkToDietAndTraining":"4–5 предложений"}}. В linkToTraining опирайся на targetKcal и waterLiters.'
+        'Схема JSON: {"diet":{"nutritionAssessment":"5–6 предложений","dailyCaloriesAndMacros":"4–5 предложений","hydrationProtocol":"4–5 предложений","cookingGuidelines":"4–5 предложений","week5Protocol":"4–5 предложений","linkToTraining":"4–5 предложений"},"shoppingList":[{"product":"string","amount":"string","note":"string"}],"mealPlan":[{"day":"string","breakfast":"string","lunch":"string","dinner":"string","snack":"string"}],"energy":{"biorhythmAssessment":"5–6 предложений","anchorRoutine":"4–5 предложений","trainingAndCaffeine":"4–5 предложений","eveningSleepProtocol":"4–5 предложений","recoveryTechniques":"4–5 предложений","linkToDietAndTraining":"4–5 предложений"}}. Для старта (3 дня) в mealPlan укажи ровно 3 элемента: «День 1», «День 2», «День 3» (и корзину продуктов строго на 3 дня); для VIP — ровно 7 дней: Понедельник, Вторник, Среда, Четверг, Пятница, Суббота, Воскресенье. В linkToTraining опирайся на targetKcal и waterLiters.'
     ].join('\n');
 
 
@@ -370,12 +378,14 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
                 const lastBrace = cleaned.lastIndexOf('}');
                 if (firstBrace < 0 || lastBrace <= firstBrace) throw new Error('Ответ модели не содержит JSON-объект.');
                 const parsed = JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
-                if (validatorFn === validateTrainerJson) {
-                    parsed._tier = isVipTier ? 'vip' : 'trial';
-                    if (Array.isArray(parsed.workoutDays) && parsed.workoutDays.length > 3) {
-                        parsed.workoutDays = parsed.workoutDays.slice(0, 3);
-                    }
+                parsed._tier = isVipTier ? 'vip' : 'trial';
+                if (validatorFn === validateTrainerJson && Array.isArray(parsed.workoutDays) && parsed.workoutDays.length > 3) {
+                    parsed.workoutDays = parsed.workoutDays.slice(0, 3);
                 }
+                if (validatorFn === validateDietAndEnergyJson && !isVipTier && Array.isArray(parsed.mealPlan) && parsed.mealPlan.length > 3) {
+                    parsed.mealPlan = parsed.mealPlan.slice(0, 3);
+                }
+
                 lastErr = validatorFn(parsed, safety, calculations);
                 if (!lastErr) return parsed;
             } catch (error) {
