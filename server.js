@@ -550,7 +550,8 @@ async function askAI(systemPrompt, userPrompt, maxTokens = 2500, modelName = AI_
                 { role: 'system', content: systemPrompt },
                 { role: 'user', content: userPrompt }
             ],
-    const maxTokensForTier = isVipTier ? 5800 : 3800;
+                max_tokens: Math.min(Number(maxTokens) || 2500, 7500),
+
             temperature: 0.5
         },
         {
