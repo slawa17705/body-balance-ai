@@ -1123,7 +1123,7 @@ app.post('/api/full-program', validateProgramRequest, async (req, res) => {
     const lang = String(userData.lang || 'ru').toLowerCase();
     const bmiData = calculateBMIAndObesity(userData.weight, userData.height);
     const vipState = getVipAccessStatus(req.coreClientKey);
-    const requestedTier = (mentorBypass || vipState.mode === 'vip') ? 'vip' : 'trial';
+    const requestedTier = vipState.mode === 'vip' ? 'vip' : 'trial';
 
     let initialCache;
     try {
