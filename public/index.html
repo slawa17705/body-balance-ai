@@ -6223,25 +6223,145 @@ footer a, .footer a, [class*="footer"] a {
 })();
 </script>
 
+<!-- === АВТОПЕРЕВОД ВСЕГО САЙТА (ДЛЯ 13 ЯЗЫКОВ В ШТОРКЕ) === -->
+<div id="google_translate_element" style="display:none !important;"></div>
+
+<style>
+  /* Жестко скрываем верхнюю панель Google и всплывающие подсказки, чтобы не ломать верстку */
+  .skiptranslate,
+  .goog-te-banner-frame,
+  #goog-gt-tt,
+  .goog-te-balloon-frame,
+  .goog-text-highlight {
+    display: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  body {
+    top: 0px !important;
+    position: static !important;
+  }
+  /* Запрещаем перевод самих кнопок языков и ID пользователя */
+  .lang-row, .lang-btn, #user-id-badge, .notranslate {
+    translate: no;
+  }
+</style>
+
 <script>
-    // Автоматическое переключение языка при заходе по ссылке ?lang=xx
-    (function initLangFromUrl() {
-        try {
-            const urlParams = new URLSearchParams(window.location.search);
-            const urlLang = urlParams.get('lang');
-            if (urlLang) {
-                // Проверяем, поддерживается ли такой язык (список из твоего селекта)
-                const supportedLangs = ['ru', 'en', 'es', 'de', 'fr', 'it', 'pt', 'tr', 'ar', 'zh', 'hi', 'kk', 'uz'];
-                if (supportedLangs.includes(urlLang.toLowerCase())) {
-                    // Вызываем твою функцию смены языка
-                    applyLanguage(urlLang.toLowerCase());
-                }
-            }
-        } catch (e) {
-            console.warn('Ошибка при чтении языка из URL:', e);
+(function() {
+  // 1. Словарь соответствия текста/атрибутов ваших кнопок кодам Google Translate
+  const LANG_MAP = {
+    'ru': 'ru', 'рус': 'ru', 'русский': 'ru',
+    'en': 'en', 'eng': 'en', 'english': 'en',
+    'de': 'de', 'deu': 'de', 'deutsch': 'de',
+    'fr': 'fr', 'fra': 'fr', 'français': 'fr',
+    'es': 'es', 'esp': 'es', 'español': 'es',
+    'it': 'it', 'ita': 'it', 'italiano': 'it',
+    'pt': 'pt', 'por': 'pt', 'português': 'pt',
+    'tr': 'tr', 'tur': 'tr', 'türkçe': 'tr',
+    'ar': 'ar', 'ara': 'ar', 'العربية': 'ar',
+    'zh': 'zh-CN', 'zh-cn': 'zh-CN', '中文': 'zh-CN',
+    'ja': 'ja', 'jpn': 'ja', '日本語': 'ja',
+    'ko': 'ko', 'kor': 'ko', '한국어': 'ko',
+    'hi': 'hi', 'hin': 'hi', 'हिन्दी': 'hi',
+    'uk': 'uk', 'ukr': 'uk', 'українська': 'uk',
+    'kk': 'kk', 'kaz': 'kk', 'қазақша': 'kk',
+    'uz': 'uz', 'uzb': 'uz', 'oʻzbek': 'uz'
+  };
+
+  // Защищаем технические блоки от искажения при переводе
+  document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.lang-row, .lang-btn, #user-id-badge, script, style').forEach(el => {
+      el.classList.add('notranslate');
+    });
+  });
+
+  // 2. Инициализация скрытого движка Google Translate (он сам переводит и статику, и динамический AJAX/ИИ-текст)
+  window.googleTranslateElementInit = function() {
+    new google.translate.TranslateElement({
+      pageLanguage: 'ru',
+      autoDisplay: false
+    }, 'google_translate_element');
+
+    // Если ранее был выбран язык — применяем его после загрузки движка
+    const savedLang = localStorage.getItem('bt_selected_lang');
+    if (savedLang && savedLang !== 'ru') {
+      setTimeout(() => triggerGoogleSelect(savedLang), 600);
+    }
+  };
+
+  // 3. Функция переключения языка через скрытый select Google (БЕЗ перезагрузки страницы!)
+  function triggerGoogleSelect(targetLang) {
+    const combo = document.querySelector('.goog-te-combo');
+    if (!combo) return false;
+
+    if (targetLang === 'ru') {
+      // Возврат на оригинал (русский)
+      document.cookie = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
+      document.cookie = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; domain=.' + window.location.hostname + '; path=/;';
+      combo.value = 'ru';
+      combo.dispatchEvent(new Event('change'));
+      // Если Google не сбросил текст сам, мягко обновляем DOM
+      setTimeout(() => {
+        if (document.documentElement.classList.contains('translated-ltr') || document.documentElement.classList.contains('translated-rtl')) {
+          location.reload();
         }
-    })();
+      }, 300);
+      return true;
+    }
+
+    // Устанавливаем куку и дергаем событие смены языка
+    document.cookie = `googtrans=/ru/${targetLang}; path=/`;
+    document.cookie = `googtrans=/ru/${targetLang}; domain=.${window.location.hostname}; path=/`;
+    combo.value = targetLang;
+    combo.dispatchEvent(new Event('change'));
+    return true;
+  }
+
+  // 4. Определяем код языка по нажатой кнопке в вашем меню
+  function detectLangFromButton(btn) {
+    const attrLang = btn.getAttribute('data-lang') || btn.getAttribute('data-language') || btn.dataset.code || btn.value;
+    if (attrLang) {
+      const clean = attrLang.trim().toLowerCase();
+      return LANG_MAP[clean] || attrLang.trim();
+    }
+    const text = (btn.innerText || btn.textContent || '').trim().toLowerCase();
+    for (const [key, code] of Object.entries(LANG_MAP)) {
+      if (text === key || text.includes(key)) return code;
+    }
+    return null;
+  }
+
+  // 5. Перехватываем клики по вашим 13 кнопкам в боковом меню (в фазе capture, чтобы сработало гарантированно)
+  document.addEventListener('click', function(e) {
+    const btn = e.target.closest('.lang-btn, [data-lang], [onclick*="lang" i], [onclick*="Lang" i]');
+    if (!btn) return;
+
+    const langCode = detectLangFromButton(btn);
+    if (!langCode) return;
+
+    localStorage.setItem('bt_selected_lang', langCode);
+
+    // Визуально подсвечиваем активную кнопку
+    document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+
+    // Запускаем перевод всего сайта без перезагрузки
+    if (!triggerGoogleSelect(langCode)) {
+      // Если скрипт Google еще грузится — ставим куку и перезагружаем
+      document.cookie = `googtrans=/ru/${langCode}; path=/`;
+      location.reload();
+    }
+  }, true);
+
+  // Подключаем скрипт Google Translate
+  const gtScript = document.createElement('script');
+  gtScript.src = 'https://google.com';
+  gtScript.async = true;
+  document.body.appendChild(gtScript);
+})();
 </script>
+<!-- === КОНЕЦ БЛОКА АВТОПЕРЕВОДА === -->
 
 </body>
 
