@@ -405,7 +405,7 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
         const userPrompt = isVipTier
         ? `Составь индивидуальный курс на 60 дней по системе Джо Вейдера строго по JSON-схеме. В поле periodization60Days распиши ровно 8 последовательных периодов (дни 1–7, 8–14, 15–21, 22–28, 29–35, 36–42, 43–49 и 50–60). Профиль клиента:\n\n${userContext}`
         : `Составь индивидуальный стартовый план на первые 3 дня цикла (День 1, День 2, День 3) по системе Джо Вейдера строго по JSON-схеме. Все правила системы, глубина разбора профиля, точность расчётов и ответственность здесь абсолютно такие же полные и фундаментальные, как на 60-дневном курсе — меняется только длительность стартового этапа (первые 3 дня). В поле periodization60Days распиши ровно 3 элемента (День 1, День 2, День 3). Профиль клиента:\n\n${userContext}`;
-    const maxTokensForTier = isVipTier ? 5800 : 3800;
+    const maxTokensForTier = isVipTier ? 5800 : 4800;
 
     async function runStage(sys, validatorFn) {
         let lastErr = null;
