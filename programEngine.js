@@ -203,7 +203,15 @@ function validateDietAndEnergyJson(de, safety, calculations) {
     }
 
 
- if (['nutritionAssessment', 'dailyCaloriesAndMacros', 'hydrationProtocol', 'cookingGuidelines', 'week5Protocol', 'l
+    if (!de.diet || typeof de.diet !== 'object') de.diet = {};
+    for (const k of ['cookingGuidelines', 'week5Protocol', 'linkToTraining', 'hydrationProtocol']) {
+        if (typeof de.diet[k] !== 'string' && typeof de[k] === 'string') de.diet[k] = de[k];
+    }
+    if (typeof de.diet.nutritionAssessment !== 'string' || de.diet.nutritionAssessment.trim().length < 10 ||
+        typeof de.diet.dailyCaloriesAndMacros !== 'string' || de.diet.dailyCaloriesAndMacros.trim().length < 10) {
+        return 'Неполный раздел питания: отсутствует оценка или суточные ориентиры калорийности.';
+    }
+
     const calorieValues = [...String(de.diet.dailyCaloriesAndMacros).matchAll(/(\d{3,4})\s*(?:ккал|kcal)/gi)]
         .map((match) => Number(match[1]));
     if (!calorieValues.length) return 'В рационе не указана проверяемая целевая калорийность.';
@@ -212,6 +220,7 @@ function validateDietAndEnergyJson(de, safety, calculations) {
     }
     return null;
 }
+
 // ==================== МОДУЛЬ 3: РЕНДЕР ПРОВЕРЕННОГО JSON В 3 ТЕКСТА ====================
 function buildProgramHeaderBanner(userData, calculations) {
     if (!userData || typeof userData !== 'object') return '';
