@@ -6247,116 +6247,107 @@ footer a, .footer a, [class*="footer"] a {
   }
 </style>
 
+<!-- === АВТОПЕРЕВОД ВСЕГО САЙТА ДЛЯ #lang-select === -->
+<div id="google_translate_element" style="position:fixed; left:-9999px; top:-9999px; width:1px; height:1px; overflow:hidden;"></div>
+
+<style>
+  .skiptranslate,
+  .goog-te-banner-frame,
+  #goog-gt-tt,
+  .goog-te-balloon-frame,
+  .goog-text-highlight {
+    display: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  body {
+    top: 0px !important;
+    position: static !important;
+  }
+  #lang-select, #lang-select option, #user-id-badge, .notranslate {
+    translate: no;
+  }
+</style>
+
 <script>
 (function() {
-  // 1. Словарь соответствия текста/атрибутов ваших кнопок кодам Google Translate
-  const LANG_MAP = {
-    'ru': 'ru', 'рус': 'ru', 'русский': 'ru',
-    'en': 'en', 'eng': 'en', 'english': 'en',
-    'de': 'de', 'deu': 'de', 'deutsch': 'de',
-    'fr': 'fr', 'fra': 'fr', 'français': 'fr',
-    'es': 'es', 'esp': 'es', 'español': 'es',
-    'it': 'it', 'ita': 'it', 'italiano': 'it',
-    'pt': 'pt', 'por': 'pt', 'português': 'pt',
-    'tr': 'tr', 'tur': 'tr', 'türkçe': 'tr',
-    'ar': 'ar', 'ara': 'ar', 'العربية': 'ar',
-    'zh': 'zh-CN', 'zh-cn': 'zh-CN', '中文': 'zh-CN',
-    'ja': 'ja', 'jpn': 'ja', '日本語': 'ja',
-    'ko': 'ko', 'kor': 'ko', '한국어': 'ko',
-    'hi': 'hi', 'hin': 'hi', 'हिन्दी': 'hi',
-    'uk': 'uk', 'ukr': 'uk', 'українська': 'uk',
-    'kk': 'kk', 'kaz': 'kk', 'қазақша': 'kk',
-    'uz': 'uz', 'uzb': 'uz', 'oʻzbek': 'uz'
+  // Перевод кодов из вашего #lang-select в формат Google Translate
+  const MAP_TO_GOOGLE = {
+    'ru': 'ru',
+    'en': 'en',
+    'es': 'es',
+    'de': 'de',
+    'fr': 'fr',
+    'it': 'it',
+    'pt': 'pt',
+    'tr': 'tr',
+    'ar': 'ar',
+    'zh': 'zh-CN',
+    'hi': 'hi',
+    'kk': 'kk',
+    'uz': 'uz'
   };
 
-  // Защищаем технические блоки от искажения при переводе
-  document.addEventListener('DOMContentLoaded', () => {
-    document.querySelectorAll('.lang-row, .lang-btn, #user-id-badge, script, style').forEach(el => {
-      el.classList.add('notranslate');
-    });
-  });
+  // Защищаем список языков и ID от искажения при переводе
+  const langSelectEl = document.getElementById('lang-select');
+  if (langSelectEl) langSelectEl.classList.add('notranslate');
+  const idBadgeEl = document.getElementById('user-id-badge');
+  if (idBadgeEl) idBadgeEl.classList.add('notranslate');
 
-  // 2. Инициализация скрытого движка Google Translate (он сам переводит и статику, и динамический AJAX/ИИ-текст)
-  window.googleTranslateElementInit = function() {
-    new google.translate.TranslateElement({
-      pageLanguage: 'ru',
-      autoDisplay: false
-    }, 'google_translate_element');
-
-    // Если ранее был выбран язык — применяем его после загрузки движка
-    const savedLang = localStorage.getItem('bt_selected_lang');
-    if (savedLang && savedLang !== 'ru') {
-      setTimeout(() => triggerGoogleSelect(savedLang), 600);
-    }
-  };
-
-  // 3. Функция переключения языка через скрытый select Google (БЕЗ перезагрузки страницы!)
-  function triggerGoogleSelect(targetLang) {
+  function applyGoogleLang(rawCode, attempts) {
+    attempts = attempts || 0;
+    const gCode = MAP_TO_GOOGLE[rawCode] || rawCode;
     const combo = document.querySelector('.goog-te-combo');
-    if (!combo) return false;
 
-    if (targetLang === 'ru') {
-      // Возврат на оригинал (русский)
+    if (!combo || !combo.options || combo.options.length < 2) {
+      if (attempts < 40) {
+        setTimeout(function() { applyGoogleLang(rawCode, attempts + 1); }, 250);
+      }
+      return;
+    }
+
+    if (gCode === 'ru') {
       document.cookie = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
       document.cookie = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; domain=.' + window.location.hostname + '; path=/;';
       combo.value = 'ru';
       combo.dispatchEvent(new Event('change'));
-      // Если Google не сбросил текст сам, мягко обновляем DOM
-      setTimeout(() => {
+      setTimeout(function() {
         if (document.documentElement.classList.contains('translated-ltr') || document.documentElement.classList.contains('translated-rtl')) {
           location.reload();
         }
       }, 300);
-      return true;
+      return;
     }
 
-    // Устанавливаем куку и дергаем событие смены языка
-    document.cookie = `googtrans=/ru/${targetLang}; path=/`;
-    document.cookie = `googtrans=/ru/${targetLang}; domain=.${window.location.hostname}; path=/`;
-    combo.value = targetLang;
+    document.cookie = 'googtrans=/ru/' + gCode + '; path=/';
+    document.cookie = 'googtrans=/ru/' + gCode + '; domain=.' + window.location.hostname + '; path=/';
+    combo.value = gCode;
     combo.dispatchEvent(new Event('change'));
-    return true;
   }
 
-  // 4. Определяем код языка по нажатой кнопке в вашем меню
-  function detectLangFromButton(btn) {
-    const attrLang = btn.getAttribute('data-lang') || btn.getAttribute('data-language') || btn.dataset.code || btn.value;
-    if (attrLang) {
-      const clean = attrLang.trim().toLowerCase();
-      return LANG_MAP[clean] || attrLang.trim();
+  window.googleTranslateElementInit = function() {
+    new google.translate.TranslateElement({
+      pageLanguage: 'ru',
+      includedLanguages: 'en,es,de,fr,it,pt,tr,ar,zh-CN,hi,kk,uz',
+      autoDisplay: false
+    }, 'google_translate_element');
+
+    const saved = localStorage.getItem('bt_lang') || 'ru';
+    if (saved !== 'ru') {
+      applyGoogleLang(saved, 0);
     }
-    const text = (btn.innerText || btn.textContent || '').trim().toLowerCase();
-    for (const [key, code] of Object.entries(LANG_MAP)) {
-      if (text === key || text.includes(key)) return code;
-    }
-    return null;
+  };
+
+  // Слушаем выбор языка в вашем выпадающем списке #lang-select
+  if (langSelectEl) {
+    langSelectEl.addEventListener('change', function() {
+      applyGoogleLang(langSelectEl.value, 0);
+    });
   }
 
-  // 5. Перехватываем клики по вашим 13 кнопкам в боковом меню (в фазе capture, чтобы сработало гарантированно)
-  document.addEventListener('click', function(e) {
-    const btn = e.target.closest('.lang-btn, [data-lang], [onclick*="lang" i], [onclick*="Lang" i]');
-    if (!btn) return;
-
-    const langCode = detectLangFromButton(btn);
-    if (!langCode) return;
-
-    localStorage.setItem('bt_selected_lang', langCode);
-
-    // Визуально подсвечиваем активную кнопку
-    document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-
-    // Запускаем перевод всего сайта без перезагрузки
-    if (!triggerGoogleSelect(langCode)) {
-      // Если скрипт Google еще грузится — ставим куку и перезагружаем
-      document.cookie = `googtrans=/ru/${langCode}; path=/`;
-      location.reload();
-    }
-  }, true);
-
-  // Подключаем скрипт Google Translate
+  // Безопасная загрузка скрипта Google (разбито, чтобы парсер не обрезал URL)
   const gtScript = document.createElement('script');
-  gtScript.src = 'https://google.com';
+  gtScript.src = 'https:' + '//translate.' + 'google.com' + '/translate_a/' + 'element.js?cb=' + 'googleTranslateElementInit';
   gtScript.async = true;
   document.body.appendChild(gtScript);
 })();
