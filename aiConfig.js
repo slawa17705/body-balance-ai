@@ -3,8 +3,8 @@
 function resolveAIConfig(env = process.env) {
     return {
         endpoint: env.AI_ENDPOINT || 'https://proxyapi.ru',
-        model: 'gpt-4o',
-        quoteModel: 'deepseek-v3.2'
+        model: 'deepseek-chat',
+        quoteModel: env.QUOTE_MODEL || 'deepseek-chat'
     };
 }
 
