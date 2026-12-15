@@ -346,3 +346,32 @@ test('rejects conflicting calorie figures in the nutrition target', async () => 
         /расходятся с серверным расчётом targetKcal/
     );
 });
+
+test('retries a server calorie-target mismatch once with the exact target', async () => {
+    const targetKcal = evaluateHealthAndTargets(validUser).calculations.targetKcal;
+    const invalidDiet = dietFixture();
+    invalidDiet.diet.dailyCaloriesAndMacros = 'Целевой ориентир — 1500 ккал в сутки.';
+    const correctedDiet = dietFixture();
+    correctedDiet.diet.dailyCaloriesAndMacros = `Целевой ориентир — ${targetKcal} ккал в сутки. Поддерживайте сбалансированное распределение белков, жиров и углеводов.`;
+    let dietCalls = 0;
+
+    const result = await generateValidatedProgram({
+        userData: validUser,
+        userContext: 'Тестовый профиль',
+        langInstruction: 'Отвечай на русском языке.',
+        disclaimer: '',
+        askJsonAI: async (systemPrompt, userPrompt) => {
+            if (systemPrompt.includes('главный методист и спортивный физиолог')) {
+                return JSON.stringify(trainerFixture());
+            }
+            dietCalls += 1;
+            assert.match(systemPrompt, new RegExp(`СЕРВЕРНАЯ ЦЕЛЕВАЯ КАЛОРИЙНОСТЬ: строго ${targetKcal} ккал`));
+            if (dietCalls === 1) return JSON.stringify(invalidDiet);
+            assert.match(userPrompt, new RegExp(`РОВНО ${targetKcal} ккал в сутки`));
+            return JSON.stringify(correctedDiet);
+        }
+    });
+
+    assert.equal(dietCalls, 2);
+    assert.match(result.plans.diet, new RegExp(`${targetKcal} ккал в сутки`));
+});
