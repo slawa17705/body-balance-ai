@@ -4359,11 +4359,33 @@ if (shouldInvalidatePlanCache) {
                 return data.dietText;
             }
 
-            function extractTodayDietView(fullText, weekNum = 1) {
-                const daysRu = ['Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота'];
-                const todayName = daysRu.at(new Date().getDay()) || 'Понедельник';
-                const dayRegex = new RegExp(`(?:^|\\n)\\s*(?:📅\\s*)?(?:\\*\\*|#{1,4})?\\s*${todayName}[:\\*\\s\\n]([\\s\\S]*?)(?=\\n\\s*(?:📅\\s*)?(?:\\*\\*|#{1,4})?\\s*(?:Понедельник|Вторник|Среда|Четверг|Пятница|Суббота|Воскресенье)[:\\*\\s]|\\n\\s*5[.)]\\s*🍳|\\n\\s*---|$)`, 'i');
-                const match = fullText.match(dayRegex);
+                        function extractTodayDietView(fullText, weekNum = 1) {
+                const cycleDay = getCycleDayNumber();
+                const isTrial = (window.btUserVipStatus?.mode !== 'vip') && (localStorage.getItem('bt_plan_tier') !== 'vip');
+
+                let match = null;
+                let dayTitleLabel = '';
+
+                if (isTrial && weekNum === 1) {
+                    const trialDay = Math.min(3, Math.max(1, cycleDay));
+                    dayTitleLabel = `День ${trialDay} из 3 (Тестовый старт)`;
+                    const trialRegex = new RegExp(
+                        `(?:^|\\n)\\s*(?:📅\\s*)?(?:\\*\\*|#{1,4})?\\s*День\\s*${trialDay}[:\\*\\s\\n]([\\s\\S]*?)(?=\\n\\s*(?:📅\\s*)?(?:\\*\\*|#{1,4})?\\s*День\\s*${trialDay + 1}\\b|\\n\\s*5[.)]\\s*🍳|\\n\\s*---|$)`,
+                        'i'
+                    );
+                    match = fullText.match(trialRegex);
+                } else {
+                    const daysOrder = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'];
+                    const dayIdx = (cycleDay - 1) % 7;
+                    const targetName = daysOrder[dayIdx] || 'Понедельник';
+                    dayTitleLabel = `${targetName} • Неделя ${weekNum} из 9`;
+                    const dayRegex = new RegExp(
+                        `(?:^|\\n)\\s*(?:📅\\s*)?(?:\\*\\*|#{1,4})?\\s*${targetName}[:\\*\\s\\n]([\\s\\S]*?)(?=\\n\\s*(?:📅\\s*)?(?:\\*\\*|#{1,4})?\\s*(?:Понедельник|Вторник|Среда|Четверг|Пятница|Суббота|Воскресенье)[:\\*\\s]|\\n\\s*5[.)]\\s*🍳|\\n\\s*---|$)`,
+                        'i'
+                    );
+                    match = fullText.match(dayRegex);
+                }
+
                 if (!match) return null;
 
                 const dayMenu = match.at(1).trim();
@@ -4383,7 +4405,7 @@ if (shouldInvalidatePlanCache) {
                     .join('\n');
 
                 return [
-                    `### 🥗 Питание на сегодня (${todayName} • Неделя ${weekNum} из 9)`,
+                    `### 🥗 Питание на сегодня (${dayTitleLabel})`,
                     normSummary ? `**Ориентир дня:** ${normSummary}` : '',
                     `Ешьте в удобное время, ориентируясь только на чувство голода, в пределах указанных порций.`,
                     `### 🛒 Продукты на 1 день:\n${productsToday}`,
@@ -4391,21 +4413,28 @@ if (shouldInvalidatePlanCache) {
                 ].filter(Boolean).join('\n\n');
             }
 
-
-
-                     function extractTodayTrainerView(fullText, stageNum = 1) {
+            function extractTodayTrainerView(fullText, stageNum = 1) {
+                const cycleDay = getCycleDayNumber();
+                const isTrial = (window.btUserVipStatus?.mode !== 'vip') && (localStorage.getItem('bt_plan_tier') !== 'vip');
                 const stageWeeks = stageNum === 1 ? 'Нед. 1–3' : (stageNum === 2 ? 'Нед. 4–6' : 'Нед. 7–9');
-                const jsDay = new Date().getDay(); // 0=Вс, 1=Пн, 2=Вт, 3=Ср, 4=Чт, 5=Пт, 6=Сб
-                // 5 тренировочных дней (Пн–Пт: 1..5) и 2 дня отдыха (Сб–Вс: 0, 6)
-                const activeTrainNum = (jsDay >= 1 && jsDay <= 5) ? jsDay : null;
 
-                const scheduleLabel = 'Пн • Вт • Ср • Чт • Пт (5 тренировочных дней, Сб–Вс — восстановление)';
-                const timeHint = `График: **${scheduleLabel}**. Занимайтесь в любое комфортное окно без жёстких часов (через 1,5–2 часа после еды и не позднее чем за 3 часа до сна).`;
+                const dayInCycleWeek = ((cycleDay - 1) % 7) + 1;
+                const activeTrainNum = isTrial
+                    ? Math.min(3, Math.max(1, cycleDay))
+                    : (dayInCycleWeek <= 5 ? dayInCycleWeek : null);
+
+                const headerSubtitle = isTrial
+                    ? `Тестовый старт • День ${activeTrainNum} из 3`
+                    : `Этап ${stageNum} • ${stageWeeks} • Тренировочный день ${activeTrainNum} из 5`;
+
+                const timeHint = isTrial
+                    ? `Стартовый план на **3 дня** от начала программы. Занимайтесь в любое комфортное окно без жёстких часов (через 1,5–2 часа после еды и не позднее чем за 3 часа до сна).`
+                    : `График цикла: **5 тренировочных дней и 2 дня восстановления**. Занимайтесь в любое комфортное окно без жёстких часов (через 1,5–2 часа после еды и не позднее чем за 3 часа до сна).`;
 
                 if (!activeTrainNum) {
                     const cardioMatch = fullText.match(/6[.)]\s*Кардио[\s\S]*?(?=\n\s*7[.)]\s*|\n\s*---|$)/i);
                     const cardioText = cardioMatch ? cardioMatch.at(0).trim() : '• Спокойная прогулка 20–30 минут в комфортном темпе, суставная разминка и полноценный сон.';
-                    return `### 🌿 Сегодня день восстановления (выходной от тренировок)\n\n${timeHint}\n\nПосле 5 тренировочных дней мышцам и нервной системе нужно полноценное восстановление.\n\n${cardioText}`;
+                    return `### 🌿 Сегодня день восстановления (День ${dayInCycleWeek - 5} из 2)\n\n${timeHint}\n\nПосле 5 тренировочных дней мышцам и нервной системе нужно полноценное восстановление.\n\n${cardioText}`;
                 }
 
                 const dayHeaderPattern = `(?:🔹\\s*)?(?:Тренировочный\\s+)?(?:День|Day)\\s*`;
@@ -4419,12 +4448,13 @@ if (shouldInvalidatePlanCache) {
                 const warmupMatch = fullText.match(/3[.)]\s*Разминка[\s\S]*?(?=\n\s*4[.)]\s*|$)/i);
 
                 return [
-                    `### 🏋️ Тренировка на сегодня (Этап ${stageNum} • ${stageWeeks} • Тренировочный день ${activeTrainNum} из 5)`,
+                    `### 🏋️ Тренировка на сегодня (${headerSubtitle})`,
                     timeHint,
                     warmupMatch ? warmupMatch.at(0).trim() : '',
                     `**План на сегодня:**\n${dayMatch.at(0).trim()}`
                 ].filter(Boolean).join('\n\n');
             }
+
 
 
 
