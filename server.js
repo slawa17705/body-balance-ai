@@ -2491,8 +2491,14 @@ app.get('/api/chat-stream', (req, res) => {
 
 
 app.post('/api/vip-message', (req, res) => {
-    const { message, userData, dayNumber, pushEndpoint } = req.body || {};
+    const { message, userData, dayNumber, pushEndpoint, checkin } = req.body || {};
     const cleanMsg = String(message || '').trim().slice(0, 1500);
+    const safeDayNumber = Math.min(60, Math.max(1, parseInt(dayNumber, 10) || 1));
+    const checkinState = {
+        training: Boolean(checkin?.training),
+        nutrition: Boolean(checkin?.nutrition),
+        sleep: Boolean(checkin?.sleep)
+    };
     if (pushEndpoint && !isAllowedPushEndpoint(pushEndpoint)) {
         return res.status(400).json({ success: false, error: 'Недопустимый адрес push-подписки.' });
     }
@@ -2507,18 +2513,32 @@ if (!access.allowed) {
 }
 
     const chats = loadVipChats();
+    let programContext = { dayNumber: safeDayNumber, checkin: checkinState, plans: {} };
+    try {
+        const plansCache = loadCache();
+        const userPlanKey = getUserPlanKey(req);
+        const savedPlans = plansCache[userPlanKey]?.plans || {};
+        programContext.plans = {
+            trainer: String(savedPlans.trainer?.advice || '').slice(0, 6000),
+            diet: String(savedPlans.diet?.advice || '').slice(0, 3500),
+            energy: String(savedPlans.energy?.advice || '').slice(0, 3500)
+        };
+    } catch (e) {
+        console.warn('Не удалось приложить план к сообщению наставнику:', e.message);
+    }
     if (!chats[clientId]) {
         chats[clientId] = {
             clientId,
             userData: userData || {},
-            dayNumber: dayNumber || 1,
+            dayNumber: safeDayNumber,
             pushEndpoint: pushEndpoint || '',
             messages: []
         };
     }
 
     chats[clientId].userData = userData || chats[clientId].userData;
-    chats[clientId].dayNumber = dayNumber || chats[clientId].dayNumber;
+    chats[clientId].dayNumber = safeDayNumber;
+    chats[clientId].programContext = programContext;
     if (pushEndpoint) chats[clientId].pushEndpoint = pushEndpoint;
 
     chats[clientId].messages.push({
