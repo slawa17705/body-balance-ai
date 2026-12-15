@@ -2309,7 +2309,7 @@ setInterval(async () => {
                 const greeting = userName
                     ? `Спокойной ночи, ${userName}!`
                     : (isFemale ? 'Спокойной ночи, красавица!' : 'Спокойной ночи!');
-                const isTomorrowWorkout = ((dayNum + 1) % 2 === 1);
+                const tomorrowDayInWeek = (dayNum % 7) + 1; const isTomorrowWorkout = tomorrowDayInWeek <= 5; 
                 const nextDayHint = dayNum < 60
                     ? (isTomorrowWorkout
                         ? `Завтра День ${dayNum + 1} — по графику тренировка! Подготовьте форму и загляните в меню (бургер), чтобы посмотреть план.`
