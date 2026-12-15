@@ -551,7 +551,7 @@ async function askAI(systemPrompt, userPrompt, maxTokens = 2500, modelName = AI_
                 'Authorization': `Bearer ${apiKey}`,
                 'Content-Type': 'application/json'
             },
-            timeout: 90000
+            timeout: 180000
         }
     );
 
