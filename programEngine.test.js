@@ -13,7 +13,7 @@ const validUser = {
     lang: 'ru'
 };
 
-function trainerFixture() {
+function trainerFixture(periodCount = 3) {
     return {
         profileAnalysis: 'Профиль пользователя оценён с учётом исходных данных и уровня подготовки.',
         strategyExplanation: 'Нагрузка увеличивается постепенно с контролем самочувствия и техники.',
@@ -30,7 +30,7 @@ function trainerFixture() {
                 technique: 'Сохраняйте устойчивое положение корпуса и выполняйте движение плавно, без рывков.'
             }))
         })),
-        periodization60Days: Array.from({ length: 8 }, (_, i) => ({
+        periodization60Days: Array.from({ length: periodCount }, (_, i) => ({
             period: ['Дни 1–7', 'Дни 8–14', 'Дни 15–21', 'Дни 22–28', 'Дни 29–35', 'Дни 36–42', 'Дни 43–49', 'Дни 50–60'][i],
             focus: 'Освоение техники и постепенная адаптация.',
             trainingLoad: 'Умеренная нагрузка с запасом повторений.'
@@ -142,7 +142,7 @@ test('rejects an invalid training structure after the allowed retry', async () =
             userContext: 'Тестовый профиль',
             langInstruction: 'Отвечай на русском языке.',
             disclaimer: '',
-            askJsonAI: async (systemPrompt) => systemPrompt.includes('персональный тренер')
+            askJsonAI: async (systemPrompt) => systemPrompt.includes('главный методист и спортивный физиолог')
                 ? JSON.stringify(invalidTrainer)
                 : JSON.stringify(dietFixture())
         }),
@@ -174,7 +174,7 @@ test('normalizes six generated days to five and preserves the five-day limit', a
         langInstruction: 'Отвечай на русском языке.',
         disclaimer: '',
         askJsonAI: async (systemPrompt) => {
-            if (systemPrompt.includes('персональный тренер')) {
+            if (systemPrompt.includes('главный методист и спортивный физиолог')) {
                 trainerPrompt = systemPrompt;
                 return JSON.stringify(extraDayTrainer);
             }
@@ -202,7 +202,7 @@ test('rejects duplicated periods in the 60-day training cycle', async () => {
             userContext: 'Тестовый профиль',
             langInstruction: 'Отвечай на русском языке.',
             disclaimer: '',
-            askJsonAI: async (systemPrompt) => systemPrompt.includes('персональный тренер')
+            askJsonAI: async (systemPrompt) => systemPrompt.includes('главный методист и спортивный физиолог')
                 ? JSON.stringify(duplicatedTrainer)
                 : JSON.stringify(dietFixture())
         }),
@@ -225,7 +225,7 @@ test('rejects a numeric calorie reduction for an underweight profile', async () 
             userContext: 'Профиль с недостаточной массой тела',
             langInstruction: 'Отвечай на русском языке.',
             disclaimer: '',
-            askJsonAI: async (systemPrompt) => systemPrompt.includes('персональный тренер')
+            askJsonAI: async (systemPrompt) => systemPrompt.includes('главный методист и спортивный физиолог')
                 ? JSON.stringify(trainerFixture())
                 : JSON.stringify(unsafeDiet)
         }),
@@ -242,7 +242,7 @@ test('rejects a 60-day periodization that omits days 57 to 60', async () => {
             userContext: 'Тестовый профиль',
             langInstruction: 'Отвечай на русском языке.',
             disclaimer: '',
-            askJsonAI: async (systemPrompt) => systemPrompt.includes('персональный тренер')
+            askJsonAI: async (systemPrompt) => systemPrompt.includes('главный методист и спортивный физиолог')
                 ? JSON.stringify(incompleteTrainer)
                 : JSON.stringify(dietFixture())
         }),
@@ -262,7 +262,7 @@ test('generates three validated sections and retries malformed JSON', async () =
         disclaimer: '\n\nДисклеймер.',
         askJsonAI: async (systemPrompt, userPrompt) => {
             capturedUserPrompts.push(userPrompt);
-            if (systemPrompt.includes('персональный тренер')) {
+            if (systemPrompt.includes('главный методист и спортивный физиолог')) {
                 trainerCalls += 1;
                 return trainerCalls === 1 ? 'не JSON' : JSON.stringify(trainer);
             }
@@ -287,7 +287,7 @@ test('retries a transient AI transport failure before validating the generated p
         langInstruction: 'Отвечай на русском языке.',
         disclaimer: '',
         askJsonAI: async (systemPrompt) => {
-            if (systemPrompt.includes('персональный тренер')) {
+            if (systemPrompt.includes('главный методист и спортивный физиолог')) {
                 trainerCalls += 1;
                 if (trainerCalls === 1) throw new Error('temporary upstream failure');
                 return JSON.stringify(trainer);
@@ -310,7 +310,7 @@ test('rejects a seven-entry menu that does not contain the seven weekdays', asyn
             userContext: 'Тестовый профиль',
             langInstruction: 'Отвечай на русском языке.',
             disclaimer: '',
-            askJsonAI: async (systemPrompt) => systemPrompt.includes('персональный тренер')
+            askJsonAI: async (systemPrompt) => systemPrompt.includes('главный методист и спортивный физиолог')
                 ? JSON.stringify(trainerFixture())
                 : JSON.stringify(invalidDiet)
         }),
@@ -327,7 +327,7 @@ test('rejects conflicting calorie figures in the nutrition target', async () => 
             userContext: 'Тестовый профиль',
             langInstruction: 'Отвечай на русском языке.',
             disclaimer: '',
-            askJsonAI: async (systemPrompt) => systemPrompt.includes('персональный тренер')
+            askJsonAI: async (systemPrompt) => systemPrompt.includes('главный методист и спортивный физиолог')
                 ? JSON.stringify(trainerFixture())
                 : JSON.stringify(invalidDiet)
         }),
