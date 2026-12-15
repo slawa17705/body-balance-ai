@@ -409,7 +409,7 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
 
     async function runStage(sys, validatorFn) {
         let lastErr = null;
-        for (let attempt = 1; attempt <= 2; attempt++) {
+        for (let attempt = 1; attempt <= 1; attempt++) {
             const promptWithFix = lastErr ? `${userPrompt}\n\nИСПРАВЬ ОШИБКУ ПРЕДЫДУЩЕЙ ПОПЫТКИ: ${lastErr}` : userPrompt;
             try {
                 const raw = await askJsonAI(sys, promptWithFix, maxTokensForTier);
@@ -546,7 +546,7 @@ async function generateWeeklyDietPlan({ askJsonAI, userData, userContext, langIn
     const usr = `Составь меню на Неделю ${weekNum} из 9 (7 дней без повторов прошлых блюд) для профиля:\n\n${userContext}`;
 
     let lastErr = null;
-    for (let attempt = 1; attempt <= 2; attempt++) {
+    for (let attempt = 1; attempt <= 1; attempt++) {
         const promptWithFix = lastErr ? `${usr}\n\nИСПРАВЬ ОШИБКУ ПРЕДЫДУЩЕЙ ПОПЫТКИ: ${lastErr}` : usr;
         try {
             const raw = await askJsonAI(sys, promptWithFix, 4500);
@@ -652,7 +652,7 @@ async function generateTrainingStagePlan({ askJsonAI, userData, userContext, lan
     const usr = `Составь 3-дневный комплекс упражнений на Этап ${stageNum} (${weeksLabel}) для профиля:\n\n${userContext}`;
 
     let lastErr = null;
-    for (let attempt = 1; attempt <= 2; attempt++) {
+    for (let attempt = 1; attempt <= 1; attempt++) {
         const promptWithFix = lastErr ? `${usr}\n\nИСПРАВЬ ОШИБКУ ПРЕДЫДУЩЕЙ ПОПЫТКИ: ${lastErr}` : usr;
         try {
             const raw = await askJsonAI(sys, promptWithFix, 4800);
