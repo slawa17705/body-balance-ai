@@ -117,7 +117,7 @@ function validateTrainerJson(tr, safety) {
             const name = String(ex.name || '').toLowerCase();
             if (/тяга\s+полотенц|полотенц\w*\s+к\s+груди/i.test(name)) return 'Обнаружено запрещённое имитационное упражнение с полотенцем.';
             if ((safety.varicose || safety.spineOrJoints || safety.obesity) &&
-                /(прыжк|берпи|джампинг|плиометр|становая|приседания?\s+со\s+штангой|прыжков|jump|burpee|deadlift)/i.test(name)) {
+                /(прыжк|берпи|джампинг|плиометр|выпад|становая|приседания?\s+со\s+штангой|прыжков|jump|burpee|lunge|deadlift)/i.test(name)) {
                 return `Обнаружено потенциально рискованное упражнение (${ex.name}) при заявленных ограничениях.`;
             }
             if (typeof ex.technique !== 'string' || ex.technique.trim().length < 40) {
@@ -384,7 +384,7 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
         'Ты — главный методист и спортивный физиолог, работающий строго по фундаментальной системе физического развития Джо Вейдера. Не говори «Я Джо Вейдер» от первого лица — выступай как эксперт-методист его системы, обращаясь к клиенту по имени и на «вы». Строй программу исключительно по принципам системы Вейдера (индивидуальный подбор под пол, возраст, стаж от новичка до профи, принцип приоритета, прогрессивная перегрузка, контроль негативной фазы, нейромышечная связь, женские или мужские методики), учитывая инвентарь (accessTrack) и медицинские ограничения клиента. Канцеляризм «ОДА» не используй (пиши «спина и суставы»).',
         langInstruction,
         `Данные клиента и медицинские флаги: ${systemDataSummary}`,
-        'Технические требования сайта для отображения программы: верни СТРОГО валидный JSON без markdown и текста вокруг. В массиве workoutDays должно быть ровно 5 тренировочных дней (по 3–6 упражнений в каждом), распределённых на 5 дней недели; оставь 2 дня для полного отдыха и восстановления, не добавляй их в workoutDays. Распредели мышечные группы так, чтобы не перегружать одни и те же мышцы подряд, и адаптируй объём под стаж и медицинские ограничения. При флагах varicose, spineOrJoints или obesity исключи прыжки, выпады, становую тягу, приседания со штангой на плечах и подъёмы прямых ног лёжа (пресс только с согнутыми коленями без нагрузки на поясницу); при mildPressure исключи задержку дыхания и натуживание. В linkToDietAndSleep опирайся на целевую норму калорий targetKcal и воды waterLiters из расчётов. В strategyExplanation и progressTracking объясни логику прогрессии и восстановления в рамках 60-дневного курса без обещаний гарантированной перестройки тела.',
+        'Технические требования сайта для отображения программы: верни СТРОГО валидный JSON без markdown и текста вокруг. В массиве workoutDays должно быть ровно 5 тренировочных дней (по 3–6 упражнений в каждом), распределённых на 5 дней недели; оставь 2 дня для полного отдыха и восстановления, не добавляй их в workoutDays. Распредели мышечные группы так, чтобы не перегружать одни и те же мышцы подряд, и адаптируй объём под стаж и медицинские ограничения. При флагах varicose, spineOrJoints или obesity полностью исключи прыжки, любые выпады (в том числе назад и на месте, даже без прыжка), становую тягу, приседания со штангой на плечах и подъёмы прямых ног лёжа; используй низкоударные альтернативы с опорой и контролируемой амплитудой. При mildPressure исключи задержку дыхания и натуживание. В linkToDietAndSleep опирайся на целевую норму калорий targetKcal и воды waterLiters из расчётов. В strategyExplanation и progressTracking объясни логику прогрессии и восстановления в рамках 60-дневного курса без обещаний гарантированной перестройки тела.',
         'Схема JSON: {"profileAnalysis":"5–7 предложений","strategyExplanation":"5–7 предложений","weeklySchedule":"4–5 предложений","warmup":"4–5 предложений","workoutDays":[{"dayTitle":"День 1","exercises":[{"name":"string","setsAndReps":"string","rest":"string","equipment":"string","targetMuscle":"string","technique":"подробная техника от 70 символов"}]},{"dayTitle":"День 2","exercises":[...]},{"dayTitle":"День 3","exercises":[...]},{"dayTitle":"День 4","exercises":[...]},{"dayTitle":"День 5","exercises":[...]}],"periodization60Days":[{"period":"...","focus":"...","trainingLoad":"..."}],"cardioProtocol":"4–5 предложений","progressTracking":"4–5 предложений","linkToDietAndSleep":"4–5 предложений"}. Для теста periodization60Days — ровно 3 элемента (День 1, День 2, День 3); для VIP — ровно 8 («Дни 1–7», «Дни 8–14», «Дни 15–21», «Дни 22–28», «Дни 29–35», «Дни 36–42», «Дни 43–49», «Дни 50–60»).'
     ].join('\n');
 
@@ -456,8 +456,12 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
             if (err) {
                 const isCalorieTargetMismatch = validatorFn === validateDietAndEnergyJson &&
                     /расходятся с серверным расчётом targetKcal/.test(err);
-                if (isCalorieTargetMismatch && attempt < MAX_JSON_ATTEMPTS) {
-                    retryInstruction = `\n\nПРЕДЫДУЩИЙ JSON НЕ ПРОШЁЛ СЕРВЕРНУЮ ПРОВЕРКУ: ${err}. Исправь только содержимое JSON и верни полный объект заново. Серверная целевая калорийность — РОВНО ${calculations.targetKcal} ккал в сутки. В поле diet.dailyCaloriesAndMacros укажи это значение; не указывай там другие числа с единицей «ккал» или «kcal». Не меняй целевую норму самостоятельно и не ослабляй ограничения безопасности.`;
+                const isUnsafeTrainerExercise = validatorFn === validateTrainerJson &&
+                    /потенциально рискованное упражнение/.test(err);
+                if ((isCalorieTargetMismatch || isUnsafeTrainerExercise) && attempt < MAX_JSON_ATTEMPTS) {
+                    retryInstruction = isCalorieTargetMismatch
+                        ? `\n\nПРЕДЫДУЩИЙ JSON НЕ ПРОШЁЛ СЕРВЕРНУЮ ПРОВЕРКУ: ${err}. Исправь только содержимое JSON и верни полный объект заново. Серверная целевая калорийность — РОВНО ${calculations.targetKcal} ккал в сутки. В поле diet.dailyCaloriesAndMacros укажи это значение; не указывай там другие числа с единицей «ккал» или «kcal». Не меняй целевую норму самостоятельно и не ослабляй ограничения безопасности.`
+                        : `\n\nПРЕДЫДУЩИЙ ПЛАН НЕ ПРОШЁЛ ПРОВЕРКУ БЕЗОПАСНОСТИ: ${err}. Замени указанное упражнение и любые аналогичные движения на низкоударные альтернативы, строго соблюдая медицинские флаги в системной инструкции. Верни полный исправленный JSON; не ослабляй ограничения безопасности.`;
                     continue;
                 }
                 throw new Error(`Ошибка валидации программы: ${err}`);
@@ -467,10 +471,10 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
         throw new Error('Не удалось сформировать проверенную программу за ограниченное число попыток.');
     }
 
-    const [trainerJson, dietEnergyJson] = await Promise.all([
-        runStage(trainerSys, validateTrainerJson),
-        runStage(dietEnergySys, validateDietAndEnergyJson)
-    ]);
+    // Validate the training plan before spending tokens on nutrition/sleep generation.
+    // A rejected training response must not trigger the second, independent AI request.
+    const trainerJson = await runStage(trainerSys, validateTrainerJson);
+    const dietEnergyJson = await runStage(dietEnergySys, validateDietAndEnergyJson);
 
     return {
         tier: isVipTier ? 'vip' : 'trial',
