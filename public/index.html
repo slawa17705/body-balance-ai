@@ -4393,36 +4393,39 @@ if (shouldInvalidatePlanCache) {
 
 
 
-                        function extractTodayTrainerView(fullText, stageNum = 1) {
+                     function extractTodayTrainerView(fullText, stageNum = 1) {
                 const stageWeeks = stageNum === 1 ? 'Нед. 1–3' : (stageNum === 2 ? 'Нед. 4–6' : 'Нед. 7–9');
-                const scheduleMode = localStorage.getItem('bt_train_schedule') || 'mwf'; // 'mwf' (Пн-Ср-Пт) или 'tts' (Вт-Чт-Сб)
                 const jsDay = new Date().getDay(); // 0=Вс, 1=Пн, 2=Вт, 3=Ср, 4=Чт, 5=Пт, 6=Сб
-                const mapMwf = { 1: 1, 3: 2, 5: 3 };
-                const mapTts = { 2: 1, 4: 2, 6: 3 };
-                const activeTrainNum = scheduleMode === 'tts' ? mapTts[jsDay] : mapMwf[jsDay];
+                // 5 тренировочных дней (Пн–Пт: 1..5) и 2 дня отдыха (Сб–Вс: 0, 6)
+                const activeTrainNum = (jsDay >= 1 && jsDay <= 5) ? jsDay : null;
 
-                const scheduleLabel = scheduleMode === 'tts' ? 'Вт • Чт • Сб' : 'Пн • Ср • Пт';
-                const timeHint = `График тренировок через день: **${scheduleLabel}** (переключить можно в разделе «Режим»). Занимайтесь в комфортное время без жёстких часов (лучшие окна — **16:00–18:00** или **17:00–19:00**).`;
+                const scheduleLabel = 'Пн • Вт • Ср • Чт • Пт (5 тренировочных дней, Сб–Вс — восстановление)';
+                const timeHint = `График: **${scheduleLabel}**. Занимайтесь в любое комфортное окно без жёстких часов (через 1,5–2 часа после еды и не позднее чем за 3 часа до сна).`;
 
                 if (!activeTrainNum) {
                     const cardioMatch = fullText.match(/6[.)]\s*Кардио[\s\S]*?(?=\n\s*7[.)]\s*|\n\s*---|$)/i);
-                    const cardioText = cardioMatch ? cardioMatch.at(0).trim() : '• Лёгкая ходьба 20–30 минут в комфортном темпе, суставная разминка и полноценный сон.';
-                    return `### 🌿 Сегодня день восстановления (по графику ${scheduleLabel})\n\n${timeHint}\n\nМежду тренировками через день мышцам и суставам нужно восстановление — сегодня отдых от силовых нагрузок.\n\n${cardioText}`;
+                    const cardioText = cardioMatch ? cardioMatch.at(0).trim() : '• Спокойная прогулка 20–30 минут в комфортном темпе, суставная разминка и полноценный сон.';
+                    return `### 🌿 Сегодня день восстановления (выходной от тренировок)\n\n${timeHint}\n\nПосле 5 тренировочных дней мышцам и нервной системе нужно полноценное восстановление.\n\n${cardioText}`;
                 }
 
-                const dayRegex = new RegExp(`(?:🔹\\s*)?(?:День|Day)\\s*${activeTrainNum}[^\\n]*([\\s\\S]*?)(?=(?:🔹\\s*)?(?:День|Day)\\s*${activeTrainNum + 1}|5[.)]\\s*|Раздел\\s*«Техника»|$)`, 'i');
+                const dayHeaderPattern = `(?:🔹\\s*)?(?:Тренировочный\\s+)?(?:День|Day)\\s*`;
+                const dayRegex = new RegExp(
+                    `${dayHeaderPattern}${activeTrainNum}[^\\n]*([\\s\\S]*?)(?=\\n\\s*${dayHeaderPattern}${activeTrainNum + 1}\\b|\\n\\s*5[.)]\\s*|\\n\\s*Раздел\\s*«Техника»|\\n\\s*---|$)`,
+                    'i'
+                );
                 const dayMatch = fullText.match(dayRegex);
                 if (!dayMatch) return null;
 
                 const warmupMatch = fullText.match(/3[.)]\s*Разминка[\s\S]*?(?=\n\s*4[.)]\s*|$)/i);
 
                 return [
-                    `### 🏋️ Тренировка на сегодня (Этап ${stageNum} • ${stageWeeks} • Занятие ${activeTrainNum} из 3 • ${scheduleLabel})`,
+                    `### 🏋️ Тренировка на сегодня (Этап ${stageNum} • ${stageWeeks} • Тренировочный день ${activeTrainNum} из 5)`,
                     timeHint,
                     warmupMatch ? warmupMatch.at(0).trim() : '',
                     `**План на сегодня:**\n${dayMatch.at(0).trim()}`
                 ].filter(Boolean).join('\n\n');
             }
+
 
 
 
