@@ -1,5 +1,5 @@
 // ==================== НАСТРОЙКИ КЭШИРОВАНИЯ ====================
-const CACHE_NAME = 'fitness-ai-v11';
+const CACHE_NAME = 'fitness-ai-v12';
 const AUDIO_CACHE_NAME = 'fitness-ai-audio-v1';
 const STATIC_CACHE_URLS = [
 
@@ -151,11 +151,14 @@ self.addEventListener('push', event => {
     event.waitUntil(
         self.registration.showNotification(payload.title, {
             body: payload.body,
-            icon: '/icon-512.png',
-            badge: '/icon-512.png',
+            icon: '/' + 'icon-512.png',
+            badge: '/' + 'icon-512.png',
+            tag: 'bt-mentor-msg-' + Date.now(),
+            renotify: true,
             data: { url: payload.url || '/' }
         })
     );
+
 });
 
 self.addEventListener('notificationclick', event => {
