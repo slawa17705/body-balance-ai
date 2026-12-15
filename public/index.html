@@ -5732,17 +5732,6 @@ if (shouldInvalidatePlanCache) {
                     }).catch(() => {});
                 }
 
-                           if ('serviceWorker' in navigator) {
-                navigator.serviceWorker.ready.then((reg) => reg.pushManager?.getSubscription()).then((sub) => {
-                    if (sub && sub.endpoint) {
-                        fetch('/api/' + 'push-seen', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ endpoint: sub.endpoint, tzOffset: new Date().getTimezoneOffset() })
-                        }).catch(() => {});
-                    }
-                }).catch(() => {});
-            }
 
             const APP_RELEASE = '2026-11-28-v9';
 
