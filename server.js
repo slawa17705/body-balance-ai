@@ -370,7 +370,8 @@ if (isDeletedById || isDeletedByHw) {
 
 app.use('/api/', (req, res, next) => {
     if (!req.path.startsWith('/mentor/')) {
-        upsertUserMeta(req, { cycleStart: req.body?.cycleStart });
+        // Не создаём карточку до успешного завершения генерации программы.
+        if (req.path !== '/full-program') upsertUserMeta(req, { cycleStart: req.body?.cycleStart });
         const protectedPaths = ['/full-program', '/trainer', '/diet', '/energy', '/club-message', '/vip-message', '/daily-feedback'];
         if (protectedPaths.includes(req.path) && !hasValidMentorSession(req)) {
             try {
@@ -626,44 +627,33 @@ function getQuotaKey(prefix, value) {
 function reserveFullProgramGeneration(req) {
     const now = Date.now();
     const sessionQuotaKey = getQuotaKey('__full_program_session_', req.coreClientKey);
-    const rawIp = String(req.ip || req.socket?.remoteAddress || 'unknown');
-    const ipQuotaKey = getQuotaKey('__full_program_ip_', rawIp);
     const sessionPlanKey = getQuotaKey('__full_program_saved_', req.coreClientKey);
-    const ipPlanKey = getQuotaKey('__full_program_ip_saved_', rawIp);
     let result;
     updateCache((cache) => {
-        const saved = cache[sessionPlanKey] || cache[ipPlanKey];
-        const readActive = (key) => {
-            const record = cache[key];
-            if (!record || now - record.windowStartedAt >= FULL_PROGRAM_WINDOW_MS) {
-                return { windowStartedAt: now, count: 0 };
-            }
-            return record;
-        };
-        const sessionRecord = readActive(sessionQuotaKey);
-        const ipRecord = readActive(ipQuotaKey);
-        if (sessionRecord.count >= FULL_PROGRAM_QUOTA) {
+        const saved = cache[sessionPlanKey];
+        const record = cache[sessionQuotaKey];
+        const activeRecord = !record || now - record.windowStartedAt >= FULL_PROGRAM_WINDOW_MS
+            ? { windowStartedAt: now, count: 0 }
+            : record;
+        if (activeRecord.count >= FULL_PROGRAM_QUOTA) {
             result = {
                 allowed: false,
                 savedPlan: saved?.expiresAt > now ? saved.plan : null,
-                daysLeft: Math.max(1, Math.ceil((FULL_PROGRAM_WINDOW_MS - (now - Math.min(sessionRecord.windowStartedAt, ipRecord.windowStartedAt))) / 86400000))
+                daysLeft: Math.max(1, Math.ceil((FULL_PROGRAM_WINDOW_MS - (now - activeRecord.windowStartedAt)) / 86400000))
             };
             return;
         }
-        sessionRecord.count += 1;
-        ipRecord.count += 1;
-        cache[sessionQuotaKey] = sessionRecord;
-        cache[ipQuotaKey] = ipRecord;
-        result = { allowed: true, sessionPlanKey, ipPlanKey, expiresAt: now + FULL_PROGRAM_WINDOW_MS };
+        activeRecord.count += 1;
+        cache[sessionQuotaKey] = activeRecord;
+        result = { allowed: true, sessionPlanKey, expiresAt: now + FULL_PROGRAM_WINDOW_MS };
     });
     return result;
 }
 
-function saveFullProgramForSession(sessionPlanKey, plan, expiresAt, ipPlanKey) {
+function saveFullProgramForSession(sessionPlanKey, plan, expiresAt) {
     updateCache((cache) => {
         const entry = { plan, createdAt: Date.now(), expiresAt };
         if (sessionPlanKey) cache[sessionPlanKey] = entry;
-        if (ipPlanKey) cache[ipPlanKey] = entry;
     });
 }
 
@@ -1090,25 +1080,7 @@ app.post('/api/full-program', validateProgramRequest, async (req, res) => {
             return res.status(503).json({ success: false, error: 'Не удалось проверить лимит генераций. Повторите запрос позже.' });
         }
         if (!quotaReservation.allowed) {
-            let fallbackPlan = quotaReservation.savedPlan;
-            if (!fallbackPlan) {
-                try {
-                    const allCache = loadCache();
-                    const latestEntry = Object.values(allCache)
-                        .filter((e) => e?.plans?.trainer?.advice && e?.plans?.diet?.advice && e?.plans?.energy?.advice)
-                        .sort((a, b) => (b.plans.trainer.timestamp || 0) - (a.plans.trainer.timestamp || 0))[0];
-                    if (latestEntry) {
-                        fallbackPlan = {
-                            bmiData: calculateBMIAndObesity(req.body.userData.weight, req.body.userData.height),
-                            plans: {
-                                trainer: latestEntry.plans.trainer.advice,
-                                diet: latestEntry.plans.diet.advice,
-                                energy: latestEntry.plans.energy.advice
-                            }
-                        };
-                    }
-                } catch (e) {}
-            }
+            const fallbackPlan = quotaReservation.savedPlan;
             if (fallbackPlan) {
                 return res.json({ ...fallbackPlan, success: true, cached: true, quotaLimited: true, daysLeft: quotaReservation.daysLeft });
             }
@@ -1229,7 +1201,7 @@ try {
                 plans,
                 calculations: result.calculations,
                 safety: result.safety
-            }, quotaReservation.expiresAt, quotaReservation.ipPlanKey);
+            }, quotaReservation.expiresAt);
         }
 
         // Сохраняем аппаратный слепок гаджета, профиль и готовый план на диск для мгновенного автовосстановления
@@ -2033,8 +2005,6 @@ app.post('/api/restore-plan', (req, res) => {
     try {
         const hwHash = String(req.headers['x-hw-hash'] || req.body?.hwHash || '').trim().slice(0, 32);
         const bodyClientId = String(req.headers['x-client-id'] || req.body?.clientId || req.coreClientKey || '').trim();
-        const rawIp = String(req.ip || req.socket?.remoteAddress || '').replace(/^::ffff:/, '').trim();
-
         const profiles = userProfilesStore.loadCache();
         let matched = null;
 
@@ -2051,22 +2021,8 @@ app.post('/api/restore-plan', (req, res) => {
             if (candidates.length > 0) matched = candidates[0];
         }
 
-        // 3. Резервный поиск для iOS (при добавлении ярлыка на экран «Домой» Safari и WebApp дают разный hwHash на одном iPhone)
-        const uaStr = String(req.headers['user-agent'] || '');
-        const isAppleMobile = /iPhone|iPad|iPod/i.test(uaStr);
-        if (!matched && isAppleMobile && rawIp && rawIp !== 'unknown' && rawIp !== '127.0.0.1' && rawIp !== '::1') {
-            const iosCandidates = Object.values(profiles)
-                .filter((p) => p && !p.isDeleted && !p.isBanned && p.hasProgram && p.lastIp === rawIp && /^iOS\b/i.test(String(p.deviceApp || '')) && p.savedPlans && Object.keys(p.savedPlans).length > 0)
-                .sort((a, b) => (b.cycleStart || b.lastSeenAt || 0) - (a.cycleStart || a.lastSeenAt || 0));
-            if (iosCandidates.length === 1) {
-                matched = iosCandidates[0];
-                if (hwHash) {
-                    userProfilesStore.updateCache((all) => {
-                        if (all[matched.clientId]) all[matched.clientId].hwHash = hwHash;
-                    });
-                }
-            }
-        }
+        // Восстановление разрешено только по точному clientId или аппаратному отпечатку.
+        // Совпадение IP не является идентификатором пользователя.
 
 
 
@@ -2841,15 +2797,10 @@ app.post('/api/mentor/' + 'reset-user', (req, res) => {
 
     const sessionQuotaKey = getQuotaKey('__full_program_session_', targetId);
     const sessionPlanKey = getQuotaKey('__full_program_saved_', targetId);
-    const ipQuotaKey = targetProfile?.lastIp ? getQuotaKey('__full_program_ip_', targetProfile.lastIp) : null;
-    const ipPlanKey = targetProfile?.lastIp ? getQuotaKey('__full_program_ip_saved_', targetProfile.lastIp) : null;
-
     try {
         updateCache((cache) => {
             delete cache[sessionQuotaKey];
             delete cache[sessionPlanKey];
-            if (ipQuotaKey) delete cache[ipQuotaKey];
-            if (ipPlanKey) delete cache[ipPlanKey];
             if (targetProfile?.lastPlanKey) delete cache[targetProfile.lastPlanKey];
             delete cache[targetId];
         });
@@ -2889,15 +2840,10 @@ app.post('/api/mentor/' + 'delete-user', (req, res) => {
 
     const sessionQuotaKey = getQuotaKey('__full_program_session_', targetId);
     const sessionPlanKey = getQuotaKey('__full_program_saved_', targetId);
-    const ipQuotaKey = targetProfile?.lastIp ? getQuotaKey('__full_program_ip_', targetProfile.lastIp) : null;
-    const ipPlanKey = targetProfile?.lastIp ? getQuotaKey('__full_program_ip_saved_', targetProfile.lastIp) : null;
-
     try {
         updateCache((cache) => {
             delete cache[sessionQuotaKey];
             delete cache[sessionPlanKey];
-            if (ipQuotaKey) delete cache[ipQuotaKey];
-            if (ipPlanKey) delete cache[ipPlanKey];
             if (targetProfile?.lastPlanKey) delete cache[targetProfile.lastPlanKey];
             delete cache[targetId];
         });
@@ -3392,17 +3338,12 @@ app.post('/api/admin-reset', (req, res) => {
     if (!hasValidMentorSession(req)) {
         return res.status(403).json({ success: false, error: 'Нет прав администратора.' });
     }
-    const rawIp = String(req.ip || req.socket?.remoteAddress || 'unknown');
     const sessionQuotaKey = getQuotaKey('__full_program_session_', req.coreClientKey);
-    const ipQuotaKey = getQuotaKey('__full_program_ip_', rawIp);
     const sessionPlanKey = getQuotaKey('__full_program_saved_', req.coreClientKey);
-    const ipPlanKey = getQuotaKey('__full_program_ip_saved_', rawIp);
     try {
         updateCache((cache) => {
             delete cache[sessionQuotaKey];
-            delete cache[ipQuotaKey];
             delete cache[sessionPlanKey];
-            delete cache[ipPlanKey];
         });
     } catch (e) {}
     res.clearCookie('bt_core_id', { path: '/' });
