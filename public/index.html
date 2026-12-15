@@ -1727,9 +1727,11 @@ body.theme-royal-gold .bt-sq-stop {
                         <span>🏋️ Залы в городе</span>
                     </button>
                     <button type="button" id="open-vip-chat-btn" class="drawer-btn"
-                        style="margin: 0; justify-content: center; gap: 6px; font-weight: 600;">
+                        style="margin: 0; justify-content: center; gap: 6px; font-weight: 600; position: relative;">
                         <span>💬 Чат с наставником</span>
+                        <span id="bt-chat-btn-badge" style="display: none; background: #ef4444; color: #fff; font-size: 11px; font-weight: 800; padding: 2px 6px; border-radius: 999px; margin-left: 4px; box-shadow: 0 2px 6px rgba(239,68,68,0.6);">+1</span>
                     </button>
+
                 </div>
 
 </div>
@@ -2327,13 +2329,14 @@ body.theme-royal-gold .bt-sq-stop {
                         <div style="color: #94a3b8; text-align: center; margin: auto;">Напишите ваш вопрос наставнику —
                             ответ придёт прямо сюда и уведомлением на экран телефона.</div>
                     </div>
-                    <div style="display: flex; align-items: stretch; gap: 6px; width: 100%; box-sizing: border-box;">
+                    <div style="display: flex; align-items: center; gap: 8px; width: 100%; box-sizing: border-box;">
                         <input type="text" id="vip-chat-input" maxlength="1000"
-                            placeholder="Вопрос наставнику..."
-                            style="flex: 1 1 auto; min-width: 0; width: 100%; padding: 10px 10px; border-radius: 10px; border: 1px solid rgba(148,163,184,0.3); background: #0f172a; color: #fff; font-size: 13.5px; box-sizing: border-box;">
+                            placeholder="Напишите сообщение наставнику..."
+                            style="flex: 1 1 auto !important; width: auto !important; min-width: 0 !important; height: 44px !important; padding: 10px 12px !important; border-radius: 10px !important; border: 1px solid rgba(148,163,184,0.45) !important; background: #0f172a !important; color: #fff !important; font-size: 14px !important; box-sizing: border-box !important;">
                         <button type="button" id="vip-chat-send" class="modal-btn"
-                            style="flex: 0 0 auto; white-space: nowrap; background: #10b981; padding: 10px 12px; font-size: 13px; font-weight: 700;">Отправить</button>
+                            style="flex: 0 0 auto !important; width: auto !important; min-width: max-content !important; height: 44px !important; white-space: nowrap !important; background: #10b981 !important; padding: 0 16px !important; border-radius: 10px !important; font-size: 14px !important; font-weight: 700 !important;">Отправить</button>
                     </div>
+
 
                 </div>
             </div>
@@ -5006,12 +5009,14 @@ if (shouldInvalidatePlanCache) {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
                             body: JSON.stringify({
+                                clientId: window.btFullServerClientId || localStorage.getItem('bt_server_cid') || '',
                                 subscription: sub,
                                 tzOffset: new Date().getTimezoneOffset(),
                                 userData: getFormData(),
                                 cycleStart: Number(localStorage.getItem('bt_checkin_start')) || Date.now()
                             })
                         });
+
                     } catch (e) { }
                 }
 
@@ -5196,7 +5201,11 @@ if (shouldInvalidatePlanCache) {
 
             async function openVipChatModal() {
                 if (!vipChatModal) return;
+                document.getElementById('bt-mentor-unread-dot')?.remove();
+                const chatBadge = document.getElementById('bt-chat-btn-badge');
+                if (chatBadge) chatBadge.style.display = 'none';
                 vipChatModal.classList.add('open');
+
                 try {
                     window._lastVipMsgHash = '';
                     const res = await fetch('/api/' + 'vip-messages', { cache: 'no-store' });
@@ -5386,8 +5395,17 @@ if (shouldInvalidatePlanCache) {
                         }
                         return;
                     }
-                    if (vipChatModal?.classList.contains('open')) openVipChatModal();
+                    if (vipChatModal?.classList.contains('open')) {
+                        openVipChatModal();
+                    } else if (payload.type === 'new_message') {
+                        const chatBadge = document.getElementById('bt-chat-btn-badge');
+                        if (chatBadge) chatBadge.style.display = 'inline-block';
+                        if (typeof showToast === 'function') {
+                            showToast('💬 Новое сообщение от наставника!');
+                        }
+                    }
                 };
+
                 userEs.onerror = () => {
                     userEs.close();
                     setTimeout(connectUserChatStream, 3000);
@@ -5482,6 +5500,7 @@ if (shouldInvalidatePlanCache) {
                     return;
                 }
                 inp.value = '';
+                await subscribeUserToWebPush();
 
                 let pushEndpoint = '';
                 try {
@@ -5489,6 +5508,7 @@ if (shouldInvalidatePlanCache) {
                     const sub = await reg?.pushManager?.getSubscription();
                     if (sub) pushEndpoint = sub.endpoint;
                 } catch (e) {}
+
 
                 try {
                     const res = await fetch('/api/' + 'vip-message', {
