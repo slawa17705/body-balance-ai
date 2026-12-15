@@ -17,9 +17,9 @@ function trainerFixture() {
     return {
         profileAnalysis: 'Профиль пользователя оценён с учётом исходных данных и уровня подготовки.',
         strategyExplanation: 'Нагрузка увеличивается постепенно с контролем самочувствия и техники.',
-        weeklySchedule: 'Три тренировки в неделю с днями восстановления между занятиями.',
+        weeklySchedule: 'Пять дней активности в неделю и два дня отдыха с чередованием силовой и восстановительной нагрузки.',
         warmup: 'Перед занятием выполняйте лёгкую разминку и подвижность суставов.',
-        workoutDays: [1, 2, 3].map((n) => ({
+        workoutDays: [1, 2, 3, 4, 5].map((n) => ({
             dayTitle: `День ${n}`,
             exercises: [1, 2, 3].map((i) => ({
                 name: `Упражнение ${i}`,
@@ -146,18 +146,18 @@ test('rejects an invalid training structure after the allowed retry', async () =
                 ? JSON.stringify(invalidTrainer)
                 : JSON.stringify(dietFixture())
         }),
-        /ровно 3 тренировочных дня/
+        /ровно 5 тренировочных дней/
     );
 });
 
-test('normalizes four generated days to three and preserves overflow cardio in cardio protocol', async () => {
+test('normalizes six generated days to five and preserves the five-day limit', async () => {
     const extraDayTrainer = trainerFixture();
     extraDayTrainer.workoutDays[1].dayTitle = 'День 2 (Кардио)';
     extraDayTrainer.workoutDays[1].exercises = extraDayTrainer.workoutDays[1].exercises.slice(0, 2);
     extraDayTrainer.workoutDays[1].exercises[0].name = 'Ходьба в умеренном темпе';
     extraDayTrainer.workoutDays[1].exercises[1].name = 'Велотренажёр в лёгком темпе';
     extraDayTrainer.workoutDays.push({
-        dayTitle: 'День 4 (Кардио)',
+        dayTitle: 'День 6 (Кардио)',
         exercises: [{
             name: 'Спокойная ходьба',
             setsAndReps: '10 минут',
@@ -182,15 +182,15 @@ test('normalizes four generated days to three and preserves overflow cardio in c
         }
     });
     assert.match(trainerPrompt, /для ЛЮБОЙ цели пользователя/i);
-    assert.match(trainerPrompt, /ровно из 3 тренировочных дней/i);
+    assert.match(trainerPrompt, /ровно 5 тренировочных дней/i);
     assert.match(trainerPrompt, /setsAndReps.*rest.*equipment.*targetMuscle.*technique/s);
     assert.match(trainerPrompt, /Кардио и выносливость/);
     assert.match(result.plans.trainer, /День 2 \(Кардио\)/);
     assert.match(result.plans.trainer, /Ходьба в умеренном темпе/);
-    assert.doesNotMatch(result.plans.trainer, /День 4 \(Кардио\)/);
-    assert.equal((result.plans.trainer.match(/🔹 День /g) || []).length, 3);
-    assert.match(result.plans.trainer, /Дополнительный кардио-протокол/);
-    assert.match(result.plans.trainer, /Спокойная ходьба/);
+    assert.doesNotMatch(result.plans.trainer, /День 6 \(Кардио\)/);
+    assert.equal((result.plans.trainer.match(/🔹 День /g) || []).length, 5);
+    assert.match(result.plans.trainer, /Кардио и повседневная активность/);
+    assert.match(result.plans.trainer, /умеренную ходьбу/);
 });
 
 test('rejects duplicated periods in the 60-day training cycle', async () => {
