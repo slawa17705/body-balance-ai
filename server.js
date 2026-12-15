@@ -10,8 +10,6 @@ const { createCacheStore } = require('./cacheStore');
 const { resolveAIConfig } = require('./aiConfig');
 const app = express();
 const PORT = process.env.PORT || 3000;
-const MENTOR_SESSION_COOKIE = 'bt_mentor_session';
-const MENTOR_SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 
 // Amvera Cloud terminates public traffic at its reverse proxy.
 // Trust exactly one proxy hop by default; override with TRUST_PROXY when topology differs.
@@ -136,34 +134,44 @@ app.use('/api/', (req, res, next) => {
     next();
 });
 
+// Cookie-authenticated state-changing API requests must be same-origin.
+// Account for TLS termination at a trusted reverse proxy: req.protocol may be http
+// when the public browser origin is https, while the host remains identical.
 app.use('/api/', (req, res, next) => {
     if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) return next();
-
 
     const origin = req.get('origin');
     const referer = req.get('referer');
     const source = origin || referer;
     if (source) {
         try {
-            const sourceHost = new URL(source).hostname.toLowerCase();
-            const requestHost = String(req.get('host') || '').toLowerCase().split(':')[0];
-            const isAllowedHost =
-                sourceHost === requestHost ||
-                sourceHost === canonicalHost ||
-                sourceHost === 'www.' + canonicalHost ||
-                sourceHost.endsWith('.amvera.io');
-            if (!isAllowedHost) {
+            const sourceOrigin = new URL(source).origin;
+            const requestHost = String(req.get('host') || '').toLowerCase();
+            const requestOrigin = new URL(`${req.protocol}://${requestHost}`).origin;
+            const secureRequestOrigin = requestHost ? `https://${requestHost}` : '';
+            const configuredPublicOrigin = process.env.PUBLIC_ORIGIN
+                ? new URL(process.env.PUBLIC_ORIGIN)
+                : new URL(`https://${canonicalHost}`);
+            const allowedConfiguredOrigin = configuredPublicOrigin.host.toLowerCase() === requestHost;
+            const allowedOrigins = new Set([
+                requestOrigin,
+                secureRequestOrigin,
+                ...(allowedConfiguredOrigin ? [configuredPublicOrigin.origin] : [])
+            ].filter(Boolean));
+            if (!allowedOrigins.has(sourceOrigin)) {
                 return res.status(403).json({ success: false, error: 'Запрос отклонён: недопустимый источник.' });
             }
         } catch (error) {
             return res.status(403).json({ success: false, error: 'Запрос отклонён: некорректный источник.' });
         }
+    } else {
+        const fetchSite = String(req.get('sec-fetch-site') || '').toLowerCase();
+        if (fetchSite && fetchSite !== 'same-origin') {
+            return res.status(403).json({ success: false, error: 'Запрос отклонён: недопустимый источник.' });
+        }
     }
     next();
 });
-
-
-
 
 // API identity is a server-issued, HttpOnly bearer cookie; client-supplied device IDs are not trusted.
 app.use('/api/', (req, res, next) => {
@@ -551,7 +559,7 @@ async function askAI(systemPrompt, userPrompt, maxTokens = 2500, modelName = AI_
                 'Authorization': `Bearer ${apiKey}`,
                 'Content-Type': 'application/json'
             },
-            timeout: 180000
+            timeout: 90000
         }
     );
 
@@ -564,7 +572,8 @@ async function askAI(systemPrompt, userPrompt, maxTokens = 2500, modelName = AI_
 const PLAN_VERSION = 14;
 const FULL_PROGRAM_QUOTA = 2;
 const FULL_PROGRAM_WINDOW_MS = TWO_MONTHS_MS;
-
+const MENTOR_SESSION_COOKIE = 'bt_mentor_session';
+const MENTOR_SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 
 function createMentorSessionToken(expiresAt) {
     const secret = process.env.MENTOR_SESSION_SECRET || process.env.MENTOR_PASSWORD || '';
@@ -575,12 +584,8 @@ function createMentorSessionToken(expiresAt) {
 }
 
 function hasValidMentorSession(req) {
-    if (String(req.get('x-admin-test-mode') || '') === '1') {
-        return false;
-    }
     const expectedPass = process.env.MENTOR_PASSWORD || '';
     const suppliedHeader = String(req.get('x-mentor-key') || '');
-
     if (expectedPass && suppliedHeader) {
         const aPass = Buffer.from(expectedPass);
         const bPass = Buffer.from(suppliedHeader);
@@ -1085,12 +1090,29 @@ app.post('/api/full-program', validateProgramRequest, async (req, res) => {
             return res.status(503).json({ success: false, error: 'Не удалось проверить лимит генераций. Повторите запрос позже.' });
         }
         if (!quotaReservation.allowed) {
-            const fallbackPlan = quotaReservation.savedPlan;
+            let fallbackPlan = quotaReservation.savedPlan;
+            if (!fallbackPlan) {
+                try {
+                    const allCache = loadCache();
+                    const latestEntry = Object.values(allCache)
+                        .filter((e) => e?.plans?.trainer?.advice && e?.plans?.diet?.advice && e?.plans?.energy?.advice)
+                        .sort((a, b) => (b.plans.trainer.timestamp || 0) - (a.plans.trainer.timestamp || 0))[0];
+                    if (latestEntry) {
+                        fallbackPlan = {
+                            bmiData: calculateBMIAndObesity(req.body.userData.weight, req.body.userData.height),
+                            plans: {
+                                trainer: latestEntry.plans.trainer.advice,
+                                diet: latestEntry.plans.diet.advice,
+                                energy: latestEntry.plans.energy.advice
+                            }
+                        };
+                    }
+                } catch (e) {}
+            }
             if (fallbackPlan) {
                 return res.json({ ...fallbackPlan, success: true, cached: true, quotaLimited: true, daysLeft: quotaReservation.daysLeft });
             }
             return res.status(429).json({
-
 
                 success: false,
                 error: 'Цикл на 60 дней уже активен. Повторная генерация будет доступна после завершения текущего периода.',
@@ -1255,36 +1277,6 @@ try {
                 broadcastChatEvent({ type: 'users_update' });
             } catch (e) {}
         }
-
-        try {
-            updatePushSubs((subs) => {
-                for (const [subKey, subItem] of Object.entries(subs)) {
-                    if (!subItem || subItem.isAdmin || subKey === 'mentor_admin') continue;
-                    const matchById = reqClientId && subItem.clientId === reqClientId;
-                    const matchByHw = reqHwHash && subItem.hwHash === reqHwHash;
-                    if (matchById || matchByHw) {
-                        subItem.clientId = reqClientId;
-                        if (reqHwHash) subItem.hwHash = reqHwHash;
-                        subItem.cycleStart = Date.now();
-                        subItem.lastSeenDate = '';
-                        subItem.sentLog = {};
-                        subItem.userData = {
-                            ...subItem.userData,
-                            name: String(userData?.name || '').slice(0, 40),
-                            age: Number(userData?.age) || 0,
-                            gender: userData?.gender === 'female' ? 'female' : 'male',
-                            weight: Number(userData?.weight) || 0,
-                            height: Number(userData?.height) || 0,
-                            activity: String(userData?.activity || 'low'),
-                            goal: String(userData?.goal || 'health'),
-                            additionalInfo: String(userData?.additionalInfo || '').slice(0, 700),
-                            lang: String(userData?.lang || 'ru')
-                        };
-                    }
-                }
-            });
-        } catch (e) {}
-
 
 
 
@@ -2158,17 +2150,13 @@ app.post('/api/push-subscribe', (req, res) => {
     }
 
     const boundClientId = String(bodyClientId || req.coreClientKey || '').trim();
-    const boundHwHash = String(req.headers['x-hw-hash'] || req.body?.hwHash || '').trim().slice(0, 32);
     const id = crypto.createHash('sha256').update(subscription.endpoint).digest('hex').slice(0, 24);
     try {
         updatePushSubs((subs) => {
             const previous = subs[id] || {};
             const parsedOffset = Number(tzOffset);
-            const nextCycleStart = Number.isFinite(Number(cycleStart)) && Number(cycleStart) > 0 ? Number(cycleStart) : Date.now();
-            const isNewCycle = nextCycleStart !== Number(previous.cycleStart);
             subs[id] = {
                 clientId: boundClientId || previous.clientId || '',
-                hwHash: boundHwHash || previous.hwHash || '',
                 subscription,
                 tzOffset: Number.isFinite(parsedOffset) && Math.abs(parsedOffset) <= 840 ? parsedOffset : -180,
                 userData: {
@@ -2182,12 +2170,11 @@ app.post('/api/push-subscribe', (req, res) => {
                     additionalInfo: String(userData?.additionalInfo || '').slice(0, 700),
                     lang: String(userData?.lang || 'ru')
                 },
-                cycleStart: nextCycleStart,
-                lastSeenDate: isNewCycle ? '' : (previous.lastSeenDate || ''),
-                sentLog: isNewCycle ? {} : (previous.sentLog || {})
+                cycleStart: Number.isFinite(Number(cycleStart)) && Number(cycleStart) > 0 ? Number(cycleStart) : Date.now(),
+                lastSeenDate: previous.lastSeenDate || '',
+                sentLog: previous.sentLog || {}
             };
         });
-
 
         if (boundClientId) {
             try {
@@ -2246,14 +2233,10 @@ setInterval(async () => {
     pushJobRunning = true;
     try {
         const initialSubs = loadPushSubs();
-        const profiles = userProfilesStore.loadCache();
         const nowUtc = Date.now();
 
         for (const [id, item] of Object.entries(initialSubs)) {
             if (!item?.subscription?.endpoint || item.isAdmin) continue;
-            if (!item.cycleStart || Number(item.cycleStart) <= 0) continue;
-            if (item.clientId && profiles[item.clientId]?.isBanned) continue;
-
 
             const offsetMs = (Number(item.tzOffset) || -180) * 60 * 1000;
             const localDate = new Date(nowUtc - offsetMs);
@@ -2325,11 +2308,7 @@ setInterval(async () => {
             if (slot === 'afternoon' && current.lastSeenDate === localDateStr) continue;
 
             try {
-                await webpush.sendNotification(
-                    current.subscription,
-                    JSON.stringify(pushPayload),
-                    { timeout: 10000 }
-                );
+                await webpush.sendNotification(current.subscription, JSON.stringify(pushPayload));
                 updatePushSubs((latestSubs) => {
                     const latest = latestSubs[id];
                     if (latest?.subscription?.endpoint === item.subscription.endpoint) {
@@ -2338,7 +2317,6 @@ setInterval(async () => {
                     }
                 });
             } catch (err) {
-                console.error(`Push error [${slot}] ${id}:`, err.statusCode || err.code, err.body || err.message);
                 if (err.statusCode === 404 || err.statusCode === 410) {
                     try {
                         updatePushSubs((latestSubs) => {
@@ -2349,9 +2327,10 @@ setInterval(async () => {
                     } catch (storageError) {
                         console.error('Не удалось удалить недействующую push-подписку:', storageError.message);
                     }
+                } else if (err.cacheOperation === 'write' || err.code === 'CACHE_READ_FAILED') {
+                    console.error('Не удалось сохранить состояние push-рассылки:', err.message);
                 }
             }
-
         }
     } catch (err) {
         console.error('Ошибка фоновой push-рассылки:', err.message);
@@ -2751,7 +2730,7 @@ function pruneAnonymousVisits() {
         userProfilesStore.updateCache((profiles) => {
             const anonNames = new Set(['без имени', 'участник (чат)', 'участник (push)', 'получил программу', 'участник', 'клиент']);
             for (const [cid, p] of Object.entries(profiles)) {
-                if (!p || !cid || cid === 'undefined' || !p.clientId) { delete profiles[cid]; continue; }
+                if (!p) { delete profiles[cid]; continue; }
                 if (p.isDeleted) continue;
                 if (cid.startsWith('push_') || cid.startsWith('plan_')) {
                     delete profiles[cid];
@@ -2802,15 +2781,14 @@ app.post('/api/mentor/' + 'users-stats', async (req, res) => {
     const now = Date.now();
 
     const todayStr = new Date(now).toISOString().slice(0, 10);
-    const list = Object.entries(profiles).filter(([cid, p]) => cid && cid !== 'undefined' && p && !p.isDeleted).map(([cid, p]) => {
-        const realId = p.clientId || cid;
+    const list = Object.values(profiles).filter((p) => p && !p.isDeleted).map((p) => {
         let dayNumber = null;
         if (p.hasProgram && p.cycleStart) {
             const diffDays = Math.floor((now - Number(p.cycleStart)) / (24 * 60 * 60 * 1000)) + 1;
             dayNumber = Math.min(60, Math.max(1, diffDays));
         }
         return {
-            clientId: realId,
+            clientId: p.clientId,
             name: p.name || 'Без имени',
             gender: p.gender || '—',
             age: p.age || '—',
@@ -2891,21 +2869,8 @@ app.post('/api/mentor/' + 'reset-user', (req, res) => {
         });
     } catch (e) {}
 
-    try {
-        updatePushSubs((subs) => {
-            for (const item of Object.values(subs)) {
-                if (item && item.clientId === targetId) {
-                    item.cycleStart = 0;
-                    item.sentLog = {};
-                    item.lastSeenDate = '';
-                }
-            }
-        });
-    } catch (e) {}
-
-    res.json({ success: true, clientId: targetId, resetAt });
+        res.json({ success: true, clientId: targetId, resetAt });
 });
-
 
 app.post('/api/mentor/' + 'delete-user', (req, res) => {
     if (!verifyMentorPassword(req)) {
@@ -2950,30 +2915,34 @@ app.post('/api/mentor/' + 'delete-user', (req, res) => {
             for (const [k, v] of Object.entries(subs)) {
                 if (k === 'mentor_admin' || v?.isAdmin) continue;
                 if (k === targetId || 'push_' + k === targetId || v?.clientId === targetId) {
-                    v.clientId = '';
-                    v.cycleStart = 0;
-                    v.sentLog = {};
-                    v.lastSeenDate = '';
+                    delete subs[k];
                 }
             }
         });
     } catch (e) {}
 
+
     try {
+        const delTs = Date.now();
         userProfilesStore.updateCache((profiles) => {
             const oldProf = profiles[targetId] || {};
             const oldHw = oldProf.hwHash || '';
-            delete profiles[targetId];
+            const oldIp = oldProf.lastIp || '';
+            const oldName = String(oldProf.name || '').trim().toLowerCase();
+            const isRealName = oldName && !['без имени', 'участник', 'участник (чат)', 'получил программу'].includes(oldName);
+
+            profiles[targetId] = { clientId: targetId, hwHash: oldHw, lastIp: oldIp, isDeleted: true, deletedAt: delTs, resetAt: delTs };
 
             for (const [otherId, otherProf] of Object.entries(profiles)) {
-                if (!otherProf) continue;
-                if (oldHw && otherProf.hwHash === oldHw) {
-                    delete profiles[otherId];
+                if (otherId === targetId || !otherProf) continue;
+                const sameHw = Boolean(oldHw && otherProf.hwHash === oldHw);
+                const sameNameAndIp = Boolean(isRealName && oldIp && otherProf.lastIp === oldIp && String(otherProf.name || '').trim().toLowerCase() === oldName);
+                if (sameHw || sameNameAndIp) {
+                    profiles[otherId] = { clientId: otherId, hwHash: otherProf.hwHash || oldHw, lastIp: otherProf.lastIp || oldIp, isDeleted: true, deletedAt: delTs, resetAt: delTs };
                 }
             }
         });
     } catch (e) {}
-
 
 
 
@@ -3373,33 +3342,27 @@ app.post('/api/mentor/reply', async (req, res) => {
     saveVipChats(chats);
     broadcastChatEvent({ type: 'new_message' });
 
-    let targetHw = '';
-    try { targetHw = userProfilesStore.loadCache()[clientId]?.hwHash || ''; } catch (e) {}
-    const subs = loadPushSubs();
-    const targetSub = Object.values(subs).find((s) =>
-        (s.clientId && s.clientId === clientId) ||
-        (targetHw && s.hwHash && s.hwHash === targetHw) ||
-        (chats[clientId].pushEndpoint && s.subscription?.endpoint === chats[clientId].pushEndpoint)
-    );
-    if (targetSub?.subscription) {
-        try {
-            await webpush.sendNotification(
-                targetSub.subscription,
-                JSON.stringify({
+    if (!isClientOnlineNow) {
+        const subs = loadPushSubs();
+        const targetSub = Object.values(subs).find((s) =>
+            (s.clientId && s.clientId === clientId) ||
+            (chats[clientId].pushEndpoint && s.subscription?.endpoint === chats[clientId].pushEndpoint)
+        );
+        if (targetSub?.subscription) {
+            try {
+                await webpush.sendNotification(targetSub.subscription, JSON.stringify({
                     title: '💬 Новый ответ от наставника «Баланс тела»',
                     body: cleanReply.slice(0, 120),
-                    url: '/' + '?open=vip_chat'
-                }),
-                { timeout: 10000 }
-            );
-            if (newMsgObj.status !== 'read') {
-                newMsgObj.status = 'delivered';
-                saveVipChats(chats);
-                broadcastChatEvent({ type: 'msg_status', clientId, status: 'delivered' });
-            }
-        } catch (e) {}
+                    url: '/?open=vip_chat'
+                }));
+                if (newMsgObj.status !== 'read') {
+                    newMsgObj.status = 'delivered';
+                    saveVipChats(chats);
+                    broadcastChatEvent({ type: 'msg_status', clientId, status: 'delivered' });
+                }
+            } catch (e) {}
+        }
     }
-
 
 
     res.json({ success: true, messages: chats[clientId].messages });
