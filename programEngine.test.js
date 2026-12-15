@@ -151,6 +151,61 @@ test('rejects an invalid training structure after the allowed retry', async () =
     );
 });
 
+test('validates unsafe training before requesting the paid nutrition stage', async () => {
+    const invalidTrainer = { ...trainerFixture(), workoutDays: [] };
+    let dietCalls = 0;
+    await assert.rejects(generateValidatedProgram({
+        userData: validUser,
+        userContext: 'Тестовый профиль',
+        langInstruction: 'Отвечай на русском языке.',
+        disclaimer: '',
+        askJsonAI: async (systemPrompt) => {
+            if (systemPrompt.includes('главный методист и спортивный физиолог')) return JSON.stringify(invalidTrainer);
+            dietCalls += 1;
+            return JSON.stringify(dietFixture());
+        }
+    }), /ровно 5 тренировочных дней/);
+    assert.equal(dietCalls, 0, 'nutrition/sleep AI stage must not run when training validation fails');
+});
+
+test('retries a lunge rejected for an obesity profile before generating nutrition', async () => {
+    const obesityUser = { ...validUser, age: 50, weight: 110, height: 180, activity: 'low', goal: 'weight-loss' };
+    const evaluation = evaluateHealthAndTargets(obesityUser);
+    assert.equal(evaluation.ok, true);
+    assert.equal(evaluation.safety.obesity, true);
+
+    const unsafeTrainer = trainerFixture();
+    unsafeTrainer.workoutDays[0].exercises[0].name = 'Выпады на месте (без прыжков)';
+    const safeTrainer = trainerFixture();
+    safeTrainer.workoutDays[0].exercises[0].name = 'Жим от стены стоя';
+
+    let trainerCalls = 0;
+    let dietCalls = 0;
+    const validDiet = dietFixture();
+    validDiet.diet.dailyCaloriesAndMacros = `Ориентир — ${evaluation.calculations.targetKcal} ккал в сутки. Поддерживайте сбалансированное распределение белков, жиров и углеводов.`;
+
+    await generateValidatedProgram({
+        userData: obesityUser,
+        userContext: 'Возраст 50 лет; вес 110 кг; рост 180 см; новичок; низкая активность.',
+        langInstruction: 'Отвечай на русском языке.',
+        disclaimer: '',
+        askJsonAI: async (systemPrompt, userPrompt) => {
+            if (systemPrompt.includes('главный методист и спортивный физиолог')) {
+                trainerCalls += 1;
+                assert.match(systemPrompt, /любые выпады.*даже без прыжка/i);
+                if (trainerCalls === 1) return JSON.stringify(unsafeTrainer);
+                assert.match(userPrompt, /ПРЕДЫДУЩИЙ ПЛАН НЕ ПРОШЁЛ ПРОВЕРКУ БЕЗОПАСНОСТИ/);
+                return JSON.stringify(safeTrainer);
+            }
+            dietCalls += 1;
+            return JSON.stringify(validDiet);
+        }
+    });
+
+    assert.equal(trainerCalls, 2);
+    assert.equal(dietCalls, 1);
+});
+
 test('normalizes six generated days to five and preserves the five-day limit', async () => {
     const extraDayTrainer = trainerFixture();
     extraDayTrainer.workoutDays[1].dayTitle = 'День 2 (Кардио)';
