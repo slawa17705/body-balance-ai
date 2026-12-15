@@ -5012,7 +5012,9 @@ if (shouldInvalidatePlanCache) {
                             headers: { 'Content-Type': 'application/json' },
                             body: JSON.stringify({
                                 clientId: window.btFullServerClientId || localStorage.getItem('bt_server_cid') || '',
+                                hwHash: window.btHardwareHash || '',
                                 subscription: sub,
+
                                 tzOffset: new Date().getTimezoneOffset(),
                                 userData: getFormData(),
                                 cycleStart: Number(localStorage.getItem('bt_checkin_start')) || Date.now()
@@ -5876,10 +5878,12 @@ if (shouldInvalidatePlanCache) {
                 }
                 setTimeout(tryRestorePlanFromHardware, 250);
 
-                               function updateTopIdBadge(cid) {
+                function updateTopIdBadge(cid) {
                     if (!userIdBadge || !cid) return;
                     fullServerClientId = cid;
+                    window.btFullServerClientId = cid;
                     localStorage.setItem('bt_server_cid', cid);
+
                     userIdBadge.textContent = 'ID: ' + cid.slice(0, 8);
                     userIdBadge.style.display = 'inline-block';
                 }
