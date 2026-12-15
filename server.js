@@ -2494,6 +2494,11 @@ app.post('/api/vip-message', (req, res) => {
     const { message, userData, dayNumber, pushEndpoint, checkin } = req.body || {};
     const cleanMsg = String(message || '').trim().slice(0, 1500);
     const safeDayNumber = Math.min(60, Math.max(1, parseInt(dayNumber, 10) || 1));
+    const programWeekNumber = Math.floor((safeDayNumber - 1) / 7) + 1;
+    const programDayInWeek = ((safeDayNumber - 1) % 7) + 1;
+    const trainingDayLabel = programDayInWeek <= 5
+        ? `Тренировочный день ${programDayInWeek} из 5`
+        : `День восстановления ${programDayInWeek - 5} из 2`;
     const checkinState = {
         training: Boolean(checkin?.training),
         nutrition: Boolean(checkin?.nutrition),
@@ -2513,7 +2518,7 @@ if (!access.allowed) {
 }
 
     const chats = loadVipChats();
-    let programContext = { dayNumber: safeDayNumber, checkin: checkinState, plans: {} };
+    let programContext = { dayNumber: safeDayNumber, weekNumber: programWeekNumber, dayInWeek: programDayInWeek, trainingDayLabel, checkin: checkinState, plans: {} };
     try {
         const plansCache = loadCache();
         const userPlanKey = getUserPlanKey(req);
