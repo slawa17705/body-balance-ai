@@ -3182,10 +3182,18 @@ if (shouldInvalidatePlanCache) {
                 function openDailyMentorModal(dayNum) {
                     currentMentorDay = dayNum;
                     const isRu = currentLang === 'ru';
-                    mentorTitle.textContent = isRu ? `День ${dayNum} позади! Как ты?` : `Day ${dayNum} done! How are you feeling?`;
+                    const dayInWeek = ((dayNum - 1) % 7) + 1;
+                    const isRecoveryDay = dayInWeek > 5;
+                    mentorTitle.textContent = isRu
+                        ? (isRecoveryDay ? `День восстановления ${dayInWeek - 5} • День ${dayNum}/60` : `Тренировочный день ${dayInWeek} • День ${dayNum}/60`)
+                        : (isRecoveryDay ? `Recovery day ${dayInWeek - 5} • Program day ${dayNum}/60` : `Training day ${dayInWeek} • Program day ${dayNum}/60`);
                     mentorDesc.textContent = isRu
-                        ? 'Привет! Отличная работа сегодня. Расскажи честно, как прошло занятие и как самочувствие? Нагрузка зашла нормально, хочется пожёстче или, наоборот, сегодня было тяжеловато и стоит чуть сбавить обороты? Напиши пару слов или задай любой вопрос — подстроим план под тебя.'
-                        : 'Hey! Great job today. Tell me honestly how the session went and how you feel. Was the load right, too easy, or a bit too heavy so we should ease up tomorrow? Write a few words or ask any question — we will adjust the plan for you.';
+                        ? (isRecoveryDay
+                            ? 'Сегодня по графику восстановление. Расскажи о сне, питании, прогулке и общем самочувствии. Не нужно компенсировать отдых дополнительной тяжёлой тренировкой.'
+                            : 'Расскажи, как прошла сегодняшняя тренировка, как переносилась нагрузка и как чувствуешь себя после неё. Наставник учтёт твой план и предыдущие отметки.')
+                        : (isRecoveryDay
+                            ? 'Today is scheduled for recovery. Tell me about sleep, nutrition, light activity and how you feel. Do not compensate for rest with an extra hard workout.'
+                            : 'Tell me how today’s workout went, how you handled the load and how you feel afterward. Your plan and previous check-ins will be taken into account.');
                     mentorInput.placeholder = isRu
                         ? 'Например: сегодня всё зашло легко, хочется добавить нагрузки / или наоборот: устал, спина ноет...'
                         : 'For example: felt too easy today, ready for more / or: tired, lower back feels tight...';
