@@ -3225,12 +3225,9 @@ if (shouldInvalidatePlanCache) {
                             headers: { 'Content-Type': 'application/json' },
                             body: JSON.stringify({
                                 dayNumber: currentMentorDay,
+                                checkin: getDailyCheckinData(currentMentorDay),
                                 message: text,
-                                userData: (() => {
-                                    const current = getFormData();
-                                    if (!validateForm(current)) return current;
-                                    return { name: 'Пользователь', age: 30, gender: 'male', weight: 75, height: 175, activity: 'medium', goal: 'health', lang: currentLang };
-                                })()
+                                userData: getFormData()
                             })
                         });
 
@@ -3261,6 +3258,15 @@ if (shouldInvalidatePlanCache) {
 
                 function getCheckinState() {
                     try { return JSON.parse(localStorage.getItem('bt_checkin_5d') || '{}'); } catch (e) { return {}; }
+                }
+
+                function getDailyCheckinData(cycleDay = getCycleDayNumber()) {
+                    const state = getCheckinState();
+                    return {
+                        training: Boolean(state[`d${cycleDay}_c0`]),
+                        nutrition: Boolean(state[`d${cycleDay}_c1`]),
+                        sleep: Boolean(state[`d${cycleDay}_c2`])
+                    };
                 }
 
                 function getUnlockedDayCount() {
@@ -3980,11 +3986,11 @@ if (shouldInvalidatePlanCache) {
 
 
                 function syncTodayCheckboxes() {
-                    const dNum = getTodayIndexInFive() + 1;
+                    const cycleDay = getCycleDayNumber();
                     const state = getCheckinState();
                     for (let t = 0; t < 3; t++) {
                         const mainCb = document.getElementById(`today-cb-${t}`);
-                        const cid = `d${dNum}_c${t}`;
+                        const cid = `d${cycleDay}_c${t}`;
                         if (mainCb) {
                             const isDone = Boolean(state[cid]);
                             mainCb.checked = isDone;
@@ -4015,12 +4021,12 @@ if (shouldInvalidatePlanCache) {
                                 s[cid] = nowChecked;
                                 localStorage.setItem('bt_checkin_5d', JSON.stringify(s));
                                 if (nowChecked) {
-                                    const allThree = Boolean(s[`d${dNum}_c0`] && s[`d${dNum}_c1`] && s[`d${dNum}_c2`]);
+                                    const allThree = Boolean(s[`d${cycleDay}_c0`] && s[`d${cycleDay}_c1`] && s[`d${cycleDay}_c2`]);
                                     const prompted = getPromptedDays();
-                                    if (allThree && !prompted[`day_${dNum}`]) {
-                                        prompted[`day_${dNum}`] = true;
+                                    if (allThree && !prompted[`day_${cycleDay}`]) {
+                                        prompted[`day_${cycleDay}`] = true;
                                         localStorage.setItem('bt_daily_prompted', JSON.stringify(prompted));
-                                        openDailyMentorModal(dNum);
+                                        openDailyMentorModal(cycleDay);
                                     }
                                 }
                             };
@@ -5498,6 +5504,7 @@ if (shouldInvalidatePlanCache) {
                             message: msg,
                             userData: getFormData(),
                             dayNumber: getCycleDayNumber(),
+                            checkin: getDailyCheckinData(),
                             pushEndpoint
                         })
                     });
