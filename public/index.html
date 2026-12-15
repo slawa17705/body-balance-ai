@@ -3262,10 +3262,14 @@ if (shouldInvalidatePlanCache) {
 
                 function getDailyCheckinData(cycleDay = getCycleDayNumber()) {
                     const state = getCheckinState();
+                    const weekNumber = Math.floor((cycleDay - 1) / 7) + 1;
+                    const dayInWeek = ((cycleDay - 1) % 7) + 1;
+                    const prefix = `w${weekNumber}_d${dayInWeek}`;
+                    const read = (index) => Boolean(state[`${prefix}_c${index}`] ?? (cycleDay <= 5 ? state[`d${cycleDay}_c${index}`] : false));
                     return {
-                        training: Boolean(state[`d${cycleDay}_c0`]),
-                        nutrition: Boolean(state[`d${cycleDay}_c1`]),
-                        sleep: Boolean(state[`d${cycleDay}_c2`])
+                        training: read(0),
+                        nutrition: read(1),
+                        sleep: read(2)
                     };
                 }
 
@@ -3987,12 +3991,16 @@ if (shouldInvalidatePlanCache) {
 
                 function syncTodayCheckboxes() {
                     const cycleDay = getCycleDayNumber();
+                    const weekNumber = Math.floor((cycleDay - 1) / 7) + 1;
+                    const dayInWeek = ((cycleDay - 1) % 7) + 1;
+                    const prefix = `w${weekNumber}_d${dayInWeek}`;
                     const state = getCheckinState();
                     for (let t = 0; t < 3; t++) {
                         const mainCb = document.getElementById(`today-cb-${t}`);
-                        const cid = `d${cycleDay}_c${t}`;
+                        const cid = `${prefix}_c${t}`;
+                        const legacyCid = `d${cycleDay}_c${t}`;
                         if (mainCb) {
-                            const isDone = Boolean(state[cid]);
+                            const isDone = Boolean(state[cid] ?? (cycleDay <= 5 ? state[legacyCid] : false));
                             mainCb.checked = isDone;
                             mainCb.disabled = false;
                             const pill = mainCb.closest('.today-check-pill');
@@ -4021,7 +4029,8 @@ if (shouldInvalidatePlanCache) {
                                 s[cid] = nowChecked;
                                 localStorage.setItem('bt_checkin_5d', JSON.stringify(s));
                                 if (nowChecked) {
-                                    const allThree = Boolean(s[`d${cycleDay}_c0`] && s[`d${cycleDay}_c1`] && s[`d${cycleDay}_c2`]);
+                                    const read = (index) => Boolean(s[`${prefix}_c${index}`] ?? (cycleDay <= 5 ? s[`d${cycleDay}_c${index}`] : false));
+                                    const allThree = Boolean(read(0) && read(1) && read(2));
                                     const prompted = getPromptedDays();
                                     if (allThree && !prompted[`day_${cycleDay}`]) {
                                         prompted[`day_${cycleDay}`] = true;
