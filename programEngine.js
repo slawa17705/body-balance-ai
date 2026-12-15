@@ -408,20 +408,44 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
         const userPrompt = isVipTier
         ? `Составь индивидуальный курс на 60 дней по системе Джо Вейдера строго по JSON-схеме. Тренировочная неделя должна содержать 5 тренировочных дней и 2 дня отдыха. В поле periodization60Days распиши ровно 8 последовательных периодов (дни 1–7, 8–14, 15–21, 22–28, 29–35, 36–42, 43–49 и 50–60). Профиль клиента:\n\n${userContext}`
         : `Составь индивидуальный стартовый план по системе Джо Вейдера строго по JSON-схеме: недельный тренировочный график — 5 тренировочных дней и 2 дня отдыха. В поле periodization60Days распиши ровно 3 элемента стартового этапа (День 1, День 2, День 3); это не ограничивает количество тренировочных дней в недельном графике. Профиль клиента:\n\n${userContext}`;
-    const maxTokensForTier = isVipTier ? 5800 : 4800;
+    // Длинные структурированные ответы часто превышают прежний лимит 4 800 токенов.
+    // Две попытки разрешены только для синтаксически повреждённого JSON;
+    // ошибки транспорта и содержательной валидации не запускают повторную генерацию.
+    const maxTokensForTier = 7000;
+    const MAX_JSON_ATTEMPTS = 2;
 
     async function runStage(sys, validatorFn) {
-        // Строго ОДНА попытка: без повторных вызовов ИИ и повторных списаний.
-        const raw = await askJsonAI(sys, userPrompt, maxTokensForTier);
-        if (typeof raw !== 'string' || !raw.trim()) throw new Error('Модель вернула пустой ответ.');
-        const cleaned = raw.trim()
-            .replace(/^\uFEFF/, '')
-            .replace(/^\x60{3}(?:json)?\s*/i, '')
-            .replace(/\s*\x60{3}$/, '');
-        const firstBrace = cleaned.indexOf('{');
-        const lastBrace = cleaned.lastIndexOf('}');
-        if (firstBrace < 0 || lastBrace <= firstBrace) throw new Error('Ответ модели не содержит JSON-объект.');
-        const parsed = JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
+        let parsed;
+        let lastJsonError;
+        for (let attempt = 1; attempt <= MAX_JSON_ATTEMPTS; attempt += 1) {
+            const retryInstruction = attempt === 1 ? '' :
+                '\\n\\nПРЕДЫДУЩИЙ ОТВЕТ НЕ УДАЛОСЬ РАЗОБРАТЬ КАК JSON: ' +
+                String(lastJsonError?.message || 'синтаксическая ошибка').slice(0, 300) +
+                '. Сгенерируй ответ заново целиком. Верни один полный, строго валидный JSON-объект; ' +
+                'не обрезай массивы, не добавляй Markdown и пояснения.';
+            const raw = await askJsonAI(sys, userPrompt + retryInstruction, maxTokensForTier);
+            if (typeof raw !== 'string' || !raw.trim()) {
+                throw new Error('Модель вернула пустой ответ.');
+            }
+            const cleaned = raw.trim()
+                .replace(/^\\uFEFF/, '')
+                .replace(/^\\x60{3}(?:json)?\\s*/i, '')
+                .replace(/\\s*\\x60{3}$/, '');
+            const firstBrace = cleaned.indexOf('{');
+            const lastBrace = cleaned.lastIndexOf('}');
+            try {
+                if (firstBrace < 0 || lastBrace <= firstBrace) {
+                    throw new SyntaxError('Ответ модели не содержит JSON-объект.');
+                }
+                parsed = JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
+                break;
+            } catch (error) {
+                lastJsonError = error;
+                if (attempt === MAX_JSON_ATTEMPTS) {
+                    throw new Error(`Не удалось разобрать JSON модели после ${MAX_JSON_ATTEMPTS} попыток: ${error.message}`);
+                }
+            }
+        }
         parsed._tier = isVipTier ? 'vip' : 'trial';
         if (validatorFn === validateTrainerJson && Array.isArray(parsed.workoutDays) && parsed.workoutDays.length > 5) {
             parsed.workoutDays = parsed.workoutDays.slice(0, 5);
