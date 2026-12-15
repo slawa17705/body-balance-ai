@@ -345,9 +345,9 @@ test('full-program API rejects malformed AI JSON without persisting a partial pr
             body: JSON.stringify(feedbackPayload)
         })));
         const feedbackStatuses = feedbackRequests.map((response) => response.status).sort((a, b) => a - b);
-        assert.deepEqual(feedbackStatuses, [200, 429], 'only one concurrent daily review may be committed');
+        assert.deepEqual(feedbackStatuses, [200, 200], 'both concurrent questions fit within the two-question daily limit');
         const feedbackResults = await Promise.all(feedbackRequests.map((response) => response.json()));
-        assert.equal(feedbackResults.filter((result) => result.success).length, 1);
+        assert.equal(feedbackResults.filter((result) => result.success).length, 2);
         assert.equal(aiCalls.feedback, 2, 'both concurrent feedback requests may reach AI before the atomic quota check');
 
         for (const route of ['trainer', 'diet', 'energy']) {
