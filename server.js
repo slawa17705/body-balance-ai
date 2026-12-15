@@ -107,7 +107,38 @@ setInterval(() => {
 }, 10 * 60 * 1000).unref();
 
 app.use('/api/', (req, res, next) => {
+    const lightPaths = ['/mentor/chats', '/mentor/users-stats', '/mentor/club-messages', '/client-ping', '/club-messages', '/vip-messages', '/vip-read', '/chat-stream', '/push-seen', '/vapid-public-key'];
+    if (lightPaths.includes(req.path)) return next();
+    const rawIp = req.ip || req.headers['x-forwarded-for'] || 'unknown';
+
+    const clientIp = String(rawIp).split(',').shift().trim();
+    const ip = `${clientIp}_${req.coreClientKey || 'anon'}`;
+
+    const now = Date.now();
+    const windowMs = 60 * 1000;
+    const maxHits = Math.max(1, Number(process.env.API_RATE_LIMIT_MAX) || 12);
+
+    const record = rateLimitMap.get(ip) || { count: 0, start: now };
+    if (now - record.start > windowMs) {
+        record.count = 1;
+        record.start = now;
+    } else {
+        record.count += 1;
+    }
+    rateLimitMap.set(ip, record);
+
+    if (record.count > maxHits) {
+        return res.status(429).json({
+            success: false,
+            error: 'Слишком много запросов. Подождите 1 минуту и повторите попытку.'
+        });
+    }
+    next();
+});
+
+app.use('/api/', (req, res, next) => {
     if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) return next();
+
 
     const origin = req.get('origin');
     const referer = req.get('referer');
@@ -132,44 +163,7 @@ app.use('/api/', (req, res, next) => {
 });
 
 
-// Cookie-authenticated state-changing API requests must be same-origin.
-// Account for TLS termination at a trusted reverse proxy: req.protocol may be http
-// when the public browser origin is https, while the host remains identical.
-app.use('/api/', (req, res, next) => {
-    if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) return next();
 
-    const origin = req.get('origin');
-    const referer = req.get('referer');
-    const source = origin || referer;
-    if (source) {
-        try {
-            const sourceOrigin = new URL(source).origin;
-            const requestHost = String(req.get('host') || '').toLowerCase();
-            const requestOrigin = new URL(`${req.protocol}://${requestHost}`).origin;
-            const secureRequestOrigin = requestHost ? `https://${requestHost}` : '';
-            const configuredPublicOrigin = process.env.PUBLIC_ORIGIN
-                ? new URL(process.env.PUBLIC_ORIGIN)
-                : new URL(`https://${canonicalHost}`);
-            const allowedConfiguredOrigin = configuredPublicOrigin.host.toLowerCase() === requestHost;
-            const allowedOrigins = new Set([
-                requestOrigin,
-                secureRequestOrigin,
-                ...(allowedConfiguredOrigin ? [configuredPublicOrigin.origin] : [])
-            ].filter(Boolean));
-            if (!allowedOrigins.has(sourceOrigin)) {
-                return res.status(403).json({ success: false, error: 'Запрос отклонён: недопустимый источник.' });
-            }
-        } catch (error) {
-            return res.status(403).json({ success: false, error: 'Запрос отклонён: некорректный источник.' });
-        }
-    } else {
-        const fetchSite = String(req.get('sec-fetch-site') || '').toLowerCase();
-        if (fetchSite && fetchSite !== 'same-origin') {
-            return res.status(403).json({ success: false, error: 'Запрос отклонён: недопустимый источник.' });
-        }
-    }
-    next();
-});
 
 // API identity is a server-issued, HttpOnly bearer cookie; client-supplied device IDs are not trusted.
 app.use('/api/', (req, res, next) => {
