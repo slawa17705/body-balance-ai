@@ -10,6 +10,8 @@ const { createCacheStore } = require('./cacheStore');
 const { resolveAIConfig } = require('./aiConfig');
 const app = express();
 const PORT = process.env.PORT || 3000;
+const MENTOR_SESSION_COOKIE = 'bt_mentor_session';
+const MENTOR_SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 
 // Amvera Cloud terminates public traffic at its reverse proxy.
 // Trust exactly one proxy hop by default; override with TRUST_PROXY when topology differs.
@@ -105,34 +107,30 @@ setInterval(() => {
 }, 10 * 60 * 1000).unref();
 
 app.use('/api/', (req, res, next) => {
-    const lightPaths = ['/mentor/chats', '/mentor/users-stats', '/mentor/club-messages', '/client-ping', '/club-messages', '/vip-messages', '/vip-read', '/chat-stream', '/push-seen', '/vapid-public-key'];
-    if (lightPaths.includes(req.path)) return next();
-    const rawIp = req.ip || req.headers['x-forwarded-for'] || 'unknown';
+    if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) return next();
 
-    const clientIp = String(rawIp).split(',').shift().trim();
-    const ip = `${clientIp}_${req.coreClientKey || 'anon'}`;
-
-    const now = Date.now();
-    const windowMs = 60 * 1000;
-    const maxHits = Math.max(1, Number(process.env.API_RATE_LIMIT_MAX) || 12);
-
-    const record = rateLimitMap.get(ip) || { count: 0, start: now };
-    if (now - record.start > windowMs) {
-        record.count = 1;
-        record.start = now;
-    } else {
-        record.count += 1;
-    }
-    rateLimitMap.set(ip, record);
-
-    if (record.count > maxHits) {
-        return res.status(429).json({
-            success: false,
-            error: 'Слишком много запросов. Подождите 1 минуту и повторите попытку.'
-        });
+    const origin = req.get('origin');
+    const referer = req.get('referer');
+    const source = origin || referer;
+    if (source) {
+        try {
+            const sourceHost = new URL(source).hostname.toLowerCase();
+            const requestHost = String(req.get('host') || '').toLowerCase().split(':')[0];
+            const isAllowedHost =
+                sourceHost === requestHost ||
+                sourceHost === canonicalHost ||
+                sourceHost === 'www.' + canonicalHost ||
+                sourceHost.endsWith('.amvera.io');
+            if (!isAllowedHost) {
+                return res.status(403).json({ success: false, error: 'Запрос отклонён: недопустимый источник.' });
+            }
+        } catch (error) {
+            return res.status(403).json({ success: false, error: 'Запрос отклонён: некорректный источник.' });
+        }
     }
     next();
 });
+
 
 // Cookie-authenticated state-changing API requests must be same-origin.
 // Account for TLS termination at a trusted reverse proxy: req.protocol may be http
@@ -572,8 +570,7 @@ async function askAI(systemPrompt, userPrompt, maxTokens = 2500, modelName = AI_
 const PLAN_VERSION = 14;
 const FULL_PROGRAM_QUOTA = 2;
 const FULL_PROGRAM_WINDOW_MS = TWO_MONTHS_MS;
-const MENTOR_SESSION_COOKIE = 'bt_mentor_session';
-const MENTOR_SESSION_TTL_MS = 12 * 60 * 60 * 1000;
+
 
 function createMentorSessionToken(expiresAt) {
     const secret = process.env.MENTOR_SESSION_SECRET || process.env.MENTOR_PASSWORD || '';
