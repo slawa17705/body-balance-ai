@@ -1708,13 +1708,20 @@ app.post('/api/energy', validateProgramRequest, enforceTwoMonthLimit('energy'), 
     }
 });
 const FIVE_DAYS_MS = 5 * 24 * 60 * 60 * 1000;
-const MAX_DAILY_FEEDBACKS = 5;
+const MAX_WEEKLY_FEEDBACK_DAYS = 5;
 const MAX_QUESTIONS_PER_DAY = 2;
 
 app.post('/api/daily-feedback', async (req, res) => {
-    const { dayNumber, message, userData } = req.body || {};
+    const { dayNumber, message, userData, checkin } = req.body || {};
     const lang = String(userData?.lang || 'ru').toLowerCase();
-    const day = Math.min(5, Math.max(1, parseInt(dayNumber, 10) || 1));
+    const day = Math.min(60, Math.max(1, parseInt(dayNumber, 10) || 1));
+    const weekNumber = Math.floor((day - 1) / 7) + 1;
+    const dayInWeek = ((day - 1) % 7) + 1;
+    const checkinState = {
+        training: Boolean(checkin?.training),
+        nutrition: Boolean(checkin?.nutrition),
+        sleep: Boolean(checkin?.sleep)
+    };
 
     if (!message || !String(message).trim()) {
         return res.status(400).json({
@@ -1761,13 +1768,14 @@ app.post('/api/daily-feedback', async (req, res) => {
         });
     }
 
-    const uniqueDaysUsed = new Set(userEntry.dailyFeedbacks.map((item) => item.date)).size;
-    if (todayQuestionsCount === 0 && uniqueDaysUsed >= MAX_DAILY_FEEDBACKS) {
+    const weekFeedbacks = userEntry.dailyFeedbacks.filter((item) => Number(item.weekNumber) === weekNumber);
+    const uniqueDaysUsed = new Set(weekFeedbacks.map((item) => Number(item.cycleDayNumber)).filter((value) => Number.isInteger(value) && value >= 1 && value <= 60)).size;
+    if (todayQuestionsCount === 0 && uniqueDaysUsed >= MAX_WEEKLY_FEEDBACK_DAYS) {
         return res.status(429).json({
             success: false,
             error: lang !== 'ru'
-                ? 'All 5 daily check-ins for this cycle are used.'
-                : 'Лимит из 5 ежедневных разборов за цикл исчерпан.'
+                ? 'All 5 training-day check-ins for this program week have been used.'
+                : 'На этой неделе программы уже использованы 5 ежедневных разборов.'
         });
     }
 
@@ -1783,9 +1791,19 @@ app.post('/api/daily-feedback', async (req, res) => {
 
     try {
         const bmiData = calculateBMIAndObesity(userData.weight, userData.height);
+        const planContextLimits = { trainer: 6000, diet: 3500, energy: 3500 };
         const plansContext = planKeys
-            .map((k) => `[${k.toUpperCase()}]:\n${String(plansObj[k].advice || '').slice(0, 1400)}`)
+            .map((k) => `[${k.toUpperCase()}]:\n${String(plansObj[k]?.advice || '').slice(0, planContextLimits[k] || 2500)}`)
             .join('\n\n');
+        const checkinContext = `Фитнес: ${checkinState.training ? 'выполнено' : 'не отмечено'}; питание: ${checkinState.nutrition ? 'отмечено' : 'не отмечено'}; сон: ${checkinState.sleep ? 'отмечено' : 'не отмечено'}.`;
+        const trainingDayLabel = dayInWeek <= 5
+            ? `Тренировочный день ${dayInWeek} из 5`
+            : `День восстановления ${dayInWeek - 5} из 2`;
+        const recentHistory = weekFeedbacks
+            .filter((item) => Number(item.cycleDayNumber) < day && typeof item.message === 'string' && item.message.trim())
+            .slice(-5)
+            .map((item) => `День ${item.cycleDayNumber}: ${String(item.message).slice(0, 500)}`)
+            .join('\n');
 
         const systemPrompt = [
             'Ты — строгий, внимательный и профессиональный персональный наставник приложения «Баланс тела».',
@@ -1796,11 +1814,12 @@ app.post('/api/daily-feedback', async (req, res) => {
             '• Ты отвечаешь ИСКЛЮЧИТЕЛЬНО по теме сегодняшнего дня программы пользователя: его самочувствие после сегодняшней нагрузки, техника упражнений, сегодняшний рацион питания, вода, сон и восстановление.',
             '• ЕСЛИ пользователь задаёт посторонний вопрос (про погоду, новости, политику, деньги, кино, технику, программирование, юмор, личные темы, не связанные с сегодняшней тренировкой, питанием или режимом) — НЕ отвечай на сам вопрос, а вежливо откажи одной фразой: «Я как ваш персональный наставник разбираю только самочувствие и рекомендации по сегодняшнему плану тренировок, питания и сна. Напишите, как прошёл сегодняшний день по программе.»',
             '• Если в сообщении есть грубость или попытка увести разговор в сторону — отвечай строго в рамках спортивного протокола.',
-            '• Отвечай максимально ёмко и по делу — 3–4 законченных предложения без воды. Если нагрузка зашла легко — дай точечную корректировку на завтра; если тяжело или болят мышцы/суставы — дай щадящую коррекцию на завтра. Не задавай встречных вопросов.'
+            '• Недельный график пользователя содержит 5 тренировочных дней и 2 дня восстановления. Определи сегодняшний день по номеру дня курса: дни 1–5 каждой недели — тренировочные, дни 6–7 — восстановление. Не назначай силовую нагрузку на дни восстановления и не увеличивай объём при боли или выраженной усталости.',
+            '• Отвечай максимально ёмко и по делу — 3–4 законченных предложения без воды. Если нагрузка зашла легко — дай точечную корректировку на следующий тренировочный день; если тяжело или болят мышцы/суставы — дай щадящую коррекцию. Не задавай встречных вопросов.'
         ].join('\n');
 
 
-        const userPrompt = `Профиль клиента:\n${formatUserContext(userData, bmiData)}\n\nВыданные планы клиента:\n${plansContext}\n\nДень цикла: День ${day} из 5 (Вопрос ${todayQuestionsCount + 1} из ${MAX_QUESTIONS_PER_DAY} за сегодня)\nОтзыв и вопрос клиента:\n${cleanMessage}`;
+        const userPrompt = `Профиль клиента:\n${formatUserContext(userData, bmiData)}\n\nВыданные планы именно этого клиента:\n${plansContext}\n\nТекущий день 60-дневной программы: ${day}/60. Неделя программы: ${weekNumber}. ${trainingDayLabel}.\nОтметки за сегодня: ${checkinContext}\nПредыдущие отзывы в этой неделе:\n${recentHistory || 'Нет сохранённых отзывов за предыдущие дни этой недели.'}\n\nВопрос ${todayQuestionsCount + 1} из ${MAX_QUESTIONS_PER_DAY} за сегодня. Отзыв и вопрос клиента:\n${cleanMessage}`;
 
         const reply = await askAI(systemPrompt, userPrompt, 1000);
 
@@ -1812,12 +1831,14 @@ app.post('/api/daily-feedback', async (req, res) => {
             if (todayCount >= MAX_QUESTIONS_PER_DAY) {
                 return { limited: 'daily' };
             }
-            const daysCount = new Set(latestUserEntry.dailyFeedbacks.map((item) => item.date)).size;
-            if (todayCount === 0 && daysCount >= MAX_DAILY_FEEDBACKS) {
+            const currentWeekFeedbacks = latestUserEntry.dailyFeedbacks.filter((item) => Number(item.weekNumber) === weekNumber);
+            const daysCount = new Set(currentWeekFeedbacks.map((item) => Number(item.cycleDayNumber)).filter((value) => Number.isInteger(value) && value >= 1 && value <= 60)).size;
+            if (todayCount === 0 && daysCount >= MAX_WEEKLY_FEEDBACK_DAYS) {
                 return { limited: 'cycle' };
             }
-            latestUserEntry.dailyFeedbacks.push({ date: todayStr });
-            const newDaysCount = new Set(latestUserEntry.dailyFeedbacks.map((item) => item.date)).size;
+            latestUserEntry.dailyFeedbacks.push({ date: todayStr, cycleDayNumber: day, weekNumber, checkin: checkinState, message: cleanMessage });
+            latestUserEntry.dailyFeedbacks = latestUserEntry.dailyFeedbacks.slice(-35);
+            const newDaysCount = new Set(latestUserEntry.dailyFeedbacks.filter((item) => Number(item.weekNumber) === weekNumber).map((item) => Number(item.cycleDayNumber)).filter((value) => Number.isInteger(value) && value >= 1 && value <= 60)).size;
             return {
                 used: newDaysCount,
                 todayUsed: todayCount + 1,
@@ -1833,7 +1854,7 @@ app.post('/api/daily-feedback', async (req, res) => {
         if (commit.limited === 'cycle') {
             return res.status(429).json({
                 success: false,
-                error: lang !== 'ru' ? 'All 5 daily check-ins for this cycle are used.' : 'Лимит из 5 ежедневных разборов за цикл исчерпан.'
+                error: lang !== 'ru' ? 'All 5 training-day check-ins for this program week have been used.' : 'На этой неделе программы уже использованы 5 ежедневных разборов.'
             });
         }
         return res.json({
