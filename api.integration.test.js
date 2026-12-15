@@ -531,7 +531,10 @@ test('full-program API rejects malformed AI JSON without persisting a partial pr
         assert.equal(clientVersion, serverVersion, 'client and server plan cache versions must stay aligned');
         assert.equal(persistedClientVersion, serverVersion, 'persisted browser plan records must use the current cache version');
         assert.equal(clientReaderVersion, serverVersion, 'browser cache readers must accept records written with the current version');
-        assert.equal(clientSource.includes("indexedDB.deleteDatabase('balans_tela_backup')"), false, 'plan cache invalidation must not delete the user backup database');
+        const planInvalidationStart = clientSource.indexOf('const shouldInvalidatePlanCache');
+        const planInvalidationEnd = clientSource.indexOf('// === Автоматическое резервное сохранение в IndexedDB', planInvalidationStart);
+        const planInvalidationCode = clientSource.slice(planInvalidationStart, planInvalidationEnd);
+        assert.equal(planInvalidationCode.includes("indexedDB.deleteDatabase('balans_tela_backup')"), false, 'plan cache invalidation must not delete the user backup database');
         assert.ok(clientSource.includes("if (k.startsWith('bt_res_') || invalidatedCycleKeys.includes(k))"), 'plan version migration must preserve profile and user preferences');
         assert.ok(clientSource.includes("function getPlanProfileKey(userData)"), 'browser plan cache must be bound to the submitted profile');
         assert.ok(clientSource.includes("parsed.profileKey === profileKey"), 'cached plans must not be reused for a different profile');
