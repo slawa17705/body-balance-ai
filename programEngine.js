@@ -334,7 +334,7 @@ function formatValidatedProgram(tr, de, disclaimer, userData, calculations, tier
     };
 }
 
-// ==================== МОДУЛЬ 4: ГЕНЕРАЦИЯ СТРОГО В ОДНУ ПОПЫТКУ ====================
+// ==================== МОДУЛЬ 4: ГЕНЕРАЦИЯ С ОГРАНИЧЕННЫМ ПОВТОРОМ ====================
 async function generateValidatedProgram({ askJsonAI, userData, userContext, langInstruction, disclaimer, tier = 'trial' }) {
     const evalRes = evaluateHealthAndTargets(userData);
     if (!evalRes.ok) {
@@ -396,6 +396,7 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
         'Ты — главный методист по спортивному питанию и восстановлению, работающий строго по фундаментальной системе Джо Вейдера. Не говори «Я Джо Вейдер» от первого лица — выступай как эксперт-методист его системы, обращаясь к клиенту по имени и на «вы». Строй рацион и режим восстановления исключительно по принципам системы Вейдера (сбалансированное питание натуральными продуктами, дробность приёмов пищи для разгона обмена веществ и стабильного сахара, адаптация под пол, возраст и тренировочные цели, глубокий сон как главный фактор суперкомпенсации и роста). Канцеляризм «ОДА» не используй (пиши «спина и суставы»).',
         langInstruction,
         `Данные клиента и медицинские флаги: ${systemDataSummary}`,
+        `СЕРВЕРНАЯ ЦЕЛЕВАЯ КАЛОРИЙНОСТЬ: строго ${calculations.targetKcal} ккал в сутки. Это единственное числовое значение калорийности, которое разрешено указывать в dailyCaloriesAndMacros.`,
         regionHint,
         'Технические требования сайта для проверки: верни СТРОГО валидный JSON без markdown. 1) Калорийность: в dailyCaloriesAndMacros укажи ровно targetKcal в формате «X ккал» (других чисел со словом «ккал» не пиши; при blockAutoDeficit=true дефицит запрещён). Сумма калорий блюд за каждый день должна реально закрывать targetKcal — включай полноценные порции круп (70–90 г сухой), белка (150–180 г) и полезные жиры (оливковое/растительное масло 10–15 г в салаты, орехи 20–30 г, сыр, жирная рыба). 2) Меню и корзина: в каждом блюде mealPlan пиши точный вес в г/мл/шт. Не повторяй один ужин (творог — не чаще 2 раз в неделю, чередуй рыбу, птицу, говядину, омлеты). Список покупок shoppingList должен на 100% совпадать с продуктами из mealPlan (если в меню есть треска, говядина или индейка — они обязаны быть в shoppingList с суммарным весом на период и заменой 1:1 в note). 3) Ограничения: исключи свинину, бекон, сало, колбасы и деликатесы (киноа, кейл, спаржа); при gentleGi исключи острое, жареное и грубую сырую клетчатку. 4) Часы (7:00, 19:00) запрещены. В week5Protocol покажи перспективу: первые 3 дня снимают отёки и запускают метаболизм, а за 60 дней система Вейдера закрепляет результат без откатов.',
         'Схема JSON: {"diet":{"nutritionAssessment":"5–6 предложений","dailyCaloriesAndMacros":"4–5 предложений","hydrationProtocol":"4–5 предложений","cookingGuidelines":"4–5 предложений","week5Protocol":"4–5 предложений","linkToTraining":"4–5 предложений"},"shoppingList":[{"product":"string","amount":"string","note":"string"}],"mealPlan":[{"day":"string","breakfast":"Блюдо (продукт — X г, продукт — X г/шт.)","lunch":"Блюдо (продукт — X г, продукт — X г)","dinner":"Блюдо (продукт — X г, продукт — X г)","snack":"Блюдо (продукт — X г/мл/шт.)"}],"energy":{"biorhythmAssessment":"5–6 предложений","anchorRoutine":"4–5 предложений","trainingAndCaffeine":"4–5 предложений","eveningSleepProtocol":"4–5 предложений","recoveryTechniques":"4–5 предложений","linkToDietAndTraining":"4–5 предложений"}}. Для старта (3 дня) в mealPlan укажи ровно 3 элемента: «День 1», «День 2», «День 3» (и корзину продуктов строго на 3 дня); для VIP — ровно 7 дней: Понедельник, Вторник, Среда, Четверг, Пятница, Суббота, Воскресенье. В linkToTraining опирайся на targetKcal и waterLiters.'
@@ -415,14 +416,8 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
     const MAX_JSON_ATTEMPTS = 2;
 
     async function runStage(sys, validatorFn) {
-        let parsed;
-        let lastJsonError;
+        let retryInstruction = '';
         for (let attempt = 1; attempt <= MAX_JSON_ATTEMPTS; attempt += 1) {
-            const retryInstruction = attempt === 1 ? '' :
-                '\n\nПРЕДЫДУЩИЙ ОТВЕТ НЕ УДАЛОСЬ РАЗОБРАТЬ КАК JSON: ' +
-                String(lastJsonError?.message || 'синтаксическая ошибка').slice(0, 300) +
-                '. Сгенерируй ответ заново целиком. Верни один полный, строго валидный JSON-объект; ' +
-                'не обрезай массивы, не добавляй Markdown и пояснения.';
             const raw = await askJsonAI(sys, userPrompt + retryInstruction, maxTokensForTier);
             if (typeof raw !== 'string' || !raw.trim()) {
                 throw new Error('Модель вернула пустой ответ.');
@@ -433,29 +428,43 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
                 .replace(/\s*\x60{3}$/, '');
             const firstBrace = cleaned.indexOf('{');
             const lastBrace = cleaned.lastIndexOf('}');
+            let parsed;
             try {
                 if (firstBrace < 0 || lastBrace <= firstBrace) {
                     throw new SyntaxError('Ответ модели не содержит JSON-объект.');
                 }
                 parsed = JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
-                break;
             } catch (error) {
-                lastJsonError = error;
                 if (attempt === MAX_JSON_ATTEMPTS) {
                     throw new Error(`Не удалось разобрать JSON модели после ${MAX_JSON_ATTEMPTS} попыток: ${error.message}`);
                 }
+                retryInstruction = '\n\nПРЕДЫДУЩИЙ ОТВЕТ НЕ УДАЛОСЬ РАЗОБРАТЬ КАК JSON: ' +
+                    String(error.message || 'синтаксическая ошибка').slice(0, 300) +
+                    '. Сгенерируй ответ заново целиком. Верни один полный, строго валидный JSON-объект; ' +
+                    'не обрезай массивы, не добавляй Markdown и пояснения.';
+                continue;
             }
+
+            parsed._tier = isVipTier ? 'vip' : 'trial';
+            if (validatorFn === validateTrainerJson && Array.isArray(parsed.workoutDays) && parsed.workoutDays.length > 5) {
+                parsed.workoutDays = parsed.workoutDays.slice(0, 5);
+            }
+            if (validatorFn === validateDietAndEnergyJson && !isVipTier && Array.isArray(parsed.mealPlan) && parsed.mealPlan.length > 3) {
+                parsed.mealPlan = parsed.mealPlan.slice(0, 3);
+            }
+            const err = validatorFn(parsed, safety, calculations);
+            if (err) {
+                const isCalorieTargetMismatch = validatorFn === validateDietAndEnergyJson &&
+                    /расходятся с серверным расчётом targetKcal/.test(err);
+                if (isCalorieTargetMismatch && attempt < MAX_JSON_ATTEMPTS) {
+                    retryInstruction = `\n\nПРЕДЫДУЩИЙ JSON НЕ ПРОШЁЛ СЕРВЕРНУЮ ПРОВЕРКУ: ${err}. Исправь только содержимое JSON и верни полный объект заново. Серверная целевая калорийность — РОВНО ${calculations.targetKcal} ккал в сутки. В поле diet.dailyCaloriesAndMacros укажи это значение; не указывай там другие числа с единицей «ккал» или «kcal». Не меняй целевую норму самостоятельно и не ослабляй ограничения безопасности.`;
+                    continue;
+                }
+                throw new Error(`Ошибка валидации программы: ${err}`);
+            }
+            return parsed;
         }
-        parsed._tier = isVipTier ? 'vip' : 'trial';
-        if (validatorFn === validateTrainerJson && Array.isArray(parsed.workoutDays) && parsed.workoutDays.length > 5) {
-            parsed.workoutDays = parsed.workoutDays.slice(0, 5);
-        }
-        if (validatorFn === validateDietAndEnergyJson && !isVipTier && Array.isArray(parsed.mealPlan) && parsed.mealPlan.length > 3) {
-            parsed.mealPlan = parsed.mealPlan.slice(0, 3);
-        }
-        const err = validatorFn(parsed, safety, calculations);
-        if (err) throw new Error(`Ошибка валидации программы: ${err}`);
-        return parsed;
+        throw new Error('Не удалось сформировать проверенную программу за ограниченное число попыток.');
     }
 
     const [trainerJson, dietEnergyJson] = await Promise.all([
