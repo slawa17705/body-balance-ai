@@ -299,15 +299,16 @@ test('full-program API rejects malformed AI JSON without persisting a partial pr
         assert.equal(changedProfileResult.quotaLimited, true);
         assert.deepEqual(changedProfileResult.plans, successData.plans, 'quota response must return the session saved plan, not generate a new profile');
 
-        // A separate cookie session on the same IP is also subject to the IP quota.
-        const secondSessionQuotaResponse = await secondApiFetch(baseUrl + '/api/full-program', {
+        // A separate cookie session on the same IP receives its own isolated plan and quota.
+        const secondSessionPlanResponse = await secondApiFetch(baseUrl + '/api/full-program', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ userData: { ...payload.userData, additionalInfo: 'different-session-same-ip' } })
         });
-        const secondSessionQuota = await secondSessionQuotaResponse.json();
-        assert.equal(secondSessionQuotaResponse.status, 429);
-        assert.match(secondSessionQuota.error, /60 дней|60-day/i);
+        const secondSessionPlan = await secondSessionPlanResponse.json();
+        assert.equal(secondSessionPlanResponse.status, 200);
+        assert.equal(secondSessionPlan.success, true);
+        assert.equal(secondSessionPlan.cached, false, 'a separate cookie session must not reuse another client\'s plan or quota');
 
         // The mentor password creates a short-lived signed HttpOnly session that bypasses quota.
         const mentorApiFetch = createApiClient();
