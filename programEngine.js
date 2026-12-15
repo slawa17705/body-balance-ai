@@ -331,7 +331,7 @@ function formatValidatedProgram(tr, de, disclaimer, userData, calculations, tier
     };
 }
 
-// ==================== МОДУЛЬ 4: ПАРАЛЛЕЛЬНАЯ ГЕНЕРАЦИЯ С АВТОПОВТОРОМ ====================
+// ==================== МОДУЛЬ 4: ГЕНЕРАЦИЯ СТРОГО В ОДНУ ПОПЫТКУ ====================
 async function generateValidatedProgram({ askJsonAI, userData, userContext, langInstruction, disclaimer, tier = 'trial' }) {
     const evalRes = evaluateHealthAndTargets(userData);
     if (!evalRes.ok) {
@@ -408,35 +408,27 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
     const maxTokensForTier = isVipTier ? 5800 : 4800;
 
     async function runStage(sys, validatorFn) {
-        let lastErr = null;
-        for (let attempt = 1; attempt <= 2; attempt++) {
-            const promptWithFix = lastErr ? `${userPrompt}\n\nИСПРАВЬ ОШИБКУ ПРЕДЫДУЩЕЙ ПОПЫТКИ: ${lastErr}` : userPrompt;
-            try {
-                const raw = await askJsonAI(sys, promptWithFix, maxTokensForTier);
-                if (typeof raw !== 'string' || !raw.trim()) throw new Error('Модель вернула пустой ответ.');
-                const cleaned = raw.trim()
-                    .replace(/^\uFEFF/, '')
-                    .replace(/^\x60{3}(?:json)?\s*/i, '')
-                    .replace(/\s*\x60{3}$/, '');
-                const firstBrace = cleaned.indexOf('{');
-                const lastBrace = cleaned.lastIndexOf('}');
-                if (firstBrace < 0 || lastBrace <= firstBrace) throw new Error('Ответ модели не содержит JSON-объект.');
-                const parsed = JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
-                parsed._tier = isVipTier ? 'vip' : 'trial';
-                if (validatorFn === validateTrainerJson && Array.isArray(parsed.workoutDays) && parsed.workoutDays.length > 3) {
-                    parsed.workoutDays = parsed.workoutDays.slice(0, 3);
-                }
-                if (validatorFn === validateDietAndEnergyJson && !isVipTier && Array.isArray(parsed.mealPlan) && parsed.mealPlan.length > 3) {
-                    parsed.mealPlan = parsed.mealPlan.slice(0, 3);
-                }
-
-                lastErr = validatorFn(parsed, safety, calculations);
-                if (!lastErr) return parsed;
-            } catch (error) {
-                lastErr = error.message || 'Не удалось разобрать JSON.';
-            }
+        // Строго ОДНА попытка: без повторных вызовов ИИ и повторных списаний.
+        const raw = await askJsonAI(sys, userPrompt, maxTokensForTier);
+        if (typeof raw !== 'string' || !raw.trim()) throw new Error('Модель вернула пустой ответ.');
+        const cleaned = raw.trim()
+            .replace(/^\uFEFF/, '')
+            .replace(/^\x60{3}(?:json)?\s*/i, '')
+            .replace(/\s*\x60{3}$/, '');
+        const firstBrace = cleaned.indexOf('{');
+        const lastBrace = cleaned.lastIndexOf('}');
+        if (firstBrace < 0 || lastBrace <= firstBrace) throw new Error('Ответ модели не содержит JSON-объект.');
+        const parsed = JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
+        parsed._tier = isVipTier ? 'vip' : 'trial';
+        if (validatorFn === validateTrainerJson && Array.isArray(parsed.workoutDays) && parsed.workoutDays.length > 3) {
+            parsed.workoutDays = parsed.workoutDays.slice(0, 3);
         }
-        throw new Error(`Ошибка валидации программы: ${lastErr}`);
+        if (validatorFn === validateDietAndEnergyJson && !isVipTier && Array.isArray(parsed.mealPlan) && parsed.mealPlan.length > 3) {
+            parsed.mealPlan = parsed.mealPlan.slice(0, 3);
+        }
+        const err = validatorFn(parsed, safety, calculations);
+        if (err) throw new Error(`Ошибка валидации программы: ${err}`);
+        return parsed;
     }
 
     const [trainerJson, dietEnergyJson] = await Promise.all([
@@ -545,51 +537,43 @@ async function generateWeeklyDietPlan({ askJsonAI, userData, userContext, langIn
 
     const usr = `Составь меню на Неделю ${weekNum} из 9 (7 дней без повторов прошлых блюд) для профиля:\n\n${userContext}`;
 
-    let lastErr = null;
-    for (let attempt = 1; attempt <= 2; attempt++) {
-        const promptWithFix = lastErr ? `${usr}\n\nИСПРАВЬ ОШИБКУ ПРЕДЫДУЩЕЙ ПОПЫТКИ: ${lastErr}` : usr;
-        try {
-            const raw = await askJsonAI(sys, promptWithFix, 4500);
-            const cleaned = String(raw || '').trim()
-                .replace(/^\uFEFF/, '')
-                .replace(/^\x60{3}(?:json)?\s*/i, '')
-                .replace(/\s*\x60{3}$/, '');
-            const firstBrace = cleaned.indexOf('{');
-            const lastBrace = cleaned.lastIndexOf('}');
-            if (firstBrace < 0 || lastBrace <= firstBrace) throw new Error('Ответ модели не содержит JSON-объект.');
-            const parsed = JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
-            lastErr = validateWeeklyDietOnlyJson(parsed, safety);
-            if (!lastErr) {
-                const lines = [
-                    `📅 **Меню на Неделю ${weekNum} из 9** (Дни ${(weekNum - 1) * 7 + 1}–${weekNum * 7})`,
-                    parsed.weekSummary ? `${parsed.weekSummary}` : '',
-                    `3) 🛒 Продуктовая корзина на Неделю ${weekNum} (с заменами 1:1):`
-                ].filter(Boolean);
-                parsed.shoppingList.forEach((item) => {
-                    lines.push(`• ${item.product} — ${item.amount}${item.note ? ` (${item.note})` : ''}`);
-                });
-                lines.push(`\n4) 🍽️ Меню на 7 дней (Неделя ${weekNum}):`);
-                parsed.mealPlan.forEach((m) => {
-                    lines.push(
-                        `\n📅 ${m.day}:\n` +
-                        `• Завтрак: ${m.breakfast}\n` +
-                        `• Обед: ${m.lunch}\n` +
-                        `• Ужин: ${m.dinner}\n` +
-                        `• Перекус: ${m.snack || 'По голоду'}`
-                    );
-                });
-                return {
-                    weekNumber: weekNum,
-                    dietText: lines.join('\n\n'),
-                    mealPlan: parsed.mealPlan,
-                    shoppingList: parsed.shoppingList
-                };
-            }
-        } catch (err) {
-            lastErr = err.message || 'Не удалось разобрать JSON недели.';
-        }
-    }
-    throw new Error(`Ошибка генерации меню недели ${weekNum}: ${lastErr}`);
+    // Строго ОДНА попытка — без повторных вызовов ИИ.
+    const raw = await askJsonAI(sys, usr, 4500);
+    const cleaned = String(raw || '').trim()
+        .replace(/^\uFEFF/, '')
+        .replace(/^\x60{3}(?:json)?\s*/i, '')
+        .replace(/\s*\x60{3}$/, '');
+    const firstBrace = cleaned.indexOf('{');
+    const lastBrace = cleaned.lastIndexOf('}');
+    if (firstBrace < 0 || lastBrace <= firstBrace) throw new Error('Ответ модели не содержит JSON-объект.');
+    const parsed = JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
+    const err = validateWeeklyDietOnlyJson(parsed, safety);
+    if (err) throw new Error(`Ошибка генерации меню недели ${weekNum}: ${err}`);
+
+    const lines = [
+        `📅 **Меню на Неделю ${weekNum} из 9** (Дни ${(weekNum - 1) * 7 + 1}–${weekNum * 7})`,
+        parsed.weekSummary ? `${parsed.weekSummary}` : '',
+        `3) 🛒 Продуктовая корзина на Неделю ${weekNum} (с заменами 1:1):`
+    ].filter(Boolean);
+    parsed.shoppingList.forEach((item) => {
+        lines.push(`• ${item.product} — ${item.amount}${item.note ? ` (${item.note})` : ''}`);
+    });
+    lines.push(`\n4) 🍽️ Меню на 7 дней (Неделя ${weekNum}):`);
+    parsed.mealPlan.forEach((m) => {
+        lines.push(
+            `\n📅 ${m.day}:\n` +
+            `• Завтрак: ${m.breakfast}\n` +
+            `• Обед: ${m.lunch}\n` +
+            `• Ужин: ${m.dinner}\n` +
+            `• Перекус: ${m.snack || 'По голоду'}`
+        );
+    });
+    return {
+        weekNumber: weekNum,
+        dietText: lines.join('\n\n'),
+        mealPlan: parsed.mealPlan,
+        shoppingList: parsed.shoppingList
+    };
 }
 
 function validateTrainerStageJson(tr, safety) {
@@ -651,45 +635,37 @@ async function generateTrainingStagePlan({ askJsonAI, userData, userContext, lan
 
     const usr = `Составь 3-дневный комплекс упражнений на Этап ${stageNum} (${weeksLabel}) для профиля:\n\n${userContext}`;
 
-    let lastErr = null;
-    for (let attempt = 1; attempt <= 2; attempt++) {
-        const promptWithFix = lastErr ? `${usr}\n\nИСПРАВЬ ОШИБКУ ПРЕДЫДУЩЕЙ ПОПЫТКИ: ${lastErr}` : usr;
-        try {
-            const raw = await askJsonAI(sys, promptWithFix, 4800);
-            const cleaned = String(raw || '').trim()
-                .replace(/^\uFEFF/, '')
-                .replace(/^\x60{3}(?:json)?\s*/i, '')
-                .replace(/\s*\x60{3}$/, '');
-            const firstBrace = cleaned.indexOf('{');
-            const lastBrace = cleaned.lastIndexOf('}');
-            if (firstBrace < 0 || lastBrace <= firstBrace) throw new Error('Ответ модели не содержит JSON-объект.');
-            const parsed = JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
-            lastErr = validateTrainerStageJson(parsed, safety);
-            if (!lastErr) {
-                const lines = [
-                    `1) 🎯 Фокус Этапа ${stageNum} из 3 (${weeksLabel}):\n${parsed.stageFocus}`,
-                    `3) Разминка (8–10 мин):\n${parsed.warmup || 'Суставная разминка сверху вниз и плавный разогрев целевых мышц.'}`,
-                    `4) Каркас тренировочного цикла (Этап ${stageNum} • ${weeksLabel}):`
-                ];
-                parsed.workoutDays.forEach((d, idx) => {
-                    lines.push(`\n🔹 ${d.dayTitle || `День ${idx + 1}`}:`);
-                    d.exercises.forEach((ex, i) => {
-                        lines.push(
-                            `${i + 1}. ${ex.name} — ${ex.setsAndReps} | Отдых: ${ex.rest} | Инвентарь: ${ex.equipment} | Группа: ${ex.targetMuscle}\n` +
-                            `   Техника и дыхание: ${ex.technique}`
-                        );
-                    });
-                });
-                return {
-                    stageNumber: stageNum,
-                    trainerText: lines.join('\n\n')
-                };
-            }
-        } catch (err) {
-            lastErr = err.message || 'Не удалось разобрать JSON тренировочного этапа.';
-        }
-    }
-    throw new Error(`Ошибка генерации тренировочного Этапа ${stageNum}: ${lastErr}`);
+    // Строго ОДНА попытка — без повторных вызовов ИИ.
+    const raw = await askJsonAI(sys, usr, 4800);
+    const cleaned = String(raw || '').trim()
+        .replace(/^\uFEFF/, '')
+        .replace(/^\x60{3}(?:json)?\s*/i, '')
+        .replace(/\s*\x60{3}$/, '');
+    const firstBrace = cleaned.indexOf('{');
+    const lastBrace = cleaned.lastIndexOf('}');
+    if (firstBrace < 0 || lastBrace <= firstBrace) throw new Error('Ответ модели не содержит JSON-объект.');
+    const parsed = JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
+    const err = validateTrainerStageJson(parsed, safety);
+    if (err) throw new Error(`Ошибка генерации тренировочного Этапа ${stageNum}: ${err}`);
+
+    const lines = [
+        `1) 🎯 Фокус Этапа ${stageNum} из 3 (${weeksLabel}):\n${parsed.stageFocus}`,
+        `3) Разминка (8–10 мин):\n${parsed.warmup || 'Суставная разминка сверху вниз и плавный разогрев целевых мышц.'}`,
+        `4) Каркас тренировочного цикла (Этап ${stageNum} • ${weeksLabel}):`
+    ];
+    parsed.workoutDays.forEach((d, idx) => {
+        lines.push(`\n🔹 ${d.dayTitle || `День ${idx + 1}`}:`);
+        d.exercises.forEach((ex, i) => {
+            lines.push(
+                `${i + 1}. ${ex.name} — ${ex.setsAndReps} | Отдых: ${ex.rest} | Инвентарь: ${ex.equipment} | Группа: ${ex.targetMuscle}\n` +
+                `   Техника и дыхание: ${ex.technique}`
+            );
+        });
+    });
+    return {
+        stageNumber: stageNum,
+        trainerText: lines.join('\n\n')
+    };
 }
 
 function calculatePulseZone(restingHr, maxHeartRate) {
