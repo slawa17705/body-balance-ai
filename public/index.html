@@ -3805,8 +3805,46 @@ if (shouldInvalidatePlanCache) {
                         openResultModal(title, data.plans[key], now);
 
                     } catch (e) {
+                        if (loaderText) loaderText.textContent = 'Связь прервалась, проверяем готовый ответ на сервере...';
+                        for (let attempt = 0; attempt < 6; attempt++) {
+                            await new Promise((r) => setTimeout(r, 8000));
+                            try {
+                                const checkRes = await fetch('/api/restore-plan', {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({
+                                        hwHash: window.btHardwareHash,
+                                        clientId: window.btFullServerClientId || ''
+                                    })
+                                });
+                                const checkData = await checkRes.json();
+                                if (checkData?.restored && checkData.plans?.[key]) {
+                                    const now = Number(checkData.cycleStart) || Date.now();
+                                    ['trainer', 'diet', 'energy'].forEach((k) => {
+                                        if (checkData.plans[k]) {
+                                            localStorage.setItem('bt_res_' + k, JSON.stringify({
+                                                text: checkData.plans[k],
+                                                time: now,
+                                                version: Number(CLIENT_PLAN_VERSION),
+                                                profileKey: profileKey,
+                                                serverRestored: true
+                                            }));
+                                        }
+                                    });
+                                    localStorage.setItem('bt_checkin_start', String(now));
+                                    renderArchive();
+                                    renderCheckinGrid();
+                                    forceFormMode = false;
+                                    refreshMainScreenMode();
+                                    subscribeUserToWebPush();
+                                    openResultModal(title, checkData.plans[key], now);
+                                    return;
+                                }
+                            } catch (err2) {}
+                        }
                         showToast(e.message, true);
                     } finally {
+
                         aiButtons.forEach((b) => { if (b) b.disabled = false; });
                         loader.classList.remove('active');
                     }
