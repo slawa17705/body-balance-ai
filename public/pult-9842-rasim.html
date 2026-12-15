@@ -485,10 +485,10 @@
             chats: 'nav-chats-btn',
             users: 'toggle-users-tab-btn',
             club: 'toggle-club-tab-btn',
+            vip: 'gen-vip-btn',
             push: 'mentor-push-btn',
             clear: 'clear-chats-btn'
         };
-
         Object.values(navMap).forEach((id) => document.getElementById(id)?.classList.remove('active-nav'));
         if (navMap[mode]) document.getElementById(navMap[mode])?.classList.add('active-nav');
 
@@ -1313,15 +1313,9 @@
     };
 
 
-    if (!savedPass && localStorage.getItem('bt_papa_key')) {
-        savedPass = localStorage.getItem('bt_papa_key');
-    }
-
     if ('serviceWorker' in navigator) {
         navigator.serviceWorker.addEventListener('message', (ev) => {
             if (ev.data?.type === 'OPEN_PUSH_URL' && ev.data?.url) {
-                if (!savedPass) savedPass = localStorage.getItem('bt_mentor_pass') || localStorage.getItem('bt_papa_key') || '';
-                if (!savedPass) return;
                 const u = new URL(ev.data.url, window.location.origin);
                 const chatCid = u.searchParams.get('openChat');
                 const userCid = u.searchParams.get('openUser');
@@ -1334,15 +1328,17 @@
                         renderActiveChat();
                     });
                 } else if (userCid) {
-                    loadChats().then(() => {
-                        setAdminTab('users');
-                        loadUsersStats().then(() => openUserCardModal(userCid));
-                    });
+                    setAdminTab('users');
+                    loadUsersStats().then(() => openUserCardModal(userCid));
                 }
             }
         });
     }
 
+    if (!savedPass && localStorage.getItem('bt_papa_key')) {
+
+        savedPass = localStorage.getItem('bt_papa_key');
+    }
 
     if (savedPass) {
         const params = new URLSearchParams(window.location.search);
