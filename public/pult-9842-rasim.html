@@ -363,8 +363,25 @@
         document.getElementById('active-user-name').textContent = `${u.name || 'Клиент'} (${u.gender === 'female' ? 'Ж' : 'М'}, ${u.age || '?'} л.)`;
         document.getElementById('active-user-meta').textContent = `День ${chat.dayNumber || 1}/60 • ${u.weight || '?'} кг / ${u.height || '?'} см • ${goalLabels[u.goal] || u.goal || '—'}${u.additionalInfo ? ' • ' + u.additionalInfo : ''}`;
 
+        const context = chat.programContext || null;
+        const contextCheckin = context?.checkin || {};
+        const contextPlans = context?.plans || {};
+        const planDetails = [
+            ['Тренировочная программа', contextPlans.trainer],
+            ['План питания', contextPlans.diet],
+            ['Сон и восстановление', contextPlans.energy]
+        ].filter(([, value]) => typeof value === 'string' && value.trim())
+            .map(([label, value]) => `<details style="margin-top:7px;"><summary style="cursor:pointer;font-weight:700;">${label}</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;margin:6px 0 0;padding:8px;background:rgba(15,23,42,.75);border-radius:8px;font:12px/1.45 inherit;">${esc(value)}</pre></details>`)
+            .join('');
+        const contextHtml = context
+            ? `<div style="margin:8px 0 12px;padding:10px;border:1px solid rgba(56,189,248,.35);border-radius:10px;background:rgba(2,132,199,.08);">
+                <strong>Контекст программы • день ${Number(context.dayNumber) || Number(chat.dayNumber) || 1}/60 • неделя ${Number(context.weekNumber) || 1}</strong>
+                <div style="font-size:12px;margin-top:5px;">${esc(context.trainingDayLabel || '')} • отметки: фитнес — ${contextCheckin.training ? 'выполнено' : 'не отмечено'}; питание — ${contextCheckin.nutrition ? 'отмечено' : 'не отмечено'}; сон — ${contextCheckin.sleep ? 'отмечено' : 'не отмечено'}.</div>
+                ${planDetails}
+            </div>`
+            : '';
         const msgs = chat.messages || [];
-        messagesArea.innerHTML = msgs.map(m => {
+        messagesArea.innerHTML = contextHtml + msgs.map(m => {
             const isMentor = m.sender === 'mentor';
             const cls = isMentor ? 'msg-mentor' : 'msg-client';
             let statusIconHtml = '';

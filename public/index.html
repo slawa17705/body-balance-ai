@@ -3182,10 +3182,18 @@ if (shouldInvalidatePlanCache) {
                 function openDailyMentorModal(dayNum) {
                     currentMentorDay = dayNum;
                     const isRu = currentLang === 'ru';
-                    mentorTitle.textContent = isRu ? `День ${dayNum} позади! Как ты?` : `Day ${dayNum} done! How are you feeling?`;
+                    const dayInWeek = ((dayNum - 1) % 7) + 1;
+                    const isRecoveryDay = dayInWeek > 5;
+                    mentorTitle.textContent = isRu
+                        ? (isRecoveryDay ? `День восстановления ${dayInWeek - 5} • День ${dayNum}/60` : `Тренировочный день ${dayInWeek} • День ${dayNum}/60`)
+                        : (isRecoveryDay ? `Recovery day ${dayInWeek - 5} • Program day ${dayNum}/60` : `Training day ${dayInWeek} • Program day ${dayNum}/60`);
                     mentorDesc.textContent = isRu
-                        ? 'Привет! Отличная работа сегодня. Расскажи честно, как прошло занятие и как самочувствие? Нагрузка зашла нормально, хочется пожёстче или, наоборот, сегодня было тяжеловато и стоит чуть сбавить обороты? Напиши пару слов или задай любой вопрос — подстроим план под тебя.'
-                        : 'Hey! Great job today. Tell me honestly how the session went and how you feel. Was the load right, too easy, or a bit too heavy so we should ease up tomorrow? Write a few words or ask any question — we will adjust the plan for you.';
+                        ? (isRecoveryDay
+                            ? 'Сегодня по графику восстановление. Расскажи о сне, питании, прогулке и общем самочувствии. Не нужно компенсировать отдых дополнительной тяжёлой тренировкой.'
+                            : 'Расскажи, как прошла сегодняшняя тренировка, как переносилась нагрузка и как чувствуешь себя после неё. Наставник учтёт твой план и предыдущие отметки.')
+                        : (isRecoveryDay
+                            ? 'Today is scheduled for recovery. Tell me about sleep, nutrition, light activity and how you feel. Do not compensate for rest with an extra hard workout.'
+                            : 'Tell me how today’s workout went, how you handled the load and how you feel afterward. Your plan and previous check-ins will be taken into account.');
                     mentorInput.placeholder = isRu
                         ? 'Например: сегодня всё зашло легко, хочется добавить нагрузки / или наоборот: устал, спина ноет...'
                         : 'For example: felt too easy today, ready for more / or: tired, lower back feels tight...';
@@ -3214,6 +3222,12 @@ if (shouldInvalidatePlanCache) {
                         showToast(currentLang === 'ru' ? 'Напишите пару слов о сегодняшнем дне.' : 'Write a few words about today.', true);
                         return;
                     }
+                    const mentorUserData = getFormData();
+                    const profileError = validateForm(mentorUserData);
+                    if (profileError) {
+                        showToast(profileError, true);
+                        return;
+                    }
 
                     mentorSendBtn.disabled = true;
                     mentorReply.style.display = 'block';
@@ -3225,12 +3239,9 @@ if (shouldInvalidatePlanCache) {
                             headers: { 'Content-Type': 'application/json' },
                             body: JSON.stringify({
                                 dayNumber: currentMentorDay,
+                                checkin: getDailyCheckinData(currentMentorDay),
                                 message: text,
-                                userData: (() => {
-                                    const current = getFormData();
-                                    if (!validateForm(current)) return current;
-                                    return { name: 'Пользователь', age: 30, gender: 'male', weight: 75, height: 175, activity: 'medium', goal: 'health', lang: currentLang };
-                                })()
+                                userData: mentorUserData
                             })
                         });
 
@@ -3261,6 +3272,19 @@ if (shouldInvalidatePlanCache) {
 
                 function getCheckinState() {
                     try { return JSON.parse(localStorage.getItem('bt_checkin_5d') || '{}'); } catch (e) { return {}; }
+                }
+
+                function getDailyCheckinData(cycleDay = getCycleDayNumber()) {
+                    const state = getCheckinState();
+                    const weekNumber = Math.floor((cycleDay - 1) / 7) + 1;
+                    const dayInWeek = ((cycleDay - 1) % 7) + 1;
+                    const prefix = `w${weekNumber}_d${dayInWeek}`;
+                    const read = (index) => Boolean(state[`${prefix}_c${index}`] ?? (cycleDay <= 5 ? state[`d${cycleDay}_c${index}`] : false));
+                    return {
+                        training: read(0),
+                        nutrition: read(1),
+                        sleep: read(2)
+                    };
                 }
 
                 function getUnlockedDayCount() {
@@ -3980,13 +4004,17 @@ if (shouldInvalidatePlanCache) {
 
 
                 function syncTodayCheckboxes() {
-                    const dNum = getTodayIndexInFive() + 1;
+                    const cycleDay = getCycleDayNumber();
+                    const weekNumber = Math.floor((cycleDay - 1) / 7) + 1;
+                    const dayInWeek = ((cycleDay - 1) % 7) + 1;
+                    const prefix = `w${weekNumber}_d${dayInWeek}`;
                     const state = getCheckinState();
                     for (let t = 0; t < 3; t++) {
                         const mainCb = document.getElementById(`today-cb-${t}`);
-                        const cid = `d${dNum}_c${t}`;
+                        const cid = `${prefix}_c${t}`;
+                        const legacyCid = `d${cycleDay}_c${t}`;
                         if (mainCb) {
-                            const isDone = Boolean(state[cid]);
+                            const isDone = Boolean(state[cid] ?? (cycleDay <= 5 ? state[legacyCid] : false));
                             mainCb.checked = isDone;
                             mainCb.disabled = false;
                             const pill = mainCb.closest('.today-check-pill');
@@ -4015,12 +4043,13 @@ if (shouldInvalidatePlanCache) {
                                 s[cid] = nowChecked;
                                 localStorage.setItem('bt_checkin_5d', JSON.stringify(s));
                                 if (nowChecked) {
-                                    const allThree = Boolean(s[`d${dNum}_c0`] && s[`d${dNum}_c1`] && s[`d${dNum}_c2`]);
+                                    const read = (index) => Boolean(s[`${prefix}_c${index}`] ?? (cycleDay <= 5 ? s[`d${cycleDay}_c${index}`] : false));
+                                    const allThree = Boolean(read(0) && read(1) && read(2));
                                     const prompted = getPromptedDays();
-                                    if (allThree && !prompted[`day_${dNum}`]) {
-                                        prompted[`day_${dNum}`] = true;
+                                    if (allThree && !prompted[`day_${cycleDay}`]) {
+                                        prompted[`day_${cycleDay}`] = true;
                                         localStorage.setItem('bt_daily_prompted', JSON.stringify(prompted));
-                                        openDailyMentorModal(dNum);
+                                        openDailyMentorModal(cycleDay);
                                     }
                                 }
                             };
@@ -5498,6 +5527,7 @@ if (shouldInvalidatePlanCache) {
                             message: msg,
                             userData: getFormData(),
                             dayNumber: getCycleDayNumber(),
+                            checkin: getDailyCheckinData(),
                             pushEndpoint
                         })
                     });

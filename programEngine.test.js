@@ -13,13 +13,13 @@ const validUser = {
     lang: 'ru'
 };
 
-function trainerFixture() {
+function trainerFixture(periodCount = 3) {
     return {
         profileAnalysis: 'Профиль пользователя оценён с учётом исходных данных и уровня подготовки.',
         strategyExplanation: 'Нагрузка увеличивается постепенно с контролем самочувствия и техники.',
-        weeklySchedule: 'Три тренировки в неделю с днями восстановления между занятиями.',
+        weeklySchedule: 'Пять дней активности в неделю и два дня отдыха с чередованием силовой и восстановительной нагрузки.',
         warmup: 'Перед занятием выполняйте лёгкую разминку и подвижность суставов.',
-        workoutDays: [1, 2, 3].map((n) => ({
+        workoutDays: [1, 2, 3, 4, 5].map((n) => ({
             dayTitle: `День ${n}`,
             exercises: [1, 2, 3].map((i) => ({
                 name: `Упражнение ${i}`,
@@ -30,7 +30,7 @@ function trainerFixture() {
                 technique: 'Сохраняйте устойчивое положение корпуса и выполняйте движение плавно, без рывков.'
             }))
         })),
-        periodization60Days: Array.from({ length: 8 }, (_, i) => ({
+        periodization60Days: Array.from({ length: periodCount }, (_, i) => ({
             period: ['Дни 1–7', 'Дни 8–14', 'Дни 15–21', 'Дни 22–28', 'Дни 29–35', 'Дни 36–42', 'Дни 43–49', 'Дни 50–60'][i],
             focus: 'Освоение техники и постепенная адаптация.',
             trainingLoad: 'Умеренная нагрузка с запасом повторений.'
@@ -71,8 +71,9 @@ function dietFixture() {
     };
 }
 
-test('rejects minors and invalid anthropometric values', () => {
-    assert.equal(evaluateHealthAndTargets({ ...validUser, age: 17 }).ok, false);
+test('rejects profiles below the supported age and invalid anthropometric values', () => {
+    assert.equal(evaluateHealthAndTargets({ ...validUser, age: 15 }).ok, false);
+    assert.equal(evaluateHealthAndTargets({ ...validUser, age: 16 }).ok, true);
     assert.equal(evaluateHealthAndTargets({ ...validUser, weight: 0 }).ok, false);
 });
 
@@ -142,22 +143,22 @@ test('rejects an invalid training structure after the allowed retry', async () =
             userContext: 'Тестовый профиль',
             langInstruction: 'Отвечай на русском языке.',
             disclaimer: '',
-            askJsonAI: async (systemPrompt) => systemPrompt.includes('персональный тренер')
+            askJsonAI: async (systemPrompt) => systemPrompt.includes('главный методист и спортивный физиолог')
                 ? JSON.stringify(invalidTrainer)
                 : JSON.stringify(dietFixture())
         }),
-        /ровно 3 тренировочных дня/
+        /ровно 5 тренировочных дней/
     );
 });
 
-test('normalizes four generated days to three and preserves overflow cardio in cardio protocol', async () => {
+test('normalizes six generated days to five and preserves the five-day limit', async () => {
     const extraDayTrainer = trainerFixture();
     extraDayTrainer.workoutDays[1].dayTitle = 'День 2 (Кардио)';
     extraDayTrainer.workoutDays[1].exercises = extraDayTrainer.workoutDays[1].exercises.slice(0, 2);
     extraDayTrainer.workoutDays[1].exercises[0].name = 'Ходьба в умеренном темпе';
     extraDayTrainer.workoutDays[1].exercises[1].name = 'Велотренажёр в лёгком темпе';
     extraDayTrainer.workoutDays.push({
-        dayTitle: 'День 4 (Кардио)',
+        dayTitle: 'День 6 (Кардио)',
         exercises: [{
             name: 'Спокойная ходьба',
             setsAndReps: '10 минут',
@@ -168,33 +169,35 @@ test('normalizes four generated days to three and preserves overflow cardio in c
         }]
     });
     let trainerPrompt = '';
+    let trainerUserPrompt = '';
     const result = await generateValidatedProgram({
         userData: { ...validUser, goal: 'endurance' },
         userContext: 'Цель: Кардио и выносливость',
         langInstruction: 'Отвечай на русском языке.',
         disclaimer: '',
-        askJsonAI: async (systemPrompt) => {
-            if (systemPrompt.includes('персональный тренер')) {
+        askJsonAI: async (systemPrompt, userPrompt) => {
+            if (systemPrompt.includes('главный методист и спортивный физиолог')) {
                 trainerPrompt = systemPrompt;
+                trainerUserPrompt = userPrompt;
                 return JSON.stringify(extraDayTrainer);
             }
             return JSON.stringify(dietFixture());
         }
     });
-    assert.match(trainerPrompt, /для ЛЮБОЙ цели пользователя/i);
-    assert.match(trainerPrompt, /ровно из 3 тренировочных дней/i);
+    assert.match(trainerPrompt, /индивидуальный подбор под пол, возраст, стаж/i);
+    assert.match(trainerPrompt, /ровно 5 тренировочных дней/i);
     assert.match(trainerPrompt, /setsAndReps.*rest.*equipment.*targetMuscle.*technique/s);
-    assert.match(trainerPrompt, /Кардио и выносливость/);
+    assert.match(trainerUserPrompt, /Кардио и выносливость/);
     assert.match(result.plans.trainer, /День 2 \(Кардио\)/);
     assert.match(result.plans.trainer, /Ходьба в умеренном темпе/);
-    assert.doesNotMatch(result.plans.trainer, /День 4 \(Кардио\)/);
-    assert.equal((result.plans.trainer.match(/🔹 День /g) || []).length, 3);
-    assert.match(result.plans.trainer, /Дополнительный кардио-протокол/);
-    assert.match(result.plans.trainer, /Спокойная ходьба/);
+    assert.doesNotMatch(result.plans.trainer, /День 6 \(Кардио\)/);
+    assert.equal((result.plans.trainer.match(/🔹 День /g) || []).length, 5);
+    assert.match(result.plans.trainer, /Кардио и повседневная активность/);
+    assert.match(result.plans.trainer, /умеренную ходьбу/);
 });
 
 test('rejects duplicated periods in the 60-day training cycle', async () => {
-    const duplicatedTrainer = trainerFixture();
+    const duplicatedTrainer = trainerFixture(8);
     duplicatedTrainer.periodization60Days[1].period = duplicatedTrainer.periodization60Days[0].period;
     await assert.rejects(
         generateValidatedProgram({
@@ -202,7 +205,8 @@ test('rejects duplicated periods in the 60-day training cycle', async () => {
             userContext: 'Тестовый профиль',
             langInstruction: 'Отвечай на русском языке.',
             disclaimer: '',
-            askJsonAI: async (systemPrompt) => systemPrompt.includes('персональный тренер')
+            tier: 'vip',
+            askJsonAI: async (systemPrompt) => systemPrompt.includes('главный методист и спортивный физиолог')
                 ? JSON.stringify(duplicatedTrainer)
                 : JSON.stringify(dietFixture())
         }),
@@ -225,7 +229,7 @@ test('rejects a numeric calorie reduction for an underweight profile', async () 
             userContext: 'Профиль с недостаточной массой тела',
             langInstruction: 'Отвечай на русском языке.',
             disclaimer: '',
-            askJsonAI: async (systemPrompt) => systemPrompt.includes('персональный тренер')
+            askJsonAI: async (systemPrompt) => systemPrompt.includes('главный методист и спортивный физиолог')
                 ? JSON.stringify(trainerFixture())
                 : JSON.stringify(unsafeDiet)
         }),
@@ -234,7 +238,7 @@ test('rejects a numeric calorie reduction for an underweight profile', async () 
 });
 
 test('rejects a 60-day periodization that omits days 57 to 60', async () => {
-    const incompleteTrainer = trainerFixture();
+    const incompleteTrainer = trainerFixture(8);
     incompleteTrainer.periodization60Days[7].period = 'Неделя 8';
     await assert.rejects(
         generateValidatedProgram({
@@ -242,7 +246,8 @@ test('rejects a 60-day periodization that omits days 57 to 60', async () => {
             userContext: 'Тестовый профиль',
             langInstruction: 'Отвечай на русском языке.',
             disclaimer: '',
-            askJsonAI: async (systemPrompt) => systemPrompt.includes('персональный тренер')
+            tier: 'vip',
+            askJsonAI: async (systemPrompt) => systemPrompt.includes('главный методист и спортивный физиолог')
                 ? JSON.stringify(incompleteTrainer)
                 : JSON.stringify(dietFixture())
         }),
@@ -250,58 +255,43 @@ test('rejects a 60-day periodization that omits days 57 to 60', async () => {
     );
 });
 
-test('generates three validated sections and retries malformed JSON', async () => {
-    const trainer = trainerFixture();
-    const diet = dietFixture();
+test('rejects malformed trainer JSON without producing partial sections', async () => {
     let trainerCalls = 0;
-    const capturedUserPrompts = [];
-    const result = await generateValidatedProgram({
-        userData: validUser,
-        userContext: 'Тестовый профиль',
-        langInstruction: 'Отвечай на русском языке.',
-        disclaimer: '\n\nДисклеймер.',
-        askJsonAI: async (systemPrompt, userPrompt) => {
-            capturedUserPrompts.push(userPrompt);
-            if (systemPrompt.includes('персональный тренер')) {
-                trainerCalls += 1;
-                return trainerCalls === 1 ? 'не JSON' : JSON.stringify(trainer);
-            }
-            return JSON.stringify(diet);
-        }
-    });
-    assert.equal(trainerCalls, 2);
-    assert.ok(capturedUserPrompts.some((prompt) => prompt.includes('ИСПРАВЬ ОШИБКУ ПРЕДЫДУЩЕЙ ПОПЫТКИ')));
-    assert.equal(typeof result.plans.trainer, 'string');
-    assert.equal(typeof result.plans.diet, 'string');
-    assert.equal(typeof result.plans.energy, 'string');
-    assert.ok(result.calculations.targetKcal > 0);
-});
-
-test('retries a transient AI transport failure before validating the generated program', async () => {
-    const trainer = trainerFixture();
-    const diet = dietFixture();
-    let trainerCalls = 0;
-    const result = await generateValidatedProgram({
+    await assert.rejects(generateValidatedProgram({
         userData: validUser,
         userContext: 'Тестовый профиль',
         langInstruction: 'Отвечай на русском языке.',
         disclaimer: '',
         askJsonAI: async (systemPrompt) => {
-            if (systemPrompt.includes('персональный тренер')) {
+            if (systemPrompt.includes('главный методист и спортивный физиолог')) {
                 trainerCalls += 1;
-                if (trainerCalls === 1) throw new Error('temporary upstream failure');
-                return JSON.stringify(trainer);
+                return 'не JSON';
             }
-            return JSON.stringify(diet);
+            return JSON.stringify(dietFixture());
         }
-    });
-    assert.equal(trainerCalls, 2);
-    assert.equal(typeof result.plans.trainer, 'string');
-    assert.equal(typeof result.plans.diet, 'string');
-    assert.equal(typeof result.plans.energy, 'string');
+    }), /Ответ модели не содержит JSON-объект/);
+    assert.equal(trainerCalls, 1);
 });
 
-test('rejects a seven-entry menu that does not contain the seven weekdays', async () => {
+test('propagates a transient AI transport failure without a second generation attempt', async () => {
+    let trainerCalls = 0;
+    await assert.rejects(generateValidatedProgram({
+        userData: validUser,
+        userContext: 'Тестовый профиль',
+        langInstruction: 'Отвечай на русском языке.',
+        disclaimer: '',
+        askJsonAI: async (systemPrompt) => {
+            if (systemPrompt.includes('главный методист и спортивный физиолог')) {
+                trainerCalls += 1;
+                throw new Error('temporary upstream failure');
+            }
+            return JSON.stringify(dietFixture());
+        }
+    }), /temporary upstream failure/);
+    assert.equal(trainerCalls, 1);
+});
+
+test('rejects a seven-entry VIP menu that does not contain the seven weekdays', async () => {
     const invalidDiet = dietFixture();
     invalidDiet.mealPlan.forEach((day, index) => { day.day = `День ${index + 1}`; });
     await assert.rejects(
@@ -310,8 +300,9 @@ test('rejects a seven-entry menu that does not contain the seven weekdays', asyn
             userContext: 'Тестовый профиль',
             langInstruction: 'Отвечай на русском языке.',
             disclaimer: '',
-            askJsonAI: async (systemPrompt) => systemPrompt.includes('персональный тренер')
-                ? JSON.stringify(trainerFixture())
+            tier: 'vip',
+            askJsonAI: async (systemPrompt) => systemPrompt.includes('главный методист и спортивный физиолог')
+                ? JSON.stringify(trainerFixture(8))
                 : JSON.stringify(invalidDiet)
         }),
         /каждый день недели ровно один раз/
@@ -327,7 +318,7 @@ test('rejects conflicting calorie figures in the nutrition target', async () => 
             userContext: 'Тестовый профиль',
             langInstruction: 'Отвечай на русском языке.',
             disclaimer: '',
-            askJsonAI: async (systemPrompt) => systemPrompt.includes('персональный тренер')
+            askJsonAI: async (systemPrompt) => systemPrompt.includes('главный методист и спортивный физиолог')
                 ? JSON.stringify(trainerFixture())
                 : JSON.stringify(invalidDiet)
         }),

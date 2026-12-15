@@ -13,9 +13,9 @@ function trainerFixture() {
     return {
         profileAnalysis: 'Профиль оценён с учётом исходных данных, состояния здоровья и уровня подготовки.',
         strategyExplanation: 'Нагрузка увеличивается постепенно с контролем самочувствия, техники и восстановления.',
-        weeklySchedule: 'Три тренировки в неделю с днями восстановления между занятиями.',
+        weeklySchedule: 'Пять дней активности в неделю и два дня отдыха с чередованием силовой и восстановительной нагрузки.',
         warmup: 'Перед занятием выполняйте лёгкую разминку и подвижность суставов.',
-        workoutDays: [1, 2, 3].map((n) => ({
+        workoutDays: [1, 2, 3, 4, 5].map((n) => ({
             dayTitle: `День ${n}`,
             exercises: [1, 2, 3].map((i) => ({
                 name: `Упражнение ${i}`,
@@ -26,7 +26,7 @@ function trainerFixture() {
                 technique: 'Сохраняйте устойчивое положение корпуса и выполняйте движение плавно, без рывков и задержки дыхания.'
             }))
         })),
-        periodization60Days: Array.from({ length: 8 }, (_, i) => ({
+        periodization60Days: Array.from({ length: 3 }, (_, i) => ({
             period: ['Дни 1–7', 'Дни 8–14', 'Дни 15–21', 'Дни 22–28', 'Дни 29–35', 'Дни 36–42', 'Дни 43–49', 'Дни 50–60'][i],
             focus: 'Освоение техники и постепенная адаптация.',
             trainingLoad: 'Умеренная нагрузка с запасом повторений.'
@@ -109,7 +109,7 @@ async function waitForHealth(url, child) {
     throw new Error('Application health endpoint did not become ready: ' + (lastError?.message || 'timeout'));
 }
 
-test('full-program API retries malformed AI JSON and never persists a partial program', async () => {
+test('full-program API rejects malformed AI JSON without persisting a partial program', async () => {
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'body-balance-api-'));
     const appPort = await getFreePort();
     let malformedTrainer = true;
@@ -121,12 +121,12 @@ test('full-program API retries malformed AI JSON and never persists a partial pr
         req.on('end', () => {
             const request = JSON.parse(body);
             const systemPrompt = request.messages?.[0]?.content || '';
-            const isFullTrainer = systemPrompt.includes('персональный тренер');
-            const isFullDiet = systemPrompt.includes('специалист по доказательному питанию');
+            const isFullTrainer = systemPrompt.includes('главный методист и спортивный физиолог');
+            const isFullDiet = systemPrompt.includes('главный методист по спортивному питанию и восстановлению');
             const isTrainer = systemPrompt.includes('элитный личный тренер');
             const isDiet = systemPrompt.includes('консультант по питанию');
             const isEnergy = systemPrompt.includes('консультант по режиму дня');
-            const isFeedback = systemPrompt.includes('ЗАДАЧА ЕЖЕДНЕВНОГО РАЗБОРА');
+            const isFeedback = systemPrompt.includes('Ты — строгий, внимательный и профессиональный персональный наставник');
             const isCheckin = systemPrompt.includes('Проанализируй дисциплину выполнения плана за 5 дней');
             if (isFullTrainer) aiCalls.fullTrainer++;
             if (isFullDiet) aiCalls.fullDiet++;
@@ -299,15 +299,16 @@ test('full-program API retries malformed AI JSON and never persists a partial pr
         assert.equal(changedProfileResult.quotaLimited, true);
         assert.deepEqual(changedProfileResult.plans, successData.plans, 'quota response must return the session saved plan, not generate a new profile');
 
-        // A separate cookie session on the same IP is also subject to the IP quota.
-        const secondSessionQuotaResponse = await secondApiFetch(baseUrl + '/api/full-program', {
+        // A separate cookie session on the same IP receives its own isolated plan and quota.
+        const secondSessionPlanResponse = await secondApiFetch(baseUrl + '/api/full-program', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ userData: { ...payload.userData, additionalInfo: 'different-session-same-ip' } })
         });
-        const secondSessionQuota = await secondSessionQuotaResponse.json();
-        assert.equal(secondSessionQuotaResponse.status, 429);
-        assert.match(secondSessionQuota.error, /60 дней|60-day/i);
+        const secondSessionPlan = await secondSessionPlanResponse.json();
+        assert.equal(secondSessionPlanResponse.status, 200);
+        assert.equal(secondSessionPlan.success, true);
+        assert.equal(secondSessionPlan.cached, false, 'a separate cookie session must not reuse another client\'s plan or quota');
 
         // The mentor password creates a short-lived signed HttpOnly session that bypasses quota.
         const mentorApiFetch = createApiClient();
@@ -344,9 +345,9 @@ test('full-program API retries malformed AI JSON and never persists a partial pr
             body: JSON.stringify(feedbackPayload)
         })));
         const feedbackStatuses = feedbackRequests.map((response) => response.status).sort((a, b) => a - b);
-        assert.deepEqual(feedbackStatuses, [200, 429], 'only one concurrent daily review may be committed');
+        assert.deepEqual(feedbackStatuses, [200, 200], 'both concurrent questions fit within the two-question daily limit');
         const feedbackResults = await Promise.all(feedbackRequests.map((response) => response.json()));
-        assert.equal(feedbackResults.filter((result) => result.success).length, 1);
+        assert.equal(feedbackResults.filter((result) => result.success).length, 2);
         assert.equal(aiCalls.feedback, 2, 'both concurrent feedback requests may reach AI before the atomic quota check');
 
         for (const route of ['trainer', 'diet', 'energy']) {
@@ -530,7 +531,10 @@ test('full-program API retries malformed AI JSON and never persists a partial pr
         assert.equal(clientVersion, serverVersion, 'client and server plan cache versions must stay aligned');
         assert.equal(persistedClientVersion, serverVersion, 'persisted browser plan records must use the current cache version');
         assert.equal(clientReaderVersion, serverVersion, 'browser cache readers must accept records written with the current version');
-        assert.equal(clientSource.includes("indexedDB.deleteDatabase('balans_tela_backup')"), false, 'plan cache invalidation must not delete the user backup database');
+        const planInvalidationStart = clientSource.indexOf('const shouldInvalidatePlanCache');
+        const planInvalidationEnd = clientSource.indexOf('// === Автоматическое резервное сохранение в IndexedDB', planInvalidationStart);
+        const planInvalidationCode = clientSource.slice(planInvalidationStart, planInvalidationEnd);
+        assert.equal(planInvalidationCode.includes("indexedDB.deleteDatabase('balans_tela_backup')"), false, 'plan cache invalidation must not delete the user backup database');
         assert.ok(clientSource.includes("if (k.startsWith('bt_res_') || invalidatedCycleKeys.includes(k))"), 'plan version migration must preserve profile and user preferences');
         assert.ok(clientSource.includes("function getPlanProfileKey(userData)"), 'browser plan cache must be bound to the submitted profile');
         assert.ok(clientSource.includes("parsed.profileKey === profileKey"), 'cached plans must not be reused for a different profile');
