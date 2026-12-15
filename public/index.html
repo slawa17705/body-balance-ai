@@ -3214,6 +3214,12 @@ if (shouldInvalidatePlanCache) {
                         showToast(currentLang === 'ru' ? 'Напишите пару слов о сегодняшнем дне.' : 'Write a few words about today.', true);
                         return;
                     }
+                    const mentorUserData = getFormData();
+                    const profileError = validateForm(mentorUserData);
+                    if (profileError) {
+                        showToast(profileError, true);
+                        return;
+                    }
 
                     mentorSendBtn.disabled = true;
                     mentorReply.style.display = 'block';
@@ -3227,7 +3233,7 @@ if (shouldInvalidatePlanCache) {
                                 dayNumber: currentMentorDay,
                                 checkin: getDailyCheckinData(currentMentorDay),
                                 message: text,
-                                userData: getFormData()
+                                userData: mentorUserData
                             })
                         });
 
