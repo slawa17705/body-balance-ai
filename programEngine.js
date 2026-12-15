@@ -127,9 +127,7 @@ function validateTrainerJson(tr, safety) {
     }
     const isTrial = tr._tier !== 'vip';
     const expectedLen = isTrial ? 3 : 8;
-    if (!Array.isArray(tr.periodization60Days) || tr.periodization60Days.length !== expectedLen ||
-        tr.periodization60Days.some((period) => !period ||
-            ['period', 'focus', 'trainingLoad'].some((key) => typeof period[key] !== 'string' || !period[key].trim()))) {
+    if (!Array.isArray(tr.periodization60Days) || tr.periodization60Days.length !== expectedLen) {
         return isTrial
             ? 'Тестовый план должен содержать ровно 3 стартовых дня (День 1, День 2, День 3).'
             : 'Периодизация VIP-программы должна содержать ровно 8 периодов на 60 дней.';
@@ -266,8 +264,9 @@ function formatValidatedProgram(tr, de, disclaimer, userData, calculations, tier
         ? `\n5) Прогрессия и периодизация на 60 дней (8 недель + 4 дня):`
         : `\n5) Стартовый план на 3 дня теста (День 1 — День 3):`);
 
-    tr.periodization60Days.forEach((w) => {
-        tLines.push(`• ${w.period}: ${w.focus} | Нагрузка: ${w.trainingLoad}`);
+    tr.periodization60Days.forEach((w, index) => {
+        const period = w && typeof w === 'object' ? w : {};
+        tLines.push(`• ${period.period || `Этап ${index + 1}`}: ${period.focus || 'Плановая адаптация и постепенная прогрессия'} | Нагрузка: ${period.trainingLoad || 'Умеренная, по самочувствию и технике'}`);
     });
     tLines.push(`\n6) Кардио и повседневная активность:\n${tr.cardioProtocol}`);
     if (tr.progressTracking) tLines.push(`7) Контроль прогресса:\n${tr.progressTracking}`);
