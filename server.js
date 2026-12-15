@@ -2768,7 +2768,7 @@ function pruneAnonymousVisits() {
         userProfilesStore.updateCache((profiles) => {
             const anonNames = new Set(['без имени', 'участник (чат)', 'участник (push)', 'получил программу', 'участник', 'клиент']);
             for (const [cid, p] of Object.entries(profiles)) {
-                if (!p) { delete profiles[cid]; continue; }
+                if (!p || !cid || cid === 'undefined' || !p.clientId) { delete profiles[cid]; continue; }
                 if (p.isDeleted) continue;
                 if (cid.startsWith('push_') || cid.startsWith('plan_')) {
                     delete profiles[cid];
@@ -2819,14 +2819,15 @@ app.post('/api/mentor/' + 'users-stats', async (req, res) => {
     const now = Date.now();
 
     const todayStr = new Date(now).toISOString().slice(0, 10);
-    const list = Object.values(profiles).filter((p) => p && !p.isDeleted).map((p) => {
+    const list = Object.entries(profiles).filter(([cid, p]) => cid && cid !== 'undefined' && p && !p.isDeleted).map(([cid, p]) => {
+        const realId = p.clientId || cid;
         let dayNumber = null;
         if (p.hasProgram && p.cycleStart) {
             const diffDays = Math.floor((now - Number(p.cycleStart)) / (24 * 60 * 60 * 1000)) + 1;
             dayNumber = Math.min(60, Math.max(1, diffDays));
         }
         return {
-            clientId: p.clientId,
+            clientId: realId,
             name: p.name || 'Без имени',
             gender: p.gender || '—',
             age: p.age || '—',
