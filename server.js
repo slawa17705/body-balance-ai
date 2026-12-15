@@ -1085,29 +1085,12 @@ app.post('/api/full-program', validateProgramRequest, async (req, res) => {
             return res.status(503).json({ success: false, error: 'Не удалось проверить лимит генераций. Повторите запрос позже.' });
         }
         if (!quotaReservation.allowed) {
-            let fallbackPlan = quotaReservation.savedPlan;
-            if (!fallbackPlan) {
-                try {
-                    const allCache = loadCache();
-                    const latestEntry = Object.values(allCache)
-                        .filter((e) => e?.plans?.trainer?.advice && e?.plans?.diet?.advice && e?.plans?.energy?.advice)
-                        .sort((a, b) => (b.plans.trainer.timestamp || 0) - (a.plans.trainer.timestamp || 0))[0];
-                    if (latestEntry) {
-                        fallbackPlan = {
-                            bmiData: calculateBMIAndObesity(req.body.userData.weight, req.body.userData.height),
-                            plans: {
-                                trainer: latestEntry.plans.trainer.advice,
-                                diet: latestEntry.plans.diet.advice,
-                                energy: latestEntry.plans.energy.advice
-                            }
-                        };
-                    }
-                } catch (e) {}
-            }
+            const fallbackPlan = quotaReservation.savedPlan;
             if (fallbackPlan) {
                 return res.json({ ...fallbackPlan, success: true, cached: true, quotaLimited: true, daysLeft: quotaReservation.daysLeft });
             }
             return res.status(429).json({
+
 
                 success: false,
                 error: 'Цикл на 60 дней уже активен. Повторная генерация будет доступна после завершения текущего периода.',
