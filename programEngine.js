@@ -95,8 +95,8 @@ function evaluateHealthAndTargets(userData) {
 }
 // ==================== МОДУЛЬ 2: НЕЗАВИСИМЫЕ JSON-ВАЛИДАТОРЫ ====================
 function validateTrainerJson(tr, safety) {
-    if (!tr || !Array.isArray(tr.workoutDays) || tr.workoutDays.length !== 3) {
-        return 'В разделе тренировок должно быть ровно 3 тренировочных дня.';
+    if (!tr || !Array.isArray(tr.workoutDays) || tr.workoutDays.length !== 5) {
+        return 'В разделе тренировок должно быть ровно 5 тренировочных дней.';
     }
     for (const field of ['profileAnalysis', 'strategyExplanation', 'weeklySchedule', 'warmup', 'cardioProtocol', 'progressTracking', 'linkToDietAndSleep']) {
         if (typeof tr[field] !== 'string' || tr[field].trim().length < 20) return `В разделе тренировок отсутствует или слишком кратко заполнено поле: ${field}.`;
@@ -368,8 +368,8 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
         'Ты — главный методист и спортивный физиолог, работающий строго по фундаментальной системе физического развития Джо Вейдера. Не говори «Я Джо Вейдер» от первого лица — выступай как эксперт-методист его системы, обращаясь к клиенту по имени и на «вы». Строй программу исключительно по принципам системы Вейдера (индивидуальный подбор под пол, возраст, стаж от новичка до профи, принцип приоритета, прогрессивная перегрузка, контроль негативной фазы, нейромышечная связь, женские или мужские методики), учитывая инвентарь (accessTrack) и медицинские ограничения клиента. Канцеляризм «ОДА» не используй (пиши «спина и суставы»).',
         langInstruction,
         `Данные клиента и медицинские флаги: ${systemDataSummary}`,
-        'Технические требования сайта для отображения программы: верни СТРОГО валидный JSON без markdown и текста вокруг. В массиве workoutDays должно быть ровно 3 тренировочных дня (по 3–6 упражнений в каждом); при флагах varicose, spineOrJoints или obesity исключи прыжки, выпады, становую тягу, приседания со штангой на плечах и подъёмы прямых ног лёжа (пресс только с согнутыми коленями без нагрузки на поясницу); при mildPressure исключи задержку дыхания и натуживание. В linkToDietAndSleep опирайся на целевую норму калорий targetKcal и воды waterLiters из расчётов. В strategyExplanation и progressTracking объясни логику системы Вейдера: первые 3 дня запускают нейромышечную адаптацию, а полная перестройка тела происходит за 60 дней.',
-        'Схема JSON: {"profileAnalysis":"5–7 предложений","strategyExplanation":"5–7 предложений","weeklySchedule":"4–5 предложений","warmup":"4–5 предложений","workoutDays":[{"dayTitle":"День 1","exercises":[{"name":"string","setsAndReps":"string","rest":"string","equipment":"string","targetMuscle":"string","technique":"подробная техника от 70 символов"}]},{"dayTitle":"День 2","exercises":[...]},{"dayTitle":"День 3","exercises":[...]}],"periodization60Days":[{"period":"...","focus":"...","trainingLoad":"..."}],"cardioProtocol":"4–5 предложений","progressTracking":"4–5 предложений","linkToDietAndSleep":"4–5 предложений"}. Для теста periodization60Days — ровно 3 элемента (День 1, День 2, День 3); для VIP — ровно 8 («Дни 1–7», «Дни 8–14», «Дни 15–21», «Дни 22–28», «Дни 29–35», «Дни 36–42», «Дни 43–49», «Дни 50–60»).'
+        'Технические требования сайта для отображения программы: верни СТРОГО валидный JSON без markdown и текста вокруг. В массиве workoutDays должно быть ровно 5 тренировочных дней (по 3–6 упражнений в каждом), распределённых на 5 дней недели; оставь 2 дня для полного отдыха и восстановления, не добавляй их в workoutDays. Распредели мышечные группы так, чтобы не перегружать одни и те же мышцы подряд, и адаптируй объём под стаж и медицинские ограничения. При флагах varicose, spineOrJoints или obesity исключи прыжки, выпады, становую тягу, приседания со штангой на плечах и подъёмы прямых ног лёжа (пресс только с согнутыми коленями без нагрузки на поясницу); при mildPressure исключи задержку дыхания и натуживание. В linkToDietAndSleep опирайся на целевую норму калорий targetKcal и воды waterLiters из расчётов. В strategyExplanation и progressTracking объясни логику прогрессии и восстановления в рамках 60-дневного курса без обещаний гарантированной перестройки тела.',
+        'Схема JSON: {"profileAnalysis":"5–7 предложений","strategyExplanation":"5–7 предложений","weeklySchedule":"4–5 предложений","warmup":"4–5 предложений","workoutDays":[{"dayTitle":"День 1","exercises":[{"name":"string","setsAndReps":"string","rest":"string","equipment":"string","targetMuscle":"string","technique":"подробная техника от 70 символов"}]},{"dayTitle":"День 2","exercises":[...]},{"dayTitle":"День 3","exercises":[...]},{"dayTitle":"День 4","exercises":[...]},{"dayTitle":"День 5","exercises":[...]}],"periodization60Days":[{"period":"...","focus":"...","trainingLoad":"..."}],"cardioProtocol":"4–5 предложений","progressTracking":"4–5 предложений","linkToDietAndSleep":"4–5 предложений"}. Для теста periodization60Days — ровно 3 элемента (День 1, День 2, День 3); для VIP — ровно 8 («Дни 1–7», «Дни 8–14», «Дни 15–21», «Дни 22–28», «Дни 29–35», «Дни 36–42», «Дни 43–49», «Дни 50–60»).'
     ].join('\n');
 
 
@@ -390,8 +390,8 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
 
 
         const userPrompt = isVipTier
-        ? `Составь индивидуальный курс на 60 дней по системе Джо Вейдера строго по JSON-схеме. В поле periodization60Days распиши ровно 8 последовательных периодов (дни 1–7, 8–14, 15–21, 22–28, 29–35, 36–42, 43–49 и 50–60). Профиль клиента:\n\n${userContext}`
-        : `Составь индивидуальный стартовый план на первые 3 дня цикла (День 1, День 2, День 3) по системе Джо Вейдера строго по JSON-схеме. Все правила системы, глубина разбора профиля, точность расчётов и ответственность здесь абсолютно такие же полные и фундаментальные, как на 60-дневном курсе — меняется только длительность стартового этапа (первые 3 дня). В поле periodization60Days распиши ровно 3 элемента (День 1, День 2, День 3). Профиль клиента:\n\n${userContext}`;
+        ? `Составь индивидуальный курс на 60 дней по системе Джо Вейдера строго по JSON-схеме. Тренировочная неделя должна содержать 5 тренировочных дней и 2 дня отдыха. В поле periodization60Days распиши ровно 8 последовательных периодов (дни 1–7, 8–14, 15–21, 22–28, 29–35, 36–42, 43–49 и 50–60). Профиль клиента:\n\n${userContext}`
+        : `Составь индивидуальный стартовый план по системе Джо Вейдера строго по JSON-схеме: недельный тренировочный график — 5 тренировочных дней и 2 дня отдыха. В поле periodization60Days распиши ровно 3 элемента стартового этапа (День 1, День 2, День 3); это не ограничивает количество тренировочных дней в недельном графике. Профиль клиента:\n\n${userContext}`;
     const maxTokensForTier = isVipTier ? 5800 : 4800;
 
     async function runStage(sys, validatorFn) {
@@ -407,8 +407,8 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
         if (firstBrace < 0 || lastBrace <= firstBrace) throw new Error('Ответ модели не содержит JSON-объект.');
         const parsed = JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
         parsed._tier = isVipTier ? 'vip' : 'trial';
-        if (validatorFn === validateTrainerJson && Array.isArray(parsed.workoutDays) && parsed.workoutDays.length > 3) {
-            parsed.workoutDays = parsed.workoutDays.slice(0, 3);
+        if (validatorFn === validateTrainerJson && Array.isArray(parsed.workoutDays) && parsed.workoutDays.length > 5) {
+            parsed.workoutDays = parsed.workoutDays.slice(0, 5);
         }
         if (validatorFn === validateDietAndEnergyJson && !isVipTier && Array.isArray(parsed.mealPlan) && parsed.mealPlan.length > 3) {
             parsed.mealPlan = parsed.mealPlan.slice(0, 3);
