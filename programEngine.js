@@ -134,6 +134,22 @@ function validateTrainerJson(tr, safety) {
             ? 'Тестовый план должен содержать ровно 3 стартовых дня (День 1, День 2, День 3).'
             : 'Периодизация VIP-программы должна содержать ровно 8 периодов на 60 дней.';
     }
+    const normalizedPeriodLabels = tr.periodization60Days.map((period) =>
+        String(period.period).toLowerCase().replace(/[–—−]/g, '-').replace(/\\s+/g, ' ').trim()
+    );
+    if (new Set(normalizedPeriodLabels).size !== expectedLen) {
+        return 'Периоды 60-дневного цикла не должны повторяться.';
+    }
+    if (!isTrial) {
+        const requiredRanges = [[1, 7], [8, 14], [15, 21], [22, 28], [29, 35], [36, 42], [43, 49], [50, 60]];
+        const coversRange = ([start, end]) => tr.periodization60Days.some((period) => {
+            const values = String(period.period).match(/\\d+/g)?.map(Number) || [];
+            return values.includes(start) && values.includes(end);
+        });
+        if (!requiredRanges.every(coversRange)) {
+            return 'Периодизация VIP-программы должна охватывать все дни 1–60, включая дни 57–60.';
+        }
+    }
     return null;
 }
 
