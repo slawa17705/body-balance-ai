@@ -1,14 +1,16 @@
 // ==================== НАСТРОЙКИ КЭШИРОВАНИЯ ====================
-const CACHE_NAME = 'fitness-ai-v13';
+const CACHE_NAME = 'fitness-ai-v12';
 const AUDIO_CACHE_NAME = 'fitness-ai-audio-v1';
 const STATIC_CACHE_URLS = [
+
+    '/',
+    '/index.html',
     '/style.css',
     '/responsive.css',
     '/manifest.json',
     '/favicon.ico',
     '/icon-512.png'
 ];
-
 
 // ==================== УСТАНОВКА ====================
 self.addEventListener('install', event => {
