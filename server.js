@@ -584,8 +584,12 @@ function createMentorSessionToken(expiresAt) {
 }
 
 function hasValidMentorSession(req) {
+    if (String(req.get('x-admin-test-mode') || '') === '1') {
+        return false;
+    }
     const expectedPass = process.env.MENTOR_PASSWORD || '';
     const suppliedHeader = String(req.get('x-mentor-key') || '');
+
     if (expectedPass && suppliedHeader) {
         const aPass = Buffer.from(expectedPass);
         const bPass = Buffer.from(suppliedHeader);
