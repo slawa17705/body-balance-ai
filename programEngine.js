@@ -419,7 +419,7 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
         let lastJsonError;
         for (let attempt = 1; attempt <= MAX_JSON_ATTEMPTS; attempt += 1) {
             const retryInstruction = attempt === 1 ? '' :
-                '\\n\\nПРЕДЫДУЩИЙ ОТВЕТ НЕ УДАЛОСЬ РАЗОБРАТЬ КАК JSON: ' +
+                '\n\nПРЕДЫДУЩИЙ ОТВЕТ НЕ УДАЛОСЬ РАЗОБРАТЬ КАК JSON: ' +
                 String(lastJsonError?.message || 'синтаксическая ошибка').slice(0, 300) +
                 '. Сгенерируй ответ заново целиком. Верни один полный, строго валидный JSON-объект; ' +
                 'не обрезай массивы, не добавляй Markdown и пояснения.';
@@ -428,9 +428,9 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
                 throw new Error('Модель вернула пустой ответ.');
             }
             const cleaned = raw.trim()
-                .replace(/^\\uFEFF/, '')
-                .replace(/^\\x60{3}(?:json)?\\s*/i, '')
-                .replace(/\\s*\\x60{3}$/, '');
+                .replace(/^\uFEFF/, '')
+                .replace(/^\x60{3}(?:json)?\s*/i, '')
+                .replace(/\s*\x60{3}$/, '');
             const firstBrace = cleaned.indexOf('{');
             const lastBrace = cleaned.lastIndexOf('}');
             try {
