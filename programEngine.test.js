@@ -168,23 +168,25 @@ test('normalizes six generated days to five and preserves the five-day limit', a
         }]
     });
     let trainerPrompt = '';
+    let trainerUserPrompt = '';
     const result = await generateValidatedProgram({
         userData: { ...validUser, goal: 'endurance' },
         userContext: 'Цель: Кардио и выносливость',
         langInstruction: 'Отвечай на русском языке.',
         disclaimer: '',
-        askJsonAI: async (systemPrompt) => {
+        askJsonAI: async (systemPrompt, userPrompt) => {
             if (systemPrompt.includes('главный методист и спортивный физиолог')) {
                 trainerPrompt = systemPrompt;
+                trainerUserPrompt = userPrompt;
                 return JSON.stringify(extraDayTrainer);
             }
             return JSON.stringify(dietFixture());
         }
     });
-    assert.match(trainerPrompt, /для ЛЮБОЙ цели пользователя/i);
+    assert.match(trainerPrompt, /индивидуальный подбор под пол, возраст, стаж/i);
     assert.match(trainerPrompt, /ровно 5 тренировочных дней/i);
     assert.match(trainerPrompt, /setsAndReps.*rest.*equipment.*targetMuscle.*technique/s);
-    assert.match(trainerPrompt, /Кардио и выносливость/);
+    assert.match(trainerUserPrompt, /Кардио и выносливость/);
     assert.match(result.plans.trainer, /День 2 \(Кардио\)/);
     assert.match(result.plans.trainer, /Ходьба в умеренном темпе/);
     assert.doesNotMatch(result.plans.trainer, /День 6 \(Кардио\)/);
@@ -288,7 +290,7 @@ test('propagates a transient AI transport failure without a second generation at
     assert.equal(trainerCalls, 1);
 });
 
-test('rejects a seven-entry menu that does not contain the seven weekdays', async () => {
+test('rejects a seven-entry VIP menu that does not contain the seven weekdays', async () => {
     const invalidDiet = dietFixture();
     invalidDiet.mealPlan.forEach((day, index) => { day.day = `День ${index + 1}`; });
     await assert.rejects(
@@ -297,8 +299,9 @@ test('rejects a seven-entry menu that does not contain the seven weekdays', asyn
             userContext: 'Тестовый профиль',
             langInstruction: 'Отвечай на русском языке.',
             disclaimer: '',
+            tier: 'vip',
             askJsonAI: async (systemPrompt) => systemPrompt.includes('главный методист и спортивный физиолог')
-                ? JSON.stringify(trainerFixture())
+                ? JSON.stringify(trainerFixture(8))
                 : JSON.stringify(invalidDiet)
         }),
         /каждый день недели ровно один раз/
