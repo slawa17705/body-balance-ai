@@ -1861,7 +1861,7 @@ app.post('/api/daily-feedback', async (req, res) => {
             success: true,
             reply,
             used: commit.used,
-            remaining: MAX_DAILY_FEEDBACKS - commit.used,
+            remaining: MAX_WEEKLY_FEEDBACK_DAYS - commit.used,
             todayUsed: commit.todayUsed,
             todayRemaining: commit.todayRemaining
         });
