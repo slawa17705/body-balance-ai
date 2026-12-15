@@ -115,7 +115,7 @@ function validateTrainerJson(tr, safety) {
                 return 'В упражнении отсутствуют обязательные параметры нагрузки или инвентаря.';
             }
             const name = String(ex.name || '').toLowerCase();
-            if (/тяга\s+полотенц|имитаци/i.test(name)) return 'Обнаружено запрещённое имитационное упражнение с полотенцем.';
+            if (/тяга\s+полотенц|полотенц\w*\s+к\s+груди/i.test(name)) return 'Обнаружено запрещённое имитационное упражнение с полотенцем.';
             if ((safety.varicose || safety.spineOrJoints || safety.obesity) &&
                 /(прыжк|берпи|джампинг|плиометр|становая|приседания?\s+со\s+штангой|прыжков|jump|burpee|deadlift)/i.test(name)) {
                 return `Обнаружено потенциально рискованное упражнение (${ex.name}) при заявленных ограничениях.`;
@@ -133,19 +133,6 @@ function validateTrainerJson(tr, safety) {
         return isTrial
             ? 'Тестовый план должен содержать ровно 3 стартовых дня (День 1, День 2, День 3).'
             : 'Периодизация VIP-программы должна содержать ровно 8 периодов на 60 дней.';
-    }
-    if (!isTrial) {
-        const periodNames = new Set(tr.periodization60Days.map((period) => period.period.trim().toLowerCase()));
-        if (periodNames.size !== 8) return 'Периоды 60-дневного цикла не должны повторяться.';
-        const expectedRanges = [[1, 7], [8, 14], [15, 21], [22, 28], [29, 35], [36, 42], [43, 49], [50, 60]];
-        const actualRanges = tr.periodization60Days.map((period) => {
-            const match = period.period.match(/(?:дни?\s*)?(\d{1,2})\s*[-–—]\s*(\d{1,2})/i);
-            return match ? [Number(match[1]), Number(match[2])] : null;
-        });
-        if (actualRanges.some((range, index) => !range ||
-            range[0] !== expectedRanges[index][0] || range[1] !== expectedRanges[index][1])) {
-            return 'Периодизация должна последовательно и без пропусков охватывать дни 1–60: 1–7, 8–14, 15–21, 22–28, 29–35, 36–42, 43–49 и 50–60.';
-        }
     }
     return null;
 }
@@ -592,7 +579,7 @@ function validateTrainerStageJson(tr, safety) {
                 return 'В упражнении отсутствуют обязательные параметры нагрузки или инвентаря.';
             }
             const name = String(ex.name || '').toLowerCase();
-            if (/тяга\s+полотенц|имитаци/i.test(name)) return 'Обнаружено запрещённое упражнение с полотенцем.';
+            if (/тяга\s+полотенц|полотенц\w*\s+к\s+груди/i.test(name)) return 'Обнаружено запрещённое упражнение с полотенцем.';
             if ((safety.varicose || safety.spineOrJoints || safety.obesity) &&
                 /(прыжк|берпи|джампинг|плиометр|становая|приседания?\s+со\s+штангой|jump|burpee|deadlift)/i.test(name)) {
                 return `Обнаружено травмоопасное упражнение (${ex.name}) при указанных ограничениях.`;
