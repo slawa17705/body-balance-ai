@@ -375,8 +375,8 @@
             .join('');
         const contextHtml = context
             ? `<div style="margin:8px 0 12px;padding:10px;border:1px solid rgba(56,189,248,.35);border-radius:10px;background:rgba(2,132,199,.08);">
-                <strong>Контекст программы • день ${Number(context.dayNumber) || Number(chat.dayNumber) || 1}/60</strong>
-                <div style="font-size:12px;margin-top:5px;">Отметки: фитнес — ${contextCheckin.training ? 'выполнено' : 'не отмечено'}; питание — ${contextCheckin.nutrition ? 'отмечено' : 'не отмечено'}; сон — ${contextCheckin.sleep ? 'отмечено' : 'не отмечено'}.</div>
+                <strong>Контекст программы • день ${Number(context.dayNumber) || Number(chat.dayNumber) || 1}/60 • неделя ${Number(context.weekNumber) || 1}</strong>
+                <div style="font-size:12px;margin-top:5px;">${esc(context.trainingDayLabel || '')} • отметки: фитнес — ${contextCheckin.training ? 'выполнено' : 'не отмечено'}; питание — ${contextCheckin.nutrition ? 'отмечено' : 'не отмечено'}; сон — ${contextCheckin.sleep ? 'отмечено' : 'не отмечено'}.</div>
                 ${planDetails}
             </div>`
             : '';
