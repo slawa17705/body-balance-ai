@@ -126,7 +126,7 @@ test('full-program API rejects malformed AI JSON without persisting a partial pr
             const isTrainer = systemPrompt.includes('элитный личный тренер');
             const isDiet = systemPrompt.includes('консультант по питанию');
             const isEnergy = systemPrompt.includes('консультант по режиму дня');
-            const isFeedback = systemPrompt.includes('ЗАДАЧА ЕЖЕДНЕВНОГО РАЗБОРА');
+            const isFeedback = systemPrompt.includes('Ты — строгий, внимательный и профессиональный персональный наставник');
             const isCheckin = systemPrompt.includes('Проанализируй дисциплину выполнения плана за 5 дней');
             if (isFullTrainer) aiCalls.fullTrainer++;
             if (isFullDiet) aiCalls.fullDiet++;
