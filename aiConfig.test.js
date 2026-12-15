@@ -7,8 +7,8 @@ const { resolveAIConfig } = require('./aiConfig');
 test('uses ProxyAPI endpoint and configured model defaults', () => {
     assert.deepEqual(resolveAIConfig({ PROXY_API_KEY: 'test-key' }), {
         endpoint: 'https://api.proxyapi.ru/v1/chat/completions',
-        model: 'deepseek-chat',
-        quoteModel: 'deepseek-chat'
+        model: 'deepseek-v3.2',
+        quoteModel: 'deepseek-v3.2'
     });
 });
 
@@ -18,12 +18,12 @@ test('does not switch providers when an unrelated OpenRouter key is present', ()
         OPENROUTER_API_KEY: 'unused-key'
     }), {
         endpoint: 'https://api.proxyapi.ru/v1/chat/completions',
-        model: 'deepseek-chat',
-        quoteModel: 'deepseek-chat'
+        model: 'deepseek-v3.2',
+        quoteModel: 'deepseek-v3.2'
     });
 });
 
-test('keeps DeepSeek as the primary model even when AI_MODEL is overridden', () => {
+test('keeps the configured DeepSeek model even when model overrides are provided', () => {
     assert.deepEqual(resolveAIConfig({
         PROXY_API_KEY: 'test-key',
         AI_ENDPOINT: 'https://api.proxyapi.ru/v1/chat/completions',
@@ -31,7 +31,7 @@ test('keeps DeepSeek as the primary model even when AI_MODEL is overridden', () 
         QUOTE_MODEL: 'custom-quote-model'
     }), {
         endpoint: 'https://api.proxyapi.ru/v1/chat/completions',
-        model: 'deepseek-chat',
-        quoteModel: 'custom-quote-model'
+        model: 'deepseek-v3.2',
+        quoteModel: 'deepseek-v3.2'
     });
 });
