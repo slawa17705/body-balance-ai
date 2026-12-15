@@ -71,8 +71,9 @@ function dietFixture() {
     };
 }
 
-test('rejects minors and invalid anthropometric values', () => {
-    assert.equal(evaluateHealthAndTargets({ ...validUser, age: 17 }).ok, false);
+test('rejects profiles below the supported age and invalid anthropometric values', () => {
+    assert.equal(evaluateHealthAndTargets({ ...validUser, age: 15 }).ok, false);
+    assert.equal(evaluateHealthAndTargets({ ...validUser, age: 16 }).ok, true);
     assert.equal(evaluateHealthAndTargets({ ...validUser, weight: 0 }).ok, false);
 });
 
