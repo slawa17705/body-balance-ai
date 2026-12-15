@@ -194,7 +194,7 @@ test('normalizes six generated days to five and preserves the five-day limit', a
 });
 
 test('rejects duplicated periods in the 60-day training cycle', async () => {
-    const duplicatedTrainer = trainerFixture();
+    const duplicatedTrainer = trainerFixture(8);
     duplicatedTrainer.periodization60Days[1].period = duplicatedTrainer.periodization60Days[0].period;
     await assert.rejects(
         generateValidatedProgram({
@@ -202,6 +202,7 @@ test('rejects duplicated periods in the 60-day training cycle', async () => {
             userContext: 'Тестовый профиль',
             langInstruction: 'Отвечай на русском языке.',
             disclaimer: '',
+            tier: 'vip',
             askJsonAI: async (systemPrompt) => systemPrompt.includes('главный методист и спортивный физиолог')
                 ? JSON.stringify(duplicatedTrainer)
                 : JSON.stringify(dietFixture())
@@ -234,7 +235,7 @@ test('rejects a numeric calorie reduction for an underweight profile', async () 
 });
 
 test('rejects a 60-day periodization that omits days 57 to 60', async () => {
-    const incompleteTrainer = trainerFixture();
+    const incompleteTrainer = trainerFixture(8);
     incompleteTrainer.periodization60Days[7].period = 'Неделя 8';
     await assert.rejects(
         generateValidatedProgram({
@@ -242,6 +243,7 @@ test('rejects a 60-day periodization that omits days 57 to 60', async () => {
             userContext: 'Тестовый профиль',
             langInstruction: 'Отвечай на русском языке.',
             disclaimer: '',
+            tier: 'vip',
             askJsonAI: async (systemPrompt) => systemPrompt.includes('главный методист и спортивный физиолог')
                 ? JSON.stringify(incompleteTrainer)
                 : JSON.stringify(dietFixture())
@@ -250,38 +252,9 @@ test('rejects a 60-day periodization that omits days 57 to 60', async () => {
     );
 });
 
-test('generates three validated sections and retries malformed JSON', async () => {
-    const trainer = trainerFixture();
-    const diet = dietFixture();
+test('rejects malformed trainer JSON without producing partial sections', async () => {
     let trainerCalls = 0;
-    const capturedUserPrompts = [];
-    const result = await generateValidatedProgram({
-        userData: validUser,
-        userContext: 'Тестовый профиль',
-        langInstruction: 'Отвечай на русском языке.',
-        disclaimer: '\n\nДисклеймер.',
-        askJsonAI: async (systemPrompt, userPrompt) => {
-            capturedUserPrompts.push(userPrompt);
-            if (systemPrompt.includes('главный методист и спортивный физиолог')) {
-                trainerCalls += 1;
-                return trainerCalls === 1 ? 'не JSON' : JSON.stringify(trainer);
-            }
-            return JSON.stringify(diet);
-        }
-    });
-    assert.equal(trainerCalls, 2);
-    assert.ok(capturedUserPrompts.some((prompt) => prompt.includes('ИСПРАВЬ ОШИБКУ ПРЕДЫДУЩЕЙ ПОПЫТКИ')));
-    assert.equal(typeof result.plans.trainer, 'string');
-    assert.equal(typeof result.plans.diet, 'string');
-    assert.equal(typeof result.plans.energy, 'string');
-    assert.ok(result.calculations.targetKcal > 0);
-});
-
-test('retries a transient AI transport failure before validating the generated program', async () => {
-    const trainer = trainerFixture();
-    const diet = dietFixture();
-    let trainerCalls = 0;
-    const result = await generateValidatedProgram({
+    await assert.rejects(generateValidatedProgram({
         userData: validUser,
         userContext: 'Тестовый профиль',
         langInstruction: 'Отвечай на русском языке.',
@@ -289,16 +262,30 @@ test('retries a transient AI transport failure before validating the generated p
         askJsonAI: async (systemPrompt) => {
             if (systemPrompt.includes('главный методист и спортивный физиолог')) {
                 trainerCalls += 1;
-                if (trainerCalls === 1) throw new Error('temporary upstream failure');
-                return JSON.stringify(trainer);
+                return 'не JSON';
             }
-            return JSON.stringify(diet);
+            return JSON.stringify(dietFixture());
         }
-    });
-    assert.equal(trainerCalls, 2);
-    assert.equal(typeof result.plans.trainer, 'string');
-    assert.equal(typeof result.plans.diet, 'string');
-    assert.equal(typeof result.plans.energy, 'string');
+    }), /Ответ модели не содержит JSON-объект/);
+    assert.equal(trainerCalls, 1);
+});
+
+test('propagates a transient AI transport failure without a second generation attempt', async () => {
+    let trainerCalls = 0;
+    await assert.rejects(generateValidatedProgram({
+        userData: validUser,
+        userContext: 'Тестовый профиль',
+        langInstruction: 'Отвечай на русском языке.',
+        disclaimer: '',
+        askJsonAI: async (systemPrompt) => {
+            if (systemPrompt.includes('главный методист и спортивный физиолог')) {
+                trainerCalls += 1;
+                throw new Error('temporary upstream failure');
+            }
+            return JSON.stringify(dietFixture());
+        }
+    }), /temporary upstream failure/);
+    assert.equal(trainerCalls, 1);
 });
 
 test('rejects a seven-entry menu that does not contain the seven weekdays', async () => {
