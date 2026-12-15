@@ -26,7 +26,7 @@ function trainerFixture() {
                 technique: 'Сохраняйте устойчивое положение корпуса и выполняйте движение плавно, без рывков и задержки дыхания.'
             }))
         })),
-        periodization60Days: Array.from({ length: 8 }, (_, i) => ({
+        periodization60Days: Array.from({ length: 3 }, (_, i) => ({
             period: ['Дни 1–7', 'Дни 8–14', 'Дни 15–21', 'Дни 22–28', 'Дни 29–35', 'Дни 36–42', 'Дни 43–49', 'Дни 50–60'][i],
             focus: 'Освоение техники и постепенная адаптация.',
             trainingLoad: 'Умеренная нагрузка с запасом повторений.'
@@ -109,7 +109,7 @@ async function waitForHealth(url, child) {
     throw new Error('Application health endpoint did not become ready: ' + (lastError?.message || 'timeout'));
 }
 
-test('full-program API retries malformed AI JSON and never persists a partial program', async () => {
+test('full-program API rejects malformed AI JSON without persisting a partial program', async () => {
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'body-balance-api-'));
     const appPort = await getFreePort();
     let malformedTrainer = true;
@@ -121,8 +121,8 @@ test('full-program API retries malformed AI JSON and never persists a partial pr
         req.on('end', () => {
             const request = JSON.parse(body);
             const systemPrompt = request.messages?.[0]?.content || '';
-            const isFullTrainer = systemPrompt.includes('персональный тренер');
-            const isFullDiet = systemPrompt.includes('специалист по доказательному питанию');
+            const isFullTrainer = systemPrompt.includes('главный методист и спортивный физиолог');
+            const isFullDiet = systemPrompt.includes('главный методист по спортивному питанию и восстановлению');
             const isTrainer = systemPrompt.includes('элитный личный тренер');
             const isDiet = systemPrompt.includes('консультант по питанию');
             const isEnergy = systemPrompt.includes('консультант по режиму дня');
