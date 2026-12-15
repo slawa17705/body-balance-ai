@@ -4992,7 +4992,9 @@ if (shouldInvalidatePlanCache) {
                         const perm = await Notification.requestPermission();
                         if (perm !== 'granted') return;
 
+                        await navigator.serviceWorker.register('/' + 'sw.js');
                         const reg = await navigator.serviceWorker.ready;
+
                         const keyRes = await fetch('/api/' + 'vapid-public-key');
                         const keyData = await keyRes.json();
                         if (!keyData.publicKey) return;
