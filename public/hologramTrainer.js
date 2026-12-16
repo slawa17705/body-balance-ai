@@ -439,50 +439,62 @@
         if (p.kneeBack && p.ankleBack) {
             ctx.save();
             ctx.globalAlpha = 0.42;
-            drawAnatomicalLimb(ctx, p.hip, p.kneeBack, 7.5, 8.2, 4.6, -1, false, isGold, pulse);
-            drawAnatomicalLimb(ctx, p.kneeBack, p.ankleBack, 4.5, 5.4, 2.6, 1, false, isGold, pulse);
+            drawMuscleCapsule(ctx, p.hip, p.kneeBack, 7.5, 4.6, false, isGold, pulse);
+            drawMuscleCapsule(ctx, p.kneeBack, p.ankleBack, 4.5, 2.6, false, isGold, pulse);
             ctx.restore();
         }
 
-        // Дальняя рука (лёгкий объёмный контур плеча)
+        // Дальняя рука
         ctx.save();
         ctx.globalAlpha = 0.35;
-        drawAnatomicalLimb(ctx, { x: p.shoulder.x - 2, y: p.shoulder.y }, { x: p.elbow.x - 3, y: p.elbow.y }, 5.0, 5.4, 3.5, -1, false, isGold, pulse);
+        drawMuscleCapsule(ctx, { x: p.shoulder.x - 2, y: p.shoulder.y }, { x: p.elbow.x - 3, y: p.elbow.y }, 5.0, 3.5, false, isGold, pulse);
         ctx.restore();
 
-        // Анатомический торс (широкая грудь/спина -> узкая талия -> таз)
+        // Торс
         const torsoHot = p.hotSeg === 'torso' || p.hotSeg === 'glute' || p.hotSeg === 'core_thigh';
         const thighHot = p.hotSeg === 'thigh' || p.hotSeg === 'glute' || p.hotSeg === 'core_thigh';
 
         if (p.spineMid) {
-            drawAnatomicalLimb(ctx, p.shoulder, p.spineMid, 9.8, 10.6, 7.2, -1, p.hotSeg === 'torso', isGold, pulse);
-            drawAnatomicalLimb(ctx, p.spineMid, p.hip, 7.2, 7.6, 8.2, 1, torsoHot, isGold, pulse);
+            drawMuscleCapsule(ctx, p.shoulder, p.spineMid, 9.8, 7.2, p.hotSeg === 'torso', isGold, pulse);
+            drawMuscleCapsule(ctx, p.spineMid, p.hip, 7.2, 8.2, torsoHot, isGold, pulse);
         } else {
-            drawAnatomicalLimb(ctx, p.shoulder, p.hip, 10.2, 9.2, 8.2, -1, torsoHot, isGold, pulse);
+            drawMuscleCapsule(ctx, p.shoulder, p.hip, 10.2, 8.2, torsoHot, isGold, pulse);
         }
 
-        // Бедро (ягодица + квадрицепс/бицепс бедра)
-        drawAnatomicalLimb(ctx, p.hip, p.knee, 8.4, 8.8, 4.8, -1, thighHot, isGold, pulse);
+        // Бедро
+        drawMuscleCapsule(ctx, p.hip, p.knee, 8.4, 4.8, thighHot, isGold, pulse);
 
-        // Голень (икроножная мышца + сужение к щиколотке)
-        drawAnatomicalLimb(ctx, p.knee, p.ankle, 4.7, 5.8, 2.6, 1, p.hotSeg === 'calf', isGold, pulse);
+        // Голень
+        drawMuscleCapsule(ctx, p.knee, p.ankle, 4.7, 2.6, p.hotSeg === 'calf', isGold, pulse);
         // Стопа
         if (p.toe) {
-            drawAnatomicalLimb(ctx, p.ankle, p.toe, 2.7, 2.5, 1.6, 0, p.hotSeg === 'calf', isGold, pulse);
+            drawMuscleCapsule(ctx, p.ankle, p.toe, 2.7, 1.6, p.hotSeg === 'calf', isGold, pulse);
         }
 
-        // Плечо (дельтовидная + бицепс/трицепс)
-        drawAnatomicalLimb(ctx, p.shoulder, p.elbow, 5.4, 5.8, 3.6, -1, p.hotSeg === 'arm', isGold, pulse);
+        // Плечо
+        drawMuscleCapsule(ctx, p.shoulder, p.elbow, 5.4, 3.6, p.hotSeg === 'arm', isGold, pulse);
         // Предплечье + кисть
-        drawAnatomicalLimb(ctx, p.elbow, p.wrist, 3.6, 4.1, 2.1, -1, p.hotSeg === 'arm', isGold, pulse);
+        drawMuscleCapsule(ctx, p.elbow, p.wrist, 3.6, 2.1, p.hotSeg === 'arm', isGold, pulse);
         const handTip = {
             x: p.wrist.x + (p.wrist.x - p.elbow.x) * 0.24,
             y: p.wrist.y + (p.wrist.y - p.elbow.y) * 0.24
         };
-        drawAnatomicalLimb(ctx, p.wrist, handTip, 2.2, 2.4, 1.3, 0, p.hotSeg === 'arm', isGold, pulse);
+        drawMuscleCapsule(ctx, p.wrist, handTip, 2.2, 1.3, p.hotSeg === 'arm', isGold, pulse);
 
         // Голова и шея
-        drawAnatomicalHead(ctx, p.head, p.shoulder, isGold);
+        drawMuscleCapsule(ctx, p.shoulder, p.head, 4.0, 3.0, false, isGold, pulse);
+        if (p.head) {
+            ctx.save();
+            ctx.fillStyle = isGold ? 'rgba(253, 230, 138, 0.28)' : 'rgba(125, 211, 252, 0.28)';
+            ctx.strokeStyle = primary;
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.arc(p.head.x, p.head.y, 6.8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+        }
+
 
         // Аккуратные световые маркеры основных суставов
         const joints = [p.shoulder, p.hip, p.knee, p.ankle, p.elbow, p.wrist];
