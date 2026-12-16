@@ -178,8 +178,10 @@
 
     function collectMixamoBones(model) {
         const map = {};
-        model.traverse((obj) => {
-            if (!obj.isBone) return;
+        const seen = new Set();
+        const addBone = (obj) => {
+            if (!obj || !obj.isBone || seen.has(obj)) return;
+            seen.add(obj);
             obj.matrixAutoUpdate = true;
             const clean = String(obj.name || '').replace(/^mixamorig\d*/i, '').replace(/_\d+$/, '');
             if (!clean) return;
@@ -190,6 +192,12 @@
                 by: obj.rotation.y,
                 bz: obj.rotation.z
             });
+        };
+        model.traverse((obj) => {
+            addBone(obj);
+            if (obj.isSkinnedMesh && obj.skeleton && Array.isArray(obj.skeleton.bones)) {
+                obj.skeleton.bones.forEach(addBone);
+            }
         });
         return map;
     }
@@ -202,17 +210,19 @@
             for (let i = 0; i < list.length; i++) {
                 const it = list[i];
                 it.bone.rotation.set(it.bx + dx, it.by + dy, it.bz + dz);
+                it.bone.updateMatrix();
             }
         };
 
-        // Сброс всех костей в исходную позу + опускаем руки из Т-стойки вдоль корпуса
+        // Сброс всех костей в исходную позу + опускаем руки из Т-стойки вниз (ось X в локальных координатах Mixamo)
         Object.keys(bones).forEach((k) => addRot(k, 0, 0, 0));
         model.position.y = 0;
         model.rotation.set(0, 0, 0);
-        addRot('LeftArm', 0, 0, 1.25);
-        addRot('RightArm', 0, 0, -1.25);
-        addRot('LeftForeArm', 0, 0, 0.15);
-        addRot('RightForeArm', 0, 0, -0.15);
+        addRot('LeftArm', 1.15, 0, 0.25);
+        addRot('RightArm', 1.15, 0, -0.25);
+        addRot('LeftForeArm', 0.2, 0, 0);
+        addRot('RightForeArm', 0.2, 0, 0);
+
 // ==================== ЧАСТЬ 2.2: ДВИЖЕНИЯ УПРАЖНЕНИЙ ====================
         if (clipName === 'squat') {
             model.position.y = -0.42 * s;
