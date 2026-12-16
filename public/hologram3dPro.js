@@ -306,6 +306,10 @@
             const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.65);
             rimLight.position.set(-2.5, 2.0, -2.2);
             scene.add(rimLight);
+            // Неоновая платформа пола на уровне y = 0, чтобы атлет чётко стоял на опоре
+            const floorGrid = new THREE.GridHelper(2.2, 12, 0x38bdf8, 0x1e293b);
+            floorGrid.position.y = 0.002;
+            scene.add(floorGrid);
 
             const camera = new THREE.PerspectiveCamera(36, 420 / 280, 0.05, 50);
             sharedEngine = {
