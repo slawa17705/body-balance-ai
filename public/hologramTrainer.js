@@ -249,14 +249,14 @@
             });
 
             if (clipName === 'squat') {
-                if (B.Hips) B.Hips.obj.position.y = B.Hips.pos.y - p * 42;
-                setR('Spine', p * 0.35, 0, 0);
-                setR('LeftUpLeg', -p * 1.15, 0, 0);
-                setR('RightUpLeg', -p * 1.15, 0, 0);
-                setR('LeftLeg', p * 1.35, 0, 0);
-                setR('RightLeg', p * 1.35, 0, 0);
-                setR('LeftArm', -p * 1.1, 0, -1.15 + p * 0.8);
-                setR('RightArm', -p * 1.1, 0, 1.15 - p * 0.8);
+                if (B.Hips) B.Hips.obj.position.y = B.Hips.pos.y - p * 44;
+                setR('Spine', p * 0.38, 0, 0);
+                setR('LeftUpLeg', -p * 1.22, 0, 0);
+                setR('RightUpLeg', -p * 1.22, 0, 0);
+                setR('LeftLeg', -p * 1.42, 0, 0);
+                setR('RightLeg', -p * 1.42, 0, 0);
+                setR('LeftArm', -p * 1.15, 0, -1.15 + p * 0.85);
+                setR('RightArm', -p * 1.15, 0, 1.15 - p * 0.85);
             } else if (clipName === 'pushup' || clipName === 'plank') {
                 const bend = clipName === 'pushup' ? p : 0;
                 if (B.Hips) {
@@ -271,9 +271,9 @@
             } else if (clipName === 'lunge') {
                 if (B.Hips) B.Hips.obj.position.y = B.Hips.pos.y - p * 34;
                 setR('LeftUpLeg', -p * 1.05, 0, 0);
-                setR('LeftLeg', p * 1.15, 0, 0);
+                setR('LeftLeg', -p * 1.15, 0, 0);
                 setR('RightUpLeg', p * 0.72, 0, 0);
-                setR('RightLeg', p * 1.1, 0, 0);
+                setR('RightLeg', -p * 1.1, 0, 0);
                 setR('LeftArm', 0, 0, -1.1);
                 setR('RightArm', 0, 0, 1.1);
             } else if (clipName === 'bridge' || clipName === 'crunch') {
@@ -287,16 +287,17 @@
                 setR('Spine1', curl * 0.8, 0, 0);
                 setR('LeftUpLeg', -1.2 + lift, 0, 0);
                 setR('RightUpLeg', -1.2 + lift, 0, 0);
-                setR('LeftLeg', 1.55, 0, 0);
-                setR('RightLeg', 1.55, 0, 0);
+                setR('LeftLeg', -1.55, 0, 0);
+                setR('RightLeg', -1.55, 0, 0);
                 setR('LeftArm', -0.4, 0, -1.25);
                 setR('RightArm', -0.4, 0, 1.25);
             } else if (clipName === 'row') {
                 setR('Spine', 0.55, 0, 0);
                 setR('LeftUpLeg', -0.25, 0, 0);
                 setR('RightUpLeg', -0.25, 0, 0);
-                setR('LeftLeg', 0.35, 0, 0);
-                setR('RightLeg', 0.35, 0, 0);
+                setR('LeftLeg', -0.35, 0, 0);
+                setR('RightLeg', -0.35, 0, 0);
+
                 setR('LeftArm', -0.9 + p * 1.35, 0, -1.05);
                 setR('RightArm', -0.9 + p * 1.35, 0, 1.05);
                 setR('LeftForeArm', 0, 0, -p * 1.2);
