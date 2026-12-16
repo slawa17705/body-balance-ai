@@ -3458,17 +3458,6 @@ app.post('/api/admin-reset', (req, res) => {
     res.json({ success: true });
 });
 
-app.get('/health', (req, res) => {
-    res.send('OK');
-});
-
-app.use((req, res) => {
-    if (req.path.startsWith('/api/')) {
-        return res.status(404).json({ success: false, error: 'Маршрут не найден' });
-    }
-    res.status(404).sendFile(path.join(__dirname, 'public', '404.html'));
-});
-
 const vendorCache = {};
 const VENDOR_SOURCES = {
     'three.min.js': [
@@ -3481,7 +3470,6 @@ const VENDOR_SOURCES = {
         ['https:/', 'cdn.jsdelivr.net', 'npm', 'three@0.128.0', 'examples', 'js', 'loaders', 'GLTFLoader.js'].join('/')
     ]
 };
-
 
 app.get('/vendor/:file', async (req, res) => {
     const file = String(req.params.file || '');
@@ -3503,6 +3491,18 @@ app.get('/vendor/:file', async (req, res) => {
     }
     return res.status(502).send('// vendor load failed');
 });
+
+app.get('/health', (req, res) => {
+    res.send('OK');
+});
+
+app.use((req, res) => {
+    if (req.path.startsWith('/api/')) {
+        return res.status(404).json({ success: false, error: 'Маршрут не найден' });
+    }
+    res.status(404).sendFile(path.join(__dirname, 'public', '404.html'));
+});
+
 
 
 
