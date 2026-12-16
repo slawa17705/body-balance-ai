@@ -1,25 +1,34 @@
+// ==================== ЧАСТЬ 1: ИНИЦИАЛИЗАЦИЯ И СТИЛИ ГОЛОГРАММЫ ====================
 (function () {
     'use strict';
 
-    const STYLE_ID = 'bt-hologram-3d-styles';
-    function injectStyles() {
+    function pt(x, y) {
+        return { x: x, y: y };
+    }
+
+    function lerp(a, b, k) {
+        return a + (b - a) * k;
+    }
+
+    const STYLE_ID = 'bt-hologram-styles';
+    function injectHologramStyles() {
         if (document.getElementById(STYLE_ID)) return;
-        const st = document.createElement('style');
-        st.id = STYLE_ID;
-        st.textContent =
+        const style = document.createElement('style');
+        style.id = STYLE_ID;
+        style.textContent =
             '.bt-holo-card {' +
             '  position: relative;' +
             '  margin: 10px 0 12px 0;' +
             '  border-radius: 14px;' +
             '  overflow: hidden;' +
-            '  background: radial-gradient(circle at 50% 45%, rgba(14, 165, 233, 0.22) 0%, rgba(2, 8, 23, 0.96) 82%);' +
+            '  background: radial-gradient(circle at 50% 45%, rgba(14, 165, 233, 0.2) 0%, rgba(2, 8, 23, 0.96) 82%);' +
             '  border: 1px solid rgba(56, 189, 248, 0.45);' +
-            '  box-shadow: inset 0 0 28px rgba(14, 165, 233, 0.22), 0 6px 18px rgba(0, 0, 0, 0.48);' +
+            '  box-shadow: inset 0 0 28px rgba(14, 165, 233, 0.2), 0 6px 18px rgba(0, 0, 0, 0.48);' +
             '}' +
             'body.theme-royal-gold .bt-holo-card {' +
             '  background: radial-gradient(circle at 50% 45%, rgba(245, 158, 11, 0.22) 0%, rgba(28, 10, 4, 0.96) 82%);' +
             '  border: 1px solid rgba(253, 230, 138, 0.5);' +
-            '  box-shadow: inset 0 0 28px rgba(245, 158, 11, 0.24), 0 6px 18px rgba(0, 0, 0, 0.48);' +
+            '  box-shadow: inset 0 0 28px rgba(245, 158, 11, 0.22), 0 6px 18px rgba(0, 0, 0, 0.48);' +
             '}' +
             '.bt-holo-tv-btn {' +
             '  background: rgba(255, 255, 255, 0.14) !important;' +
@@ -32,14 +41,20 @@
             '  cursor: pointer;' +
             '  white-space: nowrap;' +
             '}' +
-            '.bt-holo-stage {' +
+            '.bt-holo-canvas {' +
+            '  display: block;' +
             '  width: 100%;' +
-            '  height: 210px;' +
-            '  display: flex;' +
-            '  align-items: center;' +
-            '  justify-content: center;' +
-            '  color: rgba(255, 255, 255, 0.72);' +
-            '  font-size: 12px;' +
+            '  height: 175px;' +
+            '}' +
+            '.bt-holo-phase {' +
+            '  padding: 5px 10px 7px;' +
+            '  text-align: center;' +
+            '  font-size: 11.5px;' +
+            '  font-weight: 700;' +
+            '  letter-spacing: 0.3px;' +
+            '  color: rgba(255, 255, 255, 0.92);' +
+            '  background: rgba(0, 0, 0, 0.22);' +
+            '  border-top: 1px solid rgba(255, 255, 255, 0.09);' +
             '}' +
             '#bt-holo-tv-overlay {' +
             '  position: fixed;' +
@@ -55,390 +70,455 @@
             'body.theme-royal-gold #bt-holo-tv-overlay {' +
             '  background: #1c0802;' +
             '}';
-        document.head.appendChild(st);
+        document.head.appendChild(style);
     }
 
-    let threePromise = null;
-    function ensureThreeLoaded() {
-        if (window.THREE && window.THREE.GLTFLoader) return Promise.resolve(window.THREE);
-        if (threePromise) return threePromise;
-
-        const loadScript = (src) => new Promise((resolve, reject) => {
-            const s = document.createElement('script');
-            s.src = src;
-            s.onload = resolve;
-            s.onerror = reject;
-            document.head.appendChild(s);
-        });
-
-        threePromise = loadScript('/vendor/three.min.js')
-            .then(() => loadScript('/vendor/GLTFLoader.js'))
-            .then(() => window.THREE);
-        return threePromise;
-    }
-
-     function createHologramMaterial(THREE, isGold, hotZoneVec) {
-        const rimColor = isGold ? new THREE.Color(0xffe082) : new THREE.Color(0x38bdf8);
-        const coreColor = isGold ? new THREE.Color(0x3b1d04) : new THREE.Color(0x041e3a);
-        const hotColor = new THREE.Color(0xff1e38);
-
-        const vertexShader =
-            '#include <common>\n' +
-            '#include <skinning_pars_vertex>\n' +
-            'varying vec3 vNormalW;\n' +
-            'varying vec3 vViewDirW;\n' +
-            'varying vec3 vNormPos;\n' +
-            'void main() {\n' +
-            '  #include <beginnormal_vertex>\n' +
-            '  #include <skinbase_vertex>\n' +
-            '  #include <skinnormal_vertex>\n' +
-            '  #include <begin_vertex>\n' +
-            '  #include <skinning_vertex>\n' +
-            '  vec4 worldPos = modelMatrix * vec4(transformed, 1.0);\n' +
-            '  vNormPos = worldPos.xyz;\n' +
-            '  vNormalW = normalize(mat3(modelMatrix) * objectNormal);\n' +
-            '  vViewDirW = normalize(cameraPosition - worldPos.xyz);\n' +
-            '  gl_Position = projectionMatrix * viewMatrix * worldPos;\n' +
-            '}';
-
-        const fragmentShader =
-            'uniform vec3 uRimColor;\n' +
-            'uniform vec3 uCoreColor;\n' +
-            'uniform vec3 uHotColor;\n' +
-            'uniform vec3 uHotCenter;\n' +
-            'uniform float uHotRadius;\n' +
-            'uniform float uPulse;\n' +
-            'varying vec3 vNormalW;\n' +
-            'varying vec3 vViewDirW;\n' +
-            'varying vec3 vNormPos;\n' +
-            'void main() {\n' +
-            '  float ndotv = abs(dot(normalize(vNormalW), normalize(vViewDirW)));\n' +
-            '  float fresnel = pow(1.0 - ndotv, 2.2);\n' +
-            '  vec3 baseCol = mix(uCoreColor, uRimColor, fresnel * 1.3);\n' +
-            '  float dist = distance(vNormPos, uHotCenter);\n' +
-            '  float heat = smoothstep(uHotRadius, 0.0, dist) * (0.55 + 0.45 * uPulse);\n' +
-            '  vec3 finalCol = mix(baseCol, uHotColor, clamp(heat, 0.0, 0.92));\n' +
-            '  float alpha = clamp(0.26 + fresnel * 0.72 + heat * 0.45, 0.24, 0.96);\n' +
-            '  gl_FragColor = vec4(finalCol, alpha);\n' +
-            '}';
-
-        return new THREE.ShaderMaterial({
-            uniforms: {
-                uRimColor: { value: rimColor },
-                uCoreColor: { value: coreColor },
-                uHotColor: { value: hotColor },
-                uHotCenter: { value: hotZoneVec },
-                uHotRadius: { value: 0.36 },
-                uPulse: { value: 0.5 }
-            },
-            vertexShader: vertexShader,
-            fragmentShader: fragmentShader,
-            transparent: true,
-            depthWrite: false,
-            blending: THREE.AdditiveBlending
-
-        });
-    }
-
-
-    function getExerciseConfig(THREE, titleText) {
+// ==================== ЧАСТЬ 2: РАСПОЗНАВАНИЕ ТИПА УПРАЖНЕНИЯ ====================
+    function detectExercisePattern(titleText) {
         const t = String(titleText || '').toLowerCase();
-        if (/подъ[её]м.*ног|ножниц|велосипед/i.test(t)) return { clip: 'legraise', hot: new THREE.Vector3(0, 0.88, 0.08) };
-        if (/бег|прыж|джампинг|берпи|скакалк|шаг/i.test(t)) return { clip: 'run', hot: new THREE.Vector3(0, 0.55, 0) };
-        if (/наклон|румынск|становая|гиперэкстенз|доброе утро/i.test(t)) return { clip: 'hinge', hot: new THREE.Vector3(0, 0.92, -0.1) };
-        if (/мостик|ягодичн.*мост/i.test(t)) return { clip: 'bridge', hot: new THREE.Vector3(0, 0.88, -0.08) };
-        if (/выпад|зашагиван/i.test(t)) return { clip: 'lunge', hot: new THREE.Vector3(0.08, 0.65, 0.05) };
-        if (/планк/i.test(t)) return { clip: 'plank', hot: new THREE.Vector3(0, 1.08, 0.08) };
-        if (/отжиман/i.test(t)) return { clip: 'pushup', hot: new THREE.Vector3(0, 1.28, 0.1) };
-        if (/присед/i.test(t)) return { clip: 'squat', hot: new THREE.Vector3(0, 0.62, 0.04) };
-        if (/скручиван|пресс/i.test(t)) return { clip: 'crunch', hot: new THREE.Vector3(0, 1.05, 0.1) };
-        if (/тяг|подтягиван|сведен.*лопат|супермен/i.test(t)) return { clip: 'row', hot: new THREE.Vector3(0, 1.25, -0.08) };
-        if (/жим|разведен|махи|бицепс|трицепс|рук|плеч/i.test(t)) return { clip: 'press', hot: new THREE.Vector3(0.22, 1.32, 0) };
-        if (/носк|икр/i.test(t)) return { clip: 'calf', hot: new THREE.Vector3(0, 0.28, -0.04) };
-        return { clip: 'idle', hot: new THREE.Vector3(0, 0.72, 0) };
+        if (/мостик|ягодичн.*мост/i.test(t)) return 'bridge';
+        if (/выпад|зашагиван/i.test(t)) return 'lunge';
+        if (/планк/i.test(t)) return 'plank';
+        if (/отжиман.*стен/i.test(t)) return 'wall_pushup';
+        if (/обратн.*отжиман|отжиман.*стул|брусь/i.test(t)) return 'dip';
+        if (/отжиман/i.test(t)) return 'pushup';
+        if (/присед/i.test(t)) return 'squat';
+        if (/наклон|румынск|станов|доброе утро/i.test(t)) return 'hinge';
+        if (/скручиван|велосипед|пресс|подъём ног|подъем ног/i.test(t)) return 'crunch';
+        if (/супермен|лодочк|гиперэкстенз/i.test(t)) return 'superman';
+        if (/кошк.*коров/i.test(t)) return 'cat_cow';
+        if (/тяг|подтягиван|сведен.*лопат/i.test(t)) return 'row';
+        if (/жим|разведен|махи.*сторон|подъём.*рук|подъем.*рук|сгибан.*рук|бицепс|трицепс/i.test(t)) return 'press';
+        if (/носк|икр/i.test(t)) return 'calf';
+        if (/мах.*ног|отведен.*ног/i.test(t)) return 'leg_raise';
+        return 'cardio';
     }
 
-    let activeRenderers = [];
-    const gltfCache = {};
-
-    function clear3DScenes() {
-        activeRenderers.forEach((item) => {
-            if (item.rafId) cancelAnimationFrame(item.rafId);
-            if (item.renderer) {
-                try { item.renderer.dispose(); } catch (e) {}
-            }
-        });
-        activeRenderers = [];
+    function getPhaseLabel(pattern, isEffort) {
+        if (pattern === 'plank') return 'Удержание корпуса · Ровное глубокое дыхание';
+        if (pattern === 'cat_cow') return isEffort ? 'Выдох · Округление спины вверх' : 'Вдох · Прогиб и раскрытие груди';
+        if (pattern === 'cardio') return isEffort ? 'Выдох · Активный подъём колена' : 'Вдох · Смена опоры';
+        return isEffort ? 'Выдох · Рабочее усилие мышц' : 'Вдох · Плавный возврат в исходное';
     }
 
-    function loadGltfOnce(THREE, url) {
-        if (gltfCache[url]) return gltfCache[url];
-        gltfCache[url] = new Promise((resolve, reject) => {
-            new THREE.GLTFLoader().load(url, resolve, undefined, (err) => {
-                delete gltfCache[url];
-                reject(err);
-            });
-        });
-        return gltfCache[url];
-    }
-
-    function cloneSkinned(THREE, source) {
-        const clone = source.clone(true);
-        const srcMeshes = [];
-        const dstMeshes = [];
-        const dstBones = {};
-        source.traverse((n) => { if (n.isSkinnedMesh) srcMeshes.push(n); });
-        clone.traverse((n) => {
-            if (n.isSkinnedMesh) dstMeshes.push(n);
-            if (n.isBone) dstBones[n.name] = n;
-        });
-        for (let i = 0; i < srcMeshes.length; i++) {
-            const sm = srcMeshes[i];
-            const dm = dstMeshes[i];
-            if (!dm || !sm.skeleton) continue;
-            const bones = sm.skeleton.bones.map((b) => dstBones[b.name] || b);
-            dm.bind(new THREE.Skeleton(bones, sm.skeleton.boneInverses), dm.matrixWorld);
+// ==================== ЧАСТЬ 3: БИОМЕХАНИКА И МЫШЕЧНЫЕ ЗОНЫ ====================
+    function getPoseGroupA(pattern, s) {
+        if (pattern === 'squat') {
+            return {
+                head: pt(100, lerp(25, 55, s)),
+                shoulder: pt(100, lerp(41, 69, s)),
+                hip: pt(lerp(100, 80, s), lerp(76, 98, s)),
+                knee: pt(lerp(102, 118, s), lerp(102, 98, s)),
+                ankle: pt(100, 126),
+                toe: pt(110, 126),
+                elbow: pt(lerp(104, 122, s), lerp(61, 67, s)),
+                wrist: pt(lerp(106, 138, s), lerp(77, 65, s)),
+                hotSeg: 'thigh'
+            };
         }
-        return clone;
+        if (pattern === 'hinge') {
+            return {
+                head: pt(lerp(100, 138, s), lerp(25, 58, s)),
+                shoulder: pt(lerp(100, 124, s), lerp(41, 66, s)),
+                hip: pt(lerp(100, 84, s), lerp(76, 79, s)),
+                knee: pt(lerp(101, 95, s), 102),
+                ankle: pt(100, 126),
+                toe: pt(110, 126),
+                elbow: pt(lerp(103, 124, s), lerp(61, 86, s)),
+                wrist: pt(lerp(105, 124, s), lerp(77, 105, s)),
+                hotSeg: 'glute'
+            };
+        }
+        if (pattern === 'lunge') {
+            return {
+                head: pt(100, lerp(25, 47, s)),
+                shoulder: pt(100, lerp(41, 63, s)),
+                hip: pt(100, lerp(76, 96, s)),
+                knee: pt(lerp(116, 128, s), lerp(102, 96, s)),
+                ankle: pt(126, 126),
+                toe: pt(136, 126),
+                kneeBack: pt(lerp(84, 76, s), lerp(102, 120, s)),
+                ankleBack: pt(68, 126),
+                elbow: pt(96, lerp(61, 81, s)),
+                wrist: pt(102, lerp(77, 95, s)),
+                hotSeg: 'thigh'
+            };
+        }
+        if (pattern === 'bridge') {
+            return {
+                head: pt(42, 118),
+                shoulder: pt(64, 118),
+                hip: pt(106, lerp(118, 86, s)),
+                knee: pt(142, lerp(88, 86, s)),
+                ankle: pt(158, 126),
+                toe: pt(168, 126),
+                elbow: pt(82, 122),
+                wrist: pt(104, 124),
+                hotSeg: 'glute'
+            };
+        }
+        if (pattern === 'plank') {
+            return {
+                head: pt(154, lerp(86, 84, s)),
+                shoulder: pt(138, 90),
+                elbow: pt(138, 122),
+                wrist: pt(156, 124),
+                hip: pt(94, lerp(94, 91, s)),
+                knee: pt(62, 108),
+                ankle: pt(34, 124),
+                hotSeg: 'torso'
+            };
+        }
+        if (pattern === 'wall_pushup') {
+            return {
+                head: pt(lerp(112, 134, s), lerp(28, 34, s)),
+                shoulder: pt(lerp(110, 132, s), lerp(44, 50, s)),
+                hip: pt(lerp(102, 116, s), lerp(78, 82, s)),
+                knee: pt(lerp(98, 106, s), 102),
+                ankle: pt(94, 126),
+                toe: pt(104, 126),
+                elbow: pt(lerp(126, 130, s), lerp(48, 60, s)),
+                wrist: pt(146, 50),
+                wallX: 148,
+                hotSeg: 'arm'
+            };
+        }
+        if (pattern === 'pushup') {
+            return {
+                head: pt(154, lerp(78, 102, s)),
+                shoulder: pt(138, lerp(82, 106, s)),
+                elbow: pt(132, lerp(102, 98, s)),
+                wrist: pt(140, 124),
+                hip: pt(94, lerp(94, 110, s)),
+                knee: pt(62, lerp(108, 116, s)),
+                ankle: pt(34, 124),
+                hotSeg: 'arm'
+            };
+        }
+        if (pattern === 'dip') {
+            return {
+                head: pt(112, lerp(52, 72, s)),
+                shoulder: pt(110, lerp(68, 88, s)),
+                elbow: pt(92, lerp(78, 76, s)),
+                wrist: pt(96, 96),
+                hip: pt(118, lerp(96, 114, s)),
+                knee: pt(148, lerp(96, 110, s)),
+                ankle: pt(164, 126),
+                bench: { x: 74, y: 96, w: 28, h: 30 },
+                hotSeg: 'arm'
+            };
+        }
+        return null;
+    }
+    function getPoseAtPhase(pattern, phase) {
+        const s = Math.sin(phase * Math.PI);
+        const groupA = getPoseGroupA(pattern, s);
+        if (groupA) return groupA;
+
+        if (pattern === 'crunch') {
+            return {
+                head: pt(lerp(46, 78, s), lerp(114, 86, s)),
+                shoulder: pt(lerp(66, 90, s), lerp(116, 96, s)),
+                elbow: pt(lerp(56, 86, s), lerp(102, 82, s)),
+                wrist: pt(lerp(48, 80, s), lerp(108, 82, s)),
+                hip: pt(106, 118),
+                knee: pt(138, 88),
+                ankle: pt(156, 126),
+                toe: pt(166, 126),
+                hotSeg: 'torso'
+            };
+        }
+        if (pattern === 'superman') {
+            return {
+                head: pt(152, lerp(114, 94, s)),
+                shoulder: pt(134, lerp(118, 102, s)),
+                elbow: pt(154, lerp(118, 96, s)),
+                wrist: pt(172, lerp(118, 90, s)),
+                hip: pt(96, 120),
+                knee: pt(62, lerp(120, 106, s)),
+                ankle: pt(34, lerp(120, 94, s)),
+                hotSeg: 'torso'
+            };
+        }
+        if (pattern === 'cat_cow') {
+            return {
+                head: pt(146, lerp(78, 96, s)),
+                shoulder: pt(128, 84),
+                elbow: pt(128, 104),
+                wrist: pt(128, 124),
+                hip: pt(74, 84),
+                knee: pt(74, 124),
+                ankle: pt(52, 124),
+                spineMid: pt(101, lerp(92, 66, s)),
+                hotSeg: 'torso'
+            };
+        }
+        if (pattern === 'row') {
+            return {
+                head: pt(136, 46),
+                shoulder: pt(118, 56),
+                elbow: pt(lerp(116, 104, s), lerp(88, 52, s)),
+                wrist: pt(lerp(116, 112, s), lerp(108, 70, s)),
+                hip: pt(82, 74),
+                knee: pt(86, 102),
+                ankle: pt(84, 126),
+                toe: pt(94, 126),
+                hotSeg: 'torso'
+            };
+        }
+        if (pattern === 'press') {
+            return {
+                head: pt(100, 26),
+                shoulder: pt(100, 44),
+                elbow: pt(lerp(122, 114, s), lerp(56, 28, s)),
+                wrist: pt(lerp(126, 110, s), lerp(42, 12, s)),
+                hip: pt(100, 78),
+                knee: pt(100, 104),
+                ankle: pt(100, 126),
+                toe: pt(110, 126),
+                hotSeg: 'arm'
+            };
+        }
+        if (pattern === 'calf') {
+            return {
+                head: pt(100, lerp(26, 18, s)),
+                shoulder: pt(100, lerp(42, 34, s)),
+                hip: pt(100, lerp(76, 68, s)),
+                knee: pt(100, lerp(102, 94, s)),
+                ankle: pt(100, lerp(124, 114, s)),
+                toe: pt(110, 126),
+                elbow: pt(106, lerp(62, 54, s)),
+                wrist: pt(114, lerp(78, 70, s)),
+                hotSeg: 'calf'
+            };
+        }
+        if (pattern === 'leg_raise') {
+            return {
+                head: pt(46, 114),
+                shoulder: pt(66, 116),
+                elbow: pt(58, 122),
+                wrist: pt(76, 122),
+                hip: pt(104, 116),
+                knee: pt(134, lerp(116, 94, s)),
+                ankle: pt(164, lerp(116, 72, s)),
+                hotSeg: 'thigh'
+            };
+        }
+        return {
+            head: pt(100, lerp(26, 22, s)),
+            shoulder: pt(100, lerp(42, 38, s)),
+            hip: pt(100, 76),
+            knee: pt(lerp(100, 124, s), lerp(102, 76, s)),
+            ankle: pt(lerp(100, 122, s), lerp(126, 98, s)),
+            elbow: pt(lerp(94, 116, s), lerp(60, 52, s)),
+            wrist: pt(lerp(104, 128, s), lerp(74, 44, s)),
+            hotSeg: 'thigh'
+        };
     }
 
-    function buildRigAnimator(model, clipName) {
-        const allBones = [];
-        model.traverse((o) => {
-            if (o.isBone) {
-                allBones.push({
-                    obj: o,
-                    name: String(o.name || ''),
-                    rot: o.rotation.clone(),
-                    pos: o.position.clone()
-                });
-            }
-        });
+// ==================== ЧАСТЬ 4: РЕНТГЕН-ОТРИСОВКА МЫШЦ И СКЕЛЕТА ====================
+    function drawMuscleCapsule(ctx, a, b, rStart, rEnd, isHot, isGold, pulse) {
+        if (!a || !b) return;
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const len = Math.hypot(dx, dy);
+        if (len < 1) return;
 
-        const findB = (suffix) => {
-            const rx = new RegExp(suffix + '$', 'i');
-            return allBones.find((b) => rx.test(b.name)) || null;
-        };
+        const angle = Math.atan2(dy, dx);
+        const hotBoost = isHot ? (1 + pulse * 0.22) : 1;
+        const r1 = rStart * hotBoost;
+        const r2 = rEnd * hotBoost;
 
-        const B = {
-            Hips: findB('Hips'),
-            Spine: findB('Spine'),
-            Spine1: findB('Spine1'),
-            Head: findB('Head'),
-            LeftUpLeg: findB('LeftUpLeg'),
-            RightUpLeg: findB('RightUpLeg'),
-            LeftLeg: findB('LeftLeg'),
-            RightLeg: findB('RightLeg'),
-            LeftFoot: findB('LeftFoot'),
-            RightFoot: findB('RightFoot'),
-            LeftArm: findB('LeftArm'),
-            RightArm: findB('RightArm'),
-            LeftForeArm: findB('LeftForeArm'),
-            RightForeArm: findB('RightForeArm')
-        };
+        ctx.save();
+        ctx.translate(a.x, a.y);
+        ctx.rotate(angle);
 
-        const setR = (key, x, y, z) => {
-            const item = B[key];
-            if (!item) return;
-            item.obj.rotation.set(item.rot.x + (x || 0), item.rot.y + (y || 0), item.rot.z + (z || 0));
-        };
+        ctx.beginPath();
+        ctx.arc(0, 0, r1, Math.PI * 0.5, Math.PI * 1.5);
+        ctx.lineTo(len, -r2);
+        ctx.arc(len, 0, r2, -Math.PI * 0.5, Math.PI * 0.5);
+        ctx.closePath();
 
-        return (t) => {
-            const p = 0.5 - 0.5 * Math.cos(t * 2.4);
-            const sw = Math.sin(t * 2.4);
-
-            allBones.forEach((b) => {
-                b.obj.rotation.copy(b.rot);
-                b.obj.position.copy(b.pos);
-            });
-
-            if (clipName === 'squat') {
-                if (B.Hips) B.Hips.obj.position.y = B.Hips.pos.y - p * 68;
-                setR('Spine', p * 0.44, 0, 0);
-                setR('LeftUpLeg', -p * 1.52, 0, 0);
-                setR('RightUpLeg', -p * 1.52, 0, 0);
-                setR('LeftLeg', -p * 1.75, 0, 0);
-                setR('RightLeg', -p * 1.75, 0, 0);
-                setR('LeftFoot', -p * 0.24, 0, 0);
-                setR('RightFoot', -p * 0.24, 0, 0);
-                setR('LeftArm', -p * 1.48, 0, 1.22 - p * 1.1);
-                setR('RightArm', -p * 1.48, 0, -1.22 + p * 1.1);
-            } else if (clipName === 'legraise') {
-                if (B.Hips) {
-                    B.Hips.obj.rotation.x = B.Hips.rot.x - 1.54;
-                    B.Hips.obj.position.y = B.Hips.pos.y - 82;
-                }
-                setR('LeftUpLeg', -p * 1.42, 0, 0);
-                setR('RightUpLeg', -p * 1.42, 0, 0);
-                setR('LeftLeg', -0.12, 0, 0);
-                setR('RightLeg', -0.12, 0, 0);
-                setR('LeftArm', 0, 0, 1.28);
-                setR('RightArm', 0, 0, -1.28);
-            } else if (clipName === 'run') {
-                const f = Math.sin(t * 7.5);
-                const lift = Math.abs(f);
-                if (B.Hips) B.Hips.obj.position.y = B.Hips.pos.y + lift * 8;
-                setR('Spine', 0.14, -f * 0.15, 0);
-                setR('LeftUpLeg', -Math.max(0, f) * 1.15 + Math.max(0, -f) * 0.45, 0, 0);
-                setR('RightUpLeg', -Math.max(0, -f) * 1.15 + Math.max(0, f) * 0.45, 0, 0);
-                setR('LeftLeg', -Math.max(0, f) * 1.35 - 0.25, 0, 0);
-                setR('RightLeg', -Math.max(0, -f) * 1.35 - 0.25, 0, 0);
-                setR('LeftArm', f * 0.85, 0, 1.15);
-                setR('RightArm', -f * 0.85, 0, -1.15);
-                setR('LeftForeArm', 0, 0, 1.1);
-                setR('RightForeArm', 0, 0, -1.1);
-            } else if (clipName === 'hinge') {
-                if (B.Hips) B.Hips.obj.position.z = B.Hips.pos.z - p * 18;
-                setR('Spine', p * 1.15, 0, 0);
-                setR('Spine1', p * 0.35, 0, 0);
-                setR('LeftUpLeg', -p * 0.32, 0, 0);
-                setR('RightUpLeg', -p * 0.32, 0, 0);
-                setR('LeftLeg', -p * 0.35, 0, 0);
-                setR('RightLeg', -p * 0.35, 0, 0);
-                setR('LeftArm', -p * 1.25, 0, 1.2);
-                setR('RightArm', -p * 1.25, 0, -1.2);
-            } else if (clipName === 'pushup' || clipName === 'plank') {
-
-
-                const bend = clipName === 'pushup' ? p : 0;
-                if (B.Hips) {
-                    B.Hips.obj.rotation.x = B.Hips.rot.x + 1.48;
-                    B.Hips.obj.position.y = B.Hips.pos.y - 68 - bend * 22;
-                }
-                setR('Head', -0.65, 0, 0);
-                setR('LeftArm', -1.25 + bend * 0.55, 0, -0.35 - bend * 0.55);
-                setR('RightArm', -1.25 + bend * 0.55, 0, 0.35 + bend * 0.55);
-                setR('LeftForeArm', 0, 0, -0.25 - bend * 1.15);
-                setR('RightForeArm', 0, 0, 0.25 + bend * 1.15);
-            } else if (clipName === 'lunge') {
-                if (B.Hips) B.Hips.obj.position.y = B.Hips.pos.y - p * 34;
-                setR('LeftUpLeg', -p * 1.05, 0, 0);
-                setR('LeftLeg', -p * 1.15, 0, 0);
-                setR('RightUpLeg', p * 0.72, 0, 0);
-                setR('RightLeg', -p * 1.1, 0, 0);
-                setR('LeftArm', 0, 0, -1.1);
-                setR('RightArm', 0, 0, 1.1);
-            } else if (clipName === 'bridge' || clipName === 'crunch') {
-                const lift = clipName === 'bridge' ? p * 0.55 : 0;
-                const curl = clipName === 'crunch' ? p * 0.75 : 0;
-                if (B.Hips) {
-                    B.Hips.obj.rotation.x = B.Hips.rot.x - 1.52 - lift;
-                    B.Hips.obj.position.y = B.Hips.pos.y - 78 + lift * 28;
-                }
-                setR('Spine', curl, 0, 0);
-                setR('Spine1', curl * 0.8, 0, 0);
-                setR('LeftUpLeg', -1.2 + lift, 0, 0);
-                setR('RightUpLeg', -1.2 + lift, 0, 0);
-                setR('LeftLeg', -1.55, 0, 0);
-                setR('RightLeg', -1.55, 0, 0);
-                setR('LeftArm', -0.4, 0, -1.25);
-                setR('RightArm', -0.4, 0, 1.25);
-            } else if (clipName === 'row') {
-                setR('Spine', 0.55, 0, 0);
-                setR('LeftUpLeg', -0.25, 0, 0);
-                setR('RightUpLeg', -0.25, 0, 0);
-                setR('LeftLeg', -0.35, 0, 0);
-                setR('RightLeg', -0.35, 0, 0);
-
-                setR('LeftArm', -0.9 + p * 1.35, 0, -1.05);
-                setR('RightArm', -0.9 + p * 1.35, 0, 1.05);
-                setR('LeftForeArm', 0, 0, -p * 1.2);
-                setR('RightForeArm', 0, 0, p * 1.2);
-            } else if (clipName === 'press') {
-                setR('LeftArm', -0.2, 0, -0.35 - p * 1.95);
-                setR('RightArm', -0.2, 0, 0.35 + p * 1.95);
-                setR('LeftForeArm', 0, 0, -1.35 + p * 1.15);
-                setR('RightForeArm', 0, 0, 1.35 - p * 1.15);
-            } else if (clipName === 'calf') {
-                if (B.Hips) B.Hips.obj.position.y = B.Hips.pos.y + p * 9;
-                setR('LeftFoot', p * 0.45, 0, 0);
-                setR('RightFoot', p * 0.45, 0, 0);
-                setR('LeftArm', 0, 0, -1.15);
-                setR('RightArm', 0, 0, 1.15);
+        if (isHot) {
+            const grad = ctx.createLinearGradient(0, -r1, 0, r1);
+            grad.addColorStop(0, 'rgba(255, 160, 175, 0.96)');
+            grad.addColorStop(0.5, 'rgba(255, 30, 56, 0.86)');
+            grad.addColorStop(1, 'rgba(185, 16, 42, 0.95)');
+            ctx.fillStyle = grad;
+            ctx.shadowColor = '#ff1e38';
+            ctx.shadowBlur = 14;
+            ctx.fill();
+            ctx.strokeStyle = '#ffd6dc';
+            ctx.lineWidth = 1.1;
+            ctx.stroke();
+        } else {
+            const bodyGrad = ctx.createLinearGradient(0, -r1, 0, r1);
+            if (isGold) {
+                bodyGrad.addColorStop(0, 'rgba(253, 230, 138, 0.34)');
+                bodyGrad.addColorStop(0.5, 'rgba(245, 158, 11, 0.14)');
+                bodyGrad.addColorStop(1, 'rgba(253, 230, 138, 0.34)');
             } else {
-                setR('Spine', 0.04 * p, 0.08 * sw, 0);
-                setR('LeftArm', 0.12 * sw, 0, -1.15);
-                setR('RightArm', -0.12 * sw, 0, 1.15);
+                bodyGrad.addColorStop(0, 'rgba(125, 211, 252, 0.34)');
+                bodyGrad.addColorStop(0.5, 'rgba(14, 165, 233, 0.14)');
+                bodyGrad.addColorStop(1, 'rgba(125, 211, 252, 0.34)');
             }
-        };
-    }
-
-
-    async function mount3DHologram(stageEl, titleOnly) {
-        let THREE;
-        try {
-            THREE = await ensureThreeLoaded();
-        } catch (err) {
-            stageEl.textContent = 'Ошибка загрузки 3D-движка';
-            return;
+            ctx.fillStyle = bodyGrad;
+            ctx.fill();
+            ctx.strokeStyle = isGold ? 'rgba(253, 230, 138, 0.78)' : 'rgba(125, 211, 252, 0.78)';
+            ctx.lineWidth = 0.95;
+            ctx.stroke();
         }
 
-        const isGold = document.body.classList.contains('theme-royal-gold');
-        const modelUrl = isGold ? '/models/female.glb' : '/models/male.glb';
-        const cfg = getExerciseConfig(THREE, titleOnly);
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = isHot ? 'rgba(255,255,255,0.65)' : 'rgba(255,255,255,0.28)';
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(len, 0);
+        ctx.stroke();
+        ctx.restore();
+    }
+    function drawHologramFrame(canvas, pattern, phase, isGold, nowMs) {
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        const w = canvas.width;
+        const h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
 
-        const width = stageEl.clientWidth || 300;
-        const height = stageEl.clientHeight || 210;
+        ctx.save();
+        ctx.scale(w / 200, h / 140);
 
-        const scene = new THREE.Scene();
-        const camera = new THREE.PerspectiveCamera(36, width / height, 0.05, 50);
-        camera.position.set(1.25, 1.0, 2.7);
-        camera.lookAt(0, 0.78, 0);
+        const primary = isGold ? '#fde68a' : '#7dd3fc';
+        const pulse = Math.sin(phase * Math.PI);
 
-        const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true });
-        renderer.setPixelRatio(1);
-        renderer.setSize(width, height);
-
-        stageEl.innerHTML = '';
-        stageEl.appendChild(renderer.domElement);
-
-        const holoMat = createHologramMaterial(THREE, isGold, cfg.hot);
-        const state = { renderer: renderer, rafId: null };
-        activeRenderers.push(state);
-
-        try {
-            const gltf = await loadGltfOnce(THREE, modelUrl);
-            if (!document.body.contains(stageEl)) return;
-
-            const model = cloneSkinned(THREE, gltf.scene);
-            const box = new THREE.Box3().setFromObject(model);
-            const size = new THREE.Vector3();
-            const center = new THREE.Vector3();
-            box.getSize(size);
-            box.getCenter(center);
-            if (size.y > 0) {
-                const scale = 1.75 / size.y;
-                model.scale.setScalar(scale);
-                model.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
-            }
-
-            model.traverse((child) => {
-                if (child.isMesh) {
-                    child.material = holoMat;
-                    child.frustumCulled = false;
-                }
-            });
-            scene.add(model);
-
-            const stepRig = buildRigAnimator(model, cfg.clip);
-            const startTime = performance.now();
-
-            function animate() {
-                if (!document.body.contains(stageEl)) return;
-                const t = (performance.now() - startTime) * 0.001;
-                stepRig(t);
-                holoMat.uniforms.uPulse.value = 0.5 + 0.5 * Math.sin(t * 4.5);
-                renderer.render(scene, camera);
-                state.rafId = requestAnimationFrame(animate);
-            }
-            animate();
-        } catch (err) {
-            stageEl.textContent = 'Не удалось открыть ' + modelUrl;
+        ctx.strokeStyle = isGold ? 'rgba(253, 230, 138, 0.11)' : 'rgba(125, 211, 252, 0.11)';
+        ctx.lineWidth = 0.6;
+        for (let gx = 16; gx <= 184; gx += 16) {
+            ctx.beginPath();
+            ctx.moveTo(gx, 8);
+            ctx.lineTo(gx, 132);
+            ctx.stroke();
         }
+        for (let gy = 16; gy <= 128; gy += 16) {
+            ctx.beginPath();
+            ctx.moveTo(12, gy);
+            ctx.lineTo(188, gy);
+            ctx.stroke();
+        }
+
+        ctx.strokeStyle = isGold ? 'rgba(253, 230, 138, 0.55)' : 'rgba(56, 189, 248, 0.55)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(14, 128);
+        ctx.lineTo(186, 128);
+        ctx.stroke();
+
+        const p = getPoseAtPhase(pattern, phase);
+
+        if (p.wallX) {
+            ctx.strokeStyle = primary;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(p.wallX, 14);
+            ctx.lineTo(p.wallX, 128);
+            ctx.stroke();
+        }
+        if (p.bench) {
+            ctx.fillStyle = isGold ? 'rgba(253,230,138,0.14)' : 'rgba(125,211,252,0.14)';
+            ctx.strokeStyle = primary;
+            ctx.lineWidth = 1.3;
+            ctx.fillRect(p.bench.x, p.bench.y, p.bench.w, p.bench.h);
+            ctx.strokeRect(p.bench.x, p.bench.y, p.bench.w, p.bench.h);
+        }
+
+        if (p.kneeBack && p.ankleBack) {
+            ctx.save();
+            ctx.globalAlpha = 0.42;
+            drawMuscleCapsule(ctx, p.hip, p.kneeBack, 6.5, 4.5, false, isGold, pulse);
+            drawMuscleCapsule(ctx, p.kneeBack, p.ankleBack, 4.5, 2.8, false, isGold, pulse);
+            ctx.restore();
+        }
+
+        if (p.spineMid) {
+            drawMuscleCapsule(ctx, p.shoulder, p.spineMid, 8.2, 7.2, p.hotSeg === 'torso', isGold, pulse);
+            drawMuscleCapsule(ctx, p.spineMid, p.hip, 7.2, 6.5, p.hotSeg === 'torso', isGold, pulse);
+        } else {
+            drawMuscleCapsule(ctx, p.shoulder, p.hip, 8.8, 6.6, p.hotSeg === 'torso' || p.hotSeg === 'glute', isGold, pulse);
+        }
+
+        drawMuscleCapsule(ctx, p.hip, p.knee, 7.4, 4.8, p.hotSeg === 'thigh' || p.hotSeg === 'glute', isGold, pulse);
+        drawMuscleCapsule(ctx, p.knee, p.ankle, 4.8, 2.8, p.hotSeg === 'calf', isGold, pulse);
+        if (p.toe) drawMuscleCapsule(ctx, p.ankle, p.toe, 2.6, 1.8, p.hotSeg === 'calf', isGold, pulse);
+
+        drawMuscleCapsule(ctx, p.shoulder, p.elbow, 4.9, 3.6, p.hotSeg === 'arm', isGold, pulse);
+        drawMuscleCapsule(ctx, p.elbow, p.wrist, 3.5, 2.3, p.hotSeg === 'arm', isGold, pulse);
+        drawMuscleCapsule(ctx, p.head, p.shoulder, 3.1, 4.0, false, isGold, pulse);
+
+        ctx.fillStyle = isGold ? 'rgba(253, 230, 138, 0.26)' : 'rgba(125, 211, 252, 0.26)';
+        ctx.strokeStyle = primary;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(p.head.x, p.head.y - 6, 7.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        const joints = [p.shoulder, p.hip, p.knee, p.ankle, p.elbow, p.wrist];
+        joints.forEach((jPt) => {
+            if (!jPt) return;
+            ctx.fillStyle = primary;
+            ctx.beginPath();
+            ctx.arc(jPt.x, jPt.y, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(jPt.x, jPt.y, 1.2, 0, Math.PI * 2);
+            ctx.fill();
+        });
+
+        const scanY = 12 + ((nowMs * 0.045) % 116);
+        const scanGrad = ctx.createLinearGradient(0, scanY - 6, 0, scanY + 2);
+        scanGrad.addColorStop(0, 'rgba(56, 189, 248, 0)');
+        scanGrad.addColorStop(1, isGold ? 'rgba(253, 230, 138, 0.25)' : 'rgba(56, 189, 248, 0.25)');
+        ctx.fillStyle = scanGrad;
+        ctx.fillRect(14, scanY - 6, 172, 8);
+
+        ctx.restore();
     }
 
+    let activeAnimations = [];
+    function clearAnimations() {
+        activeAnimations.forEach((st) => {
+            if (st && st.rafId) cancelAnimationFrame(st.rafId);
+        });
+        activeAnimations = [];
+    }
 
-    function openTvFullscreen(exTitle, exDetails) {
+    function startCanvasLoop(canvas, pattern, phaseEl) {
+        const startTs = performance.now();
+        const cycleMs = 3400;
+        const st = { rafId: null };
+        activeAnimations.push(st);
+
+        function step(now) {
+            if (!document.body.contains(canvas)) return;
+            const t = ((now - startTs) % cycleMs) / cycleMs;
+            const isEffort = t >= 0.5;
+            const raw = isEffort ? (1 - (t - 0.5) * 2) : (t * 2);
+            const phase = 0.5 - 0.5 * Math.cos(raw * Math.PI);
+
+            if (phaseEl) {
+                const label = getPhaseLabel(pattern, isEffort);
+                if (phaseEl.textContent !== label) phaseEl.textContent = label;
+            }
+
+            const isGold = document.body.classList.contains('theme-royal-gold');
+            drawHologramFrame(canvas, pattern, phase, isGold, now);
+            st.rafId = requestAnimationFrame(step);
+        }
+        st.rafId = requestAnimationFrame(step);
+    }
+
+    function openTvFullscreen(exTitle, exDetails, pattern) {
         const old = document.getElementById('bt-holo-tv-overlay');
         if (old) old.remove();
 
@@ -465,28 +545,34 @@
         const bodyBox = document.createElement('div');
         bodyBox.style.cssText = 'flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;padding-top:10px;';
 
-        const tvStage = document.createElement('div');
-        tvStage.className = 'bt-holo-stage';
-        tvStage.style.cssText = 'width:100%;height:54vh;border-radius:16px;border:1px solid rgba(255,255,255,0.25);background:rgba(0,0,0,0.35);';
+        const tvCanvas = document.createElement('canvas');
+        tvCanvas.width = 600;
+        tvCanvas.height = 420;
+        tvCanvas.style.cssText = 'width:100%;max-height:52vh;border-radius:16px;border:1px solid rgba(255,255,255,0.25);background:rgba(0,0,0,0.35);';
+
+        const tvPhase = document.createElement('div');
+        tvPhase.className = 'bt-holo-phase';
+        tvPhase.style.cssText = 'border-radius:10px;font-size:14px;';
 
         const detailsBox = document.createElement('div');
         detailsBox.style.cssText = 'font-size:15px;line-height:1.5;padding:12px;border-radius:12px;background:rgba(255,255,255,0.08);';
         detailsBox.textContent = exDetails;
 
-        bodyBox.appendChild(tvStage);
+        bodyBox.appendChild(tvCanvas);
+        bodyBox.appendChild(tvPhase);
         bodyBox.appendChild(detailsBox);
 
         overlay.appendChild(topRow);
         overlay.appendChild(bodyBox);
         document.body.appendChild(overlay);
 
-        mount3DHologram(tvStage, exTitle);
+        startCanvasLoop(tvCanvas, pattern, tvPhase);
     }
 
     function attachHologramsToContainer(containerEl) {
         if (!containerEl) return;
-        injectStyles();
-        clear3DScenes();
+        injectHologramStyles();
+        clearAnimations();
 
         const paragraphs = Array.from(containerEl.querySelectorAll('p'));
         paragraphs.forEach((pEl) => {
@@ -496,6 +582,7 @@
 
             const parts = txt.split('—');
             const titleOnly = String(parts.shift() || '').replace(/^\d+\.\s+/, '').trim();
+            const pattern = detectExercisePattern(titleOnly);
 
             const nextP = pEl.nextElementSibling;
             const techText = (nextP && /техника и дыхание/i.test(nextP.textContent || ''))
@@ -510,17 +597,22 @@
             tvBtn.className = 'bt-holo-tv-btn';
             tvBtn.style.cssText = 'position:absolute;top:8px;right:8px;z-index:2;';
             tvBtn.textContent = '📺 На весь экран (ТВ)';
-            tvBtn.addEventListener('click', () => openTvFullscreen(titleOnly, techText));
+            tvBtn.addEventListener('click', () => openTvFullscreen(titleOnly, techText, pattern));
 
-            const stage = document.createElement('div');
-            stage.className = 'bt-holo-stage';
-            stage.textContent = 'Загрузка 3D-голограммы...';
+            const canvas = document.createElement('canvas');
+            canvas.className = 'bt-holo-canvas';
+            canvas.width = 400;
+            canvas.height = 280;
+
+            const phaseBar = document.createElement('div');
+            phaseBar.className = 'bt-holo-phase';
 
             card.appendChild(tvBtn);
-            card.appendChild(stage);
+            card.appendChild(canvas);
+            card.appendChild(phaseBar);
 
             pEl.insertAdjacentElement('afterend', card);
-            mount3DHologram(stage, titleOnly);
+            startCanvasLoop(canvas, pattern, phaseBar);
         });
     }
 
