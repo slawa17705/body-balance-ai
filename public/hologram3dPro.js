@@ -237,7 +237,15 @@
                     });
 
                     if (matchedBone) {
-                        if (cleanKey === 'Hips' && prop === '.position') return;
+                        if (cleanKey === 'Hips' && prop === '.position') {
+    const vals = tr.values;
+    for (let k = 0; k < vals.length; k += 3) {
+        vals[k] = 0;
+        vals[k + 1] = vals[k + 1] * 0.01;
+        vals[k + 2] = 0;
+    }
+}
+
                         tr.name = matchedBone + prop;
                         retargetedTracks.push(tr);
                     }
