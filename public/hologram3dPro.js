@@ -271,7 +271,7 @@
         }
         return clone;
     }
-// ==================== ЧАСТЬ 3 из 4: НАТУРАЛЬНЫЕ ТЕКСТУРЫ, 3D-ГАНТЕЛИ/ШТАНГА И МИКШЕРЫ ====================
+// ==================== ЧАСТЬ 3 из 4: ЧИСТЫЙ 3D-РЕНДЕР С ТЕКСТУРАМИ И МИКШЕРАМИ ====================
     let sharedEngine = null;
     let activeCards = [];
     let loopRunning = false;
@@ -280,48 +280,6 @@
         if (/Plank/i.test(file)) return 'Удержание корпуса · Ровное глубокое дыхание';
         if (/Idle/i.test(file)) return 'Контроль осанки · Ровный ритм дыхания';
         return isEffort ? 'Выдох · Рабочая фаза движения' : 'Вдох · Подконтрольный возврат';
-    }
-
-    function createGymProps(THREE) {
-        const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85, roughness: 0.25 });
-        const plateMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.4, roughness: 0.55 });
-        const accentMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.5, roughness: 0.35 });
-
-        const makeDumbbell = () => {
-            const g = new THREE.Group();
-            const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.24, 12), chromeMat);
-            g.add(handle);
-            [-0.085, 0.085].forEach((yPos) => {
-                const outer = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.024, 16), plateMat);
-                outer.position.y = yPos;
-                const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.070, 0.070, 0.006, 16), accentMat);
-                ring.position.y = yPos;
-                g.add(outer, ring);
-            });
-            return g;
-        };
-
-        const makeBarbell = () => {
-            const g = new THREE.Group();
-            const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1.45, 14), chromeMat);
-            g.add(bar);
-            [-0.56, 0.56].forEach((yPos) => {
-                const bigPlate = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.028, 20), plateMat);
-                bigPlate.position.y = yPos;
-                const trim = new THREE.Mesh(new THREE.CylinderGeometry(0.163, 0.163, 0.007, 20), accentMat);
-                trim.position.y = yPos;
-                const smallPlate = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.024, 20), plateMat);
-                smallPlate.position.y = yPos + (yPos > 0 ? 0.032 : -0.032);
-                g.add(bigPlate, trim, smallPlate);
-            });
-            return g;
-        };
-
-        return {
-            leftDumbbell: makeDumbbell(),
-            rightDumbbell: makeDumbbell(),
-            barbell: makeBarbell()
-        };
     }
 
     async function ensureSharedEngine(THREE, isGold) {
@@ -348,13 +306,10 @@
             rimLight.position.set(-2.5, 2.0, -2.2);
             scene.add(rimLight);
 
-            const props = createGymProps(THREE);
-            scene.add(props.leftDumbbell, props.rightDumbbell, props.barbell);
-
             const camera = new THREE.PerspectiveCamera(36, 420 / 280, 0.05, 50);
             sharedEngine = {
-                renderer, scene, camera, props,
-                modelUrl: '', model: null, leftHand: null, rightHand: null,
+                renderer, scene, camera,
+                modelUrl: '', model: null,
                 boneNames: new Set(), fallbackClip: null
             };
         }
@@ -375,15 +330,8 @@
         }
 
         const boneNames = new Set();
-        let leftHand = null;
-        let rightHand = null;
         model.traverse((child) => {
-            if (child.isBone && !/_\d+$/.test(child.name)) {
-                boneNames.add(child.name);
-                const clean = child.name.replace(/^mixamorig\d*[:_]?/i, '');
-                if (clean === 'LeftHand') leftHand = child;
-                if (clean === 'RightHand') rightHand = child;
-            }
+            if (child.isBone && !/_\d+$/.test(child.name)) boneNames.add(child.name);
             if (child.isMesh) {
                 child.frustumCulled = false;
                 if (child.material && child.material.map) {
@@ -395,8 +343,6 @@
 
         sharedEngine.scene.add(model);
         sharedEngine.model = model;
-        sharedEngine.leftHand = leftHand;
-        sharedEngine.rightHand = rightHand;
         sharedEngine.boneNames = boneNames;
         sharedEngine.fallbackClip = (gltf.animations && gltf.animations[0]) || null;
         sharedEngine.modelUrl = modelUrl;
@@ -435,44 +381,6 @@
         return rect.bottom > -80 && rect.top < (window.innerHeight || 800) + 80;
     }
 
-    function updatePropsTransform(THREE, eng, propType) {
-        const { leftDumbbell, rightDumbbell, barbell } = eng.props;
-        leftDumbbell.visible = false;
-        rightDumbbell.visible = false;
-        barbell.visible = false;
-
-        if (!propType || !eng.leftHand || !eng.rightHand) return;
-
-        const pLeft = new THREE.Vector3();
-        const pRight = new THREE.Vector3();
-        eng.leftHand.getWorldPosition(pLeft);
-        eng.rightHand.getWorldPosition(pRight);
-
-        if (propType === 'dumbbells') {
-            const qHand = new THREE.Quaternion();
-            leftDumbbell.visible = true;
-            rightDumbbell.visible = true;
-
-            eng.leftHand.getWorldQuaternion(qHand);
-            leftDumbbell.position.copy(pLeft);
-            leftDumbbell.quaternion.copy(qHand);
-            leftDumbbell.rotateZ(Math.PI / 2);
-
-            eng.rightHand.getWorldQuaternion(qHand);
-            rightDumbbell.position.copy(pRight);
-            rightDumbbell.quaternion.copy(qHand);
-            rightDumbbell.rotateZ(Math.PI / 2);
-        } else if (propType === 'barbell') {
-            barbell.visible = true;
-            barbell.position.copy(pLeft).add(pRight).multiplyScalar(0.5);
-            const vDir = new THREE.Vector3().subVectors(pRight, pLeft);
-            if (vDir.lengthSq() > 0.0001) {
-                vDir.normalize();
-                barbell.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), vDir);
-            }
-        }
-    }
-
     function startRenderLoop() {
         if (loopRunning) return;
         loopRunning = true;
@@ -507,8 +415,6 @@
                         eng.model.updateMatrixWorld(true);
                     }
 
-                                        updatePropsTransform(THREE, eng, card.cfg.prop);
-
                     const cw = card.canvas.width;
                     const ch = card.canvas.height;
                     if (eng.renderer.domElement.width !== cw || eng.renderer.domElement.height !== ch) {
@@ -536,7 +442,6 @@
         }
         requestAnimationFrame(tick);
     }
-
 
 
 // ==================== ЧАСТЬ 4 из 4: ТВ-РЕЖИМ, АВТО-ПОИСК И ИНИЦИАЛИЗАЦИЯ ====================
