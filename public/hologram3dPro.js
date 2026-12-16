@@ -207,7 +207,7 @@
 
         model.traverse((o) => {
             if (!o.isBone) return;
-            if (/_\d+$/.test(o.name)) return; // пропускаем пустые дубли _1, _2, _3
+            if (/_\d+$/.test(o.name)) return;
             const key = String(o.name || '').replace(/^mixamorig\d*[:_]?/i, '');
             if (key && !bones[key]) {
                 bones[key] = o;
@@ -223,7 +223,6 @@
         const qParentWorld = new THREE.Quaternion();
         const qParentInv = new THREE.Quaternion();
 
-        // Поворот кости вокруг МИРОВЫХ осей (X = наклон вперёд/назад, Y = поворот, Z = наклон вбок)
         const rotW = (name, rx, ry, rz) => {
             const b = bones[name];
             if (!b || !b.parent) return;
@@ -231,7 +230,6 @@
             b.parent.getWorldQuaternion(qParentWorld);
             qParentInv.copy(qParentWorld).invert();
 
-            // Сначала применяем мировой поворот к базовой мировой ориентации кости
             const qBaseWorld = qParentWorld.clone().multiply(baseQuat[name]);
             if (rx) { qTmp.setFromAxisAngle(AXIS_X, rx); qBaseWorld.premultiply(qTmp); }
             if (ry) { qTmp.setFromAxisAngle(AXIS_Y, ry); qBaseWorld.premultiply(qTmp); }
@@ -246,31 +244,30 @@
                 bones[k].position.copy(basePos[k]);
             });
 
-            // В T-позе Mixamo руки разведены в стороны; опускаем их вдоль тела (Z = +1.32 для левой, -1.32 для правой)
+            // Опускаем руки из T-позы строго вдоль бёдер (для male.glb: -1.35 левая, +1.35 правая)
             const armsDown = () => {
-                rotW('LeftArm', 0, 0, 1.32);
-                rotW('RightArm', 0, 0, -1.32);
+                rotW('LeftArm', 0, 0, -1.35);
+                rotW('RightArm', 0, 0, 1.35);
             };
 
             if (clipName === 'squat' || clipName === 'chair_squat') {
                 const k = clipName === 'chair_squat' ? p * 0.55 : p;
-                if (bones.Hips) bones.Hips.position.y = basePos.Hips.y - k * 38;
-                rotW('Spine', k * 0.38, 0, 0);
+                if (bones.Hips) bones.Hips.position.y = basePos.Hips.y - k * 36;
+                rotW('Spine', -k * 0.32, 0, 0);
                 rotW('LeftUpLeg', -k * 1.15, 0, 0);
                 rotW('RightUpLeg', -k * 1.15, 0, 0);
                 rotW('LeftLeg', k * 1.25, 0, 0);
                 rotW('RightLeg', k * 1.25, 0, 0);
-                rotW('LeftArm', -k * 1.15, 0, 1.32 - k * 1.1);
-                rotW('RightArm', -k * 1.15, 0, -1.32 + k * 1.1);
+                rotW('LeftArm', -k * 1.25, 0, -1.35 + k * 0.9);
+                rotW('RightArm', -k * 1.25, 0, 1.35 - k * 0.9);
             } else if (clipName === 'hinge') {
-                rotW('Spine', p * 0.65, 0, 0);
-                rotW('Spine1', p * 0.45, 0, 0);
+                rotW('Spine', -p * 0.65, 0, 0);
+                rotW('Spine1', -p * 0.45, 0, 0);
                 rotW('LeftUpLeg', -p * 0.22, 0, 0);
                 rotW('RightUpLeg', -p * 0.22, 0, 0);
                 rotW('LeftLeg', p * 0.22, 0, 0);
                 rotW('RightLeg', p * 0.22, 0, 0);
-                rotW('LeftArm', 0.05, 0, 1.38);
-                rotW('RightArm', 0.05, 0, -1.38);
+                armsDown();
             } else if (clipName === 'lunge') {
                 if (bones.Hips) bones.Hips.position.y = basePos.Hips.y - p * 32;
                 rotW('LeftUpLeg', -p * 1.05, 0, 0);
@@ -285,10 +282,11 @@
                 }
                 rotW('Hips', 1.48, 0, 0);
                 rotW('Head', -0.65, 0, 0);
-                rotW('LeftArm', -0.15 + bend * 0.45, 0, 1.15 - bend * 0.75);
-                rotW('RightArm', -0.15 + bend * 0.45, 0, -1.15 + bend * 0.75);
-                rotW('LeftForeArm', -1.25 - bend * 0.55, 0, 0);
-                rotW('RightForeArm', -1.25 - bend * 0.55, 0, 0);
+                // Руки в упор в пол под плечами
+                rotW('LeftArm', -1.35 + bend * 0.35, 0, -0.25 - bend * 0.65);
+                rotW('RightArm', -1.35 + bend * 0.35, 0, 0.25 + bend * 0.65);
+                rotW('LeftForeArm', 0, 0, -0.25 - bend * 1.25);
+                rotW('RightForeArm', 0, 0, 0.25 + bend * 1.25);
             } else if (clipName === 'bridge' || clipName === 'crunch') {
                 const lift = clipName === 'bridge' ? p * 0.45 : 0;
                 const curl = clipName === 'crunch' ? p * 0.75 : 0;
@@ -296,8 +294,8 @@
                     bones.Hips.position.y = basePos.Hips.y - 78 + lift * 22;
                 }
                 rotW('Hips', -1.52 - lift, 0, 0);
-                rotW('Spine', curl, 0, 0);
-                rotW('Spine1', curl * 0.8, 0, 0);
+                rotW('Spine', -curl, 0, 0);
+                rotW('Spine1', -curl * 0.8, 0, 0);
                 rotW('LeftUpLeg', -1.25 + lift, 0, 0);
                 rotW('RightUpLeg', -1.25 + lift, 0, 0);
                 rotW('LeftLeg', 1.5, 0, 0);
@@ -312,33 +310,35 @@
                 rotW('RightUpLeg', -1.48, 0, 0);
                 rotW('LeftLeg', 1.5, 0, 0);
                 rotW('RightLeg', 1.5, 0, 0);
-                rotW('LeftArm', 0, 0, 1.48);
-                rotW('RightArm', 0, 0, -1.48);
+                rotW('LeftArm', -1.48, 0, 0);
+                rotW('RightArm', -1.48, 0, 0);
             } else if (clipName === 'biceps') {
                 armsDown();
                 rotW('LeftForeArm', -0.15 - p * 1.95, 0, 0);
                 rotW('RightForeArm', -0.15 - p * 1.95, 0, 0);
             } else if (clipName === 'lateral') {
-                rotW('LeftArm', 0, 0, 1.32 - p * 1.32);
-                rotW('RightArm', 0, 0, -1.32 + p * 1.32);
+                // Махи в стороны: от бёдер (-1.35 / +1.35) до горизонтали (0 / 0)
+                rotW('LeftArm', 0, 0, -1.35 + p * 1.35);
+                rotW('RightArm', 0, 0, 1.35 - p * 1.35);
             } else if (clipName === 'press') {
-                rotW('LeftArm', 0, 0, 0.25 - p * 1.65);
-                rotW('RightArm', 0, 0, -0.25 + p * 1.65);
-                rotW('LeftForeArm', -1.35 + p * 1.25, 0, 0);
-                rotW('RightForeArm', -1.35 + p * 1.25, 0, 0);
+                // Жим вверх: от плеч до прямых рук над головой (+1.45 / -1.45)
+                rotW('LeftArm', 0, 0, -0.15 + p * 1.55);
+                rotW('RightArm', 0, 0, 0.15 - p * 1.55);
+                rotW('LeftForeArm', -1.45 + p * 1.35, 0, 0);
+                rotW('RightForeArm', -1.45 + p * 1.35, 0, 0);
             } else if (clipName === 'row' || clipName === 'bent_fly') {
-                rotW('Spine', 0.55, 0, 0);
-                rotW('Spine1', 0.35, 0, 0);
+                rotW('Spine', -0.55, 0, 0);
+                rotW('Spine1', -0.35, 0, 0);
                 rotW('LeftUpLeg', -0.25, 0, 0);
                 rotW('RightUpLeg', -0.25, 0, 0);
                 rotW('LeftLeg', 0.35, 0, 0);
                 rotW('RightLeg', 0.35, 0, 0);
                 if (clipName === 'bent_fly') {
-                    rotW('LeftArm', 0, 0, 1.35 - p * 1.35);
-                    rotW('RightArm', 0, 0, -1.35 + p * 1.35);
+                    rotW('LeftArm', 0, 0, -1.35 + p * 1.35);
+                    rotW('RightArm', 0, 0, 1.35 - p * 1.35);
                 } else {
-                    rotW('LeftArm', p * 0.95, 0, 1.32);
-                    rotW('RightArm', p * 0.95, 0, -1.32);
+                    rotW('LeftArm', p * 0.95, 0, -1.35);
+                    rotW('RightArm', p * 0.95, 0, 1.35);
                     rotW('LeftForeArm', -p * 1.35, 0, 0);
                     rotW('RightForeArm', -p * 1.35, 0, 0);
                 }
