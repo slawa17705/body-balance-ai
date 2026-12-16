@@ -155,6 +155,8 @@
         return { clip: 'idle', hot: new THREE.Vector3(0, 0.72, 0) };
     }
     let activeRenderers = [];
+    const gltfCache = {};
+
     function clear3DScenes() {
         activeRenderers.forEach((item) => {
             if (item.rafId) cancelAnimationFrame(item.rafId);
@@ -163,6 +165,138 @@
             }
         });
         activeRenderers = [];
+    }
+
+    function loadGltfOnce(THREE, url) {
+        if (gltfCache[url]) return gltfCache[url];
+        gltfCache[url] = new Promise((resolve, reject) => {
+            new THREE.GLTFLoader().load(url, resolve, undefined, (err) => {
+                delete gltfCache[url];
+                reject(err);
+            });
+        });
+        return gltfCache[url];
+    }
+
+    function cloneSkinned(THREE, source) {
+        const clone = source.clone(true);
+        const srcMeshes = [];
+        const dstMeshes = [];
+        const dstBones = {};
+        source.traverse((n) => { if (n.isSkinnedMesh) srcMeshes.push(n); });
+        clone.traverse((n) => {
+            if (n.isSkinnedMesh) dstMeshes.push(n);
+            if (n.isBone) dstBones[n.name] = n;
+        });
+        for (let i = 0; i < srcMeshes.length; i++) {
+            const sm = srcMeshes[i];
+            const dm = dstMeshes[i];
+            if (!dm || !sm.skeleton) continue;
+            const bones = sm.skeleton.bones.map((b) => dstBones[b.name] || b);
+            dm.bind(new THREE.Skeleton(bones, sm.skeleton.boneInverses), dm.matrixWorld);
+        }
+        return clone;
+    }
+
+    function buildRigAnimator(model, clipName) {
+        const bones = {};
+        const baseRot = {};
+        const basePos = {};
+        model.traverse((o) => {
+            const key = String(o.name || '').replace(/^mixamorig[:_]?/i, '');
+            if (key) {
+                bones[key] = o;
+                baseRot[key] = o.rotation.clone();
+                basePos[key] = o.position.clone();
+            }
+        });
+
+        const setR = (name, x, y, z) => {
+            const b = bones[name];
+            const r = baseRot[name];
+            if (!b || !r) return;
+            b.rotation.set(r.x + (x || 0), r.y + (y || 0), r.z + (z || 0));
+        };
+
+        return (t) => {
+            const p = 0.5 - 0.5 * Math.cos(t * 2.4);
+            const sw = Math.sin(t * 2.4);
+
+            Object.keys(bones).forEach((k) => {
+                bones[k].rotation.copy(baseRot[k]);
+                bones[k].position.copy(basePos[k]);
+            });
+
+            if (clipName === 'squat') {
+                if (bones.Hips) bones.Hips.position.y = basePos.Hips.y - p * 42;
+                setR('Spine', p * 0.35, 0, 0);
+                setR('LeftUpLeg', -p * 1.15, 0, 0);
+                setR('RightUpLeg', -p * 1.15, 0, 0);
+                setR('LeftLeg', p * 1.35, 0, 0);
+                setR('RightLeg', p * 1.35, 0, 0);
+                setR('LeftArm', -p * 1.1, 0, -1.15 + p * 0.8);
+                setR('RightArm', -p * 1.1, 0, 1.15 - p * 0.8);
+            } else if (clipName === 'pushup' || clipName === 'plank') {
+                const bend = clipName === 'pushup' ? p : 0;
+                if (bones.Hips) {
+                    bones.Hips.rotation.x = baseRot.Hips.x + 1.48;
+                    bones.Hips.position.y = basePos.Hips.y - 68 - bend * 22;
+                }
+                setR('Head', -0.65, 0, 0);
+                setR('LeftArm', -1.25 + bend * 0.55, 0, -0.35 - bend * 0.55);
+                setR('RightArm', -1.25 + bend * 0.55, 0, 0.35 + bend * 0.55);
+                setR('LeftForeArm', 0, 0, -0.25 - bend * 1.15);
+                setR('RightForeArm', 0, 0, 0.25 + bend * 1.15);
+            } else if (clipName === 'lunge') {
+                if (bones.Hips) bones.Hips.position.y = basePos.Hips.y - p * 34;
+                setR('LeftUpLeg', -p * 1.05, 0, 0);
+                setR('LeftLeg', p * 1.15, 0, 0);
+                setR('RightUpLeg', p * 0.72, 0, 0);
+                setR('RightLeg', p * 1.1, 0, 0);
+                setR('LeftArm', 0, 0, -1.1);
+                setR('RightArm', 0, 0, 1.1);
+            } else if (clipName === 'bridge' || clipName === 'crunch') {
+                const lift = clipName === 'bridge' ? p * 0.55 : 0;
+                const curl = clipName === 'crunch' ? p * 0.75 : 0;
+                if (bones.Hips) {
+                    bones.Hips.rotation.x = baseRot.Hips.x - 1.52 - lift;
+                    bones.Hips.position.y = basePos.Hips.y - 78 + lift * 28;
+                }
+                setR('Spine', curl, 0, 0);
+                setR('Spine1', curl * 0.8, 0, 0);
+                setR('LeftUpLeg', -1.2 + lift, 0, 0);
+                setR('RightUpLeg', -1.2 + lift, 0, 0);
+                setR('LeftLeg', 1.55, 0, 0);
+                setR('RightLeg', 1.55, 0, 0);
+                setR('LeftArm', -0.4, 0, -1.25);
+                setR('RightArm', -0.4, 0, 1.25);
+            } else if (clipName === 'row') {
+                setR('Spine', 0.55, 0, 0);
+                setR('LeftUpLeg', -0.25, 0, 0);
+                setR('RightUpLeg', -0.25, 0, 0);
+                setR('LeftLeg', 0.35, 0, 0);
+                setR('RightLeg', 0.35, 0, 0);
+                setR('LeftArm', -0.9 + p * 1.35, 0, -1.05);
+                setR('RightArm', -0.9 + p * 1.35, 0, 1.05);
+                setR('LeftForeArm', 0, 0, -p * 1.2);
+                setR('RightForeArm', 0, 0, p * 1.2);
+            } else if (clipName === 'press') {
+                setR('LeftArm', -0.2, 0, -0.35 - p * 1.95);
+                setR('RightArm', -0.2, 0, 0.35 + p * 1.95);
+                setR('LeftForeArm', 0, 0, -1.35 + p * 1.15);
+                setR('RightForeArm', 0, 0, 1.35 - p * 1.15);
+            } else if (clipName === 'calf') {
+                if (bones.Hips) bones.Hips.position.y = basePos.Hips.y + p * 9;
+                setR('LeftFoot', p * 0.45, 0, 0);
+                setR('RightFoot', p * 0.45, 0, 0);
+                setR('LeftArm', 0, 0, -1.15);
+                setR('RightArm', 0, 0, 1.15);
+            } else {
+                setR('Spine', 0.04 * p, 0.08 * sw, 0);
+                setR('LeftArm', 0.12 * sw, 0, -1.15);
+                setR('RightArm', -0.12 * sw, 0, 1.15);
+            }
+        };
     }
 
     async function mount3DHologram(stageEl, titleOnly) {
@@ -182,9 +316,9 @@
         const height = stageEl.clientHeight || 210;
 
         const scene = new THREE.Scene();
-        const camera = new THREE.PerspectiveCamera(34, width / height, 0.05, 50);
-        camera.position.set(1.15, 1.05, 2.55);
-        camera.lookAt(0, 0.85, 0);
+        const camera = new THREE.PerspectiveCamera(36, width / height, 0.05, 50);
+        camera.position.set(1.25, 1.0, 2.7);
+        camera.lookAt(0, 0.78, 0);
 
         const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true });
         renderer.setPixelRatio(1);
@@ -197,58 +331,47 @@
         const state = { renderer: renderer, rafId: null };
         activeRenderers.push(state);
 
-        const loader = new THREE.GLTFLoader();
-        loader.load(
-            modelUrl,
-            (gltf) => {
-                if (!document.body.contains(stageEl)) return;
-                const model = gltf.scene;
+        try {
+            const gltf = await loadGltfOnce(THREE, modelUrl);
+            if (!document.body.contains(stageEl)) return;
 
-                const box = new THREE.Box3().setFromObject(model);
-                const size = new THREE.Vector3();
-                const center = new THREE.Vector3();
-                box.getSize(size);
-                box.getCenter(center);
-                if (size.y > 0) {
-                    const scale = 1.75 / size.y;
-                    model.scale.setScalar(scale);
-                    model.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
-                }
-
-                model.traverse((child) => {
-                    if (child.isMesh) {
-                        child.material = holoMat;
-                        child.frustumCulled = false;
-                    }
-                });
-                scene.add(model);
-
-                let mixer = null;
-                if (Array.isArray(gltf.animations) && gltf.animations.length > 0) {
-                    mixer = new THREE.AnimationMixer(model);
-                    const matched = gltf.animations.find((a) =>
-                        String(a.name || '').toLowerCase().includes(cfg.clip)
-                    ) || gltf.animations[0];
-                    mixer.clipAction(matched).play();
-                }
-
-                const clock = new THREE.Clock();
-                function animate() {
-                    if (!document.body.contains(stageEl)) return;
-                    const dt = clock.getDelta();
-                    if (mixer) mixer.update(dt);
-                    holoMat.uniforms.uPulse.value = 0.5 + 0.5 * Math.sin(performance.now() * 0.0045);
-                    renderer.render(scene, camera);
-                    state.rafId = requestAnimationFrame(animate);
-                }
-                animate();
-            },
-            undefined,
-            () => {
-                stageEl.textContent = 'Не удалось открыть ' + modelUrl;
+            const model = cloneSkinned(THREE, gltf.scene);
+            const box = new THREE.Box3().setFromObject(model);
+            const size = new THREE.Vector3();
+            const center = new THREE.Vector3();
+            box.getSize(size);
+            box.getCenter(center);
+            if (size.y > 0) {
+                const scale = 1.75 / size.y;
+                model.scale.setScalar(scale);
+                model.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
             }
-        );
+
+            model.traverse((child) => {
+                if (child.isMesh) {
+                    child.material = holoMat;
+                    child.frustumCulled = false;
+                }
+            });
+            scene.add(model);
+
+            const stepRig = buildRigAnimator(model, cfg.clip);
+            const startTime = performance.now();
+
+            function animate() {
+                if (!document.body.contains(stageEl)) return;
+                const t = (performance.now() - startTime) * 0.001;
+                stepRig(t);
+                holoMat.uniforms.uPulse.value = 0.5 + 0.5 * Math.sin(t * 4.5);
+                renderer.render(scene, camera);
+                state.rafId = requestAnimationFrame(animate);
+            }
+            animate();
+        } catch (err) {
+            stageEl.textContent = 'Не удалось открыть ' + modelUrl;
+        }
     }
+
 
     function openTvFullscreen(exTitle, exDetails) {
         const old = document.getElementById('bt-holo-tv-overlay');
