@@ -226,7 +226,7 @@
         const rotW = (name, rx, ry, rz) => {
             const b = bones[name];
             if (!b || !b.parent) return;
-            b.parent.updateWorldMatrix(true, false);
+            model.updateMatrixWorld(true);
             b.parent.getWorldQuaternion(qParentWorld);
             qParentInv.copy(qParentWorld).invert();
 
@@ -237,6 +237,7 @@
 
             b.quaternion.copy(qParentInv).multiply(qBaseWorld);
         };
+
 
         return (clipName, p, sw) => {
             Object.keys(bones).forEach((k) => {
