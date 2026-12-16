@@ -1,4 +1,4 @@
-// ==================== ЧАСТЬ 1: THREE.JS, СТИЛИ И РЕНТГЕН-ШЕЙДЕР ====================
+// ==================== ЧАСТЬ 1: THREE.JS, СТИЛИ, ШЕЙДЕР И РАСПОЗНАВАНИЕ ====================
 (function () {
     'use strict';
 
@@ -35,7 +35,7 @@
             '}' +
             '.bt-holo-stage {' +
             '  width: 100%;' +
-            '  height: 195px;' +
+            '  height: 210px;' +
             '  display: flex;' +
             '  align-items: center;' +
             '  justify-content: center;' +
@@ -72,10 +72,9 @@
             document.head.appendChild(s);
         });
 
-                threePromise = loadScript('/vendor/three.min.js')
+        threePromise = loadScript('/vendor/three.min.js')
             .then(() => loadScript('/vendor/GLTFLoader.js'))
             .then(() => window.THREE);
-
         return threePromise;
     }
 
@@ -84,40 +83,38 @@
         const coreColor = isGold ? new THREE.Color(0x3b1d04) : new THREE.Color(0x041e3a);
         const hotColor = new THREE.Color(0xff1e38);
 
-        const vertexShader = [
-            'varying vec3 vNormalW;',
-            'varying vec3 vViewDirW;',
-            'varying vec3 vLocalPos;',
-            'void main() {',
-            '  vLocalPos = position;',
-            '  vec4 worldPos = modelMatrix * vec4(position, 1.0);',
-            '  vNormalW = normalize(mat3(modelMatrix) * normal);',
-            '  vViewDirW = normalize(cameraPosition - worldPos.xyz);',
-            '  gl_Position = projectionMatrix * viewMatrix * worldPos;',
-            '}'
-        ].join('\n');
+        const vertexShader =
+            'varying vec3 vNormalW;\n' +
+            'varying vec3 vViewDirW;\n' +
+            'varying vec3 vNormPos;\n' +
+            'void main() {\n' +
+            '  vec4 worldPos = modelMatrix * vec4(position, 1.0);\n' +
+            '  vNormPos = worldPos.xyz;\n' +
+            '  vNormalW = normalize(mat3(modelMatrix) * normal);\n' +
+            '  vViewDirW = normalize(cameraPosition - worldPos.xyz);\n' +
+            '  gl_Position = projectionMatrix * viewMatrix * worldPos;\n' +
+            '}';
 
-        const fragmentShader = [
-            'uniform vec3 uRimColor;',
-            'uniform vec3 uCoreColor;',
-            'uniform vec3 uHotColor;',
-            'uniform vec3 uHotCenter;',
-            'uniform float uHotRadius;',
-            'uniform float uPulse;',
-            'varying vec3 vNormalW;',
-            'varying vec3 vViewDirW;',
-            'varying vec3 vLocalPos;',
-            'void main() {',
-            '  float ndotv = abs(dot(normalize(vNormalW), normalize(vViewDirW)));',
-            '  float fresnel = pow(1.0 - ndotv, 2.3);',
-            '  vec3 baseCol = mix(uCoreColor, uRimColor, fresnel * 1.25);',
-            '  float dist = distance(vLocalPos, uHotCenter);',
-            '  float heat = smoothstep(uHotRadius, 0.0, dist) * (0.55 + 0.45 * uPulse);',
-            '  vec3 finalCol = mix(baseCol, uHotColor, clamp(heat, 0.0, 0.92));',
-            '  float alpha = clamp(0.24 + fresnel * 0.72 + heat * 0.45, 0.22, 0.96);',
-            '  gl_FragColor = vec4(finalCol, alpha);',
-            '}'
-        ].join('\n');
+        const fragmentShader =
+            'uniform vec3 uRimColor;\n' +
+            'uniform vec3 uCoreColor;\n' +
+            'uniform vec3 uHotColor;\n' +
+            'uniform vec3 uHotCenter;\n' +
+            'uniform float uHotRadius;\n' +
+            'uniform float uPulse;\n' +
+            'varying vec3 vNormalW;\n' +
+            'varying vec3 vViewDirW;\n' +
+            'varying vec3 vNormPos;\n' +
+            'void main() {\n' +
+            '  float ndotv = abs(dot(normalize(vNormalW), normalize(vViewDirW)));\n' +
+            '  float fresnel = pow(1.0 - ndotv, 2.2);\n' +
+            '  vec3 baseCol = mix(uCoreColor, uRimColor, fresnel * 1.3);\n' +
+            '  float dist = distance(vNormPos, uHotCenter);\n' +
+            '  float heat = smoothstep(uHotRadius, 0.0, dist) * (0.55 + 0.45 * uPulse);\n' +
+            '  vec3 finalCol = mix(baseCol, uHotColor, clamp(heat, 0.0, 0.92));\n' +
+            '  float alpha = clamp(0.26 + fresnel * 0.72 + heat * 0.45, 0.24, 0.96);\n' +
+            '  gl_FragColor = vec4(finalCol, alpha);\n' +
+            '}';
 
         return new THREE.ShaderMaterial({
             uniforms: {
@@ -135,10 +132,9 @@
             blending: THREE.AdditiveBlending
         });
     }
-    // ==================== ЧАСТЬ 2: РАСПОЗНАВАНИЕ УПРАЖНЕНИЯ И ЗОНЫ МЫШЦЫ ====================
+
     function getExerciseConfig(THREE, titleText) {
         const t = String(titleText || '').toLowerCase();
-        // Координаты локальной модели (рост ~1.75м, Y от 0.0 пол до 1.75 макушка)
         if (/мостик|ягодичн.*мост/i.test(t)) {
             return { clip: 'bridge', hot: new THREE.Vector3(0, 0.88, -0.08) };
         }
@@ -168,8 +164,7 @@
         }
         return { clip: 'idle', hot: new THREE.Vector3(0, 0.72, 0) };
     }
-// ==================== ЧАСТЬ 3: РЕНДЕР 3D-СЦЕНЫ И АНИМАЦИЯ ====================
-// ==================== ЧАСТЬ 3: РЕНДЕР 3D-СЦЕНЫ И АНИМАЦИЯ ====================
+// ==================== ЧАСТЬ 2: РЕНДЕР 3D-СЦЕНЫ, РЕЖИМ ТВ И ВСТРОЙКА ====================
     let activeRenderers = new Array();
     function clear3DScenes() {
         activeRenderers.forEach((item) => {
@@ -186,7 +181,7 @@
         try {
             THREE = await ensureThreeLoaded();
         } catch (err) {
-            stageEl.innerHTML = '<span style="opacity:0.8;font-size:12px;">Ошибка загрузки 3D-движка</span>';
+            stageEl.textContent = 'Ошибка загрузки 3D-движка';
             return;
         }
 
@@ -195,7 +190,7 @@
         const cfg = getExerciseConfig(THREE, titleOnly);
 
         const width = stageEl.clientWidth || 300;
-        const height = stageEl.clientHeight || 205;
+        const height = stageEl.clientHeight || 210;
 
         const scene = new THREE.Scene();
         const camera = new THREE.PerspectiveCamera(34, width / height, 0.05, 50);
@@ -243,8 +238,8 @@
                     mixer = new THREE.AnimationMixer(model);
                     const matched = gltf.animations.find((a) =>
                         String(a.name || '').toLowerCase().includes(cfg.clip)
-                    ) || gltf.animations[0];
-                    mixer.clipAction(matched).play();
+                    ) || gltf.animations.at(0);
+                    if (matched) mixer.clipAction(matched).play();
                 }
 
                 const clock = new THREE.Clock();
@@ -260,74 +255,11 @@
             },
             undefined,
             () => {
-                stageEl.innerHTML = '<span style="opacity:0.8;font-size:12px;">Не удалось открыть ' + modelUrl + '</span>';
+                stageEl.textContent = 'Не удалось открыть ' + modelUrl;
             }
         );
     }
 
-        const isGold = document.body.classList.contains('theme-royal-gold');
-        const modelUrl = isGold ? '/models/female.glb' : '/models/male.glb';
-        const cfg = getExerciseConfig(THREE, titleOnly);
-
-        const width = stageEl.clientWidth || 300;
-        const height = stageEl.clientHeight || 195;
-
-        const scene = new THREE.Scene();
-        const camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 20);
-        camera.position.set(0.85, 1.05, 2.65);
-        camera.lookAt(0, 0.9, 0);
-
-        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-        renderer.setSize(width, height);
-
-        stageEl.innerHTML = '';
-        stageEl.appendChild(renderer.domElement);
-
-        const holoMat = createHologramMaterial(THREE, isGold, cfg.hot);
-        const state = { renderer: renderer, rafId: null };
-        activeRenderers.push(state);
-
-        const loader = new THREE.GLTFLoader();
-        loader.load(
-            modelUrl,
-            (gltf) => {
-                if (!document.body.contains(stageEl)) return;
-                const model = gltf.scene;
-                model.traverse((child) => {
-                    if (child.isMesh) {
-                        child.material = holoMat;
-                    }
-                });
-                scene.add(model);
-
-                let mixer = null;
-                if (Array.isArray(gltf.animations) && gltf.animations.length > 0) {
-                    mixer = new THREE.AnimationMixer(model);
-                    const matched = gltf.animations.find((a) =>
-                        String(a.name || '').toLowerCase().includes(cfg.clip)
-                    ) || gltf.animations[0];
-                    mixer.clipAction(matched).play();
-                }
-
-                const clock = new THREE.Clock();
-                function animate() {
-                    if (!document.body.contains(stageEl)) return;
-                    const dt = clock.getDelta();
-                    if (mixer) mixer.update(dt);
-                    holoMat.uniforms.uPulse.value = 0.5 + 0.5 * Math.sin(performance.now() * 0.0045);
-                    renderer.render(scene, camera);
-                    state.rafId = requestAnimationFrame(animate);
-                }
-                animate();
-            },
-            undefined,
-            () => {
-                stageEl.innerHTML = '<span style="opacity:0.75;font-size:12px;">Загрузите 3D-модель ' + modelUrl + '</span>';
-            }
-        );
-    }
-// ==================== ЧАСТЬ 4: РЕЖИМ ТВ И ВСТРОЙКА В КАРТОЧКИ ====================
     function openTvFullscreen(exTitle, exDetails) {
         const old = document.getElementById('bt-holo-tv-overlay');
         if (old) old.remove();
@@ -416,4 +348,3 @@
 
     window.btAttachExerciseHolograms = attachHologramsToContainer;
 })();
-
