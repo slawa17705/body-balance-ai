@@ -119,70 +119,77 @@
     function getExerciseConfig(THREE, titleText) {
         const t = String(titleText || '').toLowerCase();
 
-        // 1. Приседания (4 разных варианта из твоей папки)
+        // 1. Приседания (разделяем без веса, ЛФК, со штангой и пистолетик)
         if (/пистолет|одной ног/i.test(t)) {
-            return { file: 'Pistol To Idle.fbx', label: 'Квадрицепс и баланс', cam: [1.35, 1.0, 2.75] };
+            return { file: 'Pistol To Idle.fbx', label: 'Квадрицепс и баланс', cam: [1.35, 1.0, 2.75], prop: null };
         }
         if (/присед.*штанг|присед.*спин|присед.*отягощ|присед.*гриф/i.test(t)) {
-            return { file: 'Back Squat.fbx', label: 'Квадрицепс и ягодицы (со штангой)', cam: [1.45, 1.0, 2.75] };
+            return { file: 'Back Squat.fbx', label: 'Квадрицепс и ягодицы (штанга)', cam: [1.55, 1.0, 2.85], prop: 'barbell' };
         }
-        if (/полуприсед|присед.*стул|присед.*опор|присед.*рук.*перед|лфк.*присед/i.test(t)) {
-            return { file: 'Air Squat Bent Arms.fbx', label: 'Квадрицепс и ягодицы (ЛФК)', cam: [1.45, 1.0, 2.75] };
+        if (/полуприсед|присед.*стул|присед.*опор|лфк.*присед/i.test(t)) {
+            return { file: 'Air Squat Bent Arms.fbx', label: 'Квадрицепс и ягодицы (ЛФК)', cam: [1.45, 1.0, 2.75], prop: null };
         }
         if (/присед/i.test(t)) {
-            return { file: 'Air Squat.fbx', label: 'Квадрицепс и ягодицы (без веса)', cam: [1.45, 1.0, 2.75] };
+            return { file: 'Air Squat.fbx', label: 'Квадрицепс и ягодицы', cam: [1.45, 1.0, 2.75], prop: null };
         }
 
-        // 2. Руки, плечи, спина, грудь
+        // 2. Упражнения с гантелями
         if (/бицепс|сгибан.*рук|молотк/i.test(t)) {
-            return { file: 'Bicep Curl.fbx', label: 'Бицепс и предплечья', cam: [1.35, 1.08, 2.65] };
+            return { file: 'Bicep Curl.fbx', label: 'Бицепс и предплечья', cam: [1.35, 1.08, 2.65], prop: 'dumbbells' };
         }
-        if (/тяг|подбородк|протяжк|сумо|наклон|румынск|станов|лопат|полотенц/i.test(t)) {
-            return { file: 'Sumo High Pull.fbx', label: 'Спина, трапеции и задняя цепь', cam: [1.35, 1.08, 2.75] };
+        if (/жим|махи|разведен|плеч|дельт|подъ[её]м.*рук/i.test(t)) {
+            return { file: 'Snatch.fbx', label: 'Дельты и плечевой пояс', cam: [1.25, 1.12, 2.95], prop: 'dumbbells' };
         }
-        if (/жим|рывок|махи|разведен|плеч|дельт|подъ[её]м.*рук/i.test(t)) {
-            return { file: 'Snatch.fbx', label: 'Дельты, плечи и корпус', cam: [1.15, 1.12, 2.85] };
+
+        // 3. Упражнения со штангой
+        if (/рывок|толчок/i.test(t)) {
+            return { file: 'Snatch.fbx', label: 'Взрывная сила и спина (штанга)', cam: [1.35, 1.12, 2.95], prop: 'barbell' };
+        }
+        if (/тяг|подбородк|протяжк|сумо|наклон|румынск|станов/i.test(t)) {
+            return { file: 'Sumo High Pull.fbx', label: 'Спина, трапеции и задняя цепь', cam: [1.45, 1.08, 2.85], prop: 'barbell' };
+        }
+
+        // 4. С собственным весом, пресс и кардио
+        if (/лопат|полотенц/i.test(t)) {
+            return { file: 'Sumo High Pull.fbx', label: 'Верх спины и осанка', cam: [1.35, 1.08, 2.75], prop: null };
         }
         if (/отжиман.*прыж|плиометр/i.test(t)) {
-            return { file: 'Jump Push Up.fbx', label: 'Грудные мышцы и трицепс', cam: [1.75, 0.75, 2.65] };
+            return { file: 'Jump Push Up.fbx', label: 'Грудные мышцы и трицепс', cam: [1.75, 0.75, 2.65], prop: null };
         }
         if (/отжиман/i.test(t)) {
-            return { file: 'Push Up.fbx', label: 'Грудные мышцы и трицепс', cam: [1.75, 0.75, 2.65] };
+            return { file: 'Push Up.fbx', label: 'Грудные мышцы и трицепс', cam: [1.75, 0.75, 2.65], prop: null };
         }
-
-        // 3. Кор и пресс
         if (/велосипед|скручиван|пресс|подъ[её]м.*ног|мостик/i.test(t)) {
-            return { file: 'Bicycle Crunch.fbx', label: 'Прямая и косые мышцы пресса', cam: [1.65, 0.85, 2.55] };
+            return { file: 'Bicycle Crunch.fbx', label: 'Прямая и косые мышцы пресса', cam: [1.65, 0.85, 2.55], prop: null };
         }
         if (/планк/i.test(t)) {
-            return { file: 'Start Plank.fbx', label: 'Мышцы кора и спины', cam: [1.75, 0.75, 2.65] };
+            return { file: 'Start Plank.fbx', label: 'Мышцы кора и спины', cam: [1.75, 0.75, 2.65], prop: null };
         }
-
-        // 4. Кардио, прыжки, ноги
         if (/б[её]рпи|берпи/i.test(t)) {
-            return { file: 'Burpee.fbx', label: 'Всё тело и выносливость', cam: [1.65, 1.05, 2.95] };
+            return { file: 'Burpee.fbx', label: 'Всё тело и выносливость', cam: [1.65, 1.05, 2.95], prop: null };
         }
         if (/запрыгиван|тумб|ящик/i.test(t)) {
-            return { file: 'Box Jump.fbx', label: 'Взрывная сила ног и ягодиц', cam: [1.55, 1.05, 2.85] };
+            return { file: 'Box Jump.fbx', label: 'Взрывная сила ног и ягодиц', cam: [1.55, 1.05, 2.85], prop: null };
         }
         if (/джампинг|зв[её]здочк|разминк/i.test(t)) {
-            return { file: 'Start Jumping Jacks.fbx', label: 'Кардио и плечевой пояс', cam: [0.55, 1.12, 2.95] };
+            return { file: 'Start Jumping Jacks.fbx', label: 'Кардио и плечевой пояс', cam: [0.55, 1.12, 2.95], prop: null };
         }
         if (/прыж|скакалк|носк|икр/i.test(t)) {
-            return { file: 'Cross Jumps.fbx', label: 'Икроножные мышцы и голеностоп', cam: [1.35, 1.05, 2.85] };
+            return { file: 'Cross Jumps.fbx', label: 'Икроножные мышцы и голеностоп', cam: [1.35, 1.05, 2.85], prop: null };
         }
         if (/лестниц|ступен|выпад|зашагиван/i.test(t)) {
-            return { file: 'Running Up Stairs.fbx', label: 'Ягодицы и квадрицепс', cam: [1.55, 1.05, 2.85] };
+            return { file: 'Running Up Stairs.fbx', label: 'Ягодицы и квадрицепс', cam: [1.55, 1.05, 2.85], prop: null };
         }
         if (/бег.*назад/i.test(t)) {
-            return { file: 'Jog Backward.fbx', label: 'Задняя поверхность бедра и координация', cam: [1.55, 1.05, 2.85] };
+            return { file: 'Jog Backward.fbx', label: 'Задняя поверхность бедра', cam: [1.55, 1.05, 2.85], prop: null };
         }
         if (/бег|ходьб|шаг|кардио/i.test(t)) {
-            return { file: 'Jog Forward.fbx', label: 'Кардио и мышцы ног', cam: [1.55, 1.05, 2.85] };
+            return { file: 'Jog Forward.fbx', label: 'Кардио и мышцы ног', cam: [1.55, 1.05, 2.85], prop: null };
         }
 
-        return { file: 'Idle.fbx', label: 'Контроль осанки и дыхание', cam: [0.85, 1.05, 2.75] };
+        return { file: 'Idle.fbx', label: 'Контроль осанки и дыхание', cam: [0.85, 1.05, 2.75], prop: null };
     }
+
 
 // ==================== ЧАСТЬ 2 из 4: ЗАГРУЗКА GLB/FBX И РЕТАРГЕТИНГ КОСТЕЙ ====================
     const gltfCache = {};
@@ -264,7 +271,7 @@
         }
         return clone;
     }
-// ==================== ЧАСТЬ 3 из 4: НАТУРАЛЬНЫЕ ТЕКСТУРЫ И МИКШЕРЫ (БЕЗ КРАСНОЙ ПОДСВЕТКИ) ====================
+// ==================== ЧАСТЬ 3 из 4: НАТУРАЛЬНЫЕ ТЕКСТУРЫ, 3D-ГАНТЕЛИ/ШТАНГА И МИКШЕРЫ ====================
     let sharedEngine = null;
     let activeCards = [];
     let loopRunning = false;
@@ -273,6 +280,48 @@
         if (/Plank/i.test(file)) return 'Удержание корпуса · Ровное глубокое дыхание';
         if (/Idle/i.test(file)) return 'Контроль осанки · Ровный ритм дыхания';
         return isEffort ? 'Выдох · Рабочая фаза движения' : 'Вдох · Подконтрольный возврат';
+    }
+
+    function createGymProps(THREE) {
+        const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85, roughness: 0.25 });
+        const plateMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.4, roughness: 0.55 });
+        const accentMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.5, roughness: 0.35 });
+
+        const makeDumbbell = () => {
+            const g = new THREE.Group();
+            const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.24, 12), chromeMat);
+            g.add(handle);
+            [-0.085, 0.085].forEach((yPos) => {
+                const outer = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.024, 16), plateMat);
+                outer.position.y = yPos;
+                const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.070, 0.070, 0.006, 16), accentMat);
+                ring.position.y = yPos;
+                g.add(outer, ring);
+            });
+            return g;
+        };
+
+        const makeBarbell = () => {
+            const g = new THREE.Group();
+            const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1.45, 14), chromeMat);
+            g.add(bar);
+            [-0.56, 0.56].forEach((yPos) => {
+                const bigPlate = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.028, 20), plateMat);
+                bigPlate.position.y = yPos;
+                const trim = new THREE.Mesh(new THREE.CylinderGeometry(0.163, 0.163, 0.007, 20), accentMat);
+                trim.position.y = yPos;
+                const smallPlate = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.024, 20), plateMat);
+                smallPlate.position.y = yPos + (yPos > 0 ? 0.032 : -0.032);
+                g.add(bigPlate, trim, smallPlate);
+            });
+            return g;
+        };
+
+        return {
+            leftDumbbell: makeDumbbell(),
+            rightDumbbell: makeDumbbell(),
+            barbell: makeBarbell()
+        };
     }
 
     async function ensureSharedEngine(THREE, isGold) {
@@ -287,7 +336,7 @@
 
             const scene = new THREE.Scene();
 
-            const hemiLight = new THREE.HemisphereLight(0xffffff, 0x1e293b, 1.2);
+            const hemiLight = new THREE.HemisphereLight(0xffffff, 0x1e293b, 1.25);
             hemiLight.position.set(0, 3, 0);
             scene.add(hemiLight);
 
@@ -299,10 +348,13 @@
             rimLight.position.set(-2.5, 2.0, -2.2);
             scene.add(rimLight);
 
+            const props = createGymProps(THREE);
+            scene.add(props.leftDumbbell, props.rightDumbbell, props.barbell);
+
             const camera = new THREE.PerspectiveCamera(36, 420 / 280, 0.05, 50);
             sharedEngine = {
-                renderer, scene, camera,
-                modelUrl: '', model: null,
+                renderer, scene, camera, props,
+                modelUrl: '', model: null, leftHand: null, rightHand: null,
                 boneNames: new Set(), fallbackClip: null
             };
         }
@@ -323,8 +375,15 @@
         }
 
         const boneNames = new Set();
+        let leftHand = null;
+        let rightHand = null;
         model.traverse((child) => {
-            if (child.isBone && !/_\d+$/.test(child.name)) boneNames.add(child.name);
+            if (child.isBone && !/_\d+$/.test(child.name)) {
+                boneNames.add(child.name);
+                const clean = child.name.replace(/^mixamorig\d*[:_]?/i, '');
+                if (clean === 'LeftHand') leftHand = child;
+                if (clean === 'RightHand') rightHand = child;
+            }
             if (child.isMesh) {
                 child.frustumCulled = false;
                 if (child.material && child.material.map) {
@@ -336,6 +395,8 @@
 
         sharedEngine.scene.add(model);
         sharedEngine.model = model;
+        sharedEngine.leftHand = leftHand;
+        sharedEngine.rightHand = rightHand;
         sharedEngine.boneNames = boneNames;
         sharedEngine.fallbackClip = (gltf.animations && gltf.animations[0]) || null;
         sharedEngine.modelUrl = modelUrl;
@@ -374,6 +435,44 @@
         return rect.bottom > -80 && rect.top < (window.innerHeight || 800) + 80;
     }
 
+    function updatePropsTransform(THREE, eng, propType) {
+        const { leftDumbbell, rightDumbbell, barbell } = eng.props;
+        leftDumbbell.visible = false;
+        rightDumbbell.visible = false;
+        barbell.visible = false;
+
+        if (!propType || !eng.leftHand || !eng.rightHand) return;
+
+        const pLeft = new THREE.Vector3();
+        const pRight = new THREE.Vector3();
+        eng.leftHand.getWorldPosition(pLeft);
+        eng.rightHand.getWorldPosition(pRight);
+
+        if (propType === 'dumbbells') {
+            const qHand = new THREE.Quaternion();
+            leftDumbbell.visible = true;
+            rightDumbbell.visible = true;
+
+            eng.leftHand.getWorldQuaternion(qHand);
+            leftDumbbell.position.copy(pLeft);
+            leftDumbbell.quaternion.copy(qHand);
+            leftDumbbell.rotateZ(Math.PI / 2);
+
+            eng.rightHand.getWorldQuaternion(qHand);
+            rightDumbbell.position.copy(pRight);
+            rightDumbbell.quaternion.copy(qHand);
+            rightDumbbell.rotateZ(Math.PI / 2);
+        } else if (propType === 'barbell') {
+            barbell.visible = true;
+            barbell.position.copy(pLeft).add(pRight).multiplyScalar(0.5);
+            const vDir = new THREE.Vector3().subVectors(pRight, pLeft);
+            if (vDir.lengthSq() > 0.0001) {
+                vDir.normalize();
+                barbell.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), vDir);
+            }
+        }
+    }
+
     function startRenderLoop() {
         if (loopRunning) return;
         loopRunning = true;
@@ -408,6 +507,8 @@
                         eng.model.updateMatrixWorld(true);
                     }
 
+                                        updatePropsTransform(THREE, eng, card.cfg.prop);
+
                     const cw = card.canvas.width;
                     const ch = card.canvas.height;
                     if (eng.renderer.domElement.width !== cw || eng.renderer.domElement.height !== ch) {
@@ -435,6 +536,8 @@
         }
         requestAnimationFrame(tick);
     }
+
+
 
 // ==================== ЧАСТЬ 4 из 4: ТВ-РЕЖИМ, АВТО-ПОИСК И ИНИЦИАЛИЗАЦИЯ ====================
     async function openTvFullscreen(exTitle, exDetails) {
