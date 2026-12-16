@@ -169,6 +169,7 @@
         return { clip: 'idle', hot: new THREE.Vector3(0, 0.72, 0) };
     }
 // ==================== ЧАСТЬ 3: РЕНДЕР 3D-СЦЕНЫ И АНИМАЦИЯ ====================
+// ==================== ЧАСТЬ 3: РЕНДЕР 3D-СЦЕНЫ И АНИМАЦИЯ ====================
     let activeRenderers = new Array();
     function clear3DScenes() {
         activeRenderers.forEach((item) => {
@@ -181,7 +182,89 @@
     }
 
     async function mount3DHologram(stageEl, titleOnly) {
-        const THREE = await ensureThreeLoaded();
+        let THREE;
+        try {
+            THREE = await ensureThreeLoaded();
+        } catch (err) {
+            stageEl.innerHTML = '<span style="opacity:0.8;font-size:12px;">Ошибка загрузки 3D-движка</span>';
+            return;
+        }
+
+        const isGold = document.body.classList.contains('theme-royal-gold');
+        const modelUrl = isGold ? '/models/female.glb' : '/models/male.glb';
+        const cfg = getExerciseConfig(THREE, titleOnly);
+
+        const width = stageEl.clientWidth || 300;
+        const height = stageEl.clientHeight || 205;
+
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(34, width / height, 0.05, 50);
+        camera.position.set(0.65, 1.0, 2.75);
+        camera.lookAt(0, 0.88, 0);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(width, height);
+
+        stageEl.innerHTML = '';
+        stageEl.appendChild(renderer.domElement);
+
+        const holoMat = createHologramMaterial(THREE, isGold, cfg.hot);
+        const state = { renderer: renderer, rafId: null };
+        activeRenderers.push(state);
+
+        const loader = new THREE.GLTFLoader();
+        loader.load(
+            modelUrl,
+            (gltf) => {
+                if (!document.body.contains(stageEl)) return;
+                const model = gltf.scene;
+
+                const box = new THREE.Box3().setFromObject(model);
+                const size = new THREE.Vector3();
+                const center = new THREE.Vector3();
+                box.getSize(size);
+                box.getCenter(center);
+                if (size.y > 0) {
+                    const scale = 1.75 / size.y;
+                    model.scale.setScalar(scale);
+                    model.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
+                }
+
+                model.traverse((child) => {
+                    if (child.isMesh) {
+                        child.material = holoMat;
+                    }
+                });
+                scene.add(model);
+
+                let mixer = null;
+                if (Array.isArray(gltf.animations) && gltf.animations.length > 0) {
+                    mixer = new THREE.AnimationMixer(model);
+                    const matched = gltf.animations.find((a) =>
+                        String(a.name || '').toLowerCase().includes(cfg.clip)
+                    ) || gltf.animations[0];
+                    mixer.clipAction(matched).play();
+                }
+
+                const clock = new THREE.Clock();
+                function animate() {
+                    if (!document.body.contains(stageEl)) return;
+                    const dt = clock.getDelta();
+                    if (mixer) mixer.update(dt);
+                    holoMat.uniforms.uPulse.value = 0.5 + 0.5 * Math.sin(performance.now() * 0.0045);
+                    renderer.render(scene, camera);
+                    state.rafId = requestAnimationFrame(animate);
+                }
+                animate();
+            },
+            undefined,
+            () => {
+                stageEl.innerHTML = '<span style="opacity:0.8;font-size:12px;">Не удалось открыть ' + modelUrl + '</span>';
+            }
+        );
+    }
+
         const isGold = document.body.classList.contains('theme-royal-gold');
         const modelUrl = isGold ? '/models/female.glb' : '/models/male.glb';
         const cfg = getExerciseConfig(THREE, titleOnly);
