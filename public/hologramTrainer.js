@@ -164,8 +164,8 @@
         }
         return { clip: 'idle', hot: new THREE.Vector3(0, 0.72, 0) };
     }
-// ==================== ЧАСТЬ 2А: СБОР КОСТЕЙ И СТОЙКА ====================
-    let activeRenderers = new Array();
+// ==================== ЧАСТЬ 2.1: СБОР КОСТЕЙ И СТОЙКА ====================
+    let activeRenderers = [];
     function clear3DScenes() {
         activeRenderers.forEach((item) => {
             if (item.rafId) cancelAnimationFrame(item.rafId);
@@ -173,7 +173,7 @@
                 try { item.renderer.dispose(); } catch (e) {}
             }
         });
-        activeRenderers = new Array();
+        activeRenderers = [];
     }
 
     function collectMixamoBones(model) {
@@ -181,138 +181,141 @@
         model.traverse((obj) => {
             if (!obj.isBone) return;
             obj.matrixAutoUpdate = true;
-            const clean = String(obj.name || '').replace(/^mixamorig\d*/i, '');
-            if (clean && !map[clean]) {
-                map[clean] = obj;
-            }
+            const clean = String(obj.name || '').replace(/^mixamorig\d*/i, '').replace(/_\d+$/, '');
+            if (!clean) return;
+            if (!map[clean]) map[clean] = [];
+            map[clean].push({
+                bone: obj,
+                bx: obj.rotation.x,
+                by: obj.rotation.y,
+                bz: obj.rotation.z
+            });
         });
         return map;
     }
 
-
     function animateMixamoSkeleton(model, bones, clipName, tSec) {
         const s = 0.5 - 0.5 * Math.cos(tSec * 2.1);
-        const setRot = (name, x, y, z) => {
-            const b = bones[name];
-            if (b) b.rotation.set(x, y, z);
+        const addRot = (name, dx, dy, dz) => {
+            const list = bones[name];
+            if (!list) return;
+            for (let i = 0; i < list.length; i++) {
+                const it = list[i];
+                it.bone.rotation.set(it.bx + dx, it.by + dy, it.bz + dz);
+            }
         };
 
+        // Сброс всех костей в исходную позу + опускаем руки из Т-стойки вдоль корпуса
+        Object.keys(bones).forEach((k) => addRot(k, 0, 0, 0));
         model.position.y = 0;
         model.rotation.set(0, 0, 0);
-        setRot('Hips', 0, 0, 0);
-        setRot('Spine', 0.04, 0, 0);
-        setRot('Spine1', 0.04, 0, 0);
-        setRot('Spine2', 0, 0, 0);
-        setRot('LeftArm', 0, 0, 1.25);
-        setRot('RightArm', 0, 0, -1.25);
-        setRot('LeftForeArm', 0, 0, 0.15);
-        setRot('RightForeArm', 0, 0, -0.15);
-        setRot('LeftUpLeg', 0, 0, 3.12);
-        setRot('RightUpLeg', 0, 0, -3.12);
-        setRot('LeftLeg', 0, 0, 0);
-        setRot('RightLeg', 0, 0, 0);
-// ==================== ЧАСТЬ 2Б: ДВИЖЕНИЯ УПРАЖНЕНИЙ ====================
+        addRot('LeftArm', 0, 0, 1.25);
+        addRot('RightArm', 0, 0, -1.25);
+        addRot('LeftForeArm', 0, 0, 0.15);
+        addRot('RightForeArm', 0, 0, -0.15);
+// ==================== ЧАСТЬ 2.2: ДВИЖЕНИЯ УПРАЖНЕНИЙ ====================
         if (clipName === 'squat') {
             model.position.y = -0.42 * s;
-            setRot('Hips', 0.25 * s, 0, 0);
-            setRot('Spine', 0.22 * s, 0, 0);
-            setRot('LeftUpLeg', -1.25 * s, 0, 3.05);
-            setRot('RightUpLeg', -1.25 * s, 0, -3.05);
-            setRot('LeftLeg', 2.05 * s, 0, 0);
-            setRot('RightLeg', 2.05 * s, 0, 0);
-            setRot('LeftArm', -1.1 * s, 0, 1.25 - 0.8 * s);
-            setRot('RightArm', -1.1 * s, 0, -1.25 + 0.8 * s);
+            addRot('Hips', 0.22 * s, 0, 0);
+            addRot('Spine', 0.22 * s, 0, 0);
+            addRot('LeftUpLeg', -1.25 * s, 0, -0.06 * s);
+            addRot('RightUpLeg', -1.25 * s, 0, 0.06 * s);
+            addRot('LeftLeg', 2.05 * s, 0, 0);
+            addRot('RightLeg', 2.05 * s, 0, 0);
+            addRot('LeftArm', -1.15 * s, 0, 1.25 - 0.85 * s);
+            addRot('RightArm', -1.15 * s, 0, -1.25 + 0.85 * s);
             return;
         }
         if (clipName === 'lunge') {
             model.position.y = -0.34 * s;
-            setRot('LeftUpLeg', -1.15 * s, 0, 3.12);
-            setRot('LeftLeg', 1.65 * s, 0, 0);
-            setRot('RightUpLeg', 0.85 * s, 0, -3.12);
-            setRot('RightLeg', 1.55 * s, 0, 0);
-            setRot('LeftArm', 0.35 * s, 0, 1.25);
-            setRot('RightArm', -0.45 * s, 0, -1.25);
+            addRot('LeftUpLeg', -1.15 * s, 0, 0);
+            addRot('LeftLeg', 1.65 * s, 0, 0);
+            addRot('RightUpLeg', 0.85 * s, 0, 0);
+            addRot('RightLeg', 1.55 * s, 0, 0);
+            addRot('LeftArm', 0.35 * s, 0, 1.25);
+            addRot('RightArm', -0.45 * s, 0, -1.25);
             return;
         }
         if (clipName === 'plank') {
             model.rotation.x = Math.PI * 0.46;
             model.position.y = 0.24 + 0.015 * s;
-            setRot('LeftArm', -1.35, 0, 0.2);
-            setRot('RightArm', -1.35, 0, -0.2);
-            setRot('LeftForeArm', -1.35, 0, 0);
-            setRot('RightForeArm', -1.35, 0, 0);
+            addRot('LeftArm', -1.35, 0, 0.2);
+            addRot('RightArm', -1.35, 0, -0.2);
+            addRot('LeftForeArm', -1.35, 0, 0);
+            addRot('RightForeArm', -1.35, 0, 0);
             return;
         }
         if (clipName === 'pushup') {
             model.rotation.x = Math.PI * 0.44 - 0.14 * s;
             model.position.y = 0.34 - 0.16 * s;
-            setRot('LeftArm', -1.25, 0.3 + 0.55 * s, 0.35);
-            setRot('RightArm', -1.25, -0.3 - 0.55 * s, -0.35);
-            setRot('LeftForeArm', -0.2 - 1.15 * s, 0, 0);
-            setRot('RightForeArm', -0.2 - 1.15 * s, 0, 0);
+            addRot('LeftArm', -1.25, 0.3 + 0.55 * s, 0.35);
+            addRot('RightArm', -1.25, -0.3 - 0.55 * s, -0.35);
+            addRot('LeftForeArm', -0.2 - 1.15 * s, 0, 0);
+            addRot('RightForeArm', -0.2 - 1.15 * s, 0, 0);
             return;
         }
         if (clipName === 'bridge') {
             model.rotation.x = -Math.PI * 0.48;
             model.position.y = 0.14 + 0.18 * s;
-            setRot('Hips', -0.38 * s, 0, 0);
-            setRot('LeftUpLeg', -1.35 + 0.38 * s, 0, 3.12);
-            setRot('RightUpLeg', -1.35 + 0.38 * s, 0, -3.12);
-            setRot('LeftLeg', 2.05, 0, 0);
-            setRot('RightLeg', 2.05, 0, 0);
+            addRot('Hips', -0.38 * s, 0, 0);
+            addRot('LeftUpLeg', -1.35 + 0.38 * s, 0, 0);
+            addRot('RightUpLeg', -1.35 + 0.38 * s, 0, 0);
+            addRot('LeftLeg', 2.05, 0, 0);
+            addRot('RightLeg', 2.05, 0, 0);
             return;
         }
         if (clipName === 'crunch') {
             model.rotation.x = -Math.PI * 0.48;
             model.position.y = 0.16;
-            setRot('Spine', 0.38 * s, 0, 0);
-            setRot('Spine1', 0.42 * s, 0, 0);
-            setRot('LeftUpLeg', -1.25, 0, 3.12);
-            setRot('RightUpLeg', -1.25, 0, -3.12);
-            setRot('LeftLeg', 1.85, 0, 0);
-            setRot('RightLeg', 1.85, 0, 0);
-            setRot('LeftArm', -1.6, 0, 0.6);
-            setRot('RightArm', -1.6, 0, -0.6);
+            addRot('Spine', 0.38 * s, 0, 0);
+            addRot('Spine1', 0.42 * s, 0, 0);
+            addRot('LeftUpLeg', -1.25, 0, 0);
+            addRot('RightUpLeg', -1.25, 0, 0);
+            addRot('LeftLeg', 1.85, 0, 0);
+            addRot('RightLeg', 1.85, 0, 0);
+            addRot('LeftArm', -1.6, 0, 0.6);
+            addRot('RightArm', -1.6, 0, -0.6);
             return;
         }
         if (clipName === 'row') {
-            setRot('Spine', 0.55, 0, 0);
-            setRot('Spine1', 0.25, 0, 0);
-            setRot('LeftUpLeg', -0.25, 0, 3.12);
-            setRot('RightUpLeg', -0.25, 0, -3.12);
-            setRot('LeftLeg', 0.42, 0, 0);
-            setRot('RightLeg', 0.42, 0, 0);
-            setRot('LeftArm', -0.5 + 1.05 * s, 0, 1.15);
-            setRot('RightArm', -0.5 + 1.05 * s, 0, -1.15);
-            setRot('LeftForeArm', -0.25 - 1.15 * s, 0, 0);
-            setRot('RightForeArm', -0.25 - 1.15 * s, 0, 0);
+            addRot('Spine', 0.55, 0, 0);
+            addRot('Spine1', 0.25, 0, 0);
+            addRot('LeftUpLeg', -0.25, 0, 0);
+            addRot('RightUpLeg', -0.25, 0, 0);
+            addRot('LeftLeg', 0.42, 0, 0);
+            addRot('RightLeg', 0.42, 0, 0);
+            addRot('LeftArm', -0.5 + 1.05 * s, 0, 1.15);
+            addRot('RightArm', -0.5 + 1.05 * s, 0, -1.15);
+            addRot('LeftForeArm', -0.25 - 1.15 * s, 0, 0);
+            addRot('RightForeArm', -0.25 - 1.15 * s, 0, 0);
             return;
         }
         if (clipName === 'press') {
-            setRot('LeftArm', -0.35 - 1.85 * s, 0, 0.85 - 0.65 * s);
-            setRot('RightArm', -0.35 - 1.85 * s, 0, -0.85 + 0.65 * s);
-            setRot('LeftForeArm', -1.35 + 1.1 * s, 0, 0);
-            setRot('RightForeArm', -1.35 + 1.1 * s, 0, 0);
+            addRot('LeftArm', -0.35 - 1.85 * s, 0, 0.85 - 0.65 * s);
+            addRot('RightArm', -0.35 - 1.85 * s, 0, -0.85 + 0.65 * s);
+            addRot('LeftForeArm', -1.35 + 1.1 * s, 0, 0);
+            addRot('RightForeArm', -1.35 + 1.1 * s, 0, 0);
             return;
         }
         if (clipName === 'calf') {
             model.position.y = 0.08 * s;
-            setRot('LeftFoot', 0.45 * s, 0, 0);
-            setRot('RightFoot', 0.45 * s, 0, 0);
+            addRot('LeftFoot', 0.45 * s, 0, 0);
+            addRot('RightFoot', 0.45 * s, 0, 0);
             return;
         }
 
         const walk = Math.sin(tSec * 4.2);
         model.position.y = Math.abs(walk) * 0.04;
-        setRot('LeftUpLeg', -0.55 * Math.max(0, walk), 0, 3.12);
-        setRot('RightUpLeg', -0.55 * Math.max(0, -walk), 0, -3.12);
-        setRot('LeftLeg', 0.95 * Math.max(0, walk), 0, 0);
-        setRot('RightLeg', 0.95 * Math.max(0, -walk), 0, 0);
-        setRot('LeftArm', 0.55 * walk, 0, 1.2);
-        setRot('RightArm', -0.55 * walk, 0, -1.2);
-        setRot('LeftForeArm', -0.65, 0, 0);
-        setRot('RightForeArm', -0.65, 0, 0);
+        addRot('LeftUpLeg', -0.55 * Math.max(0, walk), 0, 0);
+        addRot('RightUpLeg', -0.55 * Math.max(0, -walk), 0, 0);
+        addRot('LeftLeg', 0.95 * Math.max(0, walk), 0, 0);
+        addRot('RightLeg', 0.95 * Math.max(0, -walk), 0, 0);
+        addRot('LeftArm', 0.55 * walk, 0, 1.2);
+        addRot('RightArm', -0.55 * walk, 0, -1.2);
+        addRot('LeftForeArm', -0.65, 0, 0);
+        addRot('RightForeArm', -0.65, 0, 0);
     }
+
 // ==================== ЧАСТЬ 2В: РЕНДЕР 3D-СЦЕНЫ, ТВ И ВСТРОЙКА ====================
     async function mount3DHologram(stageEl, titleOnly) {
         let THREE;
