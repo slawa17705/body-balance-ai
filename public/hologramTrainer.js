@@ -296,8 +296,9 @@
             };
         }
         if (pattern === 'biceps') {
-            const forearmLen = 22;
-            const ang = lerp(Math.PI * 0.45, -Math.PI * 0.35, s);
+            // Плечо прижато к туловищу (x=100), предплечье поднимает гантель ровно до уровня плеч (y=45)
+            const forearmLen = 23;
+            const ang = lerp(Math.PI * 0.48, -Math.PI * 0.41, s);
             const elbowPt = pt(100, 68);
             return {
                 head: pt(100, 26),
@@ -312,9 +313,11 @@
                 ankle: pt(100, 126),
                 toe: pt(110, 126),
                 dumbbell: true,
+                lockBackArm: true,
                 hotSeg: 'biceps'
             };
         }
+
         if (pattern === 'shoulder_raise') {
             return {
                 frontView: true,
@@ -594,12 +597,15 @@
             ctx.restore();
         }
 
-        ctx.save();
-        ctx.globalAlpha = 0.35;
-        const backSh = { x: p.shoulder.x - 2, y: p.shoulder.y };
-        const backEl = { x: p.elbow.x - 3, y: p.elbow.y };
-        drawMuscleCapsule(ctx, backSh, backEl, 5.0, 3.5, false, isGold, pulse);
-        ctx.restore();
+        if (!p.lockBackArm) {
+            ctx.save();
+            ctx.globalAlpha = 0.35;
+            const backSh = { x: p.shoulder.x - 2, y: p.shoulder.y };
+            const backEl = { x: p.elbow.x - 3, y: p.elbow.y };
+            drawMuscleCapsule(ctx, backSh, backEl, 5.0, 3.5, false, isGold, pulse);
+            ctx.restore();
+        }
+
 
         const torsoHot = p.hotSeg === 'torso' || p.hotSeg === 'glute' || p.hotSeg === 'core_thigh';
         const thighHot = p.hotSeg === 'thigh' || p.hotSeg === 'glute' || p.hotSeg === 'core_thigh';
