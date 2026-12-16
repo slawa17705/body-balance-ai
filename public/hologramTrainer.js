@@ -201,7 +201,7 @@
     function buildRigAnimator(model, clipName) {
         const allBones = [];
         model.traverse((o) => {
-            if (o.isBone || /hip|spine|leg|arm|head|foot|neck/i.test(o.name || '')) {
+            if (o.isBone) {
                 allBones.push({
                     obj: o,
                     name: String(o.name || ''),
@@ -238,7 +238,6 @@
             if (!item) return;
             item.obj.rotation.set(item.rot.x + (x || 0), item.rot.y + (y || 0), item.rot.z + (z || 0));
         };
-
 
         return (t) => {
             const p = 0.5 - 0.5 * Math.cos(t * 2.4);
@@ -319,8 +318,8 @@
                 setR('RightArm', -0.12 * sw, 0, 1.15);
             }
         };
-
     }
+
 
     async function mount3DHologram(stageEl, titleOnly) {
         let THREE;
