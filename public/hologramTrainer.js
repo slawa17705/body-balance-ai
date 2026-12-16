@@ -102,34 +102,32 @@
         if (/мах.*ног|отведен.*ног/i.test(t)) return 'leg_raise';
         return 'cardio';
     }
-// ==================== ЧАСТЬ 3: БИОМЕХАНИКА (ЧАСТЬ 1) ====================
+// ==================== ЧАСТЬ 3: БИОМЕХАНИКА И МЫШЕЧНЫЕ ЗОНЫ (ЧАСТЬ 1) ====================
     function getPoseGroupA(pattern, s, phase) {
         if (pattern === 'squat') {
             return {
-                head: pt(100, lerp(26, 56, s)),
-                shoulder: pt(100, lerp(42, 70, s)),
-                hip: pt(lerp(100, 82, s), lerp(76, 98, s)),
+                head: pt(100, lerp(25, 55, s)),
+                shoulder: pt(100, lerp(41, 69, s)),
+                hip: pt(lerp(100, 80, s), lerp(76, 98, s)),
                 knee: pt(lerp(102, 118, s), lerp(102, 98, s)),
                 ankle: pt(100, 126),
-                elbow: pt(lerp(102, 122, s), lerp(62, 68, s)),
-                wrist: pt(lerp(104, 138, s), lerp(78, 66, s)),
-                muscle: pt(lerp(92, 102, s), lerp(90, 98, s)),
-                label: s > 0.65 ? 'ПАУЗА ВНИЗУ • СПИНА ПРЯМО' : (phase < 0.5 ? 'ВДОХ • ТАЗ НАЗАД, ВНИЗ' : 'ВЫДОХ • МОЩНЫЙ ПОДЪЁМ')
+                elbow: pt(lerp(104, 122, s), lerp(61, 67, s)),
+                wrist: pt(lerp(106, 138, s), lerp(77, 65, s)),
+                hotSeg: 'thigh'
             };
         }
         if (pattern === 'lunge') {
             return {
-                head: pt(100, lerp(26, 48, s)),
-                shoulder: pt(100, lerp(42, 64, s)),
+                head: pt(100, lerp(25, 47, s)),
+                shoulder: pt(100, lerp(41, 63, s)),
                 hip: pt(100, lerp(76, 96, s)),
                 knee: pt(lerp(116, 128, s), lerp(102, 96, s)),
                 ankle: pt(126, 126),
                 kneeBack: pt(lerp(84, 76, s), lerp(102, 120, s)),
                 ankleBack: pt(68, 126),
-                elbow: pt(96, lerp(62, 82, s)),
-                wrist: pt(102, lerp(78, 96, s)),
-                muscle: pt(114, lerp(90, 96, s)),
-                label: phase < 0.5 ? 'ВДОХ • ПЛАВНЫЙ ШАГ И УГОЛ 90°' : 'ВЫДОХ • ТОЛЧОК ПЯТКОЙ ВВЕРХ'
+                elbow: pt(96, lerp(61, 81, s)),
+                wrist: pt(102, lerp(77, 95, s)),
+                hotSeg: 'thigh'
             };
         }
         if (pattern === 'bridge') {
@@ -141,8 +139,7 @@
                 ankle: pt(158, 126),
                 elbow: pt(82, 122),
                 wrist: pt(104, 124),
-                muscle: pt(106, lerp(114, 88, s)),
-                label: s > 0.7 ? 'ПИКОВОЕ СОКРАЩЕНИЕ ЯГОДИЦ (1–2 СЕК)' : (phase < 0.5 ? 'ВЫДОХ • ПОДЪЁМ ТАЗА ВВЕРХ' : 'ВДОХ • ПЛАВНОЕ ОПУСКАНИЕ')
+                hotSeg: 'glute'
             };
         }
         if (pattern === 'plank') {
@@ -154,8 +151,7 @@
                 hip: pt(94, lerp(94, 91, s)),
                 knee: pt(62, 108),
                 ankle: pt(34, 124),
-                muscle: pt(112, 95),
-                label: 'РОВНАЯ ЛИНИЯ • ПРЕСС И ЯГОДИЦЫ В ТОНУСЕ • ДЫШИМ РОВНО'
+                hotSeg: 'torso'
             };
         }
         if (pattern === 'wall_pushup') {
@@ -168,8 +164,7 @@
                 elbow: pt(lerp(126, 130, s), lerp(48, 60, s)),
                 wrist: pt(146, 50),
                 wallX: 148,
-                muscle: pt(lerp(116, 134, s), lerp(48, 54, s)),
-                label: phase < 0.5 ? 'ВДОХ • ПЛАВНО ГРУДЬЮ К СТЕНЕ' : 'ВЫДОХ • ОТТАЛКИВАЕМСЯ ОТ СТЕНЫ'
+                hotSeg: 'arm'
             };
         }
         if (pattern === 'pushup') {
@@ -181,8 +176,7 @@
                 hip: pt(94, lerp(94, 110, s)),
                 knee: pt(62, lerp(108, 116, s)),
                 ankle: pt(34, 124),
-                muscle: pt(134, lerp(88, 108, s)),
-                label: phase < 0.5 ? 'ВДОХ • КОНТРОЛЬ ОПУСКАНИЯ' : 'ВЫДОХ • МОЩНЫЙ ЖИМ ВВЕРХ'
+                hotSeg: 'arm'
             };
         }
         if (pattern === 'dip') {
@@ -195,13 +189,13 @@
                 knee: pt(148, lerp(96, 110, s)),
                 ankle: pt(164, 126),
                 bench: { x: 74, y: 96, w: 28, h: 30 },
-                muscle: pt(98, lerp(74, 84, s)),
-                label: phase < 0.5 ? 'ВДОХ • ЛОКТИ НАЗАД ДО 90°' : 'ВЫДОХ • ВЫЖИМАЕМ СЕБЯ ТРИЦЕПСОМ'
+                hotSeg: 'arm'
             };
         }
         return null;
     }
-// ==================== ЧАСТЬ 4: БИОМЕХАНИКА (ЧАСТЬ 2) ====================
+
+// ==================== ЧАСТЬ 4: БИОМЕХАНИКА И МЫШЕЧНЫЕ ЗОНЫ (ЧАСТЬ 2) ====================
     function getPoseAtPhase(pattern, phase) {
         const s = Math.sin(phase * Math.PI);
         const groupA = getPoseGroupA(pattern, s, phase);
@@ -216,8 +210,7 @@
                 hip: pt(106, 118),
                 knee: pt(138, 88),
                 ankle: pt(156, 126),
-                muscle: pt(96, lerp(114, 104, s)),
-                label: phase < 0.5 ? 'ВЫДОХ • СКРУЧИВАНИЕ К БЁДРАМ' : 'ВДОХ • ПЛАВНОЕ ВОЗВРАЩЕНИЕ'
+                hotSeg: 'torso'
             };
         }
         if (pattern === 'superman') {
@@ -229,8 +222,7 @@
                 hip: pt(96, 120),
                 knee: pt(62, lerp(120, 106, s)),
                 ankle: pt(34, lerp(120, 94, s)),
-                muscle: pt(110, lerp(116, 108, s)),
-                label: s > 0.65 ? 'ПАУЗА ВВЕРХУ (2–3 СЕК)' : 'ВЫДОХ • ПОДЪЁМ РУК И НОГ БЕЗ РЫВКОВ'
+                hotSeg: 'torso'
             };
         }
         if (pattern === 'cat_cow') {
@@ -243,8 +235,7 @@
                 knee: pt(74, 124),
                 ankle: pt(52, 124),
                 spineMid: pt(101, lerp(92, 66, s)),
-                muscle: pt(101, lerp(90, 70, s)),
-                label: phase < 0.5 ? 'ВДОХ • МЯГКИЙ ПРОГИБ («КОРОВА»)' : 'ВЫДОХ • ОКРУГЛЕНИЕ СПИНЫ («КОШКА»)'
+                hotSeg: 'torso'
             };
         }
         if (pattern === 'row') {
@@ -256,8 +247,7 @@
                 hip: pt(82, 74),
                 knee: pt(86, 102),
                 ankle: pt(84, 126),
-                muscle: pt(106, 58),
-                label: phase < 0.5 ? 'ВЫДОХ • ТЯГА ЛОКТЯ ВВЕРХ, СВОДИМ ЛОПАТКИ' : 'ВДОХ • ПЛАВНОЕ РАСТЯЖЕНИЕ'
+                hotSeg: 'torso'
             };
         }
         if (pattern === 'press') {
@@ -269,8 +259,7 @@
                 hip: pt(100, 78),
                 knee: pt(100, 104),
                 ankle: pt(100, 126),
-                muscle: pt(112, lerp(44, 36, s)),
-                label: phase < 0.5 ? 'ВЫДОХ • МОЩНЫЙ ЖИМ / ПОДЪЁМ' : 'ВДОХ • КОНТРОЛЬ НЕГАТИВНОЙ ФАЗЫ'
+                hotSeg: 'arm'
             };
         }
         if (pattern === 'calf') {
@@ -282,8 +271,7 @@
                 ankle: pt(100, lerp(124, 114, s)),
                 elbow: pt(106, lerp(62, 54, s)),
                 wrist: pt(114, lerp(78, 70, s)),
-                muscle: pt(96, lerp(112, 104, s)),
-                label: s > 0.65 ? 'ПАУЗА НА НОСКАХ (1–2 СЕК)' : 'ВЫДОХ • МАКСИМАЛЬНЫЙ ПОДЪЁМ НА НОСКИ'
+                hotSeg: 'calf'
             };
         }
         if (pattern === 'leg_raise') {
@@ -295,8 +283,7 @@
                 hip: pt(104, 116),
                 knee: pt(134, lerp(116, 94, s)),
                 ankle: pt(164, lerp(116, 72, s)),
-                muscle: pt(112, lerp(112, 104, s)),
-                label: phase < 0.5 ? 'ВЫДОХ • ПЛАВНЫЙ ПОДЪЁМ НОГИ БЕЗ РЫВКОВ' : 'ВДОХ • МЕДЛЕННОЕ ОПУСКАНИЕ'
+                hotSeg: 'thigh'
             };
         }
         return {
@@ -307,10 +294,10 @@
             ankle: pt(lerp(100, 122, s), lerp(126, 98, s)),
             elbow: pt(lerp(94, 116, s), lerp(60, 52, s)),
             wrist: pt(lerp(104, 128, s), lerp(74, 44, s)),
-            muscle: pt(112, lerp(90, 78, s)),
-            label: 'РИТМИЧНОЕ ДЫХАНИЕ • КОЛЕНИ К ТАЗУ • СПИНА ПРЯМО'
+            hotSeg: 'thigh'
         };
     }
+
 // ==================== ЧАСТЬ 5: ОТРИСОВКА АНАТОМИЧЕСКОГО МАНЕКЕНА ====================
     function drawMuscleCapsule(ctx, a, b, rStart, rEnd, isHot, isGold, pulse) {
         if (!a || !b) return;
