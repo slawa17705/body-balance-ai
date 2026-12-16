@@ -77,19 +77,26 @@
         return threePromise;
     }
 
-    function createHologramMaterial(THREE, isGold, hotZoneVec) {
+     function createHologramMaterial(THREE, isGold, hotZoneVec) {
         const rimColor = isGold ? new THREE.Color(0xffe082) : new THREE.Color(0x38bdf8);
         const coreColor = isGold ? new THREE.Color(0x3b1d04) : new THREE.Color(0x041e3a);
         const hotColor = new THREE.Color(0xff1e38);
 
         const vertexShader =
+            '#include <common>\n' +
+            '#include <skinning_pars_vertex>\n' +
             'varying vec3 vNormalW;\n' +
             'varying vec3 vViewDirW;\n' +
             'varying vec3 vNormPos;\n' +
             'void main() {\n' +
-            '  vec4 worldPos = modelMatrix * vec4(position, 1.0);\n' +
+            '  #include <beginnormal_vertex>\n' +
+            '  #include <skinbase_vertex>\n' +
+            '  #include <skinnormal_vertex>\n' +
+            '  #include <begin_vertex>\n' +
+            '  #include <skinning_vertex>\n' +
+            '  vec4 worldPos = modelMatrix * vec4(transformed, 1.0);\n' +
             '  vNormPos = worldPos.xyz;\n' +
-            '  vNormalW = normalize(mat3(modelMatrix) * normal);\n' +
+            '  vNormalW = normalize(mat3(modelMatrix) * objectNormal);\n' +
             '  vViewDirW = normalize(cameraPosition - worldPos.xyz);\n' +
             '  gl_Position = projectionMatrix * viewMatrix * worldPos;\n' +
             '}';
@@ -126,11 +133,13 @@
             },
             vertexShader: vertexShader,
             fragmentShader: fragmentShader,
+            skinning: true,
             transparent: true,
             depthWrite: false,
             blending: THREE.AdditiveBlending
         });
     }
+
 
     function getExerciseConfig(THREE, titleText) {
         const t = String(titleText || '').toLowerCase();
