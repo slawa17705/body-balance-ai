@@ -485,6 +485,73 @@
             ctx.strokeRect(p.bench.x, p.bench.y, p.bench.w, p.bench.h);
         }
 
+        if (p.frontView) {
+            // Широкий фронтальный торс (плечи -> таз)
+            drawMuscleCapsule(ctx, p.shoulderL, p.shoulderR, 5.5, 5.5, p.hotSeg === 'shoulders', isGold, pulse);
+            drawMuscleCapsule(ctx, p.shoulder, p.hip, 11.5, 8.8, false, isGold, pulse);
+
+            // Обе ноги фронтально
+            drawMuscleCapsule(ctx, p.hipL, p.kneeL, 6.2, 4.4, false, isGold, pulse);
+            drawMuscleCapsule(ctx, p.kneeL, p.ankleL, 4.2, 2.5, false, isGold, pulse);
+            drawMuscleCapsule(ctx, p.hipR, p.knee, 6.2, 4.4, false, isGold, pulse);
+            drawMuscleCapsule(ctx, p.knee, p.ankle, 4.2, 2.5, false, isGold, pulse);
+
+            // Левая и правая руки разводятся в стороны (горят дельты/плечи)
+            const deltHot = p.hotSeg === 'shoulders';
+            drawMuscleCapsule(ctx, p.shoulderL, p.elbowL, 5.2, 3.6, deltHot, isGold, pulse);
+            drawMuscleCapsule(ctx, p.elbowL, p.wristL, 3.5, 2.1, false, isGold, pulse);
+            drawMuscleCapsule(ctx, p.shoulderR, p.elbow, 5.2, 3.6, deltHot, isGold, pulse);
+            drawMuscleCapsule(ctx, p.elbow, p.wrist, 3.5, 2.1, false, isGold, pulse);
+
+            // Две гантели в обеих руках
+            [p.wristL, p.wrist].forEach((wPt) => {
+                if (!wPt) return;
+                ctx.save();
+                ctx.translate(wPt.x, wPt.y);
+                ctx.fillStyle = primary;
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 0.8;
+                ctx.fillRect(-6, -1.6, 12, 3.2);
+                ctx.fillRect(-7.5, -4.2, 2.6, 8.4);
+                ctx.strokeRect(-7.5, -4.2, 2.6, 8.4);
+                ctx.fillRect(4.9, -4.2, 2.6, 8.4);
+                ctx.strokeRect(4.9, -4.2, 2.6, 8.4);
+                ctx.restore();
+            });
+
+            // Голова и шея
+            drawMuscleCapsule(ctx, p.shoulder, p.head, 4.0, 3.0, false, isGold, pulse);
+            if (p.head) {
+                ctx.save();
+                ctx.fillStyle = isGold ? 'rgba(253, 230, 138, 0.28)' : 'rgba(125, 211, 252, 0.28)';
+                ctx.strokeStyle = primary;
+                ctx.lineWidth = 1.2;
+                ctx.beginPath();
+                ctx.arc(p.head.x, p.head.y, 6.8, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            const fJoints = [p.shoulderL, p.shoulderR, p.elbowL, p.elbow, p.wristL, p.wrist, p.hipL, p.hipR, p.kneeL, p.knee, p.ankleL, p.ankle];
+            fJoints.forEach((jPt) => {
+                if (!jPt) return;
+                ctx.fillStyle = primary;
+                ctx.beginPath();
+                ctx.arc(jPt.x, jPt.y, 1.9, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            const scanY = 12 + ((nowMs * 0.045) % 116);
+            const scanGrad = ctx.createLinearGradient(0, scanY - 6, 0, scanY + 2);
+            scanGrad.addColorStop(0, 'rgba(56, 189, 248, 0)');
+            scanGrad.addColorStop(1, isGold ? 'rgba(253, 230, 138, 0.25)' : 'rgba(56, 189, 248, 0.25)');
+            ctx.fillStyle = scanGrad;
+            ctx.fillRect(14, scanY - 6, 172, 8);
+            ctx.restore();
+            return;
+        }
+
         // Дальняя нога (в выпадах)
         if (p.kneeBack && p.ankleBack) {
             ctx.save();
@@ -493,6 +560,7 @@
             drawMuscleCapsule(ctx, p.kneeBack, p.ankleBack, 4.5, 2.6, false, isGold, pulse);
             ctx.restore();
         }
+
 
         // Дальняя рука
         ctx.save();
