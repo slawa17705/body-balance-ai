@@ -3458,40 +3458,8 @@ app.post('/api/admin-reset', (req, res) => {
     res.json({ success: true });
 });
 
-const vendorCache = {};
-const VENDOR_SOURCES = {
-    'three.min.js': [
-        ['https:/', 'unpkg.com', 'three@0.147.0', 'build', 'three.min.js'].join('/'),
-        ['https:/', 'cdn.jsdelivr.net', 'npm', 'three@0.147.0', 'build', 'three.min.js'].join('/')
-    ],
-    'GLTFLoader.js': [
-        ['https:/', 'unpkg.com', 'three@0.147.0', 'examples', 'js', 'loaders', 'GLTFLoader.js'].join('/'),
-        ['https:/', 'cdn.jsdelivr.net', 'npm', 'three@0.147.0', 'examples', 'js', 'loaders', 'GLTFLoader.js'].join('/')
-    ]
-};
+// three.min.js и GLTFLoader.js раздаются напрямую из public/vendor/
 
-
-app.get('/vendor/:file', async (req, res) => {
-    const file = String(req.params.file || '');
-    const urls = VENDOR_SOURCES[file];
-    if (!urls) return res.status(404).end();
-
-    res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
-    res.setHeader('Cache-Control', 'no-cache');
-
-    if (vendorCache[file]) return res.send(vendorCache[file]);
-
-    for (const url of urls) {
-        try {
-            const resp = await axios.get(url, { timeout: 10000, responseType: 'text' });
-            if (resp && resp.data && String(resp.data).length > 1000) {
-                vendorCache[file] = resp.data;
-                return res.send(resp.data);
-            }
-        } catch (e) {}
-    }
-    return res.status(502).send('// vendor load failed');
-});
 
 app.get('/health', (req, res) => {
     res.send('OK');
