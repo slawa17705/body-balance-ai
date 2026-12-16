@@ -1,4 +1,4 @@
-// ==================== ЧАСТЬ 1: СТИЛИ, THREE.JS, ШЕЙДЕР И РАСПОЗНАВАНИЕ ====================
+// ==================== ЧАСТЬ 1 из 6: СТИЛИ И ЗАГРУЗЧИК THREE.JS + FBXLOADER ====================
 (function () {
     'use strict';
 
@@ -22,6 +22,20 @@
             '  border: 1px solid rgba(253, 230, 138, 0.5);' +
             '  box-shadow: inset 0 0 28px rgba(245, 158, 11, 0.24), 0 6px 18px rgba(0, 0, 0, 0.48);' +
             '}' +
+            '.bt-holo-badge {' +
+            '  position: absolute;' +
+            '  top: 8px;' +
+            '  left: 8px;' +
+            '  z-index: 2;' +
+            '  background: rgba(239, 68, 68, 0.24);' +
+            '  border: 1px solid rgba(248, 113, 113, 0.55);' +
+            '  color: #fecaca;' +
+            '  border-radius: 7px;' +
+            '  padding: 4px 8px;' +
+            '  font-size: 10.5px;' +
+            '  font-weight: 700;' +
+            '  pointer-events: none;' +
+            '}' +
             '.bt-holo-tv-btn {' +
             '  background: rgba(255, 255, 255, 0.14) !important;' +
             '  border: 1px solid rgba(255, 255, 255, 0.38) !important;' +
@@ -36,7 +50,7 @@
             '.bt-holo-canvas {' +
             '  display: block;' +
             '  width: 100%;' +
-            '  height: 210px;' +
+            '  height: 215px;' +
             '}' +
             '.bt-holo-phase {' +
             '  padding: 5px 10px 7px;' +
@@ -45,7 +59,7 @@
             '  font-weight: 700;' +
             '  letter-spacing: 0.3px;' +
             '  color: rgba(255, 255, 255, 0.92);' +
-            '  background: rgba(0, 0, 0, 0.24);' +
+            '  background: rgba(0, 0, 0, 0.28);' +
             '  border-top: 1px solid rgba(255, 255, 255, 0.09);' +
             '}' +
             '#bt-holo-tv-overlay {' +
@@ -67,7 +81,9 @@
 
     let threePromise = null;
     function ensureThreeLoaded() {
-        if (window.THREE && window.THREE.GLTFLoader) return Promise.resolve(window.THREE);
+        if (window.THREE && window.THREE.GLTFLoader && window.THREE.FBXLoader) {
+            return Promise.resolve(window.THREE);
+        }
         if (threePromise) return threePromise;
 
         const loadScript = (src) => new Promise((resolve, reject) => {
@@ -79,11 +95,15 @@
         });
 
         threePromise = loadScript('/vendor/three.min.js')
-            .then(() => loadScript('/vendor/GLTFLoader.js'))
+            .then(() => loadScript('/vendor/fflate.min.js'))
+            .then(() => Promise.all([
+                loadScript('/vendor/GLTFLoader.js'),
+                loadScript('/vendor/FBXLoader.js')
+            ]))
             .then(() => window.THREE);
         return threePromise;
     }
-
+// ==================== ЧАСТЬ 2 из 6: ГОЛОГРАФИЧЕСКИЙ РЕНТГЕН-ШЕЙДЕР ====================
     function createHologramMaterial(THREE, isGold) {
         const rimColor = isGold ? new THREE.Color(0xffe082) : new THREE.Color(0x38bdf8);
         const coreColor = isGold ? new THREE.Color(0x3b1d04) : new THREE.Color(0x041e3a);
@@ -120,12 +140,12 @@
             'varying vec3 vNormPos;\n' +
             'void main() {\n' +
             '  float ndotv = abs(dot(normalize(vNormalW), normalize(vViewDirW)));\n' +
-            '  float fresnel = pow(1.0 - ndotv, 2.2);\n' +
-            '  vec3 baseCol = mix(uCoreColor, uRimColor, fresnel * 1.3);\n' +
+            '  float fresnel = pow(1.0 - ndotv, 2.1);\n' +
+            '  vec3 baseCol = mix(uCoreColor, uRimColor, fresnel * 1.35);\n' +
             '  float dist = distance(vNormPos, uHotCenter);\n' +
-            '  float heat = smoothstep(uHotRadius, 0.0, dist) * (0.55 + 0.45 * uPulse);\n' +
-            '  vec3 finalCol = mix(baseCol, uHotColor, clamp(heat, 0.0, 0.92));\n' +
-            '  float alpha = clamp(0.26 + fresnel * 0.72 + heat * 0.45, 0.24, 0.96);\n' +
+            '  float heat = smoothstep(uHotRadius, 0.0, dist) * (0.45 + 0.55 * uPulse);\n' +
+            '  vec3 finalCol = mix(baseCol, uHotColor, clamp(heat, 0.0, 0.94));\n' +
+            '  float alpha = clamp(0.28 + fresnel * 0.72 + heat * 0.45, 0.25, 0.96);\n' +
             '  gl_FragColor = vec4(finalCol, alpha);\n' +
             '}';
 
@@ -145,28 +165,71 @@
             blending: THREE.AdditiveBlending
         });
     }
-
+// ==================== ЧАСТЬ 3 из 6: КАРТА УПРАЖНЕНИЙ И 26 FBX-КЛИПОВ ====================
     function getExerciseConfig(THREE, titleText) {
         const t = String(titleText || '').toLowerCase();
-        if (/мостик|ягодичн.*мост/i.test(t)) return { clip: 'bridge', hot: new THREE.Vector3(0, 0.88, -0.08), cam: [1.55, 0.75, 2.25] };
-        if (/выпад|зашагиван/i.test(t)) return { clip: 'lunge', hot: new THREE.Vector3(0.08, 0.65, 0.05), cam: [1.45, 0.95, 2.45] };
-        if (/планк/i.test(t)) return { clip: 'plank', hot: new THREE.Vector3(0, 0.42, 0.08), cam: [1.65, 0.65, 2.35] };
-        if (/отжиман/i.test(t)) return { clip: 'pushup', hot: new THREE.Vector3(0, 0.48, 0.1), cam: [1.65, 0.65, 2.35] };
-        if (/полуприсед|присед.*стул|присед.*опор/i.test(t)) return { clip: 'chair_squat', hot: new THREE.Vector3(0, 0.68, 0.04), cam: [1.45, 0.95, 2.45] };
-        if (/присед/i.test(t)) return { clip: 'squat', hot: new THREE.Vector3(0, 0.62, 0.04), cam: [1.45, 0.95, 2.45] };
-        if (/наклон|румынск|станов|доброе утро/i.test(t)) return { clip: 'hinge', hot: new THREE.Vector3(0, 0.86, -0.08), cam: [1.55, 0.95, 2.45] };
-        if (/скручиван|пресс|подъ[её]м.*ног|велосипед/i.test(t)) return { clip: 'crunch', hot: new THREE.Vector3(0, 0.45, 0.1), cam: [1.55, 0.75, 2.25] };
-        if (/кошк|коров|супермен|лодочк/i.test(t)) return { clip: 'cat_cow', hot: new THREE.Vector3(0, 0.55, -0.06), cam: [1.65, 0.75, 2.35] };
-        if (/бицепс|сгибан.*рук|молотк/i.test(t)) return { clip: 'biceps', hot: new THREE.Vector3(0.24, 1.18, 0.06), cam: [1.25, 1.05, 2.35] };
-        if (/разведен.*наклон|обратн.*мах|задн.*дельт/i.test(t)) return { clip: 'bent_fly', hot: new THREE.Vector3(0, 1.15, -0.08), cam: [1.35, 1.0, 2.45] };
-        if (/тяг|подтягиван|сведен.*лопат|полотенц/i.test(t)) return { clip: 'row', hot: new THREE.Vector3(0, 1.15, -0.08), cam: [1.45, 1.0, 2.45] };
-        if (/махи|разведен|плеч|дельт|подъ[её]м.*рук/i.test(t)) return { clip: 'lateral', hot: new THREE.Vector3(0.24, 1.32, 0), cam: [0.35, 1.05, 2.55] };
-        if (/жим|трицепс|французск/i.test(t)) return { clip: 'press', hot: new THREE.Vector3(0.22, 1.35, 0), cam: [0.45, 1.05, 2.55] };
-        if (/носк|икр/i.test(t)) return { clip: 'calf', hot: new THREE.Vector3(0, 0.28, -0.04), cam: [1.35, 0.85, 2.45] };
-        return { clip: 'idle', hot: new THREE.Vector3(0, 0.72, 0), cam: [1.15, 1.0, 2.55] };
+
+        if (/пистолет|одной ног/i.test(t)) {
+            return { file: 'Pistol To Idle.fbx', label: 'Квадрицепс и баланс', hot: new THREE.Vector3(0.08, 0.55, 0.05), cam: [1.15, 0.95, 2.35] };
+        }
+        if (/присед.*штанг|присед.*вес|присед.*спин/i.test(t)) {
+            return { file: 'Back Squat.fbx', label: 'Квадрицепс и ягодицы', hot: new THREE.Vector3(0, 0.62, 0.04), cam: [1.25, 0.95, 2.35] };
+        }
+        if (/полуприсед|присед.*стул|присед.*опор/i.test(t)) {
+            return { file: 'Air Squat Bent Arms.fbx', label: 'Квадрицепс и ягодицы (ЛФК)', hot: new THREE.Vector3(0, 0.65, 0.04), cam: [1.25, 0.95, 2.35] };
+        }
+        if (/присед/i.test(t)) {
+            return { file: 'Air Squat.fbx', label: 'Квадрицепс и ягодицы', hot: new THREE.Vector3(0, 0.62, 0.04), cam: [1.25, 0.95, 2.35] };
+        }
+        if (/бицепс|сгибан.*рук|молотк/i.test(t)) {
+            return { file: 'Bicep Curl.fbx', label: 'Бицепс и предплечья', hot: new THREE.Vector3(0.24, 1.18, 0.05), cam: [1.15, 1.05, 2.25] };
+        }
+        if (/велосипед|скручиван|пресс|подъ[её]м.*ног|мостик/i.test(t)) {
+            return { file: 'Bicycle Crunch.fbx', label: 'Прямая и косые мышцы пресса', hot: new THREE.Vector3(0, 0.45, 0.1), cam: [1.45, 0.75, 2.25] };
+        }
+        if (/планк/i.test(t)) {
+            return { file: 'Start Plank.fbx', label: 'Мышцы кора и спины', hot: new THREE.Vector3(0, 0.45, 0.08), cam: [1.55, 0.65, 2.35] };
+        }
+        if (/отжиман.*прыж|плиометр/i.test(t)) {
+            return { file: 'Jump Push Up.fbx', label: 'Грудные мышцы и трицепс', hot: new THREE.Vector3(0, 0.48, 0.1), cam: [1.55, 0.65, 2.35] };
+        }
+        if (/отжиман/i.test(t)) {
+            return { file: 'Push Up.fbx', label: 'Грудные мышцы и трицепс', hot: new THREE.Vector3(0, 0.48, 0.1), cam: [1.55, 0.65, 2.35] };
+        }
+        if (/тяг|подбородк|протяжк|сумо|наклон|румынск|станов|лопат|полотенц/i.test(t)) {
+            return { file: 'Sumo High Pull.fbx', label: 'Спина, трапеции и задняя цепь', hot: new THREE.Vector3(0, 1.15, -0.06), cam: [1.15, 1.0, 2.35] };
+        }
+        if (/жим|рывок|махи|разведен|плеч|дельт|подъ[её]м.*рук/i.test(t)) {
+            return { file: 'Snatch.fbx', label: 'Дельты, плечи и корпус', hot: new THREE.Vector3(0.22, 1.32, 0), cam: [0.95, 1.05, 2.45] };
+        }
+        if (/б[её]рпи|берпи/i.test(t)) {
+            return { file: 'Burpee.fbx', label: 'Всё тело и выносливость', hot: new THREE.Vector3(0, 0.85, 0.05), cam: [1.45, 0.95, 2.55] };
+        }
+        if (/запрыгиван|тумб|ящик/i.test(t)) {
+            return { file: 'Box Jump.fbx', label: 'Взрывная сила ног и ягодиц', hot: new THREE.Vector3(0, 0.58, 0.04), cam: [1.35, 0.95, 2.45] };
+        }
+        if (/джампинг|зв[её]здочк|разминк/i.test(t)) {
+            return { file: 'Start Jumping Jacks.fbx', label: 'Кардио и плечевой пояс', hot: new THREE.Vector3(0, 0.95, 0), cam: [0.45, 1.0, 2.55] };
+        }
+        if (/прыж|скакалк|носк|икр/i.test(t)) {
+            return { file: 'Cross Jumps.fbx', label: 'Икроножные мышцы и голеностоп', hot: new THREE.Vector3(0, 0.32, -0.04), cam: [1.15, 0.95, 2.45] };
+        }
+        if (/лестниц|ступен|выпад|зашагиван/i.test(t)) {
+            return { file: 'Running Up Stairs.fbx', label: 'Ягодицы и квадрицепс', hot: new THREE.Vector3(0, 0.64, 0.04), cam: [1.35, 0.95, 2.45] };
+        }
+        if (/бег.*назад/i.test(t)) {
+            return { file: 'Jog Backward.fbx', label: 'Задняя поверхность бедра и координация', hot: new THREE.Vector3(0, 0.58, -0.05), cam: [1.35, 0.95, 2.45] };
+        }
+        if (/бег|ходьб|шаг|кардио/i.test(t)) {
+            return { file: 'Jog Forward.fbx', label: 'Кардио и мышцы ног', hot: new THREE.Vector3(0, 0.58, 0.04), cam: [1.35, 0.95, 2.45] };
+        }
+
+        return { file: 'Idle.fbx', label: 'Контроль осанки и дыхание', hot: new THREE.Vector3(0, 0.88, 0), cam: [0.75, 1.0, 2.45] };
     }
-// ==================== ЧАСТЬ 2: ЗАГРУЗКА GLB И МИРОВОЙ 3D-АНИМАТОР СКЕЛЕТА ====================
+
+// ==================== ЧАСТЬ 4 из 6: ЗАГРУЗКА GLB/FBX И РЕТАРГЕТИНГ КОСТЕЙ ====================
     const gltfCache = {};
+    const fbxClipCache = {};
 
     function loadGltfOnce(THREE, url) {
         if (gltfCache[url]) return gltfCache[url];
@@ -177,6 +240,52 @@
             });
         });
         return gltfCache[url];
+    }
+
+    function loadFbxClipOnce(THREE, fileName, targetBoneNames) {
+        const key = fileName + '::' + targetBoneNames.size;
+        if (fbxClipCache[key]) return fbxClipCache[key];
+
+        const url = '/models/anims/' + encodeURIComponent(fileName);
+        fbxClipCache[key] = new Promise((resolve, reject) => {
+            new THREE.FBXLoader().load(url, (fbx) => {
+                const rawClip = (fbx.animations && fbx.animations[0]) || null;
+                if (!rawClip) {
+                    reject(new Error('No animations in ' + fileName));
+                    return;
+                }
+                const clip = rawClip.clone();
+                const retargetedTracks = [];
+
+                clip.tracks.forEach((tr) => {
+                    const dotIdx = tr.name.indexOf('.');
+                    if (dotIdx === -1) return;
+                    const rawBone = tr.name.slice(0, dotIdx);
+                    const prop = tr.name.slice(dotIdx);
+                    const cleanKey = rawBone.replace(/^mixamorig\d*[:_]?/i, '');
+
+                    let matchedBone = null;
+                    targetBoneNames.forEach((bName) => {
+                        if (!matchedBone && bName.replace(/^mixamorig\d*[:_]?/i, '') === cleanKey) {
+                            matchedBone = bName;
+                        }
+                    });
+
+                    if (matchedBone) {
+                        if (cleanKey === 'Hips' && prop === '.position') return;
+                        tr.name = matchedBone + prop;
+                        retargetedTracks.push(tr);
+                    }
+                });
+
+                clip.tracks = retargetedTracks;
+                resolve(clip);
+            }, undefined, (err) => {
+                delete fbxClipCache[key];
+                reject(err);
+            });
+        });
+        return fbxClipCache[key];
     }
 
     function cloneSkinned(THREE, source) {
@@ -199,172 +308,15 @@
         return clone;
     }
 
-    function buildRigAnimator(model) {
-        const THREE = window.THREE;
-        const bones = {};
-        const baseQuat = {};
-        const basePos = {};
-
-        model.traverse((o) => {
-            if (!o.isBone) return;
-            if (/_\d+$/.test(o.name)) return;
-            const key = String(o.name || '').replace(/^mixamorig\d*[:_]?/i, '');
-            if (key && !bones[key]) {
-                bones[key] = o;
-                baseQuat[key] = o.quaternion.clone();
-                basePos[key] = o.position.clone();
-            }
-        });
-
-        const AXIS_X = new THREE.Vector3(1, 0, 0);
-        const AXIS_Y = new THREE.Vector3(0, 1, 0);
-        const AXIS_Z = new THREE.Vector3(0, 0, 1);
-        const qTmp = new THREE.Quaternion();
-        const qParentWorld = new THREE.Quaternion();
-        const qParentInv = new THREE.Quaternion();
-
-        const rotW = (name, rx, ry, rz) => {
-            const b = bones[name];
-            if (!b || !b.parent) return;
-            model.updateMatrixWorld(true);
-            b.parent.getWorldQuaternion(qParentWorld);
-            qParentInv.copy(qParentWorld).invert();
-
-            const qBaseWorld = qParentWorld.clone().multiply(baseQuat[name]);
-            if (rx) { qTmp.setFromAxisAngle(AXIS_X, rx); qBaseWorld.premultiply(qTmp); }
-            if (ry) { qTmp.setFromAxisAngle(AXIS_Y, ry); qBaseWorld.premultiply(qTmp); }
-            if (rz) { qTmp.setFromAxisAngle(AXIS_Z, rz); qBaseWorld.premultiply(qTmp); }
-
-            b.quaternion.copy(qParentInv).multiply(qBaseWorld);
-        };
-
-
-        return (clipName, p, sw) => {
-            Object.keys(bones).forEach((k) => {
-                bones[k].quaternion.copy(baseQuat[k]);
-                bones[k].position.copy(basePos[k]);
-            });
-
-            // Опускаем руки из T-позы строго вдоль бёдер (для male.glb: -1.35 левая, +1.35 правая)
-            const armsDown = () => {
-                rotW('LeftArm', 0, 0, -1.35);
-                rotW('RightArm', 0, 0, 1.35);
-            };
-
-            if (clipName === 'squat' || clipName === 'chair_squat') {
-                const k = clipName === 'chair_squat' ? p * 0.55 : p;
-                if (bones.Hips) bones.Hips.position.y = basePos.Hips.y - k * 36;
-                rotW('Spine', -k * 0.32, 0, 0);
-                rotW('LeftUpLeg', -k * 1.15, 0, 0);
-                rotW('RightUpLeg', -k * 1.15, 0, 0);
-                rotW('LeftLeg', k * 1.25, 0, 0);
-                rotW('RightLeg', k * 1.25, 0, 0);
-                rotW('LeftArm', -k * 1.25, 0, -1.35 + k * 0.9);
-                rotW('RightArm', -k * 1.25, 0, 1.35 - k * 0.9);
-            } else if (clipName === 'hinge') {
-                rotW('Spine', -p * 0.65, 0, 0);
-                rotW('Spine1', -p * 0.45, 0, 0);
-                rotW('LeftUpLeg', -p * 0.22, 0, 0);
-                rotW('RightUpLeg', -p * 0.22, 0, 0);
-                rotW('LeftLeg', p * 0.22, 0, 0);
-                rotW('RightLeg', p * 0.22, 0, 0);
-                armsDown();
-            } else if (clipName === 'lunge') {
-                if (bones.Hips) bones.Hips.position.y = basePos.Hips.y - p * 32;
-                rotW('LeftUpLeg', -p * 1.05, 0, 0);
-                rotW('LeftLeg', p * 1.1, 0, 0);
-                rotW('RightUpLeg', p * 0.72, 0, 0);
-                rotW('RightLeg', p * 1.05, 0, 0);
-                armsDown();
-            } else if (clipName === 'pushup' || clipName === 'plank') {
-                const bend = clipName === 'pushup' ? p : 0;
-                if (bones.Hips) {
-                    bones.Hips.position.y = basePos.Hips.y - 68 - bend * 18;
-                }
-                rotW('Hips', 1.48, 0, 0);
-                rotW('Head', -0.65, 0, 0);
-                // Руки в упор в пол под плечами
-                rotW('LeftArm', -1.35 + bend * 0.35, 0, -0.25 - bend * 0.65);
-                rotW('RightArm', -1.35 + bend * 0.35, 0, 0.25 + bend * 0.65);
-                rotW('LeftForeArm', 0, 0, -0.25 - bend * 1.25);
-                rotW('RightForeArm', 0, 0, 0.25 + bend * 1.25);
-            } else if (clipName === 'bridge' || clipName === 'crunch') {
-                const lift = clipName === 'bridge' ? p * 0.45 : 0;
-                const curl = clipName === 'crunch' ? p * 0.75 : 0;
-                if (bones.Hips) {
-                    bones.Hips.position.y = basePos.Hips.y - 78 + lift * 22;
-                }
-                rotW('Hips', -1.52 - lift, 0, 0);
-                rotW('Spine', -curl, 0, 0);
-                rotW('Spine1', -curl * 0.8, 0, 0);
-                rotW('LeftUpLeg', -1.25 + lift, 0, 0);
-                rotW('RightUpLeg', -1.25 + lift, 0, 0);
-                rotW('LeftLeg', 1.5, 0, 0);
-                rotW('RightLeg', 1.5, 0, 0);
-                armsDown();
-            } else if (clipName === 'cat_cow') {
-                if (bones.Hips) bones.Hips.position.y = basePos.Hips.y - 46;
-                rotW('Hips', 1.48, 0, 0);
-                rotW('Spine', (p - 0.5) * 0.75, 0, 0);
-                rotW('Spine1', (p - 0.5) * 0.75, 0, 0);
-                rotW('LeftUpLeg', -1.48, 0, 0);
-                rotW('RightUpLeg', -1.48, 0, 0);
-                rotW('LeftLeg', 1.5, 0, 0);
-                rotW('RightLeg', 1.5, 0, 0);
-                rotW('LeftArm', -1.48, 0, 0);
-                rotW('RightArm', -1.48, 0, 0);
-            } else if (clipName === 'biceps') {
-                armsDown();
-                rotW('LeftForeArm', -0.15 - p * 1.95, 0, 0);
-                rotW('RightForeArm', -0.15 - p * 1.95, 0, 0);
-            } else if (clipName === 'lateral') {
-                // Махи в стороны: от бёдер (-1.35 / +1.35) до горизонтали (0 / 0)
-                rotW('LeftArm', 0, 0, -1.35 + p * 1.35);
-                rotW('RightArm', 0, 0, 1.35 - p * 1.35);
-            } else if (clipName === 'press') {
-                // Жим вверх: от плеч до прямых рук над головой (+1.45 / -1.45)
-                rotW('LeftArm', 0, 0, -0.15 + p * 1.55);
-                rotW('RightArm', 0, 0, 0.15 - p * 1.55);
-                rotW('LeftForeArm', -1.45 + p * 1.35, 0, 0);
-                rotW('RightForeArm', -1.45 + p * 1.35, 0, 0);
-            } else if (clipName === 'row' || clipName === 'bent_fly') {
-                rotW('Spine', -0.55, 0, 0);
-                rotW('Spine1', -0.35, 0, 0);
-                rotW('LeftUpLeg', -0.25, 0, 0);
-                rotW('RightUpLeg', -0.25, 0, 0);
-                rotW('LeftLeg', 0.35, 0, 0);
-                rotW('RightLeg', 0.35, 0, 0);
-                if (clipName === 'bent_fly') {
-                    rotW('LeftArm', 0, 0, -1.35 + p * 1.35);
-                    rotW('RightArm', 0, 0, 1.35 - p * 1.35);
-                } else {
-                    rotW('LeftArm', p * 0.95, 0, -1.35);
-                    rotW('RightArm', p * 0.95, 0, 1.35);
-                    rotW('LeftForeArm', -p * 1.35, 0, 0);
-                    rotW('RightForeArm', -p * 1.35, 0, 0);
-                }
-            } else if (clipName === 'calf') {
-                if (bones.Hips) bones.Hips.position.y = basePos.Hips.y + p * 8;
-                rotW('LeftFoot', p * 0.45, 0, 0);
-                rotW('RightFoot', p * 0.45, 0, 0);
-                armsDown();
-            } else {
-                armsDown();
-                rotW('Spine', 0.04 * p, 0.08 * sw, 0);
-            }
-        };
-    }
-
-// ==================== ЧАСТЬ 3А: ОБЩИЙ 3D-РЕНДЕРЕР И ЦИКЛ ОТРИСОВКИ ====================
+// ==================== ЧАСТЬ 5 из 6: ОБЩИЙ ДВИЖОК И ЦИКЛ ОТРИСОВКИ ====================
     let sharedEngine = null;
     let activeCards = [];
     let loopRunning = false;
 
-    function getPhaseLabel(clip, isEffort) {
-        if (clip === 'plank') return 'Удержание корпуса · Ровное глубокое дыхание';
-        if (clip === 'cat_cow') return isEffort ? 'Выдох · Округление спины вверх' : 'Вдох · Прогиб и раскрытие груди';
-        if (clip === 'idle') return isEffort ? 'Выдох · Активная фаза движения' : 'Вдох · Возврат в исходное положение';
-        return isEffort ? 'Выдох · Рабочее усилие мышц' : 'Вдох · Плавный подконтрольный возврат';
+    function getPhaseLabel(file, isEffort) {
+        if (/Plank/i.test(file)) return 'Удержание корпуса · Ровное глубокое дыхание';
+        if (/Idle/i.test(file)) return 'Контроль осанки · Ровный ритм дыхания';
+        return isEffort ? 'Выдох · Рабочая фаза движения' : 'Вдох · Подконтрольный возврат';
     }
 
     async function ensureSharedEngine(THREE, isGold) {
@@ -378,7 +330,11 @@
 
             const scene = new THREE.Scene();
             const camera = new THREE.PerspectiveCamera(36, 420 / 280, 0.05, 50);
-            sharedEngine = { renderer, scene, camera, modelUrl: '', model: null, holoMat: null, stepRig: null };
+            sharedEngine = {
+                renderer, scene, camera,
+                modelUrl: '', model: null, holoMat: null,
+                mixer: null, boneNames: new Set(), actions: {}, fallbackClip: null
+            };
         }
 
         const gltf = await loadGltfOnce(THREE, modelUrl);
@@ -396,8 +352,10 @@
             model.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
         }
 
+        const boneNames = new Set();
         const holoMat = createHologramMaterial(THREE, isGold);
         model.traverse((child) => {
+            if (child.isBone && !/_\d+$/.test(child.name)) boneNames.add(child.name);
             if (child.isMesh) {
                 child.material = holoMat;
                 child.frustumCulled = false;
@@ -407,9 +365,35 @@
         sharedEngine.scene.add(model);
         sharedEngine.model = model;
         sharedEngine.holoMat = holoMat;
-        sharedEngine.stepRig = buildRigAnimator(model);
+        sharedEngine.boneNames = boneNames;
+        sharedEngine.mixer = new THREE.AnimationMixer(model);
+        sharedEngine.actions = {};
+        sharedEngine.fallbackClip = (gltf.animations && gltf.animations[0]) || null;
         sharedEngine.modelUrl = modelUrl;
         return sharedEngine;
+    }
+
+    function getActionForFile(THREE, eng, fileName) {
+        if (eng.actions[fileName]) return eng.actions[fileName];
+        eng.actions[fileName] = { action: null, loading: true };
+
+        loadFbxClipOnce(THREE, fileName, eng.boneNames)
+            .then((clip) => {
+                const act = eng.mixer.clipAction(clip);
+                act.play();
+                eng.actions[fileName] = { action: act, loading: false };
+            })
+            .catch(() => {
+                if (eng.fallbackClip) {
+                    const act = eng.mixer.clipAction(eng.fallbackClip);
+                    act.play();
+                    eng.actions[fileName] = { action: act, loading: false };
+                } else {
+                    eng.actions[fileName] = { action: null, loading: false };
+                }
+            });
+
+        return eng.actions[fileName];
     }
 
     function isElementVisible(el) {
@@ -434,18 +418,25 @@
                 const isGold = document.body.classList.contains('theme-royal-gold');
                 const eng = await ensureSharedEngine(THREE, isGold);
                 const t = (now - startTs) * 0.001;
-                const cycle = (t * 0.42) % 1;
-                const isEffort = cycle < 0.5;
-                const p = 0.5 - 0.5 * Math.cos(t * 2.64);
-                const sw = Math.sin(t * 2.64);
+                const isEffort = ((t * 0.45) % 1) < 0.5;
+                const pulse = 0.5 - 0.5 * Math.cos(t * 2.8);
 
                 for (let i = 0; i < activeCards.length; i++) {
                     const card = activeCards[i];
                     if (card.phaseEl) {
-                        const lbl = getPhaseLabel(card.cfg.clip, isEffort);
+                        const lbl = getPhaseLabel(card.cfg.file, isEffort);
                         if (card.phaseEl.textContent !== lbl) card.phaseEl.textContent = lbl;
                     }
                     if (!card.isTv && !isElementVisible(card.canvas)) continue;
+
+                    const holder = getActionForFile(THREE, eng, card.cfg.file);
+                    if (holder && holder.action) {
+                        Object.values(eng.actions).forEach((h) => {
+                            if (h && h.action) h.action.weight = (h.action === holder.action) ? 1 : 0;
+                        });
+                        const dur = holder.action.getClip().duration || 2;
+                        eng.mixer.setTime(t % dur);
+                    }
 
                     const cw = card.canvas.width;
                     const ch = card.canvas.height;
@@ -455,13 +446,12 @@
                         eng.camera.updateProjectionMatrix();
                     }
 
-                    eng.stepRig(card.cfg.clip, p, sw);
                     eng.holoMat.uniforms.uHotCenter.value.copy(card.cfg.hot);
-                    eng.holoMat.uniforms.uPulse.value = p;
+                    eng.holoMat.uniforms.uPulse.value = pulse;
 
-                    const cam = card.cfg.cam || [1.25, 1.0, 2.55];
+                    const cam = card.cfg.cam || [1.25, 1.0, 2.45];
                     eng.camera.position.set(cam[0], cam[1], cam[2]);
-                    eng.camera.lookAt(0, 0.78, 0);
+                    eng.camera.lookAt(0, 0.82, 0);
 
                     eng.renderer.render(eng.scene, eng.camera);
                     const ctx2d = card.canvas.getContext('2d');
@@ -471,14 +461,16 @@
                     }
                 }
             } catch (err) {
-                // Ожидание загрузки ассетов
+                // Ожидание загрузки ресурсов
             }
 
             requestAnimationFrame(tick);
         }
         requestAnimationFrame(tick);
     }
-// ==================== ЧАСТЬ 3Б: ТВ-РЕЖИМ, АВТО-ПОИСК И ИНИЦИАЛИЗАЦИЯ ====================
+
+
+// ==================== ЧАСТЬ 6 из 6: ТВ-РЕЖИМ, АВТО-ПОИСК И ИНИЦИАЛИЗАЦИЯ ====================
     async function openTvFullscreen(exTitle, exDetails) {
         const old = document.getElementById('bt-holo-tv-overlay');
         if (old) old.remove();
@@ -573,6 +565,10 @@
             const card = document.createElement('div');
             card.className = 'bt-holo-card';
 
+            const badge = document.createElement('div');
+            badge.className = 'bt-holo-badge';
+            badge.textContent = '🔥 ' + cfg.label;
+
             const tvBtn = document.createElement('button');
             tvBtn.type = 'button';
             tvBtn.className = 'bt-holo-tv-btn';
@@ -588,6 +584,7 @@
             const phaseBar = document.createElement('div');
             phaseBar.className = 'bt-holo-phase';
 
+            card.appendChild(badge);
             card.appendChild(tvBtn);
             card.appendChild(canvas);
             card.appendChild(phaseBar);
