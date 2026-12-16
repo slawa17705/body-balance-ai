@@ -1221,7 +1221,29 @@ body.theme-royal-gold .bt-3d-glyph {
     align-items: center;
     justify-content: center;
     overflow: hidden;
+    cursor: pointer;
+    touch-action: none;
 }
+
+.bt-wave-progress-clip {
+    position: absolute;
+    inset: 0;
+    clip-path: inset(0 calc(100% - var(--wp-progress, 0%)) 0 0);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+
+.bt-wave-base {
+    opacity: 0.28;
+}
+
+.bt-wave-progress-clip .bt-nc-1 {
+    stroke: #ffffff !important;
+    stroke-width: 2.7 !important;
+}
+
 
 .bt-neural-svg {
     width: 96%;
@@ -1680,17 +1702,34 @@ body.theme-royal-gold .bt-sq-stop {
                         </svg>
                     </button>
 
-                    <div id="main-wp-wave" class="bt-wave-box" aria-hidden="true">
-                        <svg class="bt-neural-svg" viewBox="0 0 240 120" preserveAspectRatio="none">
+                                    <div id="main-wp-wave" class="bt-wave-box" title="Нажмите или проведите по волне для перемотки" aria-label="Прогресс и перемотка трека">
+                        <svg class="bt-neural-svg bt-wave-base" viewBox="0 0 240 120" preserveAspectRatio="none" aria-hidden="true">
                             <line class="bt-neural-axis" x1="2" y1="60" x2="238" y2="60" />
                             <path class="bt-neural-curve bt-nc-1" d="M 0,60 Q 30,10 60,60 T 120,60 T 180,60 T 240,60" />
                             <path class="bt-neural-curve bt-nc-2" d="M 0,60 Q 30,108 60,60 T 120,60 T 180,60 T 240,60" />
                             <path class="bt-neural-curve bt-nc-3" d="M 0,60 Q 20,26 40,60 T 80,60 T 120,60 T 160,60 T 200,60 T 240,60" />
                             <path class="bt-neural-curve bt-nc-4" d="M 0,60 Q 40,94 80,60 T 160,60 T 240,60" />
                         </svg>
+                        <div class="bt-wave-progress-clip" aria-hidden="true">
+                            <svg class="bt-neural-svg" viewBox="0 0 240 120" preserveAspectRatio="none">
+                                <line class="bt-neural-axis" x1="2" y1="60" x2="238" y2="60" />
+                                <path class="bt-neural-curve bt-nc-1" d="M 0,60 Q 30,10 60,60 T 120,60 T 180,60 T 240,60" />
+                                <path class="bt-neural-curve bt-nc-2" d="M 0,60 Q 30,108 60,60 T 120,60 T 180,60 T 240,60" />
+                                <path class="bt-neural-curve bt-nc-3" d="M 0,60 Q 20,26 40,60 T 80,60 T 120,60 T 160,60 T 200,60 T 240,60" />
+                                <path class="bt-neural-curve bt-nc-4" d="M 0,60 Q 40,94 80,60 T 160,60 T 240,60" />
+                            </svg>
+                        </div>
                     </div>
 
                     <div class="bt-sq-group">
+                        <button type="button" id="main-wp-prev" class="bt-sq-hit" title="В начало трека или предыдущий трек" aria-label="Предыдущий трек">
+                            <span class="bt-sq-visual bt-sq-repeat">
+                                <svg class="bt-rep-glyph" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                    <rect x="4.8" y="5" width="3.2" height="14" rx="1" />
+                                    <polygon points="20,5 10,12 20,19" />
+                                </svg>
+                            </span>
+                        </button>
                         <button type="button" id="main-wp-next" class="bt-sq-hit" title="1 нажатие — следующий трек • 2 нажатия — ускорение 1.25×" aria-label="Следующий трек или ускорение">
                             <span class="bt-sq-visual bt-sq-repeat">
                                 <svg class="bt-rep-glyph" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -1699,6 +1738,7 @@ body.theme-royal-gold .bt-sq-stop {
                                 </svg>
                             </span>
                         </button>
+
                         <button type="button" id="main-wp-repeat" class="bt-sq-hit" title="Повтор одного трека" aria-label="Повтор одного трека">
                             <span class="bt-sq-visual bt-sq-repeat">
                                 <svg class="bt-rep-glyph" viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -4681,14 +4721,64 @@ if (shouldInvalidatePlanCache) {
                     let activeChIdx = 0;
                     const getActiveAudio = () => channels[activeChIdx];
                     const getStandbyAudio = () => channels[1 - activeChIdx];
-
                     const playerWrap = document.getElementById('main-workout-player');
+                    const waveBox = document.getElementById('main-wp-wave');
                     const playBtn = document.getElementById('main-wp-play');
                     const iconPlay = document.getElementById('main-wp-icon-play');
                     const iconPause = document.getElementById('main-wp-icon-pause');
+                    const prevBtn = document.getElementById('main-wp-prev');
                     const nextBtn = document.getElementById('main-wp-next');
                     const stopBtn = document.getElementById('main-wp-stop');
                     const repBtn = document.getElementById('main-wp-repeat');
+
+                    function updateWaveProgressUI() {
+                        if (!waveBox) return;
+                        const a = getActiveAudio();
+                        const pct = (a && isFinite(a.duration) && a.duration > 0)
+                            ? Math.min(100, Math.max(0, (a.currentTime / a.duration) * 100))
+                            : 0;
+                        waveBox.style.setProperty('--wp-progress', pct.toFixed(2) + '%');
+                    }
+
+                    function seekToClientX(clientX) {
+                        if (!waveBox) return;
+                        const a = getActiveAudio();
+                        if (!a || !isFinite(a.duration) || a.duration <= 0) return;
+                        const rect = waveBox.getBoundingClientRect();
+                        if (!rect.width) return;
+                        const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+                        a.currentTime = ratio * a.duration;
+                        updateWaveProgressUI();
+                        syncMediaSessionPosition();
+                    }
+
+                    if (waveBox) {
+                        let isScrubbing = false;
+                        waveBox.addEventListener('pointerdown', (e) => {
+                            e.stopPropagation();
+                            const a = getActiveAudio();
+                            if (!a.getAttribute('src')) {
+                                playCurrent(false);
+                                return;
+                            }
+                            isScrubbing = true;
+                            try { waveBox.setPointerCapture(e.pointerId); } catch (err) {}
+                            seekToClientX(e.clientX);
+                        });
+                        waveBox.addEventListener('pointermove', (e) => {
+                            if (!isScrubbing) return;
+                            e.stopPropagation();
+                            seekToClientX(e.clientX);
+                        });
+                        const endScrub = (e) => {
+                            if (!isScrubbing) return;
+                            isScrubbing = false;
+                            try { waveBox.releasePointerCapture(e.pointerId); } catch (err) {}
+                        };
+                        waveBox.addEventListener('pointerup', endScrub);
+                        waveBox.addEventListener('pointercancel', endScrub);
+                    }
+
                     let isFastRate = false;
                     let nextClickTimer = null;
 
@@ -4833,12 +4923,22 @@ if (shouldInvalidatePlanCache) {
                         ch.addEventListener('pause', () => {
                             if (idx === activeChIdx) renderUI();
                         });
+                                             ch.addEventListener('timeupdate', () => {
+                            if (idx === activeChIdx) updateWaveProgressUI();
+                        });
                         ch.addEventListener('loadedmetadata', () => {
-                            if (idx === activeChIdx) syncMediaSessionPosition();
+                            if (idx === activeChIdx) {
+                                updateWaveProgressUI();
+                                syncMediaSessionPosition();
+                            }
                         });
                         ch.addEventListener('seeked', () => {
-                            if (idx === activeChIdx) syncMediaSessionPosition();
+                            if (idx === activeChIdx) {
+                                updateWaveProgressUI();
+                                syncMediaSessionPosition();
+                            }
                         });
+
                         ch.addEventListener('error', () => {
                             if (idx !== activeChIdx || !ch.getAttribute('src')) return;
                             skipBrokenTrack();
@@ -4920,7 +5020,7 @@ if (shouldInvalidatePlanCache) {
                         }
                     });
 
-                    nextBtn?.addEventListener('click', (e) => {
+                    prevBtn?.addEventListener('click', (e) => {                         e.stopPropagation();                         const a = getActiveAudio();                         const wasPlaying = !a.paused && Boolean(a.getAttribute('src'));                         if (wasPlaying && a.currentTime > 4) {                             a.currentTime = 0;                             updateWaveProgressUI();                             syncMediaSessionPosition();                             return;                         }                         curIdx = (curIdx - 1 + PLAYLIST.length) % PLAYLIST.length;                         localStorage.setItem('bt_wp_idx', String(curIdx));                         if (wasPlaying) {                             playCurrent(false);                         } else {                             channels.forEach((ch) => { ch.pause(); ch.removeAttribute('src'); });                             updateWaveProgressUI();                             renderUI();                         }                     });  
                         e.stopPropagation();
                         if (nextClickTimer) {
                             clearTimeout(nextClickTimer);
