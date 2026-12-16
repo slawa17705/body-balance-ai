@@ -1,4 +1,4 @@
-// ==================== ЧАСТЬ 1 из 6: СТИЛИ И ЗАГРУЗЧИК THREE.JS + FBXLOADER ====================
+// ==================== ЧАСТЬ 1 из 4: СТИЛИ, ЗАГРУЗЧИК И КАРТА 26 КЛИПОВ ====================
 (function () {
     'use strict';
 
@@ -22,26 +22,38 @@
             '  border: 1px solid rgba(253, 230, 138, 0.5);' +
             '  box-shadow: inset 0 0 28px rgba(245, 158, 11, 0.24), 0 6px 18px rgba(0, 0, 0, 0.48);' +
             '}' +
-            '.bt-holo-badge {' +
+            '.bt-holo-top {' +
             '  position: absolute;' +
             '  top: 8px;' +
             '  left: 8px;' +
+            '  right: 8px;' +
             '  z-index: 2;' +
-            '  background: rgba(239, 68, 68, 0.24);' +
-            '  border: 1px solid rgba(248, 113, 113, 0.55);' +
+            '  display: flex;' +
+            '  align-items: center;' +
+            '  justify-content: space-between;' +
+            '  gap: 6px;' +
+            '  pointer-events: none;' +
+            '}' +
+            '.bt-holo-badge {' +
+            '  background: rgba(239, 68, 68, 0.32);' +
+            '  border: 1px solid rgba(248, 113, 113, 0.6);' +
             '  color: #fecaca;' +
             '  border-radius: 7px;' +
             '  padding: 4px 8px;' +
             '  font-size: 10.5px;' +
             '  font-weight: 700;' +
-            '  pointer-events: none;' +
+            '  overflow: hidden;' +
+            '  text-overflow: ellipsis;' +
+            '  white-space: nowrap;' +
             '}' +
             '.bt-holo-tv-btn {' +
-            '  background: rgba(255, 255, 255, 0.14) !important;' +
+            '  pointer-events: auto;' +
+            '  flex-shrink: 0;' +
+            '  background: rgba(255, 255, 255, 0.16) !important;' +
             '  border: 1px solid rgba(255, 255, 255, 0.38) !important;' +
             '  color: #ffffff !important;' +
             '  border-radius: 7px;' +
-            '  padding: 4px 9px;' +
+            '  padding: 4px 8px;' +
             '  font-size: 11px;' +
             '  font-weight: 700;' +
             '  cursor: pointer;' +
@@ -50,7 +62,7 @@
             '.bt-holo-canvas {' +
             '  display: block;' +
             '  width: 100%;' +
-            '  height: 215px;' +
+            '  height: 220px;' +
             '}' +
             '.bt-holo-phase {' +
             '  padding: 5px 10px 7px;' +
@@ -103,131 +115,68 @@
             .then(() => window.THREE);
         return threePromise;
     }
-// ==================== ЧАСТЬ 2 из 6: ГОЛОГРАФИЧЕСКИЙ РЕНТГЕН-ШЕЙДЕР ====================
-    function createHologramMaterial(THREE, isGold) {
-        const rimColor = isGold ? new THREE.Color(0xffe082) : new THREE.Color(0x38bdf8);
-        const coreColor = isGold ? new THREE.Color(0x3b1d04) : new THREE.Color(0x041e3a);
-        const hotColor = new THREE.Color(0xff1e38);
 
-        const vertexShader =
-            '#include <common>\n' +
-            '#include <skinning_pars_vertex>\n' +
-            'varying vec3 vNormalW;\n' +
-            'varying vec3 vViewDirW;\n' +
-            'varying vec3 vNormPos;\n' +
-            'void main() {\n' +
-            '  #include <beginnormal_vertex>\n' +
-            '  #include <skinbase_vertex>\n' +
-            '  #include <skinnormal_vertex>\n' +
-            '  #include <begin_vertex>\n' +
-            '  #include <skinning_vertex>\n' +
-            '  vec4 worldPos = modelMatrix * vec4(transformed, 1.0);\n' +
-            '  vNormPos = worldPos.xyz;\n' +
-            '  vNormalW = normalize(mat3(modelMatrix) * objectNormal);\n' +
-            '  vViewDirW = normalize(cameraPosition - worldPos.xyz);\n' +
-            '  gl_Position = projectionMatrix * viewMatrix * worldPos;\n' +
-            '}';
-
-        const fragmentShader =
-            'uniform vec3 uRimColor;\n' +
-            'uniform vec3 uCoreColor;\n' +
-            'uniform vec3 uHotColor;\n' +
-            'uniform vec3 uHotCenter;\n' +
-            'uniform float uHotRadius;\n' +
-            'uniform float uPulse;\n' +
-            'varying vec3 vNormalW;\n' +
-            'varying vec3 vViewDirW;\n' +
-            'varying vec3 vNormPos;\n' +
-            'void main() {\n' +
-            '  float ndotv = abs(dot(normalize(vNormalW), normalize(vViewDirW)));\n' +
-            '  float fresnel = pow(1.0 - ndotv, 2.1);\n' +
-            '  vec3 baseCol = mix(uCoreColor, uRimColor, fresnel * 1.35);\n' +
-            '  float dist = distance(vNormPos, uHotCenter);\n' +
-            '  float heat = smoothstep(uHotRadius, 0.0, dist) * (0.45 + 0.55 * uPulse);\n' +
-            '  vec3 finalCol = mix(baseCol, uHotColor, clamp(heat, 0.0, 0.94));\n' +
-            '  float alpha = clamp(0.28 + fresnel * 0.72 + heat * 0.45, 0.25, 0.96);\n' +
-            '  gl_FragColor = vec4(finalCol, alpha);\n' +
-            '}';
-
-        return new THREE.ShaderMaterial({
-            uniforms: {
-                uRimColor: { value: rimColor },
-                uCoreColor: { value: coreColor },
-                uHotColor: { value: hotColor },
-                uHotCenter: { value: new THREE.Vector3(0, 0.85, 0) },
-                uHotRadius: { value: 0.36 },
-                uPulse: { value: 0.5 }
-            },
-            vertexShader: vertexShader,
-            fragmentShader: fragmentShader,
-            transparent: true,
-            depthWrite: false,
-            blending: THREE.AdditiveBlending
-        });
-    }
-// ==================== ЧАСТЬ 3 из 6: КАРТА УПРАЖНЕНИЙ И 26 FBX-КЛИПОВ ====================
     function getExerciseConfig(THREE, titleText) {
         const t = String(titleText || '').toLowerCase();
 
         if (/пистолет|одной ног/i.test(t)) {
-            return { file: 'Pistol To Idle.fbx', label: 'Квадрицепс и баланс', hot: new THREE.Vector3(0.08, 0.55, 0.05), cam: [1.15, 0.95, 2.35] };
+            return { file: 'Pistol To Idle.fbx', label: 'Квадрицепс и баланс', hot: new THREE.Vector3(0.08, 0.55, 0.05), cam: [1.35, 1.0, 2.75] };
         }
         if (/присед.*штанг|присед.*вес|присед.*спин/i.test(t)) {
-            return { file: 'Back Squat.fbx', label: 'Квадрицепс и ягодицы', hot: new THREE.Vector3(0, 0.62, 0.04), cam: [1.25, 0.95, 2.35] };
+            return { file: 'Back Squat.fbx', label: 'Квадрицепс и ягодицы', hot: new THREE.Vector3(0, 0.62, 0.04), cam: [1.45, 1.0, 2.75] };
         }
         if (/полуприсед|присед.*стул|присед.*опор/i.test(t)) {
-            return { file: 'Air Squat Bent Arms.fbx', label: 'Квадрицепс и ягодицы (ЛФК)', hot: new THREE.Vector3(0, 0.65, 0.04), cam: [1.25, 0.95, 2.35] };
+            return { file: 'Air Squat Bent Arms.fbx', label: 'Квадрицепс и ягодицы (ЛФК)', hot: new THREE.Vector3(0, 0.65, 0.04), cam: [1.45, 1.0, 2.75] };
         }
         if (/присед/i.test(t)) {
-            return { file: 'Air Squat.fbx', label: 'Квадрицепс и ягодицы', hot: new THREE.Vector3(0, 0.62, 0.04), cam: [1.25, 0.95, 2.35] };
+            return { file: 'Air Squat.fbx', label: 'Квадрицепс и ягодицы', hot: new THREE.Vector3(0, 0.62, 0.04), cam: [1.45, 1.0, 2.75] };
         }
         if (/бицепс|сгибан.*рук|молотк/i.test(t)) {
-            return { file: 'Bicep Curl.fbx', label: 'Бицепс и предплечья', hot: new THREE.Vector3(0.24, 1.18, 0.05), cam: [1.15, 1.05, 2.25] };
+            return { file: 'Bicep Curl.fbx', label: 'Бицепс и предплечья', hot: new THREE.Vector3(0.24, 1.18, 0.05), cam: [1.35, 1.08, 2.65] };
         }
         if (/велосипед|скручиван|пресс|подъ[её]м.*ног|мостик/i.test(t)) {
-            return { file: 'Bicycle Crunch.fbx', label: 'Прямая и косые мышцы пресса', hot: new THREE.Vector3(0, 0.45, 0.1), cam: [1.45, 0.75, 2.25] };
+            return { file: 'Bicycle Crunch.fbx', label: 'Прямая и косые мышцы пресса', hot: new THREE.Vector3(0, 0.45, 0.1), cam: [1.65, 0.85, 2.55] };
         }
         if (/планк/i.test(t)) {
-            return { file: 'Start Plank.fbx', label: 'Мышцы кора и спины', hot: new THREE.Vector3(0, 0.45, 0.08), cam: [1.55, 0.65, 2.35] };
+            return { file: 'Start Plank.fbx', label: 'Мышцы кора и спины', hot: new THREE.Vector3(0, 0.45, 0.08), cam: [1.75, 0.75, 2.65] };
         }
         if (/отжиман.*прыж|плиометр/i.test(t)) {
-            return { file: 'Jump Push Up.fbx', label: 'Грудные мышцы и трицепс', hot: new THREE.Vector3(0, 0.48, 0.1), cam: [1.55, 0.65, 2.35] };
+            return { file: 'Jump Push Up.fbx', label: 'Грудные мышцы и трицепс', hot: new THREE.Vector3(0, 0.48, 0.1), cam: [1.75, 0.75, 2.65] };
         }
         if (/отжиман/i.test(t)) {
-            return { file: 'Push Up.fbx', label: 'Грудные мышцы и трицепс', hot: new THREE.Vector3(0, 0.48, 0.1), cam: [1.55, 0.65, 2.35] };
+            return { file: 'Push Up.fbx', label: 'Грудные мышцы и трицепс', hot: new THREE.Vector3(0, 0.48, 0.1), cam: [1.75, 0.75, 2.65] };
         }
         if (/тяг|подбородк|протяжк|сумо|наклон|румынск|станов|лопат|полотенц/i.test(t)) {
-            return { file: 'Sumo High Pull.fbx', label: 'Спина, трапеции и задняя цепь', hot: new THREE.Vector3(0, 1.15, -0.06), cam: [1.15, 1.0, 2.35] };
+            return { file: 'Sumo High Pull.fbx', label: 'Спина, трапеции и задняя цепь', hot: new THREE.Vector3(0, 1.15, -0.06), cam: [1.35, 1.08, 2.75] };
         }
         if (/жим|рывок|махи|разведен|плеч|дельт|подъ[её]м.*рук/i.test(t)) {
-            return { file: 'Snatch.fbx', label: 'Дельты, плечи и корпус', hot: new THREE.Vector3(0.22, 1.32, 0), cam: [0.95, 1.05, 2.45] };
+            return { file: 'Snatch.fbx', label: 'Дельты, плечи и корпус', hot: new THREE.Vector3(0.22, 1.32, 0), cam: [1.15, 1.12, 2.85] };
         }
         if (/б[её]рпи|берпи/i.test(t)) {
-            return { file: 'Burpee.fbx', label: 'Всё тело и выносливость', hot: new THREE.Vector3(0, 0.85, 0.05), cam: [1.45, 0.95, 2.55] };
+            return { file: 'Burpee.fbx', label: 'Всё тело и выносливость', hot: new THREE.Vector3(0, 0.85, 0.05), cam: [1.65, 1.05, 2.95] };
         }
         if (/запрыгиван|тумб|ящик/i.test(t)) {
-            return { file: 'Box Jump.fbx', label: 'Взрывная сила ног и ягодиц', hot: new THREE.Vector3(0, 0.58, 0.04), cam: [1.35, 0.95, 2.45] };
+            return { file: 'Box Jump.fbx', label: 'Взрывная сила ног и ягодиц', hot: new THREE.Vector3(0, 0.58, 0.04), cam: [1.55, 1.05, 2.85] };
         }
         if (/джампинг|зв[её]здочк|разминк/i.test(t)) {
-            return { file: 'Start Jumping Jacks.fbx', label: 'Кардио и плечевой пояс', hot: new THREE.Vector3(0, 0.95, 0), cam: [0.45, 1.0, 2.55] };
+            return { file: 'Start Jumping Jacks.fbx', label: 'Кардио и плечевой пояс', hot: new THREE.Vector3(0, 0.95, 0), cam: [0.55, 1.12, 2.95] };
         }
         if (/прыж|скакалк|носк|икр/i.test(t)) {
-            return { file: 'Cross Jumps.fbx', label: 'Икроножные мышцы и голеностоп', hot: new THREE.Vector3(0, 0.32, -0.04), cam: [1.15, 0.95, 2.45] };
+            return { file: 'Cross Jumps.fbx', label: 'Икроножные мышцы и голеностоп', hot: new THREE.Vector3(0, 0.32, -0.04), cam: [1.35, 1.05, 2.85] };
         }
         if (/лестниц|ступен|выпад|зашагиван/i.test(t)) {
-            return { file: 'Running Up Stairs.fbx', label: 'Ягодицы и квадрицепс', hot: new THREE.Vector3(0, 0.64, 0.04), cam: [1.35, 0.95, 2.45] };
+            return { file: 'Running Up Stairs.fbx', label: 'Ягодицы и квадрицепс', hot: new THREE.Vector3(0, 0.64, 0.04), cam: [1.55, 1.05, 2.85] };
         }
         if (/бег.*назад/i.test(t)) {
-            return { file: 'Jog Backward.fbx', label: 'Задняя поверхность бедра и координация', hot: new THREE.Vector3(0, 0.58, -0.05), cam: [1.35, 0.95, 2.45] };
+            return { file: 'Jog Backward.fbx', label: 'Задняя поверхность бедра и координация', hot: new THREE.Vector3(0, 0.58, -0.05), cam: [1.55, 1.05, 2.85] };
         }
         if (/бег|ходьб|шаг|кардио/i.test(t)) {
-            return { file: 'Jog Forward.fbx', label: 'Кардио и мышцы ног', hot: new THREE.Vector3(0, 0.58, 0.04), cam: [1.35, 0.95, 2.45] };
+            return { file: 'Jog Forward.fbx', label: 'Кардио и мышцы ног', hot: new THREE.Vector3(0, 0.58, 0.04), cam: [1.55, 1.05, 2.85] };
         }
 
-        return { file: 'Idle.fbx', label: 'Контроль осанки и дыхание', hot: new THREE.Vector3(0, 0.88, 0), cam: [0.75, 1.0, 2.45] };
+        return { file: 'Idle.fbx', label: 'Контроль осанки и дыхание', hot: new THREE.Vector3(0, 0.88, 0), cam: [0.85, 1.05, 2.75] };
     }
-
-// ==================== ЧАСТЬ 4 из 6: ЗАГРУЗКА GLB/FBX И РЕТАРГЕТИНГ КОСТЕЙ ====================
+// ==================== ЧАСТЬ 2 из 4: ЗАГРУЗКА GLB/FBX И РЕТАРГЕТИНГ КОСТЕЙ ====================
     const gltfCache = {};
     const fbxClipCache = {};
 
@@ -307,8 +256,7 @@
         }
         return clone;
     }
-
-// ==================== ЧАСТЬ 5 из 6: ОБЩИЙ ДВИЖОК И НЕЗАВИСИМЫЕ МИКШЕРЫ КАРТОЧЕК ====================
+// ==================== ЧАСТЬ 3 из 4: НАТУРАЛЬНЫЕ ТЕКСТУРЫ, ПОДСВЕТКА МЫШЦ И МИКШЕРЫ ====================
     let sharedEngine = null;
     let activeCards = [];
     let loopRunning = false;
@@ -327,13 +275,38 @@
             const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
             renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
             renderer.setSize(420, 280, false);
+            renderer.outputEncoding = THREE.sRGBEncoding;
 
             const scene = new THREE.Scene();
+
+            const hemiLight = new THREE.HemisphereLight(0xffffff, 0x1e293b, 1.2);
+            hemiLight.position.set(0, 3, 0);
+            scene.add(hemiLight);
+
+            const keyLight = new THREE.DirectionalLight(0xffffff, 1.35);
+            keyLight.position.set(2.2, 3.5, 2.8);
+            scene.add(keyLight);
+
+            const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.65);
+            rimLight.position.set(-2.5, 2.0, -2.2);
+            scene.add(rimLight);
+
+            const hotGeo = new THREE.SphereGeometry(0.18, 20, 20);
+            const hotMat = new THREE.MeshBasicMaterial({
+                color: 0xff1e38,
+                transparent: true,
+                opacity: 0.35,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending
+            });
+            const hotGlow = new THREE.Mesh(hotGeo, hotMat);
+            scene.add(hotGlow);
+
             const camera = new THREE.PerspectiveCamera(36, 420 / 280, 0.05, 50);
             sharedEngine = {
-                renderer, scene, camera,
-                modelUrl: '', model: null, holoMat: null,
-                boneNames: new Set(), clips: {}, fallbackClip: null
+                renderer, scene, camera, hotGlow,
+                modelUrl: '', model: null,
+                boneNames: new Set(), fallbackClip: null
             };
         }
 
@@ -353,20 +326,20 @@
         }
 
         const boneNames = new Set();
-        const holoMat = createHologramMaterial(THREE, isGold);
         model.traverse((child) => {
             if (child.isBone && !/_\d+$/.test(child.name)) boneNames.add(child.name);
             if (child.isMesh) {
-                child.material = holoMat;
                 child.frustumCulled = false;
+                if (child.material && child.material.map) {
+                    child.material.map.encoding = THREE.sRGBEncoding;
+                    child.material.needsUpdate = true;
+                }
             }
         });
 
         sharedEngine.scene.add(model);
         sharedEngine.model = model;
-        sharedEngine.holoMat = holoMat;
         sharedEngine.boneNames = boneNames;
-        sharedEngine.clips = {};
         sharedEngine.fallbackClip = (gltf.animations && gltf.animations[0]) || null;
         sharedEngine.modelUrl = modelUrl;
         return sharedEngine;
@@ -447,12 +420,13 @@
                         eng.camera.updateProjectionMatrix();
                     }
 
-                    eng.holoMat.uniforms.uHotCenter.value.copy(card.cfg.hot);
-                    eng.holoMat.uniforms.uPulse.value = pulse;
+                    eng.hotGlow.position.copy(card.cfg.hot);
+                    eng.hotGlow.scale.setScalar(0.85 + pulse * 0.45);
+                    eng.hotGlow.material.opacity = 0.18 + pulse * 0.32;
 
-                    const cam = card.cfg.cam || [1.25, 1.0, 2.45];
+                    const cam = card.cfg.cam || [1.35, 1.05, 2.75];
                     eng.camera.position.set(cam[0], cam[1], cam[2]);
-                    eng.camera.lookAt(0, 0.82, 0);
+                    eng.camera.lookAt(0, 0.92, 0);
 
                     eng.renderer.render(eng.scene, eng.camera);
                     const ctx2d = card.canvas.getContext('2d');
@@ -469,8 +443,7 @@
         }
         requestAnimationFrame(tick);
     }
-
-// ==================== ЧАСТЬ 6 из 6: ТВ-РЕЖИМ, АВТО-ПОИСК И ИНИЦИАЛИЗАЦИЯ ====================
+// ==================== ЧАСТЬ 4 из 4: ТВ-РЕЖИМ, АВТО-ПОИСК И ИНИЦИАЛИЗАЦИЯ ====================
     async function openTvFullscreen(exTitle, exDetails) {
         const old = document.getElementById('bt-holo-tv-overlay');
         if (old) old.remove();
@@ -565,6 +538,9 @@
             const card = document.createElement('div');
             card.className = 'bt-holo-card';
 
+            const topBar = document.createElement('div');
+            topBar.className = 'bt-holo-top';
+
             const badge = document.createElement('div');
             badge.className = 'bt-holo-badge';
             badge.textContent = '🔥 ' + cfg.label;
@@ -572,9 +548,11 @@
             const tvBtn = document.createElement('button');
             tvBtn.type = 'button';
             tvBtn.className = 'bt-holo-tv-btn';
-            tvBtn.style.cssText = 'position:absolute;top:8px;right:8px;z-index:2;';
-            tvBtn.textContent = '📺 На весь экран (ТВ)';
+            tvBtn.textContent = '📺 ТВ';
             tvBtn.addEventListener('click', () => openTvFullscreen(rawTitle, techText));
+
+            topBar.appendChild(badge);
+            topBar.appendChild(tvBtn);
 
             const canvas = document.createElement('canvas');
             canvas.className = 'bt-holo-canvas';
@@ -584,8 +562,7 @@
             const phaseBar = document.createElement('div');
             phaseBar.className = 'bt-holo-phase';
 
-            card.appendChild(badge);
-            card.appendChild(tvBtn);
+            card.appendChild(topBar);
             card.appendChild(canvas);
             card.appendChild(phaseBar);
 
