@@ -3461,15 +3461,15 @@ app.post('/api/admin-reset', (req, res) => {
 const vendorCache = {};
 const VENDOR_SOURCES = {
     'three.min.js': [
-        ['https:/', 'unpkg.com', 'three@0.128.0', 'build', 'three.min.js'].join('/'),
-        ['https:/', 'cdn.jsdelivr.net', 'npm', 'three@0.128.0', 'build', 'three.min.js'].join('/'),
-        ['https:/', 'https://cloudflare.com', 'ajax', 'libs', 'three.js', 'r128', 'three.min.js'].join('/')
+        ['https:/', 'unpkg.com', 'three@0.147.0', 'build', 'three.min.js'].join('/'),
+        ['https:/', 'cdn.jsdelivr.net', 'npm', 'three@0.147.0', 'build', 'three.min.js'].join('/')
     ],
     'GLTFLoader.js': [
-        ['https:/', 'unpkg.com', 'three@0.128.0', 'examples', 'js', 'loaders', 'GLTFLoader.js'].join('/'),
-        ['https:/', 'cdn.jsdelivr.net', 'npm', 'three@0.128.0', 'examples', 'js', 'loaders', 'GLTFLoader.js'].join('/')
+        ['https:/', 'unpkg.com', 'three@0.147.0', 'examples', 'js', 'loaders', 'GLTFLoader.js'].join('/'),
+        ['https:/', 'cdn.jsdelivr.net', 'npm', 'three@0.147.0', 'examples', 'js', 'loaders', 'GLTFLoader.js'].join('/')
     ]
 };
+
 
 app.get('/vendor/:file', async (req, res) => {
     const file = String(req.params.file || '');
@@ -3477,7 +3477,8 @@ app.get('/vendor/:file', async (req, res) => {
     if (!urls) return res.status(404).end();
 
     res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
-    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.setHeader('Cache-Control', 'no-cache');
+
     if (vendorCache[file]) return res.send(vendorCache[file]);
 
     for (const url of urls) {
