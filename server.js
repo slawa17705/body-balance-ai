@@ -3472,15 +3472,16 @@ app.use((req, res) => {
 const vendorCache = {};
 const VENDOR_SOURCES = {
     'three.min.js': [
-        'https://' + 'https://unpkg.com',
-        'https://' + 'cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js',
-        'https://' + 'https://cloudflare.com'
+        ['https:/', 'unpkg.com', 'three@0.128.0', 'build', 'three.min.js'].join('/'),
+        ['https:/', 'cdn.jsdelivr.net', 'npm', 'three@0.128.0', 'build', 'three.min.js'].join('/'),
+        ['https:/', 'https://cloudflare.com', 'ajax', 'libs', 'three.js', 'r128', 'three.min.js'].join('/')
     ],
     'GLTFLoader.js': [
-        'https://' + 'https://unpkg.com',
-        'https://' + 'cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js'
+        ['https:/', 'unpkg.com', 'three@0.128.0', 'examples', 'js', 'loaders', 'GLTFLoader.js'].join('/'),
+        ['https:/', 'cdn.jsdelivr.net', 'npm', 'three@0.128.0', 'examples', 'js', 'loaders', 'GLTFLoader.js'].join('/')
     ]
 };
+
 
 app.get('/vendor/:file', async (req, res) => {
     const file = String(req.params.file || '');
