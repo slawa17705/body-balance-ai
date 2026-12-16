@@ -4579,12 +4579,13 @@ if (shouldInvalidatePlanCache) {
 
 
 
-                async function renderTrainerStageInTab(sNum) {
+                                async function renderTrainerStageInTab(sNum) {
                     selectedTrainStage = sNum;
                     const cachedText = getSavedTrainingStageText(sNum);
                     if (cachedText) {
                         const md = (extractTodayTrainerView(cachedText, sNum) || cachedText) + trainerNoteSuffix;
                         contentEl.innerHTML = formatMarkdownToHTML(md);
+                        if (typeof window.btAttachExerciseHolograms === 'function') window.btAttachExerciseHolograms(contentEl);
                     } else {
                         contentEl.innerHTML = `<div style="padding:18px;text-align:center;opacity:0.9;">⏳ Загружаем тренировку на сегодня (Этап ${sNum})...</div>`;
                         try {
@@ -4592,8 +4593,10 @@ if (shouldInvalidatePlanCache) {
                             if (selectedTrainStage === sNum) {
                                 const md = (extractTodayTrainerView(freshText, sNum) || freshText) + trainerNoteSuffix;
                                 contentEl.innerHTML = formatMarkdownToHTML(md);
+                                if (typeof window.btAttachExerciseHolograms === 'function') window.btAttachExerciseHolograms(contentEl);
                             }
                         } catch (err) {
+
                             contentEl.innerHTML = `<div style="padding:12px;color:#fca5a5;">⚠️ ${escapeHTML(err.message)}</div>`;
                         }
                     }
@@ -6549,7 +6552,9 @@ footer a, .footer a, [class*="footer"] a {
 </script>
 <!-- === КОНЕЦ БЛОКА АВТОПЕРЕВОДА === -->
 
+<script src="/hologramTrainer.js"></script>
 </body>
+
 
 
 
