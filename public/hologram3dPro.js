@@ -124,8 +124,9 @@
             return { file: 'Pistol To Idle.fbx', label: 'Квадрицепс и баланс', cam: [1.35, 1.0, 2.75], prop: null };
         }
         if (/присед.*штанг|присед.*спин|присед.*отягощ|присед.*гриф/i.test(t)) {
-            return { file: 'Back Squat.fbx', label: 'Квадрицепс и ягодицы (штанга)', cam: [1.55, 1.0, 2.85], prop: 'barbell' };
+            return { file: 'Back Squat.fbx', label: 'Квадрицепс и ягодицы (штанга)', cam: [1.55, 1.0, 2.85] };
         }
+
         if (/полуприсед|присед.*стул|присед.*опор|лфк.*присед/i.test(t)) {
             return { file: 'Air Squat Bent Arms.fbx', label: 'Квадрицепс и ягодицы (ЛФК)', cam: [1.45, 1.0, 2.75], prop: null };
         }
