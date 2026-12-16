@@ -97,7 +97,7 @@
     function getPhaseLabel(pattern, isEffort) {
         if (pattern === 'plank') return 'Удержание корпуса · Ровное глубокое дыхание';
         if (pattern === 'cat_cow') return isEffort ? 'Выдох · Округление спины вверх' : 'Вдох · Прогиб и раскрытие груди';
-        if (pattern === 'cardio') return isEffort ? 'Выдох · Активный подъём колена' : 'Вдох · Смена опоры';
+        if (pattern === 'cardio') return isEffort ? 'Выдох · Высокий подъём колена + пресс' : 'Вдох · Смена опорной ноги';
         return isEffort ? 'Выдох · Рабочее усилие мышц' : 'Вдох · Плавный возврат в исходное';
     }
 
@@ -308,12 +308,16 @@
             head: pt(100, lerp(26, 22, s)),
             shoulder: pt(100, lerp(42, 38, s)),
             hip: pt(100, 76),
-            knee: pt(lerp(100, 124, s), lerp(102, 76, s)),
-            ankle: pt(lerp(100, 122, s), lerp(126, 98, s)),
-            elbow: pt(lerp(94, 116, s), lerp(60, 52, s)),
-            wrist: pt(lerp(104, 128, s), lerp(74, 44, s)),
-            hotSeg: 'thigh'
+            knee: pt(lerp(102, 130, s), lerp(102, 68, s)),
+            ankle: pt(lerp(100, 126, s), lerp(126, 94, s)),
+            toe: pt(lerp(110, 136, s), lerp(126, 96, s)),
+            kneeBack: pt(98, 102),
+            ankleBack: pt(96, 126),
+            elbow: pt(lerp(90, 118, s), lerp(60, 50, s)),
+            wrist: pt(lerp(102, 130, s), lerp(72, 38, s)),
+            hotSeg: 'core_thigh'
         };
+
     }
 
 // ==================== ЧАСТЬ 4: РЕНТГЕН-ОТРИСОВКА МЫШЦ И СКЕЛЕТА ====================
@@ -431,49 +435,69 @@
             ctx.strokeRect(p.bench.x, p.bench.y, p.bench.w, p.bench.h);
         }
 
+        // Дальняя нога (в выпадах)
         if (p.kneeBack && p.ankleBack) {
             ctx.save();
             ctx.globalAlpha = 0.42;
-            drawMuscleCapsule(ctx, p.hip, p.kneeBack, 6.5, 4.5, false, isGold, pulse);
-            drawMuscleCapsule(ctx, p.kneeBack, p.ankleBack, 4.5, 2.8, false, isGold, pulse);
+            drawAnatomicalLimb(ctx, p.hip, p.kneeBack, 7.5, 8.2, 4.6, -1, false, isGold, pulse);
+            drawAnatomicalLimb(ctx, p.kneeBack, p.ankleBack, 4.5, 5.4, 2.6, 1, false, isGold, pulse);
             ctx.restore();
         }
 
+        // Дальняя рука (лёгкий объёмный контур плеча)
+        ctx.save();
+        ctx.globalAlpha = 0.35;
+        drawAnatomicalLimb(ctx, { x: p.shoulder.x - 2, y: p.shoulder.y }, { x: p.elbow.x - 3, y: p.elbow.y }, 5.0, 5.4, 3.5, -1, false, isGold, pulse);
+        ctx.restore();
+
+        // Анатомический торс (широкая грудь/спина -> узкая талия -> таз)
+        const torsoHot = p.hotSeg === 'torso' || p.hotSeg === 'glute' || p.hotSeg === 'core_thigh';
+        const thighHot = p.hotSeg === 'thigh' || p.hotSeg === 'glute' || p.hotSeg === 'core_thigh';
+
         if (p.spineMid) {
-            drawMuscleCapsule(ctx, p.shoulder, p.spineMid, 8.2, 7.2, p.hotSeg === 'torso', isGold, pulse);
-            drawMuscleCapsule(ctx, p.spineMid, p.hip, 7.2, 6.5, p.hotSeg === 'torso', isGold, pulse);
+            drawAnatomicalLimb(ctx, p.shoulder, p.spineMid, 9.8, 10.6, 7.2, -1, p.hotSeg === 'torso', isGold, pulse);
+            drawAnatomicalLimb(ctx, p.spineMid, p.hip, 7.2, 7.6, 8.2, 1, torsoHot, isGold, pulse);
         } else {
-            drawMuscleCapsule(ctx, p.shoulder, p.hip, 8.8, 6.6, p.hotSeg === 'torso' || p.hotSeg === 'glute', isGold, pulse);
+            drawAnatomicalLimb(ctx, p.shoulder, p.hip, 10.2, 9.2, 8.2, -1, torsoHot, isGold, pulse);
         }
 
-        drawMuscleCapsule(ctx, p.hip, p.knee, 7.4, 4.8, p.hotSeg === 'thigh' || p.hotSeg === 'glute', isGold, pulse);
-        drawMuscleCapsule(ctx, p.knee, p.ankle, 4.8, 2.8, p.hotSeg === 'calf', isGold, pulse);
-        if (p.toe) drawMuscleCapsule(ctx, p.ankle, p.toe, 2.6, 1.8, p.hotSeg === 'calf', isGold, pulse);
+        // Бедро (ягодица + квадрицепс/бицепс бедра)
+        drawAnatomicalLimb(ctx, p.hip, p.knee, 8.4, 8.8, 4.8, -1, thighHot, isGold, pulse);
 
-        drawMuscleCapsule(ctx, p.shoulder, p.elbow, 4.9, 3.6, p.hotSeg === 'arm', isGold, pulse);
-        drawMuscleCapsule(ctx, p.elbow, p.wrist, 3.5, 2.3, p.hotSeg === 'arm', isGold, pulse);
-        drawMuscleCapsule(ctx, p.head, p.shoulder, 3.1, 4.0, false, isGold, pulse);
+        // Голень (икроножная мышца + сужение к щиколотке)
+        drawAnatomicalLimb(ctx, p.knee, p.ankle, 4.7, 5.8, 2.6, 1, p.hotSeg === 'calf', isGold, pulse);
+        // Стопа
+        if (p.toe) {
+            drawAnatomicalLimb(ctx, p.ankle, p.toe, 2.7, 2.5, 1.6, 0, p.hotSeg === 'calf', isGold, pulse);
+        }
 
-        ctx.fillStyle = isGold ? 'rgba(253, 230, 138, 0.26)' : 'rgba(125, 211, 252, 0.26)';
-        ctx.strokeStyle = primary;
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.arc(p.head.x, p.head.y - 6, 7.2, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
+        // Плечо (дельтовидная + бицепс/трицепс)
+        drawAnatomicalLimb(ctx, p.shoulder, p.elbow, 5.4, 5.8, 3.6, -1, p.hotSeg === 'arm', isGold, pulse);
+        // Предплечье + кисть
+        drawAnatomicalLimb(ctx, p.elbow, p.wrist, 3.6, 4.1, 2.1, -1, p.hotSeg === 'arm', isGold, pulse);
+        const handTip = {
+            x: p.wrist.x + (p.wrist.x - p.elbow.x) * 0.24,
+            y: p.wrist.y + (p.wrist.y - p.elbow.y) * 0.24
+        };
+        drawAnatomicalLimb(ctx, p.wrist, handTip, 2.2, 2.4, 1.3, 0, p.hotSeg === 'arm', isGold, pulse);
 
+        // Голова и шея
+        drawAnatomicalHead(ctx, p.head, p.shoulder, isGold);
+
+        // Аккуратные световые маркеры основных суставов
         const joints = [p.shoulder, p.hip, p.knee, p.ankle, p.elbow, p.wrist];
         joints.forEach((jPt) => {
             if (!jPt) return;
             ctx.fillStyle = primary;
             ctx.beginPath();
-            ctx.arc(jPt.x, jPt.y, 2.5, 0, Math.PI * 2);
+            ctx.arc(jPt.x, jPt.y, 2.0, 0, Math.PI * 2);
             ctx.fill();
             ctx.fillStyle = '#ffffff';
             ctx.beginPath();
-            ctx.arc(jPt.x, jPt.y, 1.2, 0, Math.PI * 2);
+            ctx.arc(jPt.x, jPt.y, 0.9, 0, Math.PI * 2);
             ctx.fill();
         });
+
 
         const scanY = 12 + ((nowMs * 0.045) % 116);
         const scanGrad = ctx.createLinearGradient(0, scanY - 6, 0, scanY + 2);
