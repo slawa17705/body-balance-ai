@@ -308,7 +308,7 @@
         return clone;
     }
 
-// ==================== ЧАСТЬ 5 из 6: ОБЩИЙ ДВИЖОК И ЦИКЛ ОТРИСОВКИ ====================
+// ==================== ЧАСТЬ 5 из 6: ОБЩИЙ ДВИЖОК И НЕЗАВИСИМЫЕ МИКШЕРЫ КАРТОЧЕК ====================
     let sharedEngine = null;
     let activeCards = [];
     let loopRunning = false;
@@ -333,7 +333,7 @@
             sharedEngine = {
                 renderer, scene, camera,
                 modelUrl: '', model: null, holoMat: null,
-                mixer: null, boneNames: new Set(), actions: {}, fallbackClip: null
+                boneNames: new Set(), clips: {}, fallbackClip: null
             };
         }
 
@@ -366,34 +366,37 @@
         sharedEngine.model = model;
         sharedEngine.holoMat = holoMat;
         sharedEngine.boneNames = boneNames;
-        sharedEngine.mixer = new THREE.AnimationMixer(model);
-        sharedEngine.actions = {};
+        sharedEngine.clips = {};
         sharedEngine.fallbackClip = (gltf.animations && gltf.animations[0]) || null;
         sharedEngine.modelUrl = modelUrl;
         return sharedEngine;
     }
 
-    function getActionForFile(THREE, eng, fileName) {
-        if (eng.actions[fileName]) return eng.actions[fileName];
-        eng.actions[fileName] = { action: null, loading: true };
+    function ensureCardClip(THREE, eng, card) {
+        if (card.clipReady && card.boundModelUrl === eng.modelUrl) return;
+        if (card.loadingClip) return;
+        card.loadingClip = true;
 
-        loadFbxClipOnce(THREE, fileName, eng.boneNames)
+        loadFbxClipOnce(THREE, card.cfg.file, eng.boneNames)
             .then((clip) => {
-                const act = eng.mixer.clipAction(clip);
-                act.play();
-                eng.actions[fileName] = { action: act, loading: false };
+                card.clip = clip;
+                card.mixer = new THREE.AnimationMixer(eng.model);
+                const act = card.mixer.clipAction(clip);
+                act.reset().play();
+                card.boundModelUrl = eng.modelUrl;
+                card.clipReady = true;
+                card.loadingClip = false;
             })
             .catch(() => {
                 if (eng.fallbackClip) {
-                    const act = eng.mixer.clipAction(eng.fallbackClip);
-                    act.play();
-                    eng.actions[fileName] = { action: act, loading: false };
-                } else {
-                    eng.actions[fileName] = { action: null, loading: false };
+                    card.clip = eng.fallbackClip;
+                    card.mixer = new THREE.AnimationMixer(eng.model);
+                    card.mixer.clipAction(eng.fallbackClip).reset().play();
                 }
+                card.boundModelUrl = eng.modelUrl;
+                card.clipReady = true;
+                card.loadingClip = false;
             });
-
-        return eng.actions[fileName];
     }
 
     function isElementVisible(el) {
@@ -429,13 +432,11 @@
                     }
                     if (!card.isTv && !isElementVisible(card.canvas)) continue;
 
-                    const holder = getActionForFile(THREE, eng, card.cfg.file);
-                    if (holder && holder.action) {
-                        Object.values(eng.actions).forEach((h) => {
-                            if (h && h.action) h.action.weight = (h.action === holder.action) ? 1 : 0;
-                        });
-                        const dur = holder.action.getClip().duration || 2;
-                        eng.mixer.setTime(t % dur);
+                    ensureCardClip(THREE, eng, card);
+                    if (card.mixer && card.clip) {
+                        const dur = card.clip.duration || 2;
+                        card.mixer.setTime(t % dur);
+                        eng.model.updateMatrixWorld(true);
                     }
 
                     const cw = card.canvas.width;
@@ -468,7 +469,6 @@
         }
         requestAnimationFrame(tick);
     }
-
 
 // ==================== ЧАСТЬ 6 из 6: ТВ-РЕЖИМ, АВТО-ПОИСК И ИНИЦИАЛИЗАЦИЯ ====================
     async function openTvFullscreen(exTitle, exDetails) {
