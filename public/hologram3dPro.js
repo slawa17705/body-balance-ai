@@ -119,63 +119,71 @@
     function getExerciseConfig(THREE, titleText) {
         const t = String(titleText || '').toLowerCase();
 
+        // 1. Приседания (4 разных варианта из твоей папки)
         if (/пистолет|одной ног/i.test(t)) {
-            return { file: 'Pistol To Idle.fbx', label: 'Квадрицепс и баланс', hot: new THREE.Vector3(0.08, 0.55, 0.05), cam: [1.35, 1.0, 2.75] };
+            return { file: 'Pistol To Idle.fbx', label: 'Квадрицепс и баланс', cam: [1.35, 1.0, 2.75] };
         }
-        if (/присед.*штанг|присед.*вес|присед.*спин/i.test(t)) {
-            return { file: 'Back Squat.fbx', label: 'Квадрицепс и ягодицы', hot: new THREE.Vector3(0, 0.62, 0.04), cam: [1.45, 1.0, 2.75] };
+        if (/присед.*штанг|присед.*спин|присед.*отягощ|присед.*гриф/i.test(t)) {
+            return { file: 'Back Squat.fbx', label: 'Квадрицепс и ягодицы (со штангой)', cam: [1.45, 1.0, 2.75] };
         }
-        if (/полуприсед|присед.*стул|присед.*опор/i.test(t)) {
-            return { file: 'Air Squat Bent Arms.fbx', label: 'Квадрицепс и ягодицы (ЛФК)', hot: new THREE.Vector3(0, 0.65, 0.04), cam: [1.45, 1.0, 2.75] };
+        if (/полуприсед|присед.*стул|присед.*опор|присед.*рук.*перед|лфк.*присед/i.test(t)) {
+            return { file: 'Air Squat Bent Arms.fbx', label: 'Квадрицепс и ягодицы (ЛФК)', cam: [1.45, 1.0, 2.75] };
         }
         if (/присед/i.test(t)) {
-            return { file: 'Air Squat.fbx', label: 'Квадрицепс и ягодицы', hot: new THREE.Vector3(0, 0.62, 0.04), cam: [1.45, 1.0, 2.75] };
-        }
-        if (/бицепс|сгибан.*рук|молотк/i.test(t)) {
-            return { file: 'Bicep Curl.fbx', label: 'Бицепс и предплечья', hot: new THREE.Vector3(0.24, 1.18, 0.05), cam: [1.35, 1.08, 2.65] };
-        }
-        if (/велосипед|скручиван|пресс|подъ[её]м.*ног|мостик/i.test(t)) {
-            return { file: 'Bicycle Crunch.fbx', label: 'Прямая и косые мышцы пресса', hot: new THREE.Vector3(0, 0.45, 0.1), cam: [1.65, 0.85, 2.55] };
-        }
-        if (/планк/i.test(t)) {
-            return { file: 'Start Plank.fbx', label: 'Мышцы кора и спины', hot: new THREE.Vector3(0, 0.45, 0.08), cam: [1.75, 0.75, 2.65] };
-        }
-        if (/отжиман.*прыж|плиометр/i.test(t)) {
-            return { file: 'Jump Push Up.fbx', label: 'Грудные мышцы и трицепс', hot: new THREE.Vector3(0, 0.48, 0.1), cam: [1.75, 0.75, 2.65] };
-        }
-        if (/отжиман/i.test(t)) {
-            return { file: 'Push Up.fbx', label: 'Грудные мышцы и трицепс', hot: new THREE.Vector3(0, 0.48, 0.1), cam: [1.75, 0.75, 2.65] };
-        }
-        if (/тяг|подбородк|протяжк|сумо|наклон|румынск|станов|лопат|полотенц/i.test(t)) {
-            return { file: 'Sumo High Pull.fbx', label: 'Спина, трапеции и задняя цепь', hot: new THREE.Vector3(0, 1.15, -0.06), cam: [1.35, 1.08, 2.75] };
-        }
-        if (/жим|рывок|махи|разведен|плеч|дельт|подъ[её]м.*рук/i.test(t)) {
-            return { file: 'Snatch.fbx', label: 'Дельты, плечи и корпус', hot: new THREE.Vector3(0.22, 1.32, 0), cam: [1.15, 1.12, 2.85] };
-        }
-        if (/б[её]рпи|берпи/i.test(t)) {
-            return { file: 'Burpee.fbx', label: 'Всё тело и выносливость', hot: new THREE.Vector3(0, 0.85, 0.05), cam: [1.65, 1.05, 2.95] };
-        }
-        if (/запрыгиван|тумб|ящик/i.test(t)) {
-            return { file: 'Box Jump.fbx', label: 'Взрывная сила ног и ягодиц', hot: new THREE.Vector3(0, 0.58, 0.04), cam: [1.55, 1.05, 2.85] };
-        }
-        if (/джампинг|зв[её]здочк|разминк/i.test(t)) {
-            return { file: 'Start Jumping Jacks.fbx', label: 'Кардио и плечевой пояс', hot: new THREE.Vector3(0, 0.95, 0), cam: [0.55, 1.12, 2.95] };
-        }
-        if (/прыж|скакалк|носк|икр/i.test(t)) {
-            return { file: 'Cross Jumps.fbx', label: 'Икроножные мышцы и голеностоп', hot: new THREE.Vector3(0, 0.32, -0.04), cam: [1.35, 1.05, 2.85] };
-        }
-        if (/лестниц|ступен|выпад|зашагиван/i.test(t)) {
-            return { file: 'Running Up Stairs.fbx', label: 'Ягодицы и квадрицепс', hot: new THREE.Vector3(0, 0.64, 0.04), cam: [1.55, 1.05, 2.85] };
-        }
-        if (/бег.*назад/i.test(t)) {
-            return { file: 'Jog Backward.fbx', label: 'Задняя поверхность бедра и координация', hot: new THREE.Vector3(0, 0.58, -0.05), cam: [1.55, 1.05, 2.85] };
-        }
-        if (/бег|ходьб|шаг|кардио/i.test(t)) {
-            return { file: 'Jog Forward.fbx', label: 'Кардио и мышцы ног', hot: new THREE.Vector3(0, 0.58, 0.04), cam: [1.55, 1.05, 2.85] };
+            return { file: 'Air Squat.fbx', label: 'Квадрицепс и ягодицы (без веса)', cam: [1.45, 1.0, 2.75] };
         }
 
-        return { file: 'Idle.fbx', label: 'Контроль осанки и дыхание', hot: new THREE.Vector3(0, 0.88, 0), cam: [0.85, 1.05, 2.75] };
+        // 2. Руки, плечи, спина, грудь
+        if (/бицепс|сгибан.*рук|молотк/i.test(t)) {
+            return { file: 'Bicep Curl.fbx', label: 'Бицепс и предплечья', cam: [1.35, 1.08, 2.65] };
+        }
+        if (/тяг|подбородк|протяжк|сумо|наклон|румынск|станов|лопат|полотенц/i.test(t)) {
+            return { file: 'Sumo High Pull.fbx', label: 'Спина, трапеции и задняя цепь', cam: [1.35, 1.08, 2.75] };
+        }
+        if (/жим|рывок|махи|разведен|плеч|дельт|подъ[её]м.*рук/i.test(t)) {
+            return { file: 'Snatch.fbx', label: 'Дельты, плечи и корпус', cam: [1.15, 1.12, 2.85] };
+        }
+        if (/отжиман.*прыж|плиометр/i.test(t)) {
+            return { file: 'Jump Push Up.fbx', label: 'Грудные мышцы и трицепс', cam: [1.75, 0.75, 2.65] };
+        }
+        if (/отжиман/i.test(t)) {
+            return { file: 'Push Up.fbx', label: 'Грудные мышцы и трицепс', cam: [1.75, 0.75, 2.65] };
+        }
+
+        // 3. Кор и пресс
+        if (/велосипед|скручиван|пресс|подъ[её]м.*ног|мостик/i.test(t)) {
+            return { file: 'Bicycle Crunch.fbx', label: 'Прямая и косые мышцы пресса', cam: [1.65, 0.85, 2.55] };
+        }
+        if (/планк/i.test(t)) {
+            return { file: 'Start Plank.fbx', label: 'Мышцы кора и спины', cam: [1.75, 0.75, 2.65] };
+        }
+
+        // 4. Кардио, прыжки, ноги
+        if (/б[её]рпи|берпи/i.test(t)) {
+            return { file: 'Burpee.fbx', label: 'Всё тело и выносливость', cam: [1.65, 1.05, 2.95] };
+        }
+        if (/запрыгиван|тумб|ящик/i.test(t)) {
+            return { file: 'Box Jump.fbx', label: 'Взрывная сила ног и ягодиц', cam: [1.55, 1.05, 2.85] };
+        }
+        if (/джампинг|зв[её]здочк|разминк/i.test(t)) {
+            return { file: 'Start Jumping Jacks.fbx', label: 'Кардио и плечевой пояс', cam: [0.55, 1.12, 2.95] };
+        }
+        if (/прыж|скакалк|носк|икр/i.test(t)) {
+            return { file: 'Cross Jumps.fbx', label: 'Икроножные мышцы и голеностоп', cam: [1.35, 1.05, 2.85] };
+        }
+        if (/лестниц|ступен|выпад|зашагиван/i.test(t)) {
+            return { file: 'Running Up Stairs.fbx', label: 'Ягодицы и квадрицепс', cam: [1.55, 1.05, 2.85] };
+        }
+        if (/бег.*назад/i.test(t)) {
+            return { file: 'Jog Backward.fbx', label: 'Задняя поверхность бедра и координация', cam: [1.55, 1.05, 2.85] };
+        }
+        if (/бег|ходьб|шаг|кардио/i.test(t)) {
+            return { file: 'Jog Forward.fbx', label: 'Кардио и мышцы ног', cam: [1.55, 1.05, 2.85] };
+        }
+
+        return { file: 'Idle.fbx', label: 'Контроль осанки и дыхание', cam: [0.85, 1.05, 2.75] };
     }
+
 // ==================== ЧАСТЬ 2 из 4: ЗАГРУЗКА GLB/FBX И РЕТАРГЕТИНГ КОСТЕЙ ====================
     const gltfCache = {};
     const fbxClipCache = {};
