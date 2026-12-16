@@ -3886,10 +3886,14 @@ if (shouldInvalidatePlanCache) {
                 const WELCOME_HIDE_KEY = 'bt_welcome_hidden';
                 let forceFormMode = false;
 
-                function getSavedPlansMap() {
+                                function getSavedPlansMap() {
                     const map = {};
-                    const curKey = getPlanProfileKey(getFormData());
-                    ['trainer', 'diet', 'energy'].forEach((k) => {
+                    const savedActiveKey = localStorage.getItem('bt_active_profile_key') || '';
+                    const formObj = getFormData();
+                    const isFormEmpty = !formObj.name && !formObj.age && !formObj.weight;
+                    const curKey = isFormEmpty && savedActiveKey ? savedActiveKey : getPlanProfileKey(formObj);
+
+                         ['trainer', 'diet', 'energy'].forEach((k) => {
                         const raw = localStorage.getItem('bt_res_' + k);
                         if (raw) {
                             try {
@@ -6360,10 +6364,13 @@ footer a, .footer a, [class*="footer"] a {
         if (!isTracking) return;
         isTracking = false;
         if (window.scrollY > 0) return;
-        const endY = (e.changedTouches && e.changedTouches.length > 0) ? e.changedTouches.item(0).clientY : startY;
-              if (endY - startY >= 15) {
+        
+                const endY = (e.changedTouches && e.changedTouches.length > 0) ? e.changedTouches.item(0).clientY : startY;
+        if (endY - startY >= 110) {
             window.location.reload();
         }
+
+        
     }, { passive: true });
 })();
 
