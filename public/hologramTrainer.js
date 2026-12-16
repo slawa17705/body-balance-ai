@@ -75,6 +75,7 @@
     }
 
 // ==================== ЧАСТЬ 2: РАСПОЗНАВАНИЕ ТИПА УПРАЖНЕНИЯ ====================
+// ==================== ЧАСТЬ 2: РАСПОЗНАВАНИЕ ТИПА УПРАЖНЕНИЯ ====================
     function detectExercisePattern(titleText) {
         const t = String(titleText || '').toLowerCase();
         if (/мостик|ягодичн.*мост/i.test(t)) return 'bridge';
@@ -83,26 +84,29 @@
         if (/отжиман.*стен/i.test(t)) return 'wall_pushup';
         if (/обратн.*отжиман|отжиман.*стул|брусь/i.test(t)) return 'dip';
         if (/отжиман/i.test(t)) return 'pushup';
+        if (/полуприсед|присед.*стул|присед.*опор/i.test(t)) return 'chair_squat';
         if (/присед/i.test(t)) return 'squat';
+        if (/разведен.*наклон|обратн.*мах|задн.*дельт/i.test(t)) return 'bent_fly';
         if (/наклон|румынск|станов|доброе утро/i.test(t)) return 'hinge';
-        if (/скручиван|велосипед|пресс|подъём ног|подъем ног/i.test(t)) return 'crunch';
+        if (/подъ[её]м.*ног|мах.*ног|отведен.*ног|ножниц/i.test(t)) return 'leg_raise';
+        if (/скручиван|велосипед|пресс/i.test(t)) return 'crunch';
         if (/супермен|лодочк|гиперэкстенз/i.test(t)) return 'superman';
-        if (/кошк.*коров/i.test(t)) return 'cat_cow';
-        if (/тяг|подтягиван|сведен.*лопат/i.test(t)) return 'row';
+        if (/кошк|коров|прогиб.*спин/i.test(t)) return 'cat_cow';
+        if (/тяг|полотенц|сведен.*лопат|подтягиван/i.test(t)) return 'row';
         if (/бицепс|сгибан.*рук|молотк/i.test(t)) return 'biceps';
-        if (/махи|разведен.*стоя|плеч|дельт|подъём.*рук|подъем.*рук/i.test(t)) return 'shoulder_raise';
+        if (/махи|разведен|плеч|дельт|подъ[её]м.*рук/i.test(t)) return 'shoulder_raise';
         if (/жим|трицепс|французск/i.test(t)) return 'press';
         if (/носк|икр/i.test(t)) return 'calf';
-        if (/мах.*ног|отведен.*ног/i.test(t)) return 'leg_raise';
         return 'cardio';
     }
 
     function getPhaseLabel(pattern, isEffort) {
         if (pattern === 'plank') return 'Удержание корпуса · Ровное глубокое дыхание';
         if (pattern === 'cat_cow') return isEffort ? 'Выдох · Округление спины вверх' : 'Вдох · Прогиб и раскрытие груди';
-        if (pattern === 'cardio') return isEffort ? 'Выдох · Высокий подъём колена + пресс' : 'Вдох · Смена опорной ноги';
+        if (pattern === 'cardio') return isEffort ? 'Выдох · Активная фаза движения' : 'Вдох · Возврат в исходное положение';
         return isEffort ? 'Выдох · Рабочее усилие мышц' : 'Вдох · Плавный возврат в исходное';
     }
+
 // ==================== ЧАСТЬ 3: БИОМЕХАНИКА И МЫШЕЧНЫЕ ЗОНЫ ====================
     function getPoseGroupA(pattern, s) {
         if (pattern === 'squat') {
@@ -346,18 +350,50 @@
                 hotSeg: 'calf'
             };
         }
-        if (pattern === 'leg_raise') {
+        if (pattern === 'chair_squat') {
+            // Полуприсед / присед с опорой: щадящая амплитуда для коленей
             return {
-                head: pt(46, 114),
-                shoulder: pt(66, 116),
-                elbow: pt(58, 122),
-                wrist: pt(76, 122),
-                hip: pt(104, 116),
-                knee: pt(134, lerp(116, 94, s)),
-                ankle: pt(164, lerp(116, 72, s)),
+                head: pt(100, lerp(25, 39, s)),
+                shoulder: pt(100, lerp(41, 55, s)),
+                hip: pt(lerp(100, 88, s), lerp(76, 87, s)),
+                knee: pt(lerp(102, 110, s), lerp(102, 100, s)),
+                ankle: pt(100, 126),
+                toe: pt(110, 126),
+                elbow: pt(lerp(104, 118, s), lerp(61, 63, s)),
+                wrist: pt(lerp(106, 132, s), lerp(77, 62, s)),
                 hotSeg: 'thigh'
             };
         }
+        if (pattern === 'bent_fly') {
+            // Разведение рук в наклоне (задние дельты и сведение лопаток)
+            return {
+                head: pt(138, 58),
+                shoulder: pt(124, 66),
+                hip: pt(84, 79),
+                knee: pt(95, 102),
+                ankle: pt(100, 126),
+                toe: pt(110, 126),
+                elbow: pt(lerp(124, 120, s), lerp(86, 56, s)),
+                wrist: pt(lerp(124, 118, s), lerp(106, 48, s)),
+                dumbbell: true,
+                hotSeg: 'torso'
+            };
+        }
+        if (pattern === 'leg_raise') {
+            // Подъём ног лёжа на спине: корпус лежит ровно, ноги поднимаются вверх
+            return {
+                head: pt(44, 118),
+                shoulder: pt(66, 118),
+                elbow: pt(76, 123),
+                wrist: pt(96, 124),
+                hip: pt(104, 118),
+                knee: pt(lerp(136, 120, s), lerp(120, 92, s)),
+                ankle: pt(lerp(168, 136, s), lerp(122, 66, s)),
+                toe: pt(lerp(174, 144, s), lerp(115, 62, s)),
+                hotSeg: 'core_thigh'
+            };
+        }
+
         return {
             head: pt(100, lerp(26, 22, s)),
             shoulder: pt(100, lerp(42, 38, s)),
@@ -740,8 +776,9 @@
             if (el.children.length > 3) return;
 
             const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
-            const match = txt.match(/^(\d+)[\.\)]\s+([^—–\-:]+?)(?:\s*[—–\-:]\s*(.+))?$/);
+            const match = txt.match(/^(?:(\d+)[\.\)]|[•\-\*])\s*\**\s*([^—–\-:\*]+?)\**\s*(?:[—–\-:]\s*(.+))?$/);
             if (!match) return;
+
 
             const rawTitle = match[2].trim();
             const rest = (match[3] || '').trim();
