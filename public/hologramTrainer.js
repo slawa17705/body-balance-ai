@@ -180,11 +180,15 @@
         const map = {};
         model.traverse((obj) => {
             if (!obj.isBone) return;
+            obj.matrixAutoUpdate = true;
             const clean = String(obj.name || '').replace(/^mixamorig\d*/i, '');
-            if (clean && !map[clean]) map[clean] = obj;
+            if (clean && !map[clean]) {
+                map[clean] = obj;
+            }
         });
         return map;
     }
+
 
     function animateMixamoSkeleton(model, bones, clipName, tSec) {
         const s = 0.5 - 0.5 * Math.cos(tSec * 2.1);
