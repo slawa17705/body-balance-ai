@@ -133,10 +133,10 @@
             },
             vertexShader: vertexShader,
             fragmentShader: fragmentShader,
-            skinning: true,
             transparent: true,
             depthWrite: false,
             blending: THREE.AdditiveBlending
+
         });
     }
 
