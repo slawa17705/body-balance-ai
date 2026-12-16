@@ -1,71 +1,46 @@
-// ==================== ЧАСТЬ 1: ИНИЦИАЛИЗАЦИЯ И СТИЛИ ГОЛОГРАММЫ ====================
+// ==================== ЧАСТЬ 1: THREE.JS, СТИЛИ И РЕНТГЕН-ШЕЙДЕР ====================
 (function () {
     'use strict';
 
-    function pt(x, y) {
-        return { x: x, y: y };
-    }
-
-    function lerp(a, b, k) {
-        return a + (b - a) * k;
-    }
-
-    const STYLE_ID = 'bt-hologram-styles';
-    function injectHologramStyles() {
+    const STYLE_ID = 'bt-hologram-3d-styles';
+    function injectStyles() {
         if (document.getElementById(STYLE_ID)) return;
-        const style = document.createElement('style');
-        style.id = STYLE_ID;
-        style.textContent =
+        const st = document.createElement('style');
+        st.id = STYLE_ID;
+        st.textContent =
             '.bt-holo-card {' +
             '  position: relative;' +
             '  margin: 10px 0 12px 0;' +
             '  border-radius: 14px;' +
             '  overflow: hidden;' +
-            '  background: radial-gradient(circle at 50% 45%, rgba(14, 165, 233, 0.16) 0%, rgba(2, 8, 23, 0.94) 80%);' +
-            '  border: 1px solid rgba(56, 189, 248, 0.42);' +
-            '  box-shadow: inset 0 0 24px rgba(14, 165, 233, 0.18), 0 6px 18px rgba(0, 0, 0, 0.45);' +
+            '  background: radial-gradient(circle at 50% 45%, rgba(14, 165, 233, 0.22) 0%, rgba(2, 8, 23, 0.96) 82%);' +
+            '  border: 1px solid rgba(56, 189, 248, 0.45);' +
+            '  box-shadow: inset 0 0 28px rgba(14, 165, 233, 0.22), 0 6px 18px rgba(0, 0, 0, 0.48);' +
             '}' +
             'body.theme-royal-gold .bt-holo-card {' +
-            '  background: radial-gradient(circle at 50% 45%, rgba(245, 158, 11, 0.18) 0%, rgba(28, 10, 4, 0.94) 80%);' +
-            '  border: 1px solid rgba(253, 230, 138, 0.48);' +
-            '  box-shadow: inset 0 0 24px rgba(245, 158, 11, 0.2), 0 6px 18px rgba(0, 0, 0, 0.45);' +
-            '}' +
-            '.bt-holo-top {' +
-            '  display: flex;' +
-            '  align-items: center;' +
-            '  justify-content: space-between;' +
-            '  gap: 8px;' +
-            '  padding: 6px 10px;' +
-            '  border-bottom: 1px solid rgba(255, 255, 255, 0.1);' +
-            '  font-size: 11px;' +
-            '  font-weight: 700;' +
-            '  letter-spacing: 0.4px;' +
-            '  color: #ffffff;' +
+            '  background: radial-gradient(circle at 50% 45%, rgba(245, 158, 11, 0.22) 0%, rgba(28, 10, 4, 0.96) 82%);' +
+            '  border: 1px solid rgba(253, 230, 138, 0.5);' +
+            '  box-shadow: inset 0 0 28px rgba(245, 158, 11, 0.24), 0 6px 18px rgba(0, 0, 0, 0.48);' +
             '}' +
             '.bt-holo-tv-btn {' +
-            '  background: rgba(255, 255, 255, 0.12) !important;' +
-            '  border: 1px solid rgba(255, 255, 255, 0.35) !important;' +
+            '  background: rgba(255, 255, 255, 0.14) !important;' +
+            '  border: 1px solid rgba(255, 255, 255, 0.38) !important;' +
             '  color: #ffffff !important;' +
             '  border-radius: 7px;' +
-            '  padding: 3px 8px;' +
+            '  padding: 4px 9px;' +
             '  font-size: 11px;' +
             '  font-weight: 700;' +
             '  cursor: pointer;' +
             '  white-space: nowrap;' +
             '}' +
-            '.bt-holo-canvas {' +
-            '  display: block;' +
+            '.bt-holo-stage {' +
             '  width: 100%;' +
-            '  height: 155px;' +
-            '}' +
-            '.bt-holo-phase {' +
-            '  padding: 5px 10px 7px;' +
-            '  text-align: center;' +
+            '  height: 195px;' +
+            '  display: flex;' +
+            '  align-items: center;' +
+            '  justify-content: center;' +
+            '  color: rgba(255, 255, 255, 0.72);' +
             '  font-size: 12px;' +
-            '  font-weight: 700;' +
-            '  letter-spacing: 0.3px;' +
-            '  color: #ffffff;' +
-            '  border-top: 1px solid rgba(255, 255, 255, 0.08);' +
             '}' +
             '#bt-holo-tv-overlay {' +
             '  position: fixed;' +
@@ -81,389 +56,196 @@
             'body.theme-royal-gold #bt-holo-tv-overlay {' +
             '  background: #1c0802;' +
             '}';
-        document.head.appendChild(style);
-    }
-// ==================== ЧАСТЬ 2: РАСПОЗНАВАНИЕ ТИПА УПРАЖНЕНИЯ ====================
-    function detectExercisePattern(titleText) {
-        const t = String(titleText || '').toLowerCase();
-        if (/мостик|ягодичн.*мост/i.test(t)) return 'bridge';
-        if (/выпад|зашагиван/i.test(t)) return 'lunge';
-        if (/планк/i.test(t)) return 'plank';
-        if (/отжиман.*стен/i.test(t)) return 'wall_pushup';
-        if (/обратн.*отжиман|отжиман.*стул|брусь/i.test(t)) return 'dip';
-        if (/отжиман/i.test(t)) return 'pushup';
-        if (/присед/i.test(t)) return 'squat';
-        if (/скручиван|велосипед|пресс|подъём ног|подъем ног/i.test(t)) return 'crunch';
-        if (/супермен|лодочк|гиперэкстенз/i.test(t)) return 'superman';
-        if (/кошк.*коров/i.test(t)) return 'cat_cow';
-        if (/тяг|подтягиван|сведен.*лопат/i.test(t)) return 'row';
-        if (/жим|разведен|махи.*сторон|подъём.*рук|подъем.*рук|сгибан.*рук|бицепс|трицепс/i.test(t)) return 'press';
-        if (/носк|икр/i.test(t)) return 'calf';
-        if (/мах.*ног|отведен.*ног/i.test(t)) return 'leg_raise';
-        return 'cardio';
-    }
-// ==================== ЧАСТЬ 3: БИОМЕХАНИКА И МЫШЕЧНЫЕ ЗОНЫ (ЧАСТЬ 1) ====================
-    function getPoseGroupA(pattern, s, phase) {
-        if (pattern === 'squat') {
-            return {
-                head: pt(100, lerp(25, 55, s)),
-                shoulder: pt(100, lerp(41, 69, s)),
-                hip: pt(lerp(100, 80, s), lerp(76, 98, s)),
-                knee: pt(lerp(102, 118, s), lerp(102, 98, s)),
-                ankle: pt(100, 126),
-                elbow: pt(lerp(104, 122, s), lerp(61, 67, s)),
-                wrist: pt(lerp(106, 138, s), lerp(77, 65, s)),
-                hotSeg: 'thigh'
-            };
-        }
-        if (pattern === 'lunge') {
-            return {
-                head: pt(100, lerp(25, 47, s)),
-                shoulder: pt(100, lerp(41, 63, s)),
-                hip: pt(100, lerp(76, 96, s)),
-                knee: pt(lerp(116, 128, s), lerp(102, 96, s)),
-                ankle: pt(126, 126),
-                kneeBack: pt(lerp(84, 76, s), lerp(102, 120, s)),
-                ankleBack: pt(68, 126),
-                elbow: pt(96, lerp(61, 81, s)),
-                wrist: pt(102, lerp(77, 95, s)),
-                hotSeg: 'thigh'
-            };
-        }
-        if (pattern === 'bridge') {
-            return {
-                head: pt(42, 118),
-                shoulder: pt(64, 118),
-                hip: pt(106, lerp(118, 86, s)),
-                knee: pt(142, lerp(88, 86, s)),
-                ankle: pt(158, 126),
-                elbow: pt(82, 122),
-                wrist: pt(104, 124),
-                hotSeg: 'glute'
-            };
-        }
-        if (pattern === 'plank') {
-            return {
-                head: pt(154, lerp(86, 84, s)),
-                shoulder: pt(138, 90),
-                elbow: pt(138, 122),
-                wrist: pt(156, 124),
-                hip: pt(94, lerp(94, 91, s)),
-                knee: pt(62, 108),
-                ankle: pt(34, 124),
-                hotSeg: 'torso'
-            };
-        }
-        if (pattern === 'wall_pushup') {
-            return {
-                head: pt(lerp(112, 134, s), lerp(28, 34, s)),
-                shoulder: pt(lerp(110, 132, s), lerp(44, 50, s)),
-                hip: pt(lerp(102, 116, s), lerp(78, 82, s)),
-                knee: pt(lerp(98, 106, s), 102),
-                ankle: pt(94, 126),
-                elbow: pt(lerp(126, 130, s), lerp(48, 60, s)),
-                wrist: pt(146, 50),
-                wallX: 148,
-                hotSeg: 'arm'
-            };
-        }
-        if (pattern === 'pushup') {
-            return {
-                head: pt(154, lerp(78, 102, s)),
-                shoulder: pt(138, lerp(82, 106, s)),
-                elbow: pt(132, lerp(102, 98, s)),
-                wrist: pt(140, 124),
-                hip: pt(94, lerp(94, 110, s)),
-                knee: pt(62, lerp(108, 116, s)),
-                ankle: pt(34, 124),
-                hotSeg: 'arm'
-            };
-        }
-        if (pattern === 'dip') {
-            return {
-                head: pt(112, lerp(52, 72, s)),
-                shoulder: pt(110, lerp(68, 88, s)),
-                elbow: pt(92, lerp(78, 76, s)),
-                wrist: pt(96, 96),
-                hip: pt(118, lerp(96, 114, s)),
-                knee: pt(148, lerp(96, 110, s)),
-                ankle: pt(164, 126),
-                bench: { x: 74, y: 96, w: 28, h: 30 },
-                hotSeg: 'arm'
-            };
-        }
-        return null;
+        document.head.appendChild(st);
     }
 
-// ==================== ЧАСТЬ 4: БИОМЕХАНИКА И МЫШЕЧНЫЕ ЗОНЫ (ЧАСТЬ 2) ====================
-    function getPoseAtPhase(pattern, phase) {
-        const s = Math.sin(phase * Math.PI);
-        const groupA = getPoseGroupA(pattern, s, phase);
-        if (groupA) return groupA;
+    let threePromise = null;
+    function ensureThreeLoaded() {
+        if (window.THREE && window.THREE.GLTFLoader) return Promise.resolve(window.THREE);
+        if (threePromise) return threePromise;
 
-        if (pattern === 'crunch') {
-            return {
-                head: pt(lerp(46, 78, s), lerp(114, 86, s)),
-                shoulder: pt(lerp(66, 90, s), lerp(116, 96, s)),
-                elbow: pt(lerp(56, 86, s), lerp(102, 82, s)),
-                wrist: pt(lerp(48, 80, s), lerp(108, 82, s)),
-                hip: pt(106, 118),
-                knee: pt(138, 88),
-                ankle: pt(156, 126),
-                hotSeg: 'torso'
-            };
-        }
-        if (pattern === 'superman') {
-            return {
-                head: pt(152, lerp(114, 94, s)),
-                shoulder: pt(134, lerp(118, 102, s)),
-                elbow: pt(154, lerp(118, 96, s)),
-                wrist: pt(172, lerp(118, 90, s)),
-                hip: pt(96, 120),
-                knee: pt(62, lerp(120, 106, s)),
-                ankle: pt(34, lerp(120, 94, s)),
-                hotSeg: 'torso'
-            };
-        }
-        if (pattern === 'cat_cow') {
-            return {
-                head: pt(146, lerp(78, 96, s)),
-                shoulder: pt(128, 84),
-                elbow: pt(128, 104),
-                wrist: pt(128, 124),
-                hip: pt(74, 84),
-                knee: pt(74, 124),
-                ankle: pt(52, 124),
-                spineMid: pt(101, lerp(92, 66, s)),
-                hotSeg: 'torso'
-            };
-        }
-        if (pattern === 'row') {
-            return {
-                head: pt(136, 46),
-                shoulder: pt(118, 56),
-                elbow: pt(lerp(116, 104, s), lerp(88, 52, s)),
-                wrist: pt(lerp(116, 112, s), lerp(108, 70, s)),
-                hip: pt(82, 74),
-                knee: pt(86, 102),
-                ankle: pt(84, 126),
-                hotSeg: 'torso'
-            };
-        }
-        if (pattern === 'press') {
-            return {
-                head: pt(100, 26),
-                shoulder: pt(100, 44),
-                elbow: pt(lerp(122, 114, s), lerp(56, 28, s)),
-                wrist: pt(lerp(126, 110, s), lerp(42, 12, s)),
-                hip: pt(100, 78),
-                knee: pt(100, 104),
-                ankle: pt(100, 126),
-                hotSeg: 'arm'
-            };
-        }
-        if (pattern === 'calf') {
-            return {
-                head: pt(100, lerp(26, 18, s)),
-                shoulder: pt(100, lerp(42, 34, s)),
-                hip: pt(100, lerp(76, 68, s)),
-                knee: pt(100, lerp(102, 94, s)),
-                ankle: pt(100, lerp(124, 114, s)),
-                elbow: pt(106, lerp(62, 54, s)),
-                wrist: pt(114, lerp(78, 70, s)),
-                hotSeg: 'calf'
-            };
-        }
-        if (pattern === 'leg_raise') {
-            return {
-                head: pt(46, 114),
-                shoulder: pt(66, 116),
-                elbow: pt(58, 122),
-                wrist: pt(76, 122),
-                hip: pt(104, 116),
-                knee: pt(134, lerp(116, 94, s)),
-                ankle: pt(164, lerp(116, 72, s)),
-                hotSeg: 'thigh'
-            };
-        }
-        return {
-            head: pt(100, lerp(26, 22, s)),
-            shoulder: pt(100, lerp(42, 38, s)),
-            hip: pt(100, 76),
-            knee: pt(lerp(100, 124, s), lerp(102, 76, s)),
-            ankle: pt(lerp(100, 122, s), lerp(126, 98, s)),
-            elbow: pt(lerp(94, 116, s), lerp(60, 52, s)),
-            wrist: pt(lerp(104, 128, s), lerp(74, 44, s)),
-            hotSeg: 'thigh'
-        };
-    }
-
-// ==================== ЧАСТЬ 5: ОТРИСОВКА АНАТОМИЧЕСКОГО МАНЕКЕНА ====================
-    function drawMuscleCapsule(ctx, a, b, rStart, rEnd, isHot, isGold, pulse) {
-        if (!a || !b) return;
-        const dx = b.x - a.x;
-        const dy = b.y - a.y;
-        const len = Math.hypot(dx, dy);
-        if (len < 1) return;
-
-        const angle = Math.atan2(dy, dx);
-        const hotBoost = isHot ? (1 + pulse * 0.24) : 1;
-        const r1 = rStart * hotBoost;
-        const r2 = rEnd * hotBoost;
-
-        ctx.save();
-        ctx.translate(a.x, a.y);
-        ctx.rotate(angle);
-
-        ctx.beginPath();
-        ctx.arc(0, 0, r1, Math.PI * 0.5, Math.PI * 1.5);
-        ctx.lineTo(len, -r2);
-        ctx.arc(len, 0, r2, -Math.PI * 0.5, Math.PI * 0.5);
-        ctx.closePath();
-
-        if (isHot) {
-            const grad = ctx.createLinearGradient(0, -r1, 0, r1);
-            if (isGold) {
-                grad.addColorStop(0, 'rgba(254, 240, 138, 0.94)');
-                grad.addColorStop(0.5, 'rgba(245, 158, 11, 0.78)');
-                grad.addColorStop(1, 'rgba(180, 83, 9, 0.9)');
-            } else {
-                grad.addColorStop(0, 'rgba(224, 242, 254, 0.96)');
-                grad.addColorStop(0.5, 'rgba(14, 165, 233, 0.8)');
-                grad.addColorStop(1, 'rgba(3, 105, 161, 0.9)');
-            }
-            ctx.fillStyle = grad;
-            ctx.shadowColor = isGold ? '#fbbf24' : '#38bdf8';
-            ctx.shadowBlur = 15;
-            ctx.fill();
-            ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = 1.4;
-            ctx.stroke();
-        } else {
-            ctx.fillStyle = isGold ? 'rgba(253, 230, 138, 0.16)' : 'rgba(125, 211, 252, 0.16)';
-            ctx.fill();
-            ctx.strokeStyle = isGold ? 'rgba(253, 230, 138, 0.65)' : 'rgba(125, 211, 252, 0.65)';
-            ctx.lineWidth = 1.2;
-            ctx.stroke();
-        }
-        ctx.restore();
-    }
-
-    function drawHologramFrame(canvas, pattern, phase, isGold) {
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return;
-        const w = canvas.width;
-        const h = canvas.height;
-        ctx.clearRect(0, 0, w, h);
-
-        const primary = isGold ? '#fde68a' : '#7dd3fc';
-        const pulse = Math.sin(phase * Math.PI);
-
-        ctx.save();
-        ctx.strokeStyle = isGold ? 'rgba(253, 230, 138, 0.12)' : 'rgba(125, 211, 252, 0.12)';
-        ctx.lineWidth = 1;
-        for (let gx = 16; gx <= w - 16; gx += 20) {
-            ctx.beginPath();
-            ctx.moveTo(gx, 10);
-            ctx.lineTo(gx, h - 10);
-            ctx.stroke();
-        }
-        for (let gy = 18; gy <= h - 12; gy += 18) {
-            ctx.beginPath();
-            ctx.moveTo(12, gy);
-            ctx.lineTo(w - 12, gy);
-            ctx.stroke();
-        }
-        ctx.strokeStyle = isGold ? 'rgba(253, 230, 138, 0.45)' : 'rgba(56, 189, 248, 0.45)';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(16, 128);
-        ctx.lineTo(w - 16, 128);
-        ctx.stroke();
-        ctx.restore();
-
-        const p = getPoseAtPhase(pattern, phase);
-
-        if (p.wallX) {
-            ctx.save();
-            ctx.strokeStyle = primary;
-            ctx.lineWidth = 2.5;
-            ctx.beginPath();
-            ctx.moveTo(p.wallX, 14);
-            ctx.lineTo(p.wallX, 128);
-            ctx.stroke();
-            ctx.restore();
-        }
-        if (p.bench) {
-            ctx.save();
-            ctx.fillStyle = isGold ? 'rgba(253,230,138,0.12)' : 'rgba(125,211,252,0.12)';
-            ctx.strokeStyle = primary;
-            ctx.lineWidth = 1.8;
-            ctx.fillRect(p.bench.x, p.bench.y, p.bench.w, p.bench.h);
-            ctx.strokeRect(p.bench.x, p.bench.y, p.bench.w, p.bench.h);
-            ctx.restore();
-        }
-
-        if (p.kneeBack && p.ankleBack) {
-            ctx.save();
-            ctx.globalAlpha = 0.45;
-            drawMuscleCapsule(ctx, p.hip, p.kneeBack, 6.5, 4.5, false, isGold, pulse);
-            drawMuscleCapsule(ctx, p.kneeBack, p.ankleBack, 4.5, 2.8, false, isGold, pulse);
-            ctx.restore();
-        }
-
-        drawMuscleCapsule(ctx, p.shoulder, p.hip, 8.5, 6.5, p.hotSeg === 'torso' || p.hotSeg === 'glute', isGold, pulse);
-        drawMuscleCapsule(ctx, p.hip, p.knee, 7.2, 4.8, p.hotSeg === 'thigh' || p.hotSeg === 'glute', isGold, pulse);
-        drawMuscleCapsule(ctx, p.knee, p.ankle, 4.8, 2.8, p.hotSeg === 'calf', isGold, pulse);
-        drawMuscleCapsule(ctx, p.shoulder, p.elbow, 4.8, 3.6, p.hotSeg === 'arm', isGold, pulse);
-        drawMuscleCapsule(ctx, p.elbow, p.wrist, 3.5, 2.4, p.hotSeg === 'arm', isGold, pulse);
-
-        drawMuscleCapsule(ctx, p.head, p.shoulder, 3.2, 4.0, false, isGold, pulse);
-        ctx.save();
-        ctx.fillStyle = isGold ? 'rgba(253, 230, 138, 0.22)' : 'rgba(125, 211, 252, 0.22)';
-        ctx.strokeStyle = primary;
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.arc(p.head.x, p.head.y - 6, 7.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = '#ffffff';
-        const joints = new Array(p.shoulder, p.hip, p.knee, p.ankle, p.elbow, p.wrist);
-        joints.forEach((jPt) => {
-            if (!jPt) return;
-            ctx.beginPath();
-            ctx.arc(jPt.x, jPt.y, 2.1, 0, Math.PI * 2);
-            ctx.fill();
+        const loadScript = (src) => new Promise((resolve, reject) => {
+            const s = document.createElement('script');
+            s.src = src;
+            s.onload = resolve;
+            s.onerror = reject;
+            document.head.appendChild(s);
         });
-        ctx.restore();
+
+        const base = 'https:' + 'https://jsdelivr.net';
+        threePromise = loadScript(base + '/build/three.min.js')
+            .then(() => loadScript(base + '/examples/js/loaders/GLTFLoader.js'))
+            .then(() => window.THREE);
+        return threePromise;
     }
 
-    let activeAnimations = new Array();
-    function clearAnimations() {
-        activeAnimations.forEach((id) => cancelAnimationFrame(id));
-        activeAnimations = new Array();
+    function createHologramMaterial(THREE, isGold, hotZoneVec) {
+        const rimColor = isGold ? new THREE.Color(0xffe082) : new THREE.Color(0x38bdf8);
+        const coreColor = isGold ? new THREE.Color(0x3b1d04) : new THREE.Color(0x041e3a);
+        const hotColor = new THREE.Color(0xff1e38);
+
+        const vertexShader = [
+            'varying vec3 vNormalW;',
+            'varying vec3 vViewDirW;',
+            'varying vec3 vLocalPos;',
+            'void main() {',
+            '  vLocalPos = position;',
+            '  vec4 worldPos = modelMatrix * vec4(position, 1.0);',
+            '  vNormalW = normalize(mat3(modelMatrix) * normal);',
+            '  vViewDirW = normalize(cameraPosition - worldPos.xyz);',
+            '  gl_Position = projectionMatrix * viewMatrix * worldPos;',
+            '}'
+        ].join('\n');
+
+        const fragmentShader = [
+            'uniform vec3 uRimColor;',
+            'uniform vec3 uCoreColor;',
+            'uniform vec3 uHotColor;',
+            'uniform vec3 uHotCenter;',
+            'uniform float uHotRadius;',
+            'uniform float uPulse;',
+            'varying vec3 vNormalW;',
+            'varying vec3 vViewDirW;',
+            'varying vec3 vLocalPos;',
+            'void main() {',
+            '  float ndotv = abs(dot(normalize(vNormalW), normalize(vViewDirW)));',
+            '  float fresnel = pow(1.0 - ndotv, 2.3);',
+            '  vec3 baseCol = mix(uCoreColor, uRimColor, fresnel * 1.25);',
+            '  float dist = distance(vLocalPos, uHotCenter);',
+            '  float heat = smoothstep(uHotRadius, 0.0, dist) * (0.55 + 0.45 * uPulse);',
+            '  vec3 finalCol = mix(baseCol, uHotColor, clamp(heat, 0.0, 0.92));',
+            '  float alpha = clamp(0.24 + fresnel * 0.72 + heat * 0.45, 0.22, 0.96);',
+            '  gl_FragColor = vec4(finalCol, alpha);',
+            '}'
+        ].join('\n');
+
+        return new THREE.ShaderMaterial({
+            uniforms: {
+                uRimColor: { value: rimColor },
+                uCoreColor: { value: coreColor },
+                uHotColor: { value: hotColor },
+                uHotCenter: { value: hotZoneVec },
+                uHotRadius: { value: 0.36 },
+                uPulse: { value: 0.5 }
+            },
+            vertexShader: vertexShader,
+            fragmentShader: fragmentShader,
+            transparent: true,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending
+        });
     }
-
-    function startCanvasLoop(canvas, pattern) {
-        const startTs = performance.now();
-        const cycleMs = 3400;
-
-        function step(now) {
-            if (!document.body.contains(canvas)) return;
-            const t = ((now - startTs) % cycleMs) / cycleMs;
-            const phase = t < 0.5 ? (t * 2) : (1 - (t - 0.5) * 2);
-            const isGold = document.body.classList.contains('theme-royal-gold');
-            drawHologramFrame(canvas, pattern, phase, isGold);
-            const rafId = requestAnimationFrame(step);
-            activeAnimations.push(rafId);
+    // ==================== ЧАСТЬ 2: РАСПОЗНАВАНИЕ УПРАЖНЕНИЯ И ЗОНЫ МЫШЦЫ ====================
+    function getExerciseConfig(THREE, titleText) {
+        const t = String(titleText || '').toLowerCase();
+        // Координаты локальной модели (рост ~1.75м, Y от 0.0 пол до 1.75 макушка)
+        if (/мостик|ягодичн.*мост/i.test(t)) {
+            return { clip: 'bridge', hot: new THREE.Vector3(0, 0.88, -0.08) };
         }
-        const firstId = requestAnimationFrame(step);
-        activeAnimations.push(firstId);
+        if (/выпад|зашагиван/i.test(t)) {
+            return { clip: 'lunge', hot: new THREE.Vector3(0.08, 0.65, 0.05) };
+        }
+        if (/планк/i.test(t)) {
+            return { clip: 'plank', hot: new THREE.Vector3(0, 1.08, 0.08) };
+        }
+        if (/отжиман/i.test(t)) {
+            return { clip: 'pushup', hot: new THREE.Vector3(0, 1.28, 0.1) };
+        }
+        if (/присед/i.test(t)) {
+            return { clip: 'squat', hot: new THREE.Vector3(0, 0.62, 0.04) };
+        }
+        if (/скручиван|пресс|подъём ног|подъем ног/i.test(t)) {
+            return { clip: 'crunch', hot: new THREE.Vector3(0, 1.05, 0.1) };
+        }
+        if (/тяг|подтягиван|сведен.*лопат|супермен/i.test(t)) {
+            return { clip: 'row', hot: new THREE.Vector3(0, 1.25, -0.08) };
+        }
+        if (/жим|разведен|махи.*сторон|бицепс|трицепс|рук/i.test(t)) {
+            return { clip: 'press', hot: new THREE.Vector3(0.22, 1.32, 0) };
+        }
+        if (/носк|икр/i.test(t)) {
+            return { clip: 'calf', hot: new THREE.Vector3(0, 0.28, -0.04) };
+        }
+        return { clip: 'idle', hot: new THREE.Vector3(0, 0.72, 0) };
+    }
+// ==================== ЧАСТЬ 3: РЕНДЕР 3D-СЦЕНЫ И АНИМАЦИЯ ====================
+    let activeRenderers = new Array();
+    function clear3DScenes() {
+        activeRenderers.forEach((item) => {
+            if (item.rafId) cancelAnimationFrame(item.rafId);
+            if (item.renderer) {
+                try { item.renderer.dispose(); } catch (e) {}
+            }
+        });
+        activeRenderers = new Array();
     }
 
-// ==================== ЧАСТЬ 6: РЕЖИМ ТВ И ВСТРОЙКА В КАРТОЧКИ ====================
-    function openTvFullscreen(exTitle, exDetails, pattern) {
+    async function mount3DHologram(stageEl, titleOnly) {
+        const THREE = await ensureThreeLoaded();
+        const isGold = document.body.classList.contains('theme-royal-gold');
+        const modelUrl = isGold ? '/models/female.glb' : '/models/male.glb';
+        const cfg = getExerciseConfig(THREE, titleOnly);
+
+        const width = stageEl.clientWidth || 300;
+        const height = stageEl.clientHeight || 195;
+
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 20);
+        camera.position.set(0.85, 1.05, 2.65);
+        camera.lookAt(0, 0.9, 0);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(width, height);
+
+        stageEl.innerHTML = '';
+        stageEl.appendChild(renderer.domElement);
+
+        const holoMat = createHologramMaterial(THREE, isGold, cfg.hot);
+        const state = { renderer: renderer, rafId: null };
+        activeRenderers.push(state);
+
+        const loader = new THREE.GLTFLoader();
+        loader.load(
+            modelUrl,
+            (gltf) => {
+                if (!document.body.contains(stageEl)) return;
+                const model = gltf.scene;
+                model.traverse((child) => {
+                    if (child.isMesh) {
+                        child.material = holoMat;
+                    }
+                });
+                scene.add(model);
+
+                let mixer = null;
+                if (Array.isArray(gltf.animations) && gltf.animations.length > 0) {
+                    mixer = new THREE.AnimationMixer(model);
+                    const matched = gltf.animations.find((a) =>
+                        String(a.name || '').toLowerCase().includes(cfg.clip)
+                    ) || gltf.animations[0];
+                    mixer.clipAction(matched).play();
+                }
+
+                const clock = new THREE.Clock();
+                function animate() {
+                    if (!document.body.contains(stageEl)) return;
+                    const dt = clock.getDelta();
+                    if (mixer) mixer.update(dt);
+                    holoMat.uniforms.uPulse.value = 0.5 + 0.5 * Math.sin(performance.now() * 0.0045);
+                    renderer.render(scene, camera);
+                    state.rafId = requestAnimationFrame(animate);
+                }
+                animate();
+            },
+            undefined,
+            () => {
+                stageEl.innerHTML = '<span style="opacity:0.75;font-size:12px;">Загрузите 3D-модель ' + modelUrl + '</span>';
+            }
+        );
+    }
+// ==================== ЧАСТЬ 4: РЕЖИМ ТВ И ВСТРОЙКА В КАРТОЧКИ ====================
+    function openTvFullscreen(exTitle, exDetails) {
         const old = document.getElementById('bt-holo-tv-overlay');
         if (old) old.remove();
 
@@ -490,29 +272,28 @@
         const bodyBox = document.createElement('div');
         bodyBox.style.cssText = 'flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;padding-top:10px;';
 
-        const tvCanvas = document.createElement('canvas');
-        tvCanvas.width = 200;
-        tvCanvas.height = 140;
-        tvCanvas.style.cssText = 'width:100%;max-height:52vh;border-radius:16px;border:1px solid rgba(255,255,255,0.25);background:rgba(0,0,0,0.35);';
+        const tvStage = document.createElement('div');
+        tvStage.className = 'bt-holo-stage';
+        tvStage.style.cssText = 'width:100%;height:54vh;border-radius:16px;border:1px solid rgba(255,255,255,0.25);background:rgba(0,0,0,0.35);';
 
         const detailsBox = document.createElement('div');
         detailsBox.style.cssText = 'font-size:15px;line-height:1.5;padding:12px;border-radius:12px;background:rgba(255,255,255,0.08);';
         detailsBox.textContent = exDetails;
 
-        bodyBox.appendChild(tvCanvas);
+        bodyBox.appendChild(tvStage);
         bodyBox.appendChild(detailsBox);
 
         overlay.appendChild(topRow);
         overlay.appendChild(bodyBox);
         document.body.appendChild(overlay);
 
-        startCanvasLoop(tvCanvas, pattern);
+        mount3DHologram(tvStage, exTitle);
     }
 
     function attachHologramsToContainer(containerEl) {
         if (!containerEl) return;
-        injectHologramStyles();
-        clearAnimations();
+        injectStyles();
+        clear3DScenes();
 
         const paragraphs = Array.from(containerEl.querySelectorAll('p'));
         paragraphs.forEach((pEl) => {
@@ -522,7 +303,6 @@
 
             const parts = txt.split('—');
             const titleOnly = String(parts.shift() || '').replace(/^\d+\.\s+/, '').trim();
-            const pattern = detectExercisePattern(titleOnly);
 
             const nextP = pEl.nextElementSibling;
             const techText = (nextP && /техника и дыхание/i.test(nextP.textContent || ''))
@@ -537,20 +317,20 @@
             tvBtn.className = 'bt-holo-tv-btn';
             tvBtn.style.cssText = 'position:absolute;top:8px;right:8px;z-index:2;';
             tvBtn.textContent = '📺 На весь экран (ТВ)';
-            tvBtn.addEventListener('click', () => openTvFullscreen(titleOnly, techText, pattern));
+            tvBtn.addEventListener('click', () => openTvFullscreen(titleOnly, techText));
 
-            const canvas = document.createElement('canvas');
-            canvas.className = 'bt-holo-canvas';
-            canvas.width = 200;
-            canvas.height = 140;
+            const stage = document.createElement('div');
+            stage.className = 'bt-holo-stage';
+            stage.textContent = 'Загрузка 3D-голограммы...';
 
             card.appendChild(tvBtn);
-            card.appendChild(canvas);
+            card.appendChild(stage);
 
             pEl.insertAdjacentElement('afterend', card);
-            startCanvasLoop(canvas, pattern);
+            mount3DHologram(stage, titleOnly);
         });
     }
 
     window.btAttachExerciseHolograms = attachHologramsToContainer;
 })();
+
