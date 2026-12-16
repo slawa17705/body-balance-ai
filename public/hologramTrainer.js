@@ -199,36 +199,58 @@
     }
 
     function buildRigAnimator(model, clipName) {
-        const bones = {};
-        const baseRot = {};
-        const basePos = {};
+        const allBones = [];
         model.traverse((o) => {
-            const key = String(o.name || '').replace(/^mixamorig[:_]?/i, '');
-            if (key) {
-                bones[key] = o;
-                baseRot[key] = o.rotation.clone();
-                basePos[key] = o.position.clone();
+            if (o.isBone || /hip|spine|leg|arm|head|foot|neck/i.test(o.name || '')) {
+                allBones.push({
+                    obj: o,
+                    name: String(o.name || ''),
+                    rot: o.rotation.clone(),
+                    pos: o.position.clone()
+                });
             }
         });
 
-        const setR = (name, x, y, z) => {
-            const b = bones[name];
-            const r = baseRot[name];
-            if (!b || !r) return;
-            b.rotation.set(r.x + (x || 0), r.y + (y || 0), r.z + (z || 0));
+        const findB = (suffix) => {
+            const rx = new RegExp(suffix + '$', 'i');
+            return allBones.find((b) => rx.test(b.name)) || null;
         };
+
+        const B = {
+            Hips: findB('Hips'),
+            Spine: findB('Spine'),
+            Spine1: findB('Spine1'),
+            Head: findB('Head'),
+            LeftUpLeg: findB('LeftUpLeg'),
+            RightUpLeg: findB('RightUpLeg'),
+            LeftLeg: findB('LeftLeg'),
+            RightLeg: findB('RightLeg'),
+            LeftFoot: findB('LeftFoot'),
+            RightFoot: findB('RightFoot'),
+            LeftArm: findB('LeftArm'),
+            RightArm: findB('RightArm'),
+            LeftForeArm: findB('LeftForeArm'),
+            RightForeArm: findB('RightForeArm')
+        };
+
+        const setR = (key, x, y, z) => {
+            const item = B[key];
+            if (!item) return;
+            item.obj.rotation.set(item.rot.x + (x || 0), item.rot.y + (y || 0), item.rot.z + (z || 0));
+        };
+
 
         return (t) => {
             const p = 0.5 - 0.5 * Math.cos(t * 2.4);
             const sw = Math.sin(t * 2.4);
 
-            Object.keys(bones).forEach((k) => {
-                bones[k].rotation.copy(baseRot[k]);
-                bones[k].position.copy(basePos[k]);
+            allBones.forEach((b) => {
+                b.obj.rotation.copy(b.rot);
+                b.obj.position.copy(b.pos);
             });
 
             if (clipName === 'squat') {
-                if (bones.Hips) bones.Hips.position.y = basePos.Hips.y - p * 42;
+                if (B.Hips) B.Hips.obj.position.y = B.Hips.pos.y - p * 42;
                 setR('Spine', p * 0.35, 0, 0);
                 setR('LeftUpLeg', -p * 1.15, 0, 0);
                 setR('RightUpLeg', -p * 1.15, 0, 0);
@@ -238,9 +260,9 @@
                 setR('RightArm', -p * 1.1, 0, 1.15 - p * 0.8);
             } else if (clipName === 'pushup' || clipName === 'plank') {
                 const bend = clipName === 'pushup' ? p : 0;
-                if (bones.Hips) {
-                    bones.Hips.rotation.x = baseRot.Hips.x + 1.48;
-                    bones.Hips.position.y = basePos.Hips.y - 68 - bend * 22;
+                if (B.Hips) {
+                    B.Hips.obj.rotation.x = B.Hips.rot.x + 1.48;
+                    B.Hips.obj.position.y = B.Hips.pos.y - 68 - bend * 22;
                 }
                 setR('Head', -0.65, 0, 0);
                 setR('LeftArm', -1.25 + bend * 0.55, 0, -0.35 - bend * 0.55);
@@ -248,7 +270,7 @@
                 setR('LeftForeArm', 0, 0, -0.25 - bend * 1.15);
                 setR('RightForeArm', 0, 0, 0.25 + bend * 1.15);
             } else if (clipName === 'lunge') {
-                if (bones.Hips) bones.Hips.position.y = basePos.Hips.y - p * 34;
+                if (B.Hips) B.Hips.obj.position.y = B.Hips.pos.y - p * 34;
                 setR('LeftUpLeg', -p * 1.05, 0, 0);
                 setR('LeftLeg', p * 1.15, 0, 0);
                 setR('RightUpLeg', p * 0.72, 0, 0);
@@ -258,9 +280,9 @@
             } else if (clipName === 'bridge' || clipName === 'crunch') {
                 const lift = clipName === 'bridge' ? p * 0.55 : 0;
                 const curl = clipName === 'crunch' ? p * 0.75 : 0;
-                if (bones.Hips) {
-                    bones.Hips.rotation.x = baseRot.Hips.x - 1.52 - lift;
-                    bones.Hips.position.y = basePos.Hips.y - 78 + lift * 28;
+                if (B.Hips) {
+                    B.Hips.obj.rotation.x = B.Hips.rot.x - 1.52 - lift;
+                    B.Hips.obj.position.y = B.Hips.pos.y - 78 + lift * 28;
                 }
                 setR('Spine', curl, 0, 0);
                 setR('Spine1', curl * 0.8, 0, 0);
@@ -286,7 +308,7 @@
                 setR('LeftForeArm', 0, 0, -1.35 + p * 1.15);
                 setR('RightForeArm', 0, 0, 1.35 - p * 1.15);
             } else if (clipName === 'calf') {
-                if (bones.Hips) bones.Hips.position.y = basePos.Hips.y + p * 9;
+                if (B.Hips) B.Hips.obj.position.y = B.Hips.pos.y + p * 9;
                 setR('LeftFoot', p * 0.45, 0, 0);
                 setR('RightFoot', p * 0.45, 0, 0);
                 setR('LeftArm', 0, 0, -1.15);
@@ -297,6 +319,7 @@
                 setR('RightArm', -0.12 * sw, 0, 1.15);
             }
         };
+
     }
 
     async function mount3DHologram(stageEl, titleOnly) {
