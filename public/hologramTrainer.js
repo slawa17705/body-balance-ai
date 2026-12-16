@@ -143,17 +143,21 @@
 
     function getExerciseConfig(THREE, titleText) {
         const t = String(titleText || '').toLowerCase();
+        if (/подъ[её]м.*ног|ножниц|велосипед/i.test(t)) return { clip: 'legraise', hot: new THREE.Vector3(0, 0.88, 0.08) };
+        if (/бег|прыж|джампинг|берпи|скакалк|шаг/i.test(t)) return { clip: 'run', hot: new THREE.Vector3(0, 0.55, 0) };
+        if (/наклон|румынск|становая|гиперэкстенз|доброе утро/i.test(t)) return { clip: 'hinge', hot: new THREE.Vector3(0, 0.92, -0.1) };
         if (/мостик|ягодичн.*мост/i.test(t)) return { clip: 'bridge', hot: new THREE.Vector3(0, 0.88, -0.08) };
         if (/выпад|зашагиван/i.test(t)) return { clip: 'lunge', hot: new THREE.Vector3(0.08, 0.65, 0.05) };
         if (/планк/i.test(t)) return { clip: 'plank', hot: new THREE.Vector3(0, 1.08, 0.08) };
         if (/отжиман/i.test(t)) return { clip: 'pushup', hot: new THREE.Vector3(0, 1.28, 0.1) };
         if (/присед/i.test(t)) return { clip: 'squat', hot: new THREE.Vector3(0, 0.62, 0.04) };
-        if (/скручиван|пресс|подъём ног|подъем ног/i.test(t)) return { clip: 'crunch', hot: new THREE.Vector3(0, 1.05, 0.1) };
+        if (/скручиван|пресс/i.test(t)) return { clip: 'crunch', hot: new THREE.Vector3(0, 1.05, 0.1) };
         if (/тяг|подтягиван|сведен.*лопат|супермен/i.test(t)) return { clip: 'row', hot: new THREE.Vector3(0, 1.25, -0.08) };
-        if (/жим|разведен|махи.*сторон|бицепс|трицепс|рук/i.test(t)) return { clip: 'press', hot: new THREE.Vector3(0.22, 1.32, 0) };
+        if (/жим|разведен|махи|бицепс|трицепс|рук|плеч/i.test(t)) return { clip: 'press', hot: new THREE.Vector3(0.22, 1.32, 0) };
         if (/носк|икр/i.test(t)) return { clip: 'calf', hot: new THREE.Vector3(0, 0.28, -0.04) };
         return { clip: 'idle', hot: new THREE.Vector3(0, 0.72, 0) };
     }
+
     let activeRenderers = [];
     const gltfCache = {};
 
@@ -259,7 +263,42 @@
                 setR('RightFoot', -p * 0.24, 0, 0);
                 setR('LeftArm', -p * 1.48, 0, 1.22 - p * 1.1);
                 setR('RightArm', -p * 1.48, 0, -1.22 + p * 1.1);
+            } else if (clipName === 'legraise') {
+                if (B.Hips) {
+                    B.Hips.obj.rotation.x = B.Hips.rot.x - 1.54;
+                    B.Hips.obj.position.y = B.Hips.pos.y - 82;
+                }
+                setR('LeftUpLeg', -p * 1.42, 0, 0);
+                setR('RightUpLeg', -p * 1.42, 0, 0);
+                setR('LeftLeg', -0.12, 0, 0);
+                setR('RightLeg', -0.12, 0, 0);
+                setR('LeftArm', 0, 0, 1.28);
+                setR('RightArm', 0, 0, -1.28);
+            } else if (clipName === 'run') {
+                const f = Math.sin(t * 7.5);
+                const lift = Math.abs(f);
+                if (B.Hips) B.Hips.obj.position.y = B.Hips.pos.y + lift * 8;
+                setR('Spine', 0.14, -f * 0.15, 0);
+                setR('LeftUpLeg', -Math.max(0, f) * 1.15 + Math.max(0, -f) * 0.45, 0, 0);
+                setR('RightUpLeg', -Math.max(0, -f) * 1.15 + Math.max(0, f) * 0.45, 0, 0);
+                setR('LeftLeg', -Math.max(0, f) * 1.35 - 0.25, 0, 0);
+                setR('RightLeg', -Math.max(0, -f) * 1.35 - 0.25, 0, 0);
+                setR('LeftArm', f * 0.85, 0, 1.15);
+                setR('RightArm', -f * 0.85, 0, -1.15);
+                setR('LeftForeArm', 0, 0, 1.1);
+                setR('RightForeArm', 0, 0, -1.1);
+            } else if (clipName === 'hinge') {
+                if (B.Hips) B.Hips.obj.position.z = B.Hips.pos.z - p * 18;
+                setR('Spine', p * 1.15, 0, 0);
+                setR('Spine1', p * 0.35, 0, 0);
+                setR('LeftUpLeg', -p * 0.32, 0, 0);
+                setR('RightUpLeg', -p * 0.32, 0, 0);
+                setR('LeftLeg', -p * 0.35, 0, 0);
+                setR('RightLeg', -p * 0.35, 0, 0);
+                setR('LeftArm', -p * 1.25, 0, 1.2);
+                setR('RightArm', -p * 1.25, 0, -1.2);
             } else if (clipName === 'pushup' || clipName === 'plank') {
+
 
                 const bend = clipName === 'pushup' ? p : 0;
                 if (B.Hips) {
