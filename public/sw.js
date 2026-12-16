@@ -1,6 +1,7 @@
 // ==================== НАСТРОЙКИ КЭШИРОВАНИЯ ====================
-const CACHE_NAME = 'fitness-ai-v12';
+const CACHE_NAME = 'fitness-ai-v13';
 const AUDIO_CACHE_NAME = 'fitness-ai-audio-v1';
+
 const STATIC_CACHE_URLS = [
 
     '/',
@@ -105,12 +106,30 @@ async function handleAudioRequest(event) {
 async function handleStaticRequest(event) {
     const cache = await caches.open(CACHE_NAME);
     try {
-        const networkResponse = await fetch(event.request);
+        const freshReq = new Request(event.request.url, { cache: 'no-store' });
+        const networkResponse = await fetch(freshReq);
         if (networkResponse && networkResponse.ok) {
             await cache.put(event.request, networkResponse.clone());
         }
         return networkResponse;
     } catch (error) {
+        const cachedResponse = await cache.match(event.request);
+        return cachedResponse || new Response('Оффлайн режим', {
+            status: 503,
+            headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+        });
+    }
+}
+
+async function handleOtherRequest(event) {
+    const url = new URL(event.request.url);
+    const isCode = /\.(js|css|html)$/i.test(url.pathname);
+    try {
+        const req = isCode ? new Request(event.request.url, { cache: 'no-store' }) : event.request;
+        const networkResponse = await fetch(req);
+        return networkResponse;
+    } catch (error) {
+        const cache = await caches.open(CACHE_NAME);
         const cachedResponse = await cache.match(event.request);
         return cachedResponse || new Response('Оффлайн режим', {
             status: 503,
