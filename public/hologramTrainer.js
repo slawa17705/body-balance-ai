@@ -311,22 +311,71 @@
             label: 'РИТМИЧНОЕ ДЫХАНИЕ • КОЛЕНИ К ТАЗУ • СПИНА ПРЯМО'
         };
     }
-// ==================== ЧАСТЬ 5: ОТРИСОВКА НА CANVAS ====================
+// ==================== ЧАСТЬ 5: ОТРИСОВКА АНАТОМИЧЕСКОГО МАНЕКЕНА ====================
+    function drawMuscleCapsule(ctx, a, b, rStart, rEnd, isHot, isGold, pulse) {
+        if (!a || !b) return;
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const len = Math.hypot(dx, dy);
+        if (len < 1) return;
+
+        const angle = Math.atan2(dy, dx);
+        const hotBoost = isHot ? (1 + pulse * 0.24) : 1;
+        const r1 = rStart * hotBoost;
+        const r2 = rEnd * hotBoost;
+
+        ctx.save();
+        ctx.translate(a.x, a.y);
+        ctx.rotate(angle);
+
+        ctx.beginPath();
+        ctx.arc(0, 0, r1, Math.PI * 0.5, Math.PI * 1.5);
+        ctx.lineTo(len, -r2);
+        ctx.arc(len, 0, r2, -Math.PI * 0.5, Math.PI * 0.5);
+        ctx.closePath();
+
+        if (isHot) {
+            const grad = ctx.createLinearGradient(0, -r1, 0, r1);
+            if (isGold) {
+                grad.addColorStop(0, 'rgba(254, 240, 138, 0.94)');
+                grad.addColorStop(0.5, 'rgba(245, 158, 11, 0.78)');
+                grad.addColorStop(1, 'rgba(180, 83, 9, 0.9)');
+            } else {
+                grad.addColorStop(0, 'rgba(224, 242, 254, 0.96)');
+                grad.addColorStop(0.5, 'rgba(14, 165, 233, 0.8)');
+                grad.addColorStop(1, 'rgba(3, 105, 161, 0.9)');
+            }
+            ctx.fillStyle = grad;
+            ctx.shadowColor = isGold ? '#fbbf24' : '#38bdf8';
+            ctx.shadowBlur = 15;
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+        } else {
+            ctx.fillStyle = isGold ? 'rgba(253, 230, 138, 0.16)' : 'rgba(125, 211, 252, 0.16)';
+            ctx.fill();
+            ctx.strokeStyle = isGold ? 'rgba(253, 230, 138, 0.65)' : 'rgba(125, 211, 252, 0.65)';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+        }
+        ctx.restore();
+    }
+
     function drawHologramFrame(canvas, pattern, phase, isGold) {
         const ctx = canvas.getContext('2d');
-        if (!ctx) return '';
+        if (!ctx) return;
         const w = canvas.width;
         const h = canvas.height;
         ctx.clearRect(0, 0, w, h);
 
         const primary = isGold ? '#fde68a' : '#7dd3fc';
-        const glow = isGold ? '#f59e0b' : '#0ea5e9';
-        const muscleHot = isGold ? 'rgba(251, 191, 36, 0.78)' : 'rgba(56, 189, 248, 0.82)';
+        const pulse = Math.sin(phase * Math.PI);
 
         ctx.save();
-        ctx.strokeStyle = isGold ? 'rgba(253, 230, 138, 0.14)' : 'rgba(125, 211, 252, 0.14)';
+        ctx.strokeStyle = isGold ? 'rgba(253, 230, 138, 0.12)' : 'rgba(125, 211, 252, 0.12)';
         ctx.lineWidth = 1;
-        for (let gx = 20; gx <= w - 20; gx += 20) {
+        for (let gx = 16; gx <= w - 16; gx += 20) {
             ctx.beginPath();
             ctx.moveTo(gx, 10);
             ctx.lineTo(gx, h - 10);
@@ -334,15 +383,15 @@
         }
         for (let gy = 18; gy <= h - 12; gy += 18) {
             ctx.beginPath();
-            ctx.moveTo(14, gy);
-            ctx.lineTo(w - 14, gy);
+            ctx.moveTo(12, gy);
+            ctx.lineTo(w - 12, gy);
             ctx.stroke();
         }
-        ctx.strokeStyle = isGold ? 'rgba(253, 230, 138, 0.42)' : 'rgba(56, 189, 248, 0.42)';
+        ctx.strokeStyle = isGold ? 'rgba(253, 230, 138, 0.45)' : 'rgba(56, 189, 248, 0.45)';
         ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.moveTo(18, 128);
-        ctx.lineTo(w - 18, 128);
+        ctx.moveTo(16, 128);
+        ctx.lineTo(w - 16, 128);
         ctx.stroke();
         ctx.restore();
 
@@ -351,85 +400,56 @@
         if (p.wallX) {
             ctx.save();
             ctx.strokeStyle = primary;
-            ctx.lineWidth = 2;
+            ctx.lineWidth = 2.5;
             ctx.beginPath();
-            ctx.moveTo(p.wallX, 16);
+            ctx.moveTo(p.wallX, 14);
             ctx.lineTo(p.wallX, 128);
             ctx.stroke();
             ctx.restore();
         }
         if (p.bench) {
             ctx.save();
+            ctx.fillStyle = isGold ? 'rgba(253,230,138,0.12)' : 'rgba(125,211,252,0.12)';
             ctx.strokeStyle = primary;
-            ctx.lineWidth = 2;
+            ctx.lineWidth = 1.8;
+            ctx.fillRect(p.bench.x, p.bench.y, p.bench.w, p.bench.h);
             ctx.strokeRect(p.bench.x, p.bench.y, p.bench.w, p.bench.h);
             ctx.restore();
         }
 
-        if (p.muscle) {
-            const pulse = 10 + Math.sin(phase * Math.PI) * 7;
-            const grad = ctx.createRadialGradient(p.muscle.x, p.muscle.y, 1, p.muscle.x, p.muscle.y, pulse);
-            grad.addColorStop(0, muscleHot);
-            grad.addColorStop(1, 'rgba(0,0,0,0)');
-            ctx.fillStyle = grad;
-            ctx.beginPath();
-            ctx.arc(p.muscle.x, p.muscle.y, pulse, 0, Math.PI * 2);
-            ctx.fill();
-        }
-
-        ctx.save();
-        ctx.strokeStyle = primary;
-        ctx.shadowColor = glow;
-        ctx.shadowBlur = 10;
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        ctx.lineWidth = 3.2;
-
-        const drawSeg = (a, b) => {
-            if (!a || !b) return;
-            ctx.beginPath();
-            ctx.moveTo(a.x, a.y);
-            ctx.lineTo(b.x, b.y);
-            ctx.stroke();
-        };
-
-        if (p.spineMid) {
-            ctx.beginPath();
-            ctx.moveTo(p.shoulder.x, p.shoulder.y);
-            ctx.quadraticCurveTo(p.spineMid.x, p.spineMid.y, p.hip.x, p.hip.y);
-            ctx.stroke();
-        } else {
-            drawSeg(p.shoulder, p.hip);
-        }
-
-        drawSeg(p.head, p.shoulder);
-        ctx.beginPath();
-        ctx.arc(p.head.x, p.head.y - 5, 7.5, 0, Math.PI * 2);
-        ctx.stroke();
-
-        drawSeg(p.hip, p.knee);
-        drawSeg(p.knee, p.ankle);
         if (p.kneeBack && p.ankleBack) {
-            ctx.globalAlpha = 0.55;
-            drawSeg(p.hip, p.kneeBack);
-            drawSeg(p.kneeBack, p.ankleBack);
-            ctx.globalAlpha = 1;
+            ctx.save();
+            ctx.globalAlpha = 0.45;
+            drawMuscleCapsule(ctx, p.hip, p.kneeBack, 6.5, 4.5, false, isGold, pulse);
+            drawMuscleCapsule(ctx, p.kneeBack, p.ankleBack, 4.5, 2.8, false, isGold, pulse);
+            ctx.restore();
         }
 
-        drawSeg(p.shoulder, p.elbow);
-        drawSeg(p.elbow, p.wrist);
+        drawMuscleCapsule(ctx, p.shoulder, p.hip, 8.5, 6.5, p.hotSeg === 'torso' || p.hotSeg === 'glute', isGold, pulse);
+        drawMuscleCapsule(ctx, p.hip, p.knee, 7.2, 4.8, p.hotSeg === 'thigh' || p.hotSeg === 'glute', isGold, pulse);
+        drawMuscleCapsule(ctx, p.knee, p.ankle, 4.8, 2.8, p.hotSeg === 'calf', isGold, pulse);
+        drawMuscleCapsule(ctx, p.shoulder, p.elbow, 4.8, 3.6, p.hotSeg === 'arm', isGold, pulse);
+        drawMuscleCapsule(ctx, p.elbow, p.wrist, 3.5, 2.4, p.hotSeg === 'arm', isGold, pulse);
+
+        drawMuscleCapsule(ctx, p.head, p.shoulder, 3.2, 4.0, false, isGold, pulse);
+        ctx.save();
+        ctx.fillStyle = isGold ? 'rgba(253, 230, 138, 0.22)' : 'rgba(125, 211, 252, 0.22)';
+        ctx.strokeStyle = primary;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(p.head.x, p.head.y - 6, 7.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
 
         ctx.fillStyle = '#ffffff';
         const joints = new Array(p.shoulder, p.hip, p.knee, p.ankle, p.elbow, p.wrist);
         joints.forEach((jPt) => {
             if (!jPt) return;
             ctx.beginPath();
-            ctx.arc(jPt.x, jPt.y, 2.6, 0, Math.PI * 2);
+            ctx.arc(jPt.x, jPt.y, 2.1, 0, Math.PI * 2);
             ctx.fill();
         });
         ctx.restore();
-
-        return p.label;
     }
 
     let activeAnimations = new Array();
@@ -438,7 +458,7 @@
         activeAnimations = new Array();
     }
 
-    function startCanvasLoop(canvas, phaseEl, pattern) {
+    function startCanvasLoop(canvas, pattern) {
         const startTs = performance.now();
         const cycleMs = 3400;
 
@@ -447,16 +467,14 @@
             const t = ((now - startTs) % cycleMs) / cycleMs;
             const phase = t < 0.5 ? (t * 2) : (1 - (t - 0.5) * 2);
             const isGold = document.body.classList.contains('theme-royal-gold');
-            const label = drawHologramFrame(canvas, pattern, phase, isGold);
-            if (phaseEl && label && phaseEl.textContent !== label) {
-                phaseEl.textContent = label;
-            }
+            drawHologramFrame(canvas, pattern, phase, isGold);
             const rafId = requestAnimationFrame(step);
             activeAnimations.push(rafId);
         }
         const firstId = requestAnimationFrame(step);
         activeAnimations.push(firstId);
     }
+
 // ==================== ЧАСТЬ 6: РЕЖИМ ТВ И ВСТРОЙКА В КАРТОЧКИ ====================
     function openTvFullscreen(exTitle, exDetails, pattern) {
         const old = document.getElementById('bt-holo-tv-overlay');
@@ -470,42 +488,38 @@
 
         const titleDiv = document.createElement('div');
         titleDiv.style.cssText = 'font-size:16px;font-weight:800;';
-        titleDiv.textContent = '📺 РЕЖИМ ТВ • ' + exTitle;
+        titleDiv.textContent = '📺 ' + exTitle;
 
         const closeBtn = document.createElement('button');
         closeBtn.type = 'button';
         closeBtn.className = 'bt-holo-tv-btn';
         closeBtn.style.cssText = 'padding:8px 14px;font-size:13px;';
-        closeBtn.textContent = '✕ Закрыть ТВ';
+        closeBtn.textContent = '✕ Закрыть';
         closeBtn.addEventListener('click', () => overlay.remove());
 
         topRow.appendChild(titleDiv);
         topRow.appendChild(closeBtn);
 
         const bodyBox = document.createElement('div');
-        bodyBox.style.cssText = 'flex:1;display:flex;flex-direction:column;justify-content:center;gap:12px;padding-top:10px;';
+        bodyBox.style.cssText = 'flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;padding-top:10px;';
 
         const tvCanvas = document.createElement('canvas');
         tvCanvas.width = 200;
         tvCanvas.height = 140;
-        tvCanvas.style.cssText = 'width:100%;max-height:48vh;border-radius:16px;border:1px solid rgba(255,255,255,0.25);background:rgba(0,0,0,0.35);';
-
-        const tvPhase = document.createElement('div');
-        tvPhase.style.cssText = 'text-align:center;font-size:16px;font-weight:800;letter-spacing:0.5px;';
+        tvCanvas.style.cssText = 'width:100%;max-height:52vh;border-radius:16px;border:1px solid rgba(255,255,255,0.25);background:rgba(0,0,0,0.35);';
 
         const detailsBox = document.createElement('div');
         detailsBox.style.cssText = 'font-size:15px;line-height:1.5;padding:12px;border-radius:12px;background:rgba(255,255,255,0.08);';
         detailsBox.textContent = exDetails;
 
         bodyBox.appendChild(tvCanvas);
-        bodyBox.appendChild(tvPhase);
         bodyBox.appendChild(detailsBox);
 
         overlay.appendChild(topRow);
         overlay.appendChild(bodyBox);
         document.body.appendChild(overlay);
 
-        startCanvasLoop(tvCanvas, tvPhase, pattern);
+        startCanvasLoop(tvCanvas, pattern);
     }
 
     function attachHologramsToContainer(containerEl) {
@@ -531,36 +545,23 @@
             const card = document.createElement('div');
             card.className = 'bt-holo-card';
 
-            const topBar = document.createElement('div');
-            topBar.className = 'bt-holo-top';
-
-            const badge = document.createElement('span');
-            badge.textContent = '🧬 БИОМЕХАНИКА ВЕЙДЕРА';
-
             const tvBtn = document.createElement('button');
             tvBtn.type = 'button';
             tvBtn.className = 'bt-holo-tv-btn';
+            tvBtn.style.cssText = 'position:absolute;top:8px;right:8px;z-index:2;';
             tvBtn.textContent = '📺 На весь экран (ТВ)';
             tvBtn.addEventListener('click', () => openTvFullscreen(titleOnly, techText, pattern));
-
-            topBar.appendChild(badge);
-            topBar.appendChild(tvBtn);
 
             const canvas = document.createElement('canvas');
             canvas.className = 'bt-holo-canvas';
             canvas.width = 200;
             canvas.height = 140;
 
-            const phaseEl = document.createElement('div');
-            phaseEl.className = 'bt-holo-phase';
-            phaseEl.textContent = 'СИНХРОНИЗАЦИЯ ДВИЖЕНИЯ...';
-
-            card.appendChild(topBar);
+            card.appendChild(tvBtn);
             card.appendChild(canvas);
-            card.appendChild(phaseEl);
 
             pEl.insertAdjacentElement('afterend', card);
-            startCanvasLoop(canvas, phaseEl, pattern);
+            startCanvasLoop(canvas, pattern);
         });
     }
 
