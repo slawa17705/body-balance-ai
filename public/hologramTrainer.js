@@ -1,4 +1,3 @@
-// ==================== ЧАСТЬ 1: THREE.JS, СТИЛИ, ШЕЙДЕР И РАСПОЗНАВАНИЕ ====================
 (function () {
     'use strict';
 
@@ -135,36 +134,17 @@
 
     function getExerciseConfig(THREE, titleText) {
         const t = String(titleText || '').toLowerCase();
-        if (/мостик|ягодичн.*мост/i.test(t)) {
-            return { clip: 'bridge', hot: new THREE.Vector3(0, 0.88, -0.08) };
-        }
-        if (/выпад|зашагиван/i.test(t)) {
-            return { clip: 'lunge', hot: new THREE.Vector3(0.08, 0.65, 0.05) };
-        }
-        if (/планк/i.test(t)) {
-            return { clip: 'plank', hot: new THREE.Vector3(0, 1.08, 0.08) };
-        }
-        if (/отжиман/i.test(t)) {
-            return { clip: 'pushup', hot: new THREE.Vector3(0, 1.28, 0.1) };
-        }
-        if (/присед/i.test(t)) {
-            return { clip: 'squat', hot: new THREE.Vector3(0, 0.62, 0.04) };
-        }
-        if (/скручиван|пресс|подъём ног|подъем ног/i.test(t)) {
-            return { clip: 'crunch', hot: new THREE.Vector3(0, 1.05, 0.1) };
-        }
-        if (/тяг|подтягиван|сведен.*лопат|супермен/i.test(t)) {
-            return { clip: 'row', hot: new THREE.Vector3(0, 1.25, -0.08) };
-        }
-        if (/жим|разведен|махи.*сторон|бицепс|трицепс|рук/i.test(t)) {
-            return { clip: 'press', hot: new THREE.Vector3(0.22, 1.32, 0) };
-        }
-        if (/носк|икр/i.test(t)) {
-            return { clip: 'calf', hot: new THREE.Vector3(0, 0.28, -0.04) };
-        }
+        if (/мостик|ягодичн.*мост/i.test(t)) return { clip: 'bridge', hot: new THREE.Vector3(0, 0.88, -0.08) };
+        if (/выпад|зашагиван/i.test(t)) return { clip: 'lunge', hot: new THREE.Vector3(0.08, 0.65, 0.05) };
+        if (/планк/i.test(t)) return { clip: 'plank', hot: new THREE.Vector3(0, 1.08, 0.08) };
+        if (/отжиман/i.test(t)) return { clip: 'pushup', hot: new THREE.Vector3(0, 1.28, 0.1) };
+        if (/присед/i.test(t)) return { clip: 'squat', hot: new THREE.Vector3(0, 0.62, 0.04) };
+        if (/скручиван|пресс|подъём ног|подъем ног/i.test(t)) return { clip: 'crunch', hot: new THREE.Vector3(0, 1.05, 0.1) };
+        if (/тяг|подтягиван|сведен.*лопат|супермен/i.test(t)) return { clip: 'row', hot: new THREE.Vector3(0, 1.25, -0.08) };
+        if (/жим|разведен|махи.*сторон|бицепс|трицепс|рук/i.test(t)) return { clip: 'press', hot: new THREE.Vector3(0.22, 1.32, 0) };
+        if (/носк|икр/i.test(t)) return { clip: 'calf', hot: new THREE.Vector3(0, 0.28, -0.04) };
         return { clip: 'idle', hot: new THREE.Vector3(0, 0.72, 0) };
     }
-// ==================== ЧАСТЬ 2.1: СБОР КОСТЕЙ И СТОЙКА ====================
     let activeRenderers = [];
     function clear3DScenes() {
         activeRenderers.forEach((item) => {
@@ -176,157 +156,6 @@
         activeRenderers = [];
     }
 
-    function collectMixamoBones(model) {
-        const map = {};
-        const seen = new Set();
-        const addBone = (obj) => {
-            if (!obj || !obj.isBone || seen.has(obj)) return;
-            seen.add(obj);
-            obj.matrixAutoUpdate = true;
-            const clean = String(obj.name || '').replace(/^mixamorig\d*/i, '').replace(/_\d+$/, '');
-            if (!clean) return;
-            if (!map[clean]) map[clean] = [];
-            map[clean].push({
-                bone: obj,
-                bx: obj.rotation.x,
-                by: obj.rotation.y,
-                bz: obj.rotation.z
-            });
-        };
-        model.traverse((obj) => {
-            addBone(obj);
-            if (obj.isSkinnedMesh && obj.skeleton && Array.isArray(obj.skeleton.bones)) {
-                obj.skeleton.bones.forEach(addBone);
-            }
-        });
-        return map;
-    }
-
-    function animateMixamoSkeleton(model, bones, clipName, tSec) {
-        const s = 0.5 - 0.5 * Math.cos(tSec * 2.1);
-        const addRot = (name, dx, dy, dz) => {
-            const list = bones[name];
-            if (!list) return;
-            for (let i = 0; i < list.length; i++) {
-                const it = list[i];
-                it.bone.rotation.set(it.bx + dx, it.by + dy, it.bz + dz);
-                it.bone.updateMatrix();
-            }
-        };
-
-        // Сброс всех костей в исходную позу + опускаем руки из Т-стойки вниз (ось X в локальных координатах Mixamo)
-        Object.keys(bones).forEach((k) => addRot(k, 0, 0, 0));
-        model.position.y = 0;
-        model.rotation.set(0, 0, 0);
-        addRot('LeftArm', 1.15, 0, 0.25);
-        addRot('RightArm', 1.15, 0, -0.25);
-        addRot('LeftForeArm', 0.2, 0, 0);
-        addRot('RightForeArm', 0.2, 0, 0);
-
-// ==================== ЧАСТЬ 2.2: ДВИЖЕНИЯ УПРАЖНЕНИЙ ====================
-        if (clipName === 'squat') {
-            model.position.y = -0.42 * s;
-            addRot('Hips', 0.22 * s, 0, 0);
-            addRot('Spine', 0.22 * s, 0, 0);
-            addRot('LeftUpLeg', -1.25 * s, 0, -0.06 * s);
-            addRot('RightUpLeg', -1.25 * s, 0, 0.06 * s);
-            addRot('LeftLeg', 2.05 * s, 0, 0);
-            addRot('RightLeg', 2.05 * s, 0, 0);
-            addRot('LeftArm', -1.15 * s, 0, 1.25 - 0.85 * s);
-            addRot('RightArm', -1.15 * s, 0, -1.25 + 0.85 * s);
-            return;
-        }
-        if (clipName === 'lunge') {
-            model.position.y = -0.34 * s;
-            addRot('LeftUpLeg', -1.15 * s, 0, 0);
-            addRot('LeftLeg', 1.65 * s, 0, 0);
-            addRot('RightUpLeg', 0.85 * s, 0, 0);
-            addRot('RightLeg', 1.55 * s, 0, 0);
-            addRot('LeftArm', 0.35 * s, 0, 1.25);
-            addRot('RightArm', -0.45 * s, 0, -1.25);
-            return;
-        }
-        if (clipName === 'plank') {
-            model.rotation.x = Math.PI * 0.46;
-            model.position.y = 0.24 + 0.015 * s;
-            addRot('LeftArm', -1.35, 0, 0.2);
-            addRot('RightArm', -1.35, 0, -0.2);
-            addRot('LeftForeArm', -1.35, 0, 0);
-            addRot('RightForeArm', -1.35, 0, 0);
-            return;
-        }
-        if (clipName === 'pushup') {
-            model.rotation.x = Math.PI * 0.44 - 0.14 * s;
-            model.position.y = 0.34 - 0.16 * s;
-            addRot('LeftArm', -1.25, 0.3 + 0.55 * s, 0.35);
-            addRot('RightArm', -1.25, -0.3 - 0.55 * s, -0.35);
-            addRot('LeftForeArm', -0.2 - 1.15 * s, 0, 0);
-            addRot('RightForeArm', -0.2 - 1.15 * s, 0, 0);
-            return;
-        }
-        if (clipName === 'bridge') {
-            model.rotation.x = -Math.PI * 0.48;
-            model.position.y = 0.14 + 0.18 * s;
-            addRot('Hips', -0.38 * s, 0, 0);
-            addRot('LeftUpLeg', -1.35 + 0.38 * s, 0, 0);
-            addRot('RightUpLeg', -1.35 + 0.38 * s, 0, 0);
-            addRot('LeftLeg', 2.05, 0, 0);
-            addRot('RightLeg', 2.05, 0, 0);
-            return;
-        }
-        if (clipName === 'crunch') {
-            model.rotation.x = -Math.PI * 0.48;
-            model.position.y = 0.16;
-            addRot('Spine', 0.38 * s, 0, 0);
-            addRot('Spine1', 0.42 * s, 0, 0);
-            addRot('LeftUpLeg', -1.25, 0, 0);
-            addRot('RightUpLeg', -1.25, 0, 0);
-            addRot('LeftLeg', 1.85, 0, 0);
-            addRot('RightLeg', 1.85, 0, 0);
-            addRot('LeftArm', -1.6, 0, 0.6);
-            addRot('RightArm', -1.6, 0, -0.6);
-            return;
-        }
-        if (clipName === 'row') {
-            addRot('Spine', 0.55, 0, 0);
-            addRot('Spine1', 0.25, 0, 0);
-            addRot('LeftUpLeg', -0.25, 0, 0);
-            addRot('RightUpLeg', -0.25, 0, 0);
-            addRot('LeftLeg', 0.42, 0, 0);
-            addRot('RightLeg', 0.42, 0, 0);
-            addRot('LeftArm', -0.5 + 1.05 * s, 0, 1.15);
-            addRot('RightArm', -0.5 + 1.05 * s, 0, -1.15);
-            addRot('LeftForeArm', -0.25 - 1.15 * s, 0, 0);
-            addRot('RightForeArm', -0.25 - 1.15 * s, 0, 0);
-            return;
-        }
-        if (clipName === 'press') {
-            addRot('LeftArm', -0.35 - 1.85 * s, 0, 0.85 - 0.65 * s);
-            addRot('RightArm', -0.35 - 1.85 * s, 0, -0.85 + 0.65 * s);
-            addRot('LeftForeArm', -1.35 + 1.1 * s, 0, 0);
-            addRot('RightForeArm', -1.35 + 1.1 * s, 0, 0);
-            return;
-        }
-        if (clipName === 'calf') {
-            model.position.y = 0.08 * s;
-            addRot('LeftFoot', 0.45 * s, 0, 0);
-            addRot('RightFoot', 0.45 * s, 0, 0);
-            return;
-        }
-
-        const walk = Math.sin(tSec * 4.2);
-        model.position.y = Math.abs(walk) * 0.04;
-        addRot('LeftUpLeg', -0.55 * Math.max(0, walk), 0, 0);
-        addRot('RightUpLeg', -0.55 * Math.max(0, -walk), 0, 0);
-        addRot('LeftLeg', 0.95 * Math.max(0, walk), 0, 0);
-        addRot('RightLeg', 0.95 * Math.max(0, -walk), 0, 0);
-        addRot('LeftArm', 0.55 * walk, 0, 1.2);
-        addRot('RightArm', -0.55 * walk, 0, -1.2);
-        addRot('LeftForeArm', -0.65, 0, 0);
-        addRot('RightForeArm', -0.65, 0, 0);
-    }
-
-// ==================== ЧАСТЬ 2В: РЕНДЕР 3D-СЦЕНЫ, ТВ И ВСТРОЙКА ====================
     async function mount3DHologram(stageEl, titleOnly) {
         let THREE;
         try {
@@ -348,8 +177,8 @@
         camera.position.set(1.15, 1.05, 2.55);
         camera.lookAt(0, 0.85, 0);
 
-        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true });
+        renderer.setPixelRatio(1);
         renderer.setSize(width, height);
 
         stageEl.innerHTML = '';
@@ -364,7 +193,6 @@
             modelUrl,
             (gltf) => {
                 if (!document.body.contains(stageEl)) return;
-                const root = new THREE.Group();
                 const model = gltf.scene;
 
                 const box = new THREE.Box3().setFromObject(model);
@@ -384,8 +212,7 @@
                         child.frustumCulled = false;
                     }
                 });
-                root.add(model);
-                scene.add(root);
+                scene.add(model);
 
                 let mixer = null;
                 if (Array.isArray(gltf.animations) && gltf.animations.length > 0) {
@@ -406,7 +233,6 @@
                     state.rafId = requestAnimationFrame(animate);
                 }
                 animate();
-
             },
             undefined,
             () => {
