@@ -522,21 +522,26 @@
     }
 
     let activeAnimations = [];
-    function clearAnimations() {
-        activeAnimations.forEach((st) => {
-            if (st && st.rafId) cancelAnimationFrame(st.rafId);
+    function cleanupDetachedAnimations() {
+        activeAnimations = activeAnimations.filter((st) => {
+            if (!st || !st.canvas || !document.body.contains(st.canvas)) {
+                if (st && st.rafId) cancelAnimationFrame(st.rafId);
+                return false;
+            }
+            return true;
         });
-        activeAnimations = [];
     }
 
     function startCanvasLoop(canvas, pattern, phaseEl) {
+        cleanupDetachedAnimations();
         const startTs = performance.now();
         const cycleMs = 3400;
-        const st = { rafId: null };
+        const st = { rafId: null, canvas: canvas };
         activeAnimations.push(st);
 
         function step(now) {
             if (!document.body.contains(canvas)) return;
+
             const t = ((now - startTs) % cycleMs) / cycleMs;
             const isEffort = t >= 0.5;
             const raw = isEffort ? (1 - (t - 0.5) * 2) : (t * 2);
@@ -606,23 +611,33 @@
     }
 
     function attachHologramsToContainer(containerEl) {
-        if (!containerEl) return;
+        const root = containerEl || document.body;
+        if (!root) return;
         injectHologramStyles();
-        clearAnimations();
+        cleanupDetachedAnimations();
 
-        const paragraphs = Array.from(containerEl.querySelectorAll('p'));
-        paragraphs.forEach((pEl) => {
-            const txt = (pEl.textContent || '').trim();
-            if (!/^\d+\.\s+.+—/.test(txt)) return;
-            if (pEl.nextElementSibling && pEl.nextElementSibling.classList.contains('bt-holo-card')) return;
+        const blocks = Array.from(root.querySelectorAll('p, li, div'));
+        blocks.forEach((el) => {
+            if (el.closest('.bt-holo-card') || el.closest('#bt-holo-tv-overlay')) return;
+            if (el.children.length > 3) return;
 
-            const parts = txt.split('—');
-            const titleOnly = String(parts.shift() || '').replace(/^\d+\.\s+/, '').trim();
-            const pattern = detectExercisePattern(titleOnly);
+            const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+            const match = txt.match(/^(\d+)[\.\)]\s+([^—–\-:]+?)(?:\s*[—–\-:]\s*(.+))?$/);
+            if (!match) return;
 
-            const nextP = pEl.nextElementSibling;
-            const techText = (nextP && /техника и дыхание/i.test(nextP.textContent || ''))
-                ? nextP.textContent.trim()
+            const rawTitle = match[2].trim();
+            const rest = (match[3] || '').trim();
+            if (rawTitle.length < 3 || rawTitle.length > 80) return;
+            if (!rest && !/подход|повтор|раз|сек|мин|отдых/i.test(txt)) return;
+
+            if (el.dataset.btHoloAttached === '1') return;
+            if (el.nextElementSibling && el.nextElementSibling.classList.contains('bt-holo-card')) return;
+            el.dataset.btHoloAttached = '1';
+
+            const pattern = detectExercisePattern(rawTitle);
+            const nextEl = el.nextElementSibling;
+            const techText = (nextEl && /техника|дыхание|совет|акцент/i.test(nextEl.textContent || ''))
+                ? nextEl.textContent.trim()
                 : txt;
 
             const card = document.createElement('div');
@@ -633,7 +648,7 @@
             tvBtn.className = 'bt-holo-tv-btn';
             tvBtn.style.cssText = 'position:absolute;top:8px;right:8px;z-index:2;';
             tvBtn.textContent = '📺 На весь экран (ТВ)';
-            tvBtn.addEventListener('click', () => openTvFullscreen(titleOnly, techText, pattern));
+            tvBtn.addEventListener('click', () => openTvFullscreen(rawTitle, techText, pattern));
 
             const canvas = document.createElement('canvas');
             canvas.className = 'bt-holo-canvas';
@@ -647,10 +662,32 @@
             card.appendChild(canvas);
             card.appendChild(phaseBar);
 
-            pEl.insertAdjacentElement('afterend', card);
+            el.insertAdjacentElement('afterend', card);
             startCanvasLoop(canvas, pattern, phaseBar);
         });
     }
 
     window.btAttachExerciseHolograms = attachHologramsToContainer;
+
+    let autoTimer = null;
+    function scheduleAutoAttach() {
+        if (autoTimer) clearTimeout(autoTimer);
+        autoTimer = setTimeout(() => attachHologramsToContainer(document.body), 180);
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', scheduleAutoAttach);
+    } else {
+        scheduleAutoAttach();
+    }
+
+    const observer = new MutationObserver(() => scheduleAutoAttach());
+    if (document.body) {
+        observer.observe(document.body, { childList: true, subtree: true });
+    } else {
+        document.addEventListener('DOMContentLoaded', () => {
+            observer.observe(document.body, { childList: true, subtree: true });
+        });
+    }
 })();
+
