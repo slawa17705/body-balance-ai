@@ -249,15 +249,18 @@
             });
 
             if (clipName === 'squat') {
-                if (B.Hips) B.Hips.obj.position.y = B.Hips.pos.y - p * 44;
-                setR('Spine', p * 0.38, 0, 0);
-                setR('LeftUpLeg', -p * 1.22, 0, 0);
-                setR('RightUpLeg', -p * 1.22, 0, 0);
-                setR('LeftLeg', -p * 1.42, 0, 0);
-                setR('RightLeg', -p * 1.42, 0, 0);
-                setR('LeftArm', -p * 1.15, 0, -1.15 + p * 0.85);
-                setR('RightArm', -p * 1.15, 0, 1.15 - p * 0.85);
+                if (B.Hips) B.Hips.obj.position.y = B.Hips.pos.y - p * 68;
+                setR('Spine', p * 0.44, 0, 0);
+                setR('LeftUpLeg', -p * 1.52, 0, 0);
+                setR('RightUpLeg', -p * 1.52, 0, 0);
+                setR('LeftLeg', -p * 1.75, 0, 0);
+                setR('RightLeg', -p * 1.75, 0, 0);
+                setR('LeftFoot', -p * 0.24, 0, 0);
+                setR('RightFoot', -p * 0.24, 0, 0);
+                setR('LeftArm', -p * 1.48, 0, 1.22 - p * 1.1);
+                setR('RightArm', -p * 1.48, 0, -1.22 + p * 1.1);
             } else if (clipName === 'pushup' || clipName === 'plank') {
+
                 const bend = clipName === 'pushup' ? p : 0;
                 if (B.Hips) {
                     B.Hips.obj.rotation.x = B.Hips.rot.x + 1.48;
