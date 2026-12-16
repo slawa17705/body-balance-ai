@@ -256,7 +256,7 @@
         }
         return clone;
     }
-// ==================== ЧАСТЬ 3 из 4: НАТУРАЛЬНЫЕ ТЕКСТУРЫ, ПОДСВЕТКА МЫШЦ И МИКШЕРЫ ====================
+// ==================== ЧАСТЬ 3 из 4: НАТУРАЛЬНЫЕ ТЕКСТУРЫ И МИКШЕРЫ (БЕЗ КРАСНОЙ ПОДСВЕТКИ) ====================
     let sharedEngine = null;
     let activeCards = [];
     let loopRunning = false;
@@ -291,20 +291,9 @@
             rimLight.position.set(-2.5, 2.0, -2.2);
             scene.add(rimLight);
 
-            const hotGeo = new THREE.SphereGeometry(0.18, 20, 20);
-            const hotMat = new THREE.MeshBasicMaterial({
-                color: 0xff1e38,
-                transparent: true,
-                opacity: 0.35,
-                depthWrite: false,
-                blending: THREE.AdditiveBlending
-            });
-            const hotGlow = new THREE.Mesh(hotGeo, hotMat);
-            scene.add(hotGlow);
-
             const camera = new THREE.PerspectiveCamera(36, 420 / 280, 0.05, 50);
             sharedEngine = {
-                renderer, scene, camera, hotGlow,
+                renderer, scene, camera,
                 modelUrl: '', model: null,
                 boneNames: new Set(), fallbackClip: null
             };
@@ -395,7 +384,6 @@
                 const eng = await ensureSharedEngine(THREE, isGold);
                 const t = (now - startTs) * 0.001;
                 const isEffort = ((t * 0.45) % 1) < 0.5;
-                const pulse = 0.5 - 0.5 * Math.cos(t * 2.8);
 
                 for (let i = 0; i < activeCards.length; i++) {
                     const card = activeCards[i];
@@ -420,10 +408,6 @@
                         eng.camera.updateProjectionMatrix();
                     }
 
-                    eng.hotGlow.position.copy(card.cfg.hot);
-                    eng.hotGlow.scale.setScalar(0.85 + pulse * 0.45);
-                    eng.hotGlow.material.opacity = 0.18 + pulse * 0.32;
-
                     const cam = card.cfg.cam || [1.35, 1.05, 2.75];
                     eng.camera.position.set(cam[0], cam[1], cam[2]);
                     eng.camera.lookAt(0, 0.92, 0);
@@ -443,6 +427,7 @@
         }
         requestAnimationFrame(tick);
     }
+
 // ==================== ЧАСТЬ 4 из 4: ТВ-РЕЖИМ, АВТО-ПОИСК И ИНИЦИАЛИЗАЦИЯ ====================
     async function openTvFullscreen(exTitle, exDetails) {
         const old = document.getElementById('bt-holo-tv-overlay');
