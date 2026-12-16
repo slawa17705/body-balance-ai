@@ -305,19 +305,29 @@
             };
         }
         if (pattern === 'shoulder_raise') {
+            // Фронтальная стойка: обе руки с гантелями разводятся строго в стороны до уровня плеч
             return {
+                frontView: true,
                 head: pt(100, 26),
-                shoulder: pt(100, 44),
-                elbow: pt(lerp(104, 122, s), lerp(66, 46, s)),
-                wrist: pt(lerp(108, 144, s), lerp(88, 45, s)),
+                shoulder: pt(100, 45),
+                shoulderL: pt(88, 45),
+                shoulderR: pt(112, 45),
+                elbowL: pt(lerp(84, 68, s), lerp(66, 46, s)),
+                wristL: pt(lerp(81, 48, s), lerp(86, 45, s)),
+                elbow: pt(lerp(116, 132, s), lerp(66, 46, s)),
+                wrist: pt(lerp(119, 152, s), lerp(86, 45, s)),
                 hip: pt(100, 78),
-                knee: pt(100, 104),
-                ankle: pt(100, 126),
-                toe: pt(110, 126),
+                hipL: pt(92, 78),
+                hipR: pt(108, 78),
+                knee: pt(108, 104),
+                kneeL: pt(91, 104),
+                ankle: pt(109, 126),
+                ankleL: pt(90, 126),
                 dumbbell: true,
-                hotSeg: 'arm'
+                hotSeg: 'shoulders'
             };
         }
+
 
         if (pattern === 'calf') {
             return {
