@@ -4905,10 +4905,13 @@ if (shouldInvalidatePlanCache) {
                             curIdx = (curIdx + 1) % PLAYLIST.length;
                             localStorage.setItem('bt_wp_idx', String(curIdx));
                         }
-                        if ('mediaSession' in navigator) {
+                                                if ('mediaSession' in navigator) {
                             try { navigator.mediaSession.playbackState = 'none'; } catch (e) {}
                         }
+                        updateWaveProgressUI();
                         renderUI();
+                    }
+
                     }
 
                     channels.forEach((ch, idx) => {
@@ -5020,9 +5023,31 @@ if (shouldInvalidatePlanCache) {
                         }
                     });
 
-                    prevBtn?.addEventListener('click', (e) => {                         e.stopPropagation();                         const a = getActiveAudio();                         const wasPlaying = !a.paused && Boolean(a.getAttribute('src'));                         if (wasPlaying && a.currentTime > 4) {                             a.currentTime = 0;                             updateWaveProgressUI();                             syncMediaSessionPosition();                             return;                         }                         curIdx = (curIdx - 1 + PLAYLIST.length) % PLAYLIST.length;                         localStorage.setItem('bt_wp_idx', String(curIdx));                         if (wasPlaying) {                             playCurrent(false);                         } else {                             channels.forEach((ch) => { ch.pause(); ch.removeAttribute('src'); });                             updateWaveProgressUI();                             renderUI();                         }                     });  
+                                        prevBtn?.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const a = getActiveAudio();
+                        const wasPlaying = !a.paused && Boolean(a.getAttribute('src'));
+                        if (wasPlaying && a.currentTime > 4) {
+                            a.currentTime = 0;
+                            updateWaveProgressUI();
+                            syncMediaSessionPosition();
+                            return;
+                        }
+                        curIdx = (curIdx - 1 + PLAYLIST.length) % PLAYLIST.length;
+                        localStorage.setItem('bt_wp_idx', String(curIdx));
+                        if (wasPlaying) {
+                            playCurrent(false);
+                        } else {
+                            channels.forEach((ch) => { ch.pause(); ch.removeAttribute('src'); });
+                            updateWaveProgressUI();
+                            renderUI();
+                        }
+                    });
+
+                    nextBtn?.addEventListener('click', (e) => {
                         e.stopPropagation();
                         if (nextClickTimer) {
+
                             clearTimeout(nextClickTimer);
                             nextClickTimer = null;
                             isFastRate = !isFastRate;
