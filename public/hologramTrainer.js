@@ -72,10 +72,10 @@
             document.head.appendChild(s);
         });
 
-        const base = 'https:' + 'https://jsdelivr.net';
-        threePromise = loadScript(base + '/build/three.min.js')
-            .then(() => loadScript(base + '/examples/js/loaders/GLTFLoader.js'))
+                threePromise = loadScript('/vendor/three.min.js')
+            .then(() => loadScript('/vendor/GLTFLoader.js'))
             .then(() => window.THREE);
+
         return threePromise;
     }
 
