@@ -88,8 +88,11 @@
         if (/супермен|лодочк|гиперэкстенз/i.test(t)) return 'superman';
         if (/кошк.*коров/i.test(t)) return 'cat_cow';
         if (/тяг|подтягиван|сведен.*лопат/i.test(t)) return 'row';
-        if (/жим|разведен|махи.*сторон|подъём.*рук|подъем.*рук|сгибан.*рук|бицепс|трицепс/i.test(t)) return 'press';
+        if (/бицепс|сгибан.*рук|молотк/i.test(t)) return 'biceps';
+        if (/махи|разведен.*стоя|подъём.*плеч|подъем.*плеч|дельт|подъём.*рук|подъем.*рук/i.test(t)) return 'shoulder_raise';
+        if (/жим|трицепс|французск/i.test(t)) return 'press';
         if (/носк|икр/i.test(t)) return 'calf';
+
         if (/мах.*ног|отведен.*ног/i.test(t)) return 'leg_raise';
         return 'cardio';
     }
@@ -268,17 +271,54 @@
         }
         if (pattern === 'press') {
             return {
-                head: pt(100, 26),
-                shoulder: pt(100, 44),
-                elbow: pt(lerp(122, 114, s), lerp(56, 28, s)),
-                wrist: pt(lerp(126, 110, s), lerp(42, 12, s)),
+                head: pt(100, 28),
+                shoulder: pt(100, 46),
+                elbow: pt(lerp(122, 110, s), lerp(60, 32, s)),
+                wrist: pt(lerp(122, 108, s), lerp(40, 12, s)),
                 hip: pt(100, 78),
                 knee: pt(100, 104),
                 ankle: pt(100, 126),
                 toe: pt(110, 126),
+                dumbbell: true,
                 hotSeg: 'arm'
             };
         }
+        if (pattern === 'biceps') {
+            // Плечо жёстко прижато к корпусу, вращается только предплечье по дуге вокруг локтя
+            const forearmLen = 22;
+            const ang = lerp(Math.PI * 0.44, -Math.PI * 0.34, s);
+            const elbowPt = pt(100, 68);
+            return {
+                head: pt(100, 26),
+                shoulder: pt(100, 44),
+                elbow: elbowPt,
+                wrist: pt(
+                    elbowPt.x + Math.cos(ang) * forearmLen,
+                    elbowPt.y + Math.sin(ang) * forearmLen
+                ),
+                hip: pt(100, 78),
+                knee: pt(100, 104),
+                ankle: pt(100, 126),
+                toe: pt(110, 126),
+                dumbbell: true,
+                hotSeg: 'biceps'
+            };
+        }
+        if (pattern === 'shoulder_raise') {
+            return {
+                head: pt(100, 26),
+                shoulder: pt(100, 44),
+                elbow: pt(lerp(104, 122, s), lerp(66, 46, s)),
+                wrist: pt(lerp(108, 144, s), lerp(88, 45, s)),
+                hip: pt(100, 78),
+                knee: pt(100, 104),
+                ankle: pt(100, 126),
+                toe: pt(110, 126),
+                dumbbell: true,
+                hotSeg: 'arm'
+            };
+        }
+
         if (pattern === 'calf') {
             return {
                 head: pt(100, lerp(26, 18, s)),
@@ -472,7 +512,9 @@
         }
 
         // Плечо
-        drawMuscleCapsule(ctx, p.shoulder, p.elbow, 5.4, 3.6, p.hotSeg === 'arm', isGold, pulse);
+        // Плечо
+        const upperArmHot = p.hotSeg === 'arm' || p.hotSeg === 'biceps';
+        drawMuscleCapsule(ctx, p.shoulder, p.elbow, 5.4, 3.6, upperArmHot, isGold, pulse);
         // Предплечье + кисть
         drawMuscleCapsule(ctx, p.elbow, p.wrist, 3.6, 2.1, p.hotSeg === 'arm', isGold, pulse);
         const handTip = {
@@ -480,6 +522,22 @@
             y: p.wrist.y + (p.wrist.y - p.elbow.y) * 0.24
         };
         drawMuscleCapsule(ctx, p.wrist, handTip, 2.2, 1.3, p.hotSeg === 'arm', isGold, pulse);
+
+        // Гантель в кисти
+        if (p.dumbbell && p.wrist) {
+            ctx.save();
+            ctx.translate(p.wrist.x, p.wrist.y);
+            ctx.fillStyle = primary;
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 0.8;
+            ctx.fillRect(-7, -1.6, 14, 3.2);
+            ctx.fillRect(-8.5, -4.5, 3, 9);
+            ctx.strokeRect(-8.5, -4.5, 3, 9);
+            ctx.fillRect(5.5, -4.5, 3, 9);
+            ctx.strokeRect(5.5, -4.5, 3, 9);
+            ctx.restore();
+        }
+
 
         // Голова и шея
         drawMuscleCapsule(ctx, p.shoulder, p.head, 4.0, 3.0, false, isGold, pulse);
