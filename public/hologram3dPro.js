@@ -165,7 +165,7 @@
         if (/носк|икр/i.test(t)) return { clip: 'calf', hot: new THREE.Vector3(0, 0.28, -0.04), cam: [1.35, 0.85, 2.45] };
         return { clip: 'idle', hot: new THREE.Vector3(0, 0.72, 0), cam: [1.15, 1.0, 2.55] };
     }
-// ==================== ЧАСТЬ 2: ЗАГРУЗКА GLB И 3D-АНИМАТОР СКЕЛЕТА ====================
+// ==================== ЧАСТЬ 2: ЗАГРУЗКА GLB И МИРОВОЙ 3D-АНИМАТОР СКЕЛЕТА ====================
     const gltfCache = {};
 
     function loadGltfOnce(THREE, url) {
@@ -200,135 +200,156 @@
     }
 
     function buildRigAnimator(model) {
+        const THREE = window.THREE;
         const bones = {};
-        const baseRot = {};
+        const baseQuat = {};
         const basePos = {};
+
         model.traverse((o) => {
-            const key = String(o.name || '').replace(/^mixamorig[:_]?/i, '');
-            if (key) {
+            if (!o.isBone) return;
+            if (/_\d+$/.test(o.name)) return; // пропускаем пустые дубли _1, _2, _3
+            const key = String(o.name || '').replace(/^mixamorig\d*[:_]?/i, '');
+            if (key && !bones[key]) {
                 bones[key] = o;
-                baseRot[key] = o.rotation.clone();
+                baseQuat[key] = o.quaternion.clone();
                 basePos[key] = o.position.clone();
             }
         });
 
-        const setR = (name, x, y, z) => {
+        const AXIS_X = new THREE.Vector3(1, 0, 0);
+        const AXIS_Y = new THREE.Vector3(0, 1, 0);
+        const AXIS_Z = new THREE.Vector3(0, 0, 1);
+        const qTmp = new THREE.Quaternion();
+        const qParentWorld = new THREE.Quaternion();
+        const qParentInv = new THREE.Quaternion();
+
+        // Поворот кости вокруг МИРОВЫХ осей (X = наклон вперёд/назад, Y = поворот, Z = наклон вбок)
+        const rotW = (name, rx, ry, rz) => {
             const b = bones[name];
-            const r = baseRot[name];
-            if (!b || !r) return;
-            b.rotation.set(r.x + (x || 0), r.y + (y || 0), r.z + (z || 0));
+            if (!b || !b.parent) return;
+            b.parent.updateWorldMatrix(true, false);
+            b.parent.getWorldQuaternion(qParentWorld);
+            qParentInv.copy(qParentWorld).invert();
+
+            // Сначала применяем мировой поворот к базовой мировой ориентации кости
+            const qBaseWorld = qParentWorld.clone().multiply(baseQuat[name]);
+            if (rx) { qTmp.setFromAxisAngle(AXIS_X, rx); qBaseWorld.premultiply(qTmp); }
+            if (ry) { qTmp.setFromAxisAngle(AXIS_Y, ry); qBaseWorld.premultiply(qTmp); }
+            if (rz) { qTmp.setFromAxisAngle(AXIS_Z, rz); qBaseWorld.premultiply(qTmp); }
+
+            b.quaternion.copy(qParentInv).multiply(qBaseWorld);
         };
 
         return (clipName, p, sw) => {
             Object.keys(bones).forEach((k) => {
-                bones[k].rotation.copy(baseRot[k]);
+                bones[k].quaternion.copy(baseQuat[k]);
                 bones[k].position.copy(basePos[k]);
             });
 
+            // В T-позе Mixamo руки разведены в стороны; опускаем их вдоль тела (Z = +1.32 для левой, -1.32 для правой)
+            const armsDown = () => {
+                rotW('LeftArm', 0, 0, 1.32);
+                rotW('RightArm', 0, 0, -1.32);
+            };
+
             if (clipName === 'squat' || clipName === 'chair_squat') {
                 const k = clipName === 'chair_squat' ? p * 0.55 : p;
-                if (bones.Hips) bones.Hips.position.y = basePos.Hips.y - k * 42;
-                setR('Spine', k * 0.35, 0, 0);
-                setR('LeftUpLeg', -k * 1.15, 0, 0);
-                setR('RightUpLeg', -k * 1.15, 0, 0);
-                setR('LeftLeg', k * 1.35, 0, 0);
-                setR('RightLeg', k * 1.35, 0, 0);
-                setR('LeftArm', -k * 1.1, 0, -1.15 + k * 0.8);
-                setR('RightArm', -k * 1.1, 0, 1.15 - k * 0.8);
+                if (bones.Hips) bones.Hips.position.y = basePos.Hips.y - k * 38;
+                rotW('Spine', k * 0.38, 0, 0);
+                rotW('LeftUpLeg', -k * 1.15, 0, 0);
+                rotW('RightUpLeg', -k * 1.15, 0, 0);
+                rotW('LeftLeg', k * 1.25, 0, 0);
+                rotW('RightLeg', k * 1.25, 0, 0);
+                rotW('LeftArm', -k * 1.15, 0, 1.32 - k * 1.1);
+                rotW('RightArm', -k * 1.15, 0, -1.32 + k * 1.1);
             } else if (clipName === 'hinge') {
-                setR('Spine', p * 0.65, 0, 0);
-                setR('Spine1', p * 0.35, 0, 0);
-                setR('LeftUpLeg', -p * 0.25, 0, 0);
-                setR('RightUpLeg', -p * 0.25, 0, 0);
-                setR('LeftLeg', p * 0.25, 0, 0);
-                setR('RightLeg', p * 0.25, 0, 0);
-                setR('LeftArm', -p * 0.85, 0, -1.25);
-                setR('RightArm', -p * 0.85, 0, 1.25);
+                rotW('Spine', p * 0.65, 0, 0);
+                rotW('Spine1', p * 0.45, 0, 0);
+                rotW('LeftUpLeg', -p * 0.22, 0, 0);
+                rotW('RightUpLeg', -p * 0.22, 0, 0);
+                rotW('LeftLeg', p * 0.22, 0, 0);
+                rotW('RightLeg', p * 0.22, 0, 0);
+                rotW('LeftArm', 0.05, 0, 1.38);
+                rotW('RightArm', 0.05, 0, -1.38);
+            } else if (clipName === 'lunge') {
+                if (bones.Hips) bones.Hips.position.y = basePos.Hips.y - p * 32;
+                rotW('LeftUpLeg', -p * 1.05, 0, 0);
+                rotW('LeftLeg', p * 1.1, 0, 0);
+                rotW('RightUpLeg', p * 0.72, 0, 0);
+                rotW('RightLeg', p * 1.05, 0, 0);
+                armsDown();
             } else if (clipName === 'pushup' || clipName === 'plank') {
                 const bend = clipName === 'pushup' ? p : 0;
                 if (bones.Hips) {
-                    bones.Hips.rotation.x = baseRot.Hips.x + 1.48;
-                    bones.Hips.position.y = basePos.Hips.y - 68 - bend * 22;
+                    bones.Hips.position.y = basePos.Hips.y - 68 - bend * 18;
                 }
-                setR('Head', -0.65, 0, 0);
-                setR('LeftArm', -1.25 + bend * 0.55, 0, -0.35 - bend * 0.55);
-                setR('RightArm', -1.25 + bend * 0.55, 0, 0.35 + bend * 0.55);
-                setR('LeftForeArm', 0, 0, -0.25 - bend * 1.15);
-                setR('RightForeArm', 0, 0, 0.25 + bend * 1.15);
-            } else if (clipName === 'lunge') {
-                if (bones.Hips) bones.Hips.position.y = basePos.Hips.y - p * 34;
-                setR('LeftUpLeg', -p * 1.05, 0, 0);
-                setR('LeftLeg', p * 1.15, 0, 0);
-                setR('RightUpLeg', p * 0.72, 0, 0);
-                setR('RightLeg', p * 1.1, 0, 0);
-                setR('LeftArm', 0, 0, -1.1);
-                setR('RightArm', 0, 0, 1.1);
+                rotW('Hips', 1.48, 0, 0);
+                rotW('Head', -0.65, 0, 0);
+                rotW('LeftArm', -0.15 + bend * 0.45, 0, 1.15 - bend * 0.75);
+                rotW('RightArm', -0.15 + bend * 0.45, 0, -1.15 + bend * 0.75);
+                rotW('LeftForeArm', -1.25 - bend * 0.55, 0, 0);
+                rotW('RightForeArm', -1.25 - bend * 0.55, 0, 0);
             } else if (clipName === 'bridge' || clipName === 'crunch') {
-                const lift = clipName === 'bridge' ? p * 0.55 : 0;
+                const lift = clipName === 'bridge' ? p * 0.45 : 0;
                 const curl = clipName === 'crunch' ? p * 0.75 : 0;
                 if (bones.Hips) {
-                    bones.Hips.rotation.x = baseRot.Hips.x - 1.52 - lift;
-                    bones.Hips.position.y = basePos.Hips.y - 78 + lift * 28;
+                    bones.Hips.position.y = basePos.Hips.y - 78 + lift * 22;
                 }
-                setR('Spine', curl, 0, 0);
-                setR('Spine1', curl * 0.8, 0, 0);
-                setR('LeftUpLeg', -1.2 + lift, 0, 0);
-                setR('RightUpLeg', -1.2 + lift, 0, 0);
-                setR('LeftLeg', 1.55, 0, 0);
-                setR('RightLeg', 1.55, 0, 0);
-                setR('LeftArm', -0.4, 0, -1.25);
-                setR('RightArm', -0.4, 0, 1.25);
+                rotW('Hips', -1.52 - lift, 0, 0);
+                rotW('Spine', curl, 0, 0);
+                rotW('Spine1', curl * 0.8, 0, 0);
+                rotW('LeftUpLeg', -1.25 + lift, 0, 0);
+                rotW('RightUpLeg', -1.25 + lift, 0, 0);
+                rotW('LeftLeg', 1.5, 0, 0);
+                rotW('RightLeg', 1.5, 0, 0);
+                armsDown();
             } else if (clipName === 'cat_cow') {
-                if (bones.Hips) {
-                    bones.Hips.rotation.x = baseRot.Hips.x + 1.48;
-                    bones.Hips.position.y = basePos.Hips.y - 46;
-                }
-                setR('Spine', (p - 0.5) * 0.7, 0, 0);
-                setR('Spine1', (p - 0.5) * 0.7, 0, 0);
-                setR('LeftUpLeg', -1.45, 0, 0);
-                setR('RightUpLeg', -1.45, 0, 0);
-                setR('LeftLeg', 1.5, 0, 0);
-                setR('RightLeg', 1.5, 0, 0);
-                setR('LeftArm', -1.45, 0, -1.35);
-                setR('RightArm', -1.45, 0, 1.35);
-            } else if (clipName === 'row' || clipName === 'bent_fly') {
-                setR('Spine', 0.55, 0, 0);
-                setR('LeftUpLeg', -0.25, 0, 0);
-                setR('RightUpLeg', -0.25, 0, 0);
-                setR('LeftLeg', 0.35, 0, 0);
-                setR('RightLeg', 0.35, 0, 0);
-                if (clipName === 'bent_fly') {
-                    setR('LeftArm', -0.55, 0, -1.25 + p * 1.15);
-                    setR('RightArm', -0.55, 0, 1.25 - p * 1.15);
-                } else {
-                    setR('LeftArm', -0.9 + p * 1.35, 0, -1.05);
-                    setR('RightArm', -0.9 + p * 1.35, 0, 1.05);
-                    setR('LeftForeArm', 0, 0, -p * 1.2);
-                    setR('RightForeArm', 0, 0, p * 1.2);
-                }
+                if (bones.Hips) bones.Hips.position.y = basePos.Hips.y - 46;
+                rotW('Hips', 1.48, 0, 0);
+                rotW('Spine', (p - 0.5) * 0.75, 0, 0);
+                rotW('Spine1', (p - 0.5) * 0.75, 0, 0);
+                rotW('LeftUpLeg', -1.48, 0, 0);
+                rotW('RightUpLeg', -1.48, 0, 0);
+                rotW('LeftLeg', 1.5, 0, 0);
+                rotW('RightLeg', 1.5, 0, 0);
+                rotW('LeftArm', 0, 0, 1.48);
+                rotW('RightArm', 0, 0, -1.48);
             } else if (clipName === 'biceps') {
-                setR('LeftArm', 0, 0, -1.32);
-                setR('RightArm', 0, 0, 1.32);
-                setR('LeftForeArm', 0, 0, -0.15 - p * 1.85);
-                setR('RightForeArm', 0, 0, 0.15 + p * 1.85);
+                armsDown();
+                rotW('LeftForeArm', -0.15 - p * 1.95, 0, 0);
+                rotW('RightForeArm', -0.15 - p * 1.95, 0, 0);
             } else if (clipName === 'lateral') {
-                setR('LeftArm', 0, 0, -1.32 + p * 1.25);
-                setR('RightArm', 0, 0, 1.32 - p * 1.25);
+                rotW('LeftArm', 0, 0, 1.32 - p * 1.32);
+                rotW('RightArm', 0, 0, -1.32 + p * 1.32);
             } else if (clipName === 'press') {
-                setR('LeftArm', -0.2, 0, -0.35 - p * 1.95);
-                setR('RightArm', -0.2, 0, 0.35 + p * 1.95);
-                setR('LeftForeArm', 0, 0, -1.35 + p * 1.15);
-                setR('RightForeArm', 0, 0, 1.35 - p * 1.15);
+                rotW('LeftArm', 0, 0, 0.25 - p * 1.65);
+                rotW('RightArm', 0, 0, -0.25 + p * 1.65);
+                rotW('LeftForeArm', -1.35 + p * 1.25, 0, 0);
+                rotW('RightForeArm', -1.35 + p * 1.25, 0, 0);
+            } else if (clipName === 'row' || clipName === 'bent_fly') {
+                rotW('Spine', 0.55, 0, 0);
+                rotW('Spine1', 0.35, 0, 0);
+                rotW('LeftUpLeg', -0.25, 0, 0);
+                rotW('RightUpLeg', -0.25, 0, 0);
+                rotW('LeftLeg', 0.35, 0, 0);
+                rotW('RightLeg', 0.35, 0, 0);
+                if (clipName === 'bent_fly') {
+                    rotW('LeftArm', 0, 0, 1.35 - p * 1.35);
+                    rotW('RightArm', 0, 0, -1.35 + p * 1.35);
+                } else {
+                    rotW('LeftArm', p * 0.95, 0, 1.32);
+                    rotW('RightArm', p * 0.95, 0, -1.32);
+                    rotW('LeftForeArm', -p * 1.35, 0, 0);
+                    rotW('RightForeArm', -p * 1.35, 0, 0);
+                }
             } else if (clipName === 'calf') {
-                if (bones.Hips) bones.Hips.position.y = basePos.Hips.y + p * 9;
-                setR('LeftFoot', p * 0.45, 0, 0);
-                setR('RightFoot', p * 0.45, 0, 0);
-                setR('LeftArm', 0, 0, -1.15);
-                setR('RightArm', 0, 0, 1.15);
+                if (bones.Hips) bones.Hips.position.y = basePos.Hips.y + p * 8;
+                rotW('LeftFoot', p * 0.45, 0, 0);
+                rotW('RightFoot', p * 0.45, 0, 0);
+                armsDown();
             } else {
-                setR('Spine', 0.04 * p, 0.08 * sw, 0);
-                setR('LeftArm', 0.12 * sw, 0, -1.15);
-                setR('RightArm', -0.12 * sw, 0, 1.15);
+                armsDown();
+                rotW('Spine', 0.04 * p, 0.08 * sw, 0);
             }
         };
     }
