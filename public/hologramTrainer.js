@@ -387,18 +387,26 @@
                 root.add(model);
                 scene.add(root);
 
-                const bones = collectMixamoBones(model);
-                const startTs = performance.now();
+                let mixer = null;
+                if (Array.isArray(gltf.animations) && gltf.animations.length > 0) {
+                    mixer = new THREE.AnimationMixer(model);
+                    const matched = gltf.animations.find((a) =>
+                        String(a.name || '').toLowerCase().includes(cfg.clip)
+                    ) || gltf.animations[0];
+                    mixer.clipAction(matched).play();
+                }
 
+                const clock = new THREE.Clock();
                 function animate() {
                     if (!document.body.contains(stageEl)) return;
-                    const elapsed = (performance.now() - startTs) * 0.001;
-                    animateMixamoSkeleton(root, bones, cfg.clip, elapsed);
-                    holoMat.uniforms.uPulse.value = 0.5 + 0.5 * Math.sin(elapsed * 4.2);
+                    const dt = clock.getDelta();
+                    if (mixer) mixer.update(dt);
+                    holoMat.uniforms.uPulse.value = 0.5 + 0.5 * Math.sin(performance.now() * 0.0045);
                     renderer.render(scene, camera);
                     state.rafId = requestAnimationFrame(animate);
                 }
                 animate();
+
             },
             undefined,
             () => {
