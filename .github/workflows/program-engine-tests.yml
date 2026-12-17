@@ -59,7 +59,7 @@ jobs:
           fi
           HTTP_STATUS=$(curl --silent --show-error --output /tmp/body-balance-validation.json --write-out '%{http_code}' \
             -H 'Content-Type: application/json' \
-            -d '{"userData":{"age":17,"gender":"male","weight":80,"height":180,"activity":"medium","goal":"health","lang":"ru"}}' \
+            -d '{"userData":{"age":15,"gender":"male","weight":80,"height":180,"activity":"medium","goal":"health","lang":"ru"}}' \
             http://127.0.0.1:4173/api/full-program)
           if [ "$HTTP_STATUS" != "422" ]; then
             cat /tmp/body-balance-validation.json

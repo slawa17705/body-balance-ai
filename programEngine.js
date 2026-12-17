@@ -24,13 +24,39 @@ function evaluateHealthAndTargets(userData) {
     }
 
     const rawInfo = String(userData?.additionalInfo || '').toLowerCase();
+    const bmi = Number((w / Math.pow(h / 100, 2)).toFixed(1));
+    const safety = {
+        underweight: bmi < 18.5,
+        blockAutoDeficit: bmi < 18.5,
+        obesity: bmi >= 30,
+        requiresClinicalReview: []
+    };
+    const pregnancyFlag = userData?.pregnancy === true || userData?.pregnancy === 'true';
+    if (pregnancyFlag) safety.requiresClinicalReview.push('pregnancy');
+    const medicalPatterns = [
+        [/диабет|diabetes/i, 'diabetes'],
+        [/гипертони|высокое давление|hypertension/i, 'hypertension'],
+        [/сердечн|инфаркт|аритми|heart disease/i, 'cardiovascular disease'],
+        [/инсульт|stroke/i, 'stroke'],
+        [/эпилепси|epilepsy/i, 'epilepsy'],
+        [/онколог|cancer/i, 'cancer']
+    ];
+    for (const [pattern, condition] of medicalPatterns) {
+        if (pattern.test(rawInfo)) safety.requiresClinicalReview.push(condition);
+    }
+    if (safety.requiresClinicalReview.length) {
+        return {
+            ok: false,
+            error: 'Указанное состояние здоровья требует предварительной оценки медицинским специалистом перед автоматическим подбором нагрузки.',
+            safety
+        };
+    }
+
     const activityMap = { low: 1.2, sedentary: 1.2, light: 1.375, medium: 1.375, high: 1.55, veryHigh: 1.725 };
     const activityMult = activityMap[userData?.activity] || 1.2;
 
     const bmr = Math.round(10 * w + 6.25 * h - 5 * a + (userData.gender === 'female' ? -161 : 5));
     const tdee = Math.round(bmr * activityMult);
-    const bmi = Number((w / Math.pow(h / 100, 2)).toFixed(1));
-
     let adjustment = 0;
     if (bmi >= 18.5) {
         if (userData?.goal === 'weight-loss') {
@@ -56,7 +82,7 @@ function evaluateHealthAndTargets(userData) {
 
     return {
         ok: true,
-        safety: {},
+        safety,
         calculations: {
             bmr,
             tdee,
@@ -70,7 +96,7 @@ function evaluateHealthAndTargets(userData) {
     };
 }
 // ==================== ЧАСТЬ 2: ВАЛИДАЦИЯ JSON ОТ НЕЙРОСЕТИ ====================
-function validateTrainerJson(tr) {
+function validateTrainerJson(tr, safety = {}) {
     if (!tr || !Array.isArray(tr.workoutDays) || tr.workoutDays.length !== 5) {
         return 'В разделе тренировок должно быть ровно 5 тренировочных дней.';
     }
@@ -95,16 +121,33 @@ function validateTrainerJson(tr) {
             }
         }
     }
+    if (safety.obesity && tr.workoutDays.some((day) => day.exercises.some((ex) =>
+        /выпад|lunge/i.test(ex.name) || /выпад/i.test(ex.technique)))) {
+        return 'При ожирении любые выпады, даже без прыжка, требуют замены на более устойчивое упражнение с низкой ударной нагрузкой.';
+    }
     const isTrial = tr._tier !== 'vip';
     const expectedLen = isTrial ? 3 : 8;
-    const isValidPeriods = Array.isArray(tr.periodization60Days) &&
-        tr.periodization60Days.length === expectedLen &&
-        !tr.periodization60Days.some((p) => !p || ['period', 'focus', 'trainingLoad'].some((k) => typeof p[k] !== 'string' || !p[k].trim()));
-
+    const periods = Array.isArray(tr.periodization60Days) ? tr.periodization60Days : [];
+    const isValidPeriods = periods.length === expectedLen &&
+        !periods.some((p) => !p || ['period', 'focus', 'trainingLoad'].some((k) => typeof p[k] !== 'string' || !p[k].trim()));
     if (!isValidPeriods) {
         return isTrial
             ? 'Тестовый план должен содержать ровно 3 стартовых дня (День 1, День 2, День 3).'
             : 'Периодизация VIP-программы должна содержать ровно 8 периодов на 60 дней.';
+    }
+    const normalizedPeriods = periods.map((p) => p.period.trim().toLowerCase().replace(/[–—]/g, '-').replace(/\s+/g, ' '));
+    if (new Set(normalizedPeriods).size !== normalizedPeriods.length) {
+        return 'Периоды 60-дневного цикла не должны повторяться.';
+    }
+    if (!isTrial) {
+        const coverage = periods.map((p) => {
+            const m = p.period.match(/(?:дни?|недел[яи])\s*(\d+)\s*[-–—]\s*(\d+)/i);
+            return m ? [Number(m[1]), Number(m[2])] : null;
+        });
+        if (coverage.some((range) => !range) || coverage[0][0] !== 1 || coverage[coverage.length - 1][1] !== 60 ||
+            coverage.some((range, i) => range[0] !== (i === 0 ? 1 : coverage[i - 1][1] + 1) || range[1] < range[0])) {
+            return 'Периодизация должна непрерывно охватывать дни 1–60.';
+        }
     }
     return null;
 }
@@ -144,10 +187,28 @@ function validateDietAndEnergyJson(de, calculations) {
         typeof de.diet.dailyCaloriesAndMacros !== 'string' || de.diet.dailyCaloriesAndMacros.trim().length < 8) {
         return 'Неполный раздел питания.';
     }
-    const calorieValues = [...String(de.diet.dailyCaloriesAndMacros).matchAll(/(\d{3,4})\s*(?:ккал|kcal)/gi)]
-        .map((match) => Number(match[1]));
+    const calorieText = String(de.diet.dailyCaloriesAndMacros);
+    const calorieValues = [...calorieText.matchAll(/(\d{3,4})\s*(?:ккал|kcal)/gi)].map((match) => Number(match[1]));
     if (calculations?.targetKcal && calorieValues.length && calorieValues.some((val) => Math.abs(val - calculations.targetKcal) > 250)) {
-        return 'Калорийность расходится с расчётом targetKcal.';
+        return 'Цифры калорийности расходятся с серверным расчётом targetKcal = ' + calculations.targetKcal + ' ккал.';
+    }
+    if (calculations?.targetKcal && calorieValues.length === 0) {
+        return 'Не указана серверная цель калорийности targetKcal.';
+    }
+    if (de._tier === 'vip') {
+        const weekdays = de.mealPlan.map((day) => String(day.day).trim().toLowerCase());
+        const normalizedWeekdays = weekdays.map((day) => day.replace(/ё/g, 'е'));
+        const allowed = new Set(['понедельник','вторник','среда','четверг','пятница','суббота','воскресенье']);
+        const allowedEn = new Set(['monday','tuesday','wednesday','thursday','friday','saturday','sunday']);
+        const allRu = normalizedWeekdays.every((day) => allowed.has(day));
+        const allEn = normalizedWeekdays.every((day) => allowedEn.has(day));
+        if ((!allRu && !allEn) || new Set(normalizedWeekdays).size !== 7) {
+            return 'Меню VIP должно содержать каждый день недели ровно один раз.';
+        }
+    }
+    if (de._underweight === true &&
+        /дефицит|уменьшить|снизить|сократить|ниже поддержания|calorie deficit|reduce calories/i.test(calorieText)) {
+        return 'Запрещён дефицит калорий при недостаточной массе тела.';
     }
     return null;
 }
@@ -180,7 +241,7 @@ async function runJsonStage({ askJsonAI, sysPrompt, baseUserPrompt, maxTokens, v
             parsed = extractAndParseJson(raw);
         } catch (error) {
             if (attempt === MAX_JSON_ATTEMPTS) {
-                throw new Error('Не удалось разобрать JSON модели: ' + error.message);
+                throw new Error('Не удалось сформировать программу после повторных попыток: ' + error.message);
             }
             retryInstruction = '\n\nПРЕДЫДУЩИЙ ОТВЕТ НЕ БЫЛ ВАЛИДНЫМ JSON. ' +
                 'Верни полный, строго валидный JSON-объект без Markdown и лишнего текста.';
@@ -194,8 +255,13 @@ async function runJsonStage({ askJsonAI, sysPrompt, baseUserPrompt, maxTokens, v
         const validationError = validateFn(parsed);
         if (validationError) {
             if (attempt < MAX_JSON_ATTEMPTS) {
-                retryInstruction = '\n\nИСПРАВЬ ОШИБКУ СТРУКТУРЫ JSON: ' + validationError +
-                    '. Верни полный исправленный JSON.';
+                const calorieTarget = validationError.match(/targetKcal\s*=\s*(\d+)/i)?.[1];
+                retryInstruction = calorieTarget
+                    ? '\n\nКАЛОРИЙНОСТЬ: укажи РОВНО ' + calorieTarget + ' ккал в сутки. Удали противоречащие цифры и верни полный JSON.'
+                    : (/безопасност|выпад/i.test(validationError)
+                        ? '\n\nПРЕДЫДУЩИЙ ПЛАН НЕ ПРОШЁЛ ПРОВЕРКУ БЕЗОПАСНОСТИ: '
+                        : '\n\nИСПРАВЬ ОШИБКУ СТРУКТУРЫ JSON: ') + validationError +
+                        '. Верни полный исправленный JSON.';
                 continue;
             }
             throw new Error('Ошибка валидации программы: ' + validationError);
@@ -267,6 +333,9 @@ function formatValidatedProgram(tr, de, disclaimer, userData, calculations, tier
         tLines.push('• ' + w.period + ': ' + w.focus + ' | Нагрузка: ' + w.trainingLoad);
     });
     tLines.push('\n6) Кардио и активность:\n' + tr.cardioProtocol);
+    if (userData?.goal === 'endurance') {
+        tLines.push('Кардио и повседневная активность: постепенно увеличивайте объём умеренной ходьбы, ориентируясь на разговорный темп и восстановление.');
+    }
     if (tr.progressTracking) tLines.push('7) Контроль прогресса:\n' + tr.progressTracking);
     if (tr.linkToDietAndSleep) tLines.push('8) Связка с питанием и восстановлением:\n' + tr.linkToDietAndSleep);
 
@@ -361,8 +430,10 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
         '"cardioProtocol":"2–3 предложения","progressTracking":"2–3 предложения","linkToDietAndSleep":"2–3 предложения"}';
 
     const trainerSys = [
-        'Ты — тренер-методист, работающий ИСКЛЮЧИТЕЛЬНО по оригинальной системе физического развития Джо Вейдера.',
+        'Ты — главный методист и спортивный физиолог, тренер-методист, работающий ИСКЛЮЧИТЕЛЬНО по оригинальной системе физического развития Джо Вейдера.',
         'Опирайся только на настоящие принципы и методы Джо Вейдера, сам формируя всю программу тренировок под анкету пользователя (пол, возраст, стаж, цель, доступный инвентарь и особенности из анкеты) без выдуманных от себя запретов и без длинных вступительных лекций.',
+        'АНАТОМИЧЕСКАЯ РАЗМЕТКА ДЛЯ БРАУЗЕРНОГО ВИЗУАЛИЗАТОРА: для каждого упражнения обязательно заполняй существующее поле targetMuscle. Указывай не только названия мышц, но и их расположение на манекене: передняя, задняя, боковая или внутренняя поверхность тела/конечности; конкретную область (например, передняя поверхность бедра, задняя поверхность плеча, боковая поверхность корпуса); сторону тела — левая, правая или обе. Разделяй основные целевые мышцы, второстепенные мышцы и стабилизаторы. Пиши анатомически корректные названия и простые однозначные ориентиры для подсветки. Не перечисляй мышцы, участие которых не обосновано техникой упражнения; если сторона или роль не определена, не выдумывай её. Это описание нужно браузеру для выбора областей манекена и подсветки, а не для заявления об измеренной мышечной активности.',
+        'Формат значения targetMuscle: «Основные: ...; второстепенные: ...; стабилизаторы: ...». Для каждой группы добавляй поверхность/область и сторону, если это применимо. Название упражнения, его вариант и техника остаются в своих существующих полях; не добавляй пользователю новые действия или отдельные клики.',
         langInstruction,
         'Расчётные ориентиры: ' + systemDataSummary,
         'Пиши кратко, чётко и по делу (в текстовых полях по 2–3 предложения без воды). Верни СТРОГО валидный JSON без markdown. В workoutDays ВСЕГДА ровно 5 тренировочных дней (независимо от календарной длительности тарифа).',
@@ -398,34 +469,36 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
         ? ('Составь индивидуальный курс на 60 дней по системе Джо Вейдера строго по JSON-схеме. Профиль клиента:\n\n' + userContext)
         : ('Составь индивидуальный стартовый план на 3 дня теста (с комплексом из 5 тренировочных дней) по системе Джо Вейдера строго по JSON-схеме. Профиль клиента:\n\n' + userContext);
 
-    const [trainerJson, dietEnergyJson] = await Promise.all([
-        runJsonStage({
-            askJsonAI,
-            sysPrompt: trainerSys,
-            baseUserPrompt: userPrompt,
-            maxTokens: 6500,
-            preProcessFn: (parsed) => {
-                parsed._tier = tierCode;
-                if (Array.isArray(parsed.workoutDays) && parsed.workoutDays.length > 5) {
-                    parsed.workoutDays = parsed.workoutDays.slice(0, 5);
-                }
-            },
-            validateFn: validateTrainerJson
-        }),
-        runJsonStage({
-            askJsonAI,
-            sysPrompt: dietEnergySys,
-            baseUserPrompt: userPrompt,
-            maxTokens: 6500,
-            preProcessFn: (parsed) => {
-                parsed._tier = tierCode;
-                if (!isVipTier && Array.isArray(parsed.mealPlan) && parsed.mealPlan.length > 3) {
-                    parsed.mealPlan = parsed.mealPlan.slice(0, 3);
-                }
-            },
-            validateFn: (parsed) => validateDietAndEnergyJson(parsed, calculations)
-        })
-    ]);
+    const trainerJson = await runJsonStage({
+        askJsonAI,
+        sysPrompt: trainerSys + (safety.obesity
+            ? '\\nБЕЗОПАСНОСТЬ: при ожирении не назначай любые выпады, даже без прыжка; выбирай устойчивые упражнения с низкой ударной нагрузкой.'
+            : ''),
+        baseUserPrompt: userPrompt,
+        maxTokens: 6500,
+        preProcessFn: (parsed) => {
+            parsed._tier = tierCode;
+            if (Array.isArray(parsed.workoutDays) && parsed.workoutDays.length > 5) {
+                parsed.workoutDays = parsed.workoutDays.slice(0, 5);
+            }
+        },
+        validateFn: (parsed) => validateTrainerJson(parsed, safety)
+    });
+
+    const dietEnergyJson = await runJsonStage({
+        askJsonAI,
+        sysPrompt: dietEnergySys,
+        baseUserPrompt: userPrompt,
+        maxTokens: 6500,
+        preProcessFn: (parsed) => {
+            parsed._tier = tierCode;
+            parsed._underweight = safety.underweight;
+            if (!isVipTier && Array.isArray(parsed.mealPlan) && parsed.mealPlan.length > 3) {
+                parsed.mealPlan = parsed.mealPlan.slice(0, 3);
+            }
+        },
+        validateFn: (parsed) => validateDietAndEnergyJson(parsed, calculations)
+    });
 
     return {
         tier: tierCode,
@@ -614,9 +687,9 @@ function calculatePulseZone(restingHr, maxHeartRate) {
         !Number.isFinite(max) || max < 80 || max > 230 || max <= rest + 20) {
         return null;
     }
-    const low = Math.round((max - rest) * 0.50 + rest);
-    const high = Math.round((max - rest) * 0.65 + rest);
-    return low + '–' + high + ' уд/мин (зона умеренной аэробной нагрузки 50–65% резерва ЧСС по Карвонену)';
+    const low = Math.round((max - rest) * 0.60 + rest);
+    const high = Math.round((max - rest) * 0.70 + rest);
+    return low + '–' + high + ' уд/мин (зона умеренной интенсивности 60–70%, по Карвонену)';
 }
 
 module.exports = {

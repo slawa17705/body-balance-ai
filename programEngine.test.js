@@ -143,7 +143,7 @@ test('rejects an invalid training structure after the allowed retry', async () =
             userContext: 'Тестовый профиль',
             langInstruction: 'Отвечай на русском языке.',
             disclaimer: '',
-            askJsonAI: async (systemPrompt) => systemPrompt.includes('главный методист и спортивный физиолог')
+            askJsonAI: async (systemPrompt) => systemPrompt.includes('АНАТОМИЧЕСКАЯ РАЗМЕТКА ДЛЯ БРАУЗЕРНОГО ВИЗУАЛИЗАТОРА')
                 ? JSON.stringify(invalidTrainer)
                 : JSON.stringify(dietFixture())
         }),
@@ -160,7 +160,7 @@ test('validates unsafe training before requesting the paid nutrition stage', asy
         langInstruction: 'Отвечай на русском языке.',
         disclaimer: '',
         askJsonAI: async (systemPrompt) => {
-            if (systemPrompt.includes('главный методист и спортивный физиолог')) return JSON.stringify(invalidTrainer);
+            if (systemPrompt.includes('АНАТОМИЧЕСКАЯ РАЗМЕТКА ДЛЯ БРАУЗЕРНОГО ВИЗУАЛИЗАТОРА')) return JSON.stringify(invalidTrainer);
             dietCalls += 1;
             return JSON.stringify(dietFixture());
         }
@@ -190,7 +190,7 @@ test('retries a lunge rejected for an obesity profile before generating nutritio
         langInstruction: 'Отвечай на русском языке.',
         disclaimer: '',
         askJsonAI: async (systemPrompt, userPrompt) => {
-            if (systemPrompt.includes('главный методист и спортивный физиолог')) {
+            if (systemPrompt.includes('АНАТОМИЧЕСКАЯ РАЗМЕТКА ДЛЯ БРАУЗЕРНОГО ВИЗУАЛИЗАТОРА')) {
                 trainerCalls += 1;
                 assert.match(systemPrompt, /любые выпады.*даже без прыжка/i);
                 if (trainerCalls === 1) return JSON.stringify(unsafeTrainer);
@@ -231,7 +231,7 @@ test('normalizes six generated days to five and preserves the five-day limit', a
         langInstruction: 'Отвечай на русском языке.',
         disclaimer: '',
         askJsonAI: async (systemPrompt, userPrompt) => {
-            if (systemPrompt.includes('главный методист и спортивный физиолог')) {
+            if (systemPrompt.includes('АНАТОМИЧЕСКАЯ РАЗМЕТКА ДЛЯ БРАУЗЕРНОГО ВИЗУАЛИЗАТОРА')) {
                 trainerPrompt = systemPrompt;
                 trainerUserPrompt = userPrompt;
                 return JSON.stringify(extraDayTrainer);
@@ -239,7 +239,7 @@ test('normalizes six generated days to five and preserves the five-day limit', a
             return JSON.stringify(dietFixture());
         }
     });
-    assert.match(trainerPrompt, /индивидуальный подбор под пол, возраст, стаж/i);
+    assert.match(trainerPrompt, /под анкету пользователя \(пол, возраст, стаж/i);
     assert.match(trainerPrompt, /ровно 5 тренировочных дней/i);
     assert.match(trainerPrompt, /setsAndReps.*rest.*equipment.*targetMuscle.*technique/s);
     assert.match(trainerUserPrompt, /Кардио и выносливость/);
@@ -261,7 +261,7 @@ test('rejects duplicated periods in the 60-day training cycle', async () => {
             langInstruction: 'Отвечай на русском языке.',
             disclaimer: '',
             tier: 'vip',
-            askJsonAI: async (systemPrompt) => systemPrompt.includes('главный методист и спортивный физиолог')
+            askJsonAI: async (systemPrompt) => systemPrompt.includes('АНАТОМИЧЕСКАЯ РАЗМЕТКА ДЛЯ БРАУЗЕРНОГО ВИЗУАЛИЗАТОРА')
                 ? JSON.stringify(duplicatedTrainer)
                 : JSON.stringify(dietFixture())
         }),
@@ -284,7 +284,7 @@ test('rejects a numeric calorie reduction for an underweight profile', async () 
             userContext: 'Профиль с недостаточной массой тела',
             langInstruction: 'Отвечай на русском языке.',
             disclaimer: '',
-            askJsonAI: async (systemPrompt) => systemPrompt.includes('главный методист и спортивный физиолог')
+            askJsonAI: async (systemPrompt) => systemPrompt.includes('АНАТОМИЧЕСКАЯ РАЗМЕТКА ДЛЯ БРАУЗЕРНОГО ВИЗУАЛИЗАТОРА')
                 ? JSON.stringify(trainerFixture())
                 : JSON.stringify(unsafeDiet)
         }),
@@ -302,7 +302,7 @@ test('rejects a 60-day periodization that omits days 57 to 60', async () => {
             langInstruction: 'Отвечай на русском языке.',
             disclaimer: '',
             tier: 'vip',
-            askJsonAI: async (systemPrompt) => systemPrompt.includes('главный методист и спортивный физиолог')
+            askJsonAI: async (systemPrompt) => systemPrompt.includes('АНАТОМИЧЕСКАЯ РАЗМЕТКА ДЛЯ БРАУЗЕРНОГО ВИЗУАЛИЗАТОРА')
                 ? JSON.stringify(incompleteTrainer)
                 : JSON.stringify(dietFixture())
         }),
@@ -318,10 +318,10 @@ test('retries malformed trainer JSON once and then validates the complete respon
         langInstruction: 'Отвечай на русском языке.',
         disclaimer: '',
         askJsonAI: async (systemPrompt, userPrompt) => {
-            if (systemPrompt.includes('главный методист и спортивный физиолог')) {
+            if (systemPrompt.includes('АНАТОМИЧЕСКАЯ РАЗМЕТКА ДЛЯ БРАУЗЕРНОГО ВИЗУАЛИЗАТОРА')) {
                 trainerCalls += 1;
                 if (trainerCalls === 1) return '{"workoutDays":[{"name":"broken"}';
-                assert.match(userPrompt, /ПРЕДЫДУЩИЙ ОТВЕТ НЕ УДАЛОСЬ РАЗОБРАТЬ КАК JSON/);
+                assert.match(userPrompt, /ПРЕДЫДУЩИЙ ОТВЕТ НЕ БЫЛ ВАЛИДНЫМ JSON/);
                 return JSON.stringify(trainerFixture());
             }
             return JSON.stringify(dietFixture());
@@ -339,13 +339,13 @@ test('fails clearly after two malformed JSON responses', async () => {
         langInstruction: 'Отвечай на русском языке.',
         disclaimer: '',
         askJsonAI: async (systemPrompt) => {
-            if (systemPrompt.includes('главный методист и спортивный физиолог')) {
+            if (systemPrompt.includes('АНАТОМИЧЕСКАЯ РАЗМЕТКА ДЛЯ БРАУЗЕРНОГО ВИЗУАЛИЗАТОРА')) {
                 trainerCalls += 1;
                 return '{"broken":';
             }
             return JSON.stringify(dietFixture());
         }
-    }), /после 2 попыток/);
+    }), /после повторных попыток/);
     assert.equal(trainerCalls, 2);
 });
 
@@ -357,7 +357,7 @@ test('propagates a transient AI transport failure without a second generation at
         langInstruction: 'Отвечай на русском языке.',
         disclaimer: '',
         askJsonAI: async (systemPrompt) => {
-            if (systemPrompt.includes('главный методист и спортивный физиолог')) {
+            if (systemPrompt.includes('АНАТОМИЧЕСКАЯ РАЗМЕТКА ДЛЯ БРАУЗЕРНОГО ВИЗУАЛИЗАТОРА')) {
                 trainerCalls += 1;
                 throw new Error('temporary upstream failure');
             }
@@ -377,7 +377,7 @@ test('rejects a seven-entry VIP menu that does not contain the seven weekdays', 
             langInstruction: 'Отвечай на русском языке.',
             disclaimer: '',
             tier: 'vip',
-            askJsonAI: async (systemPrompt) => systemPrompt.includes('главный методист и спортивный физиолог')
+            askJsonAI: async (systemPrompt) => systemPrompt.includes('АНАТОМИЧЕСКАЯ РАЗМЕТКА ДЛЯ БРАУЗЕРНОГО ВИЗУАЛИЗАТОРА')
                 ? JSON.stringify(trainerFixture(8))
                 : JSON.stringify(invalidDiet)
         }),
@@ -394,7 +394,7 @@ test('rejects conflicting calorie figures in the nutrition target', async () => 
             userContext: 'Тестовый профиль',
             langInstruction: 'Отвечай на русском языке.',
             disclaimer: '',
-            askJsonAI: async (systemPrompt) => systemPrompt.includes('главный методист и спортивный физиолог')
+            askJsonAI: async (systemPrompt) => systemPrompt.includes('АНАТОМИЧЕСКАЯ РАЗМЕТКА ДЛЯ БРАУЗЕРНОГО ВИЗУАЛИЗАТОРА')
                 ? JSON.stringify(trainerFixture())
                 : JSON.stringify(invalidDiet)
         }),
@@ -416,11 +416,11 @@ test('retries a server calorie-target mismatch once with the exact target', asyn
         langInstruction: 'Отвечай на русском языке.',
         disclaimer: '',
         askJsonAI: async (systemPrompt, userPrompt) => {
-            if (systemPrompt.includes('главный методист и спортивный физиолог')) {
+            if (systemPrompt.includes('АНАТОМИЧЕСКАЯ РАЗМЕТКА ДЛЯ БРАУЗЕРНОГО ВИЗУАЛИЗАТОРА')) {
                 return JSON.stringify(trainerFixture());
             }
             dietCalls += 1;
-            assert.match(systemPrompt, new RegExp(`СЕРВЕРНАЯ ЦЕЛЕВАЯ КАЛОРИЙНОСТЬ: строго ${targetKcal} ккал`));
+            assert.match(systemPrompt, new RegExp(`\\"targetKcal\\":\\s*${targetKcal}`));
             if (dietCalls === 1) return JSON.stringify(invalidDiet);
             assert.match(userPrompt, new RegExp(`РОВНО ${targetKcal} ккал в сутки`));
             return JSON.stringify(correctedDiet);
