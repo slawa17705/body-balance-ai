@@ -855,8 +855,9 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
             if (el.closest('.bt-player-wrap')) return;
             if (el.children.length > 3) return;
             const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
-            if (!/подход|повтор|х\s*\d/i.test(txt)) return;
-            if (!/—|–|-/.test(txt)) return;
+            if (!/^\d+[\.\)]\s+/.test(txt)) return;
+            if (!/подход|повтор|\d+\s*[хx×]\s*\d+/i.test(txt)) return;
+
             const parsed = parseExerciseLine(txt);
             if (!parsed || parsed.title.length < 3 || parsed.title.length > 140) return;
             const tech = extractTechnique(el);
