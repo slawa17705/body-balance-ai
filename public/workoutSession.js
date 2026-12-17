@@ -606,8 +606,10 @@
         };
         updateVoiceBtn();
 
-        const refs = buildTvSvgShell();
-        svgHost.appendChild(refs.svg);
+        const use3D = Boolean(window.BtMannequin3D && window.BtMannequin3D.mount(svgHost, isGold));
+        const refs = use3D ? null : buildTvSvgShell();
+        if (refs) svgHost.appendChild(refs.svg);
+
 
         const stageEl = svgHost.closest('.tv-stage') || document.querySelector('.tv-stage');
         const extra = document.createElement('div');
@@ -862,8 +864,15 @@
                     if (!paused) phaseEl.textContent = wave > 0.5 ? 'Выдох · Усилие' : 'Вдох · Возврат';
                 }
             }
-            updateTvRig(refs, tplId, factor, isGold ? 'f' : 'm', isGold, alpha);
+            if (use3D) {
+                const curEx = exercises[exIdx] || {};
+                const ms = (phase === PH_REST || finished) ? [] : ((curEx.pose && curEx.pose.muscles) || []);
+                window.BtMannequin3D.update(curEx.title || '', factor, alpha, ms);
+            } else {
+                updateTvRig(refs, tplId, factor, isGold ? 'f' : 'm', isGold, alpha);
+            }
             requestAnimationFrame(frame);
+
         }
         requestAnimationFrame(frame);
     }
