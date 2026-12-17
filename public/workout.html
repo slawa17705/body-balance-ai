@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Баланс тела — Режим тренировки</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body {
+            width: 100%; height: 100%; overflow: hidden;
+            background: radial-gradient(circle at 50% 35%, rgba(14,165,233,.22) 0%, #020817 85%);
+            color: #fff; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            user-select: none; -webkit-user-select: none;
+        }
+        body.theme-royal-gold {
+            background: radial-gradient(circle at 50% 35%, rgba(245,158,11,.24) 0%, #1c0a04 85%);
+        }
+        .tv-app {
+            display: flex; flex-direction: column; justify-content: space-between;
+            width: 100%; height: 100%; padding: env(safe-area-inset-top, 12px) 16px env(safe-area-inset-bottom, 14px);
+        }
+        .tv-top {
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            padding: 8px 12px; border-radius: 14px;
+            background: rgba(0,0,0,.42); border: 1px solid rgba(255,255,255,.12);
+        }
+        .tv-badge {
+            padding: 5px 10px; border-radius: 8px; font-size: 13px; font-weight: 800;
+            background: rgba(239,68,68,.25); border: 1px solid rgba(248,113,113,.55); color: #fecaca;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 46%;
+        }
+        .tv-badge.rest {
+            background: rgba(16,185,129,.22); border-color: rgba(52,211,153,.55); color: #a7f3d0;
+        }
+        .tv-top-actions { display: flex; align-items: center; gap: 6px; }
+        .tv-btn {
+            border: 1px solid rgba(255,255,255,.26); background: rgba(255,255,255,.11);
+            color: #fff; border-radius: 10px; padding: 8px 11px;
+            font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap;
+        }
+        .tv-btn:active { transform: scale(.97); }
+        .tv-stage {
+            position: relative; flex: 1; display: flex; align-items: center; justify-content: center;
+            min-height: 0; margin: 8px 0;
+        }
+        .tv-stage svg { width: 100%; height: 100%; max-height: 62vh; display: block; }
+        .tv-hud {
+            position: absolute; top: 8px; right: 8px; text-align: right; pointer-events: none;
+            background: rgba(2,8,23,.55); padding: 8px 12px; border-radius: 12px;
+            border: 1px solid rgba(255,255,255,.1);
+        }
+        .tv-timer {
+            font-size: clamp(34px, 7vw, 56px); font-weight: 900; line-height: 1;
+            font-variant-numeric: tabular-nums; text-shadow: 0 0 18px rgba(56,189,248,.8);
+        }
+        body.theme-royal-gold .tv-timer { text-shadow: 0 0 18px rgba(251,191,36,.8); }
+        .tv-phase { margin-top: 4px; font-size: 12px; font-weight: 700; color: rgba(255,255,255,.88); }
+        .tv-set-pill {
+            position: absolute; top: 8px; left: 8px; padding: 8px 12px; border-radius: 12px;
+            background: rgba(2,8,23,.55); border: 1px solid rgba(56,189,248,.45);
+            font-size: clamp(13px, 2.5vw, 17px); font-weight: 800; color: #38bdf8;
+        }
+        body.theme-royal-gold .tv-set-pill { border-color: rgba(253,230,138,.5); color: #fde68a; }
+        .tv-bottom {
+            display: flex; flex-direction: column; gap: 10px;
+            padding: 12px 14px; border-radius: 16px;
+            background: rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.12);
+        }
+        .tv-info { text-align: center; }
+        .tv-title { font-size: clamp(17px, 3.6vw, 24px); font-weight: 800; line-height: 1.2; }
+        .tv-meta { margin-top: 4px; font-size: clamp(12px, 2.4vw, 15px); color: rgba(255,255,255,.78); }
+        .tv-controls {
+            display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap;
+        }
+        .tv-btn-main {
+            background: linear-gradient(135deg, #0284c7, #0ea5e9);
+            border-color: #7dd3fc; min-width: 146px; font-size: 15px; padding: 11px 18px;
+        }
+        body.theme-royal-gold .tv-btn-main {
+            background: linear-gradient(135deg, #b45309, #f59e0b);
+            border-color: #fde68a;
+        }
+        .tv-btn-exit { border-color: rgba(248,113,113,.5); background: rgba(239,68,68,.2); }
+        @media (orientation: landscape) and (min-width: 768px) {
+            .tv-bottom { flex-direction: row; align-items: center; justify-content: space-between; }
+            .tv-info { text-align: left; }
+        }
+    </style>
+</head>
+<body>
+    <div class="tv-app" id="tv-app-root">
+        <div class="tv-top">
+            <div class="tv-badge" id="tv-badge">🔥 Подготовка</div>
+            <div class="tv-top-actions">
+                <button type="button" class="tv-btn" id="tv-voice-btn" title="Голос тренера">🔊 Голос: Ж</button>
+                <button type="button" class="tv-btn" id="tv-fs-btn">📺 На весь экран (ТВ)</button>
+                <button type="button" class="tv-btn tv-btn-exit" id="tv-exit-btn">💾 Сохранить и выйти</button>
+            </div>
+        </div>
+
+        <div class="tv-stage">
+            <div class="tv-set-pill" id="tv-set-pill">Упр. 1/1 · Подход 1/1</div>
+            <div id="tv-svg-host" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;"></div>
+            <div class="tv-hud">
+                <div class="tv-timer" id="tv-timer">00:00</div>
+                <div class="tv-phase" id="tv-phase">Готовность</div>
+            </div>
+        </div>
+
+        <div class="tv-bottom">
+            <div class="tv-info">
+                <div class="tv-title" id="tv-title">Загрузка тренировки...</div>
+                <div class="tv-meta" id="tv-meta"></div>
+            </div>
+            <div class="tv-controls">
+                <button type="button" class="tv-btn" id="tv-prev-btn">⏮ Назад</button>
+                <button type="button" class="tv-btn tv-btn-main" id="tv-toggle-btn">⏸ Пауза</button>
+                <button type="button" class="tv-btn" id="tv-next-btn">Вперёд ⏭</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/player-v2.js?v=2"></script>
+    <script src="/workoutSession.js?v=1"></script>
+</body>
+</html>
