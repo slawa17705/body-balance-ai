@@ -36,6 +36,20 @@ test('recognizes the exercises used by the initial workout cycle', () => {
   }
 });
 
+test('reads anatomical targetMuscle field and identifies surface-specific regions', () => {
+  const result = visualizer.normalize({
+    title: 'Приседания',
+    targetMuscle: 'Основные: квадрицепс — передняя поверхность бедра, обе ноги; ягодичные мышцы — задняя область таза. Второстепенные: приводящие мышцы — внутренняя поверхность бедра. Стабилизаторы: косые мышцы живота — боковая поверхность корпуса.'
+  });
+  assert.deepEqual(Array.from(result.muscleRegions), ['quads', 'glutes', 'adductors', 'obliques']);
+  assert.match(result.targetMuscle, /Основные:/);
+});
+
+test('accepts legacy muscleRaw and does not invent regions for empty anatomy data', () => {
+  assert.deepEqual(Array.from(visualizer.normalize({ title: 'Приседания', muscleRaw: 'Квадрицепс' }).muscleRegions), ['quads']);
+  assert.deepEqual(Array.from(visualizer.normalize({ title: 'Приседания' }).muscleRegions), []);
+});
+
 test('does not confuse a modified forearm plank with a knee plank', () => {
   assert.equal(visualizer.normalize({ title: 'Планка на предплечьях (модифицированная)' }).family, 'forearm_plank');
 });
