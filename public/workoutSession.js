@@ -206,36 +206,7 @@
     KEY_POSES.pullover = KEY_POSES.extension;
     KEY_POSES.vacuum = KEY_POSES.standing;
     function resolveExerciseSpec(ex) {
-        const text = ((ex.title || '') + ' ' + (ex.technique || '') + ' ' + (ex.propRaw || '')).toLowerCase();
-        let id = 'standing';
-        if (/отдых|восстановлен|дыхани/.test(text)) id = 'rest';
-        else if (/стен/.test(text)) id = 'wall_pushup';
-        else if (/обратн\w*\s+отжиман|от\s+стул|от\s+диван/.test(text)) id = 'chair_dips';
-        else if (/отжиман/.test(text)) id = 'pushup';
-        else if (/одной\s+ног|пистолет/.test(text)) id = 'single_leg_squat';
-        else if (/присед.*стул|присед.*опор/.test(text)) id = 'chair_squat';
-        else if (/присед/.test(text)) id = 'squat';
-        else if (/выпад|зашагиван/.test(text)) id = 'lunge';
-        else if (/ягодичн\w*\s+мост|мостик/.test(text)) id = 'glute_bridge';
-        else if (/птиц\w*[- ]собак/.test(text)) id = 'bird_dog';
-        else if (/планк.*предплеч|планк.*колен/.test(text)) id = 'plank_forearm';
-        else if (/планк/.test(text)) id = 'plank_high';
-        else if (/скручиван|пресс|велосипед/.test(text)) id = 'crunch';
-        else if (/на\s+носк|икронож/.test(text)) id = 'calf_raise';
-        else if (/бицепс|молотк|сгибан\w*\s+рук/.test(text)) id = 'curl';
-        else if (/французск|разгибан\w*\s+рук|трицепс/.test(text)) id = 'extension';
-        else if (/жим/.test(text)) id = 'press';
-        else if (/махи|разведен\w*\s+в\s+сторон|разводк/.test(text)) id = 'raise';
-        else if (/тяг|румынск|станов/.test(text)) id = 'row';
-        else if (/доброе\s+утро|наклон\w*\s+вперёд/.test(text)) id = 'good_morning';
-        else if (/подтягиван/.test(text)) id = 'pullup';
-
-        const base = KEY_POSES[id] || KEY_POSES.standing;
-        return {
-            templateId: id,
-            muscles: base.muscles,
-            prop: base.prop
-        };
+        return window.ExerciseVisualizer.normalize(ex);
     }
 
     function limbPath(p1, p2, r1, r2, bulge) {
@@ -487,11 +458,20 @@
         };
         updateVoiceBtn();
 
-        const refs = buildTvSvgShell();
-        svgHost.appendChild(refs.svg);
-
-        const restPose = KEY_POSES.rest;
         exercises.forEach(ex => { ex.pose = resolveExerciseSpec(ex); });
+        let renderedKey = '';
+        let stage = null;
+        function renderCurrentExercise() {
+            const key = (isRest || finished) ? 'rest' : String(exIdx);
+            if (key === renderedKey) return;
+            renderedKey = key;
+            if (stage) stage.destroy();
+            stage = window.ExerciseVisualizer.create(
+                (isRest || finished) ? { title: 'Отдых' } : exercises[exIdx],
+                { host: svgHost, theme: isGold ? 'gold' : 'blue' }
+            );
+        }
+        renderCurrentExercise();
 
         const saved = loadJson(STATE_KEY);
         let exIdx = (saved && Number.isInteger(saved.exIdx) && exercises[saved.exIdx]) ? saved.exIdx : 0;
@@ -586,9 +566,9 @@
             }
             const wave = 0.5 - 0.5 * Math.cos(animClock * 2.5);
             const effort = Math.max(0, Math.sin(animClock * 2.5));
-            const curPose = (isRest || finished) ? restPose : (exercises[exIdx].pose || restPose);
+            renderCurrentExercise();
             phaseEl.textContent = finished ? '🏆 Завершено' : paused ? '⏸ Пауза' : isRest ? 'Вдох и выдох · Отдых' : (wave > 0.5 ? 'Выдох · Усилие' : 'Вдох · Возврат');
-            updateTvRig(refs, curPose, wave, isGold ? 'f' : 'm', isGold, effort);
+            if (stage) stage.update(wave, effort, isRest || finished);
             requestAnimationFrame(frame);
         }
         requestAnimationFrame(frame);
