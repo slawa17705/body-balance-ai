@@ -1,0 +1,122 @@
+/* Shared browser-side exercise interpreter and two-view renderer. */
+(function(w){
+'use strict';
+const NS='http://www.w3.org/2000/svg', RULES=[
+['rest',/отдых|восстановлен|дыхательн\w+\s+пауза/,1],
+['wall_pushup',/отжиман.{0,30}(?:стен|вертикальн)|(?:стен|вертикальн).{0,30}отжиман/,.96],
+['chair_dip',/обратн\w*\s+отжиман|отжиман.{0,20}(?:стул|диван)/,.95],
+['knee_plank',/планк.{0,30}(?:колен|модифиц)/,.96],
+['forearm_plank',/планк.{0,30}(?:предплеч|локт)/,.96],
+['pushup',/отжиман/,.91],['plank',/планк/,.78],
+['bridge',/ягодичн\w*\s+мост|мостик|подъ[её]м\s+таза\s+л[её]жа/,.96],
+['bird_dog',/птиц\w*[- ]собак|разноим[её]нн\w+\s+рук.{0,20}ног/,.94],
+['crunch',/скручиван|подъ[её]м.{0,20}(?:корпус|лопат)|велосипед/,.9],
+['lunge',/выпад|зашагиван/,.92],['squat',/присед/,.93],
+['calf_raise',/подъ[её]м.{0,20}на\s+носк|икронож|ходьб.{0,15}(?:пятках|носках)/,.88],
+['march',/ходьб.{0,30}(?:месте|колен)|высок\w+\s+колен|марширов/,.91],
+['burpee',/бурпи|берпи/,.9],
+['seated_knee',/колен.{0,20}к\s+груд.{0,20}сидя|подтягиван.{0,20}колен.{0,20}сидя/,.9],
+['cat_cow',/кошач|кошка[- ]корова|прогиб.{0,20}четвереньк/,.9],
+['lateral_bend',/боков\w+\s+наклон|наклон.{0,20}в\s+сторон/,.88],
+['row',/тяг.{0,30}(?:эспандер|резинк|гантел|к\s+живот)|гребл/,.82],
+['curl',/бицепс|сгибан.{0,20}рук/,.82],
+['overhead_press',/жим.{0,20}(?:над\s+голов|плеч)|армейск\w+\s+жим/,.82],
+['arm_raise',/разведен.{0,20}рук|подъ[её]м.{0,20}рук|махи.{0,20}рук/,.8],
+['hinge',/доброе\s+утро|румынск|станов\w+\s+тяг|наклон.{0,20}впер[её]д/,.82]
+];
+const POSES={
+standing:[[160,34],[160,54],[160,70],[136,94],[128,112],[160,116],[145,150],[145,184],[145,198]],
+squat:[[160,34],[160,54],[160,70],[136,94],[128,112],[160,132],[132,150],[164,168],[164,198]],
+lunge:[[160,34],[160,54],[160,70],[136,94],[128,112],[160,120],[142,148],[122,176],[122,198]],
+wall_pushup:[[160,34],[160,54],[160,70],[196,82],[228,98],[160,120],[145,152],[145,184],[145,198]],
+pushup:[[250,108],[232,118],[214,128],[184,142],[158,154],[145,160],[108,166],[72,182],[38,194]],
+plank:[[250,108],[232,118],[214,128],[184,142],[158,154],[145,160],[108,166],[72,182],[38,194]],
+knee_plank:[[250,108],[232,118],[214,128],[184,142],[158,154],[145,160],[108,166],[102,188],[102,198]],
+forearm_plank:[[250,108],[232,118],[214,128],[184,158],[158,174],[145,160],[108,166],[72,182],[38,194]],
+bridge:[[42,174],[60,174],[78,174],[96,176],[112,180],[152,176],[174,178],[206,164],[230,194]],
+bird_dog:[[220,126],[202,132],[184,138],[164,140],[144,142],[130,146],[112,150],[92,150],[72,150]],
+crunch:[[82,166],[98,164],[114,162],[124,148],[132,136],[160,178],[178,180],[208,170],[230,194]],
+march:[[160,34],[160,54],[160,70],[136,94],[128,112],[160,116],[145,150],[176,154],[176,184]],
+calf_raise:[[160,34],[160,54],[160,70],[136,94],[128,112],[160,116],[145,150],[145,184],[145,190]],
+burpee:[[160,34],[160,54],[160,70],[136,94],[128,112],[160,116],[145,150],[145,184],[145,198]],
+seated_knee:[[160,34],[160,54],[160,70],[136,94],[128,112],[160,116],[180,138],[202,128],[210,154]],
+cat_cow:[[220,116],[204,124],[188,132],[168,140],[148,148],[130,148],[112,150],[92,150],[72,150]],
+lateral_bend:[[160,34],[160,54],[172,70],[142,94],[130,112],[160,116],[145,150],[145,184],[145,198]],
+row:[[160,34],[160,54],[160,70],[130,92],[140,116],[160,116],[145,150],[145,184],[145,198]],
+curl:[[160,34],[160,54],[160,70],[136,94],[132,68],[160,116],[145,150],[145,184],[145,198]],
+overhead_press:[[160,34],[160,54],[160,70],[136,34],[136,12],[160,116],[145,150],[145,184],[145,198]],
+arm_raise:[[160,34],[160,54],[160,70],[194,56],[218,42],[160,116],[145,150],[145,184],[145,198]],
+hinge:[[210,70],[194,80],[178,90],[148,108],[124,126],[160,124],[145,154],[145,184],[145,198]],
+chair_dip:[[160,34],[160,54],[160,70],[130,104],[128,138],[160,140],[184,142],[212,158],[220,194]]
+};
+function normalize(ex){
+ ex=typeof ex==='string'?{title:ex}:(ex||{});
+ const title=String(ex.title||ex.name||ex.exercise||'').trim(),technique=String(ex.technique||ex.instructions||ex.description||'').trim();
+ const equipment=String(ex.propRaw||ex.equipment||ex.inventory||'').trim(),muscles=String(ex.muscleRaw||ex.muscles||ex.targetMuscles||'').trim();
+ const titleText=title.toLocaleLowerCase('ru'),all=(title+' '+technique+' '+equipment).toLocaleLowerCase('ru');
+ let hit=RULES.find(r=>r[1].test(titleText))||RULES.find(r=>r[1].test(all));
+ const props=[['wall',/стен/],['chair',/стул|диван/],['band',/эспандер|резинк/],['dumbbell',/гантел/],['mat',/коврик|пол/]];
+ const groups=[['chest',/груд/],['back',/спин|широчайш/],['core',/пресс|кор|живот/],['shoulders',/плеч/],['arms',/бицепс|трицепс|рук/],['glutes',/ягодиц/],['legs',/бедр|квадрицепс/],['calves',/икр|голен/]];
+ return {title,technique,equipment,family:hit&&POSES[hit[0]]?hit[0]:null,confidence:hit?hit[2]:0,supported:Boolean(hit&&POSES[hit[0]]),prop:(props.find(x=>x[1].test(equipment||all))||['none'])[0],muscles:groups.filter(x=>x[1].test(muscles||all)).map(x=>x[0])};
+}
+function el(tag,attrs){const n=document.createElementNS(NS,tag);Object.keys(attrs||{}).forEach(k=>n.setAttribute(k,attrs[k]));return n;}
+function mix(a,b,t){return a+(b-a)*t;}
+function smooth(t){return t*t*(3-2*t);}
+function makeSvg(label,front,color){
+ const s=el('svg',{viewBox:'0 0 320 220',role:'img','aria-label':label});
+ s.appendChild(el('line',{x1:14,y1:202,x2:306,y2:202,stroke:color,'stroke-opacity':'.35','stroke-dasharray':'5 5','stroke-width':2}));
+ s.appendChild(el('ellipse',{cx:160,cy:202,rx:55,ry:4,fill:'#000','fill-opacity':'.35'}));
+ const far=el('g',{fill:'none',stroke:color,'stroke-width':11,'stroke-linecap':'round','opacity':'.38'});
+ const near=el('g',{fill:'none',stroke:color,'stroke-linecap':'round','stroke-linejoin':'round'});
+ s.appendChild(far);s.appendChild(near);
+ const f={},b={};
+ ['torso','neck','upperArm','foreArm','thigh','shin'].forEach(k=>{f[k]=el('path',{});near.appendChild(f[k]);});
+ ['upperArm','foreArm','thigh','shin'].forEach(k=>{b[k]=el('path',{});far.appendChild(b[k]);});
+ const head=el('circle',{r:10,fill:color,'fill-opacity':'.22',stroke:color,'stroke-width':2});near.appendChild(head);
+ const dots=Array.from({length:6},()=>{const d=el('circle',{r:3.3,fill:color,stroke:'#06152d','stroke-width':1.2});near.appendChild(d);return d;});
+ return {s,front,f,b,head,dots};
+}
+function draw(v,p){
+ let q=p.map(x=>x.slice());
+ if(v.front){
+  const shoulder=q[2],elbow=q[3],wrist=q[4],pelvis=q[5],hip=q[6],knee=q[7],ankle=q[8];
+  q[0]=[160,q[0][1]];q[1]=[160,q[1][1]];q[2]=[160,shoulder[1]];
+  q[3]=[160-Math.max(13,Math.abs(elbow[0]-shoulder[0])*.65),elbow[1]];
+  q[4]=[160-Math.max(22,Math.abs(wrist[0]-shoulder[0])*.8),wrist[1]];
+  q[5]=[160,pelvis[1]];q[6]=[160-Math.max(12,Math.abs(hip[0]-pelvis[0])*.6),hip[1]];
+  q[7]=[160-Math.max(15,Math.abs(knee[0]-hip[0])*.6),knee[1]];
+  q[8]=[160-Math.max(15,Math.abs(ankle[0]-knee[0])*.6),ankle[1]];
+ }
+ const [h,n,sh,elbow,wrist,pelvis,hip,knee,ankle]=q,mirror=a=>[320-a[0],a[1]],line=(a,b)=>'M'+a[0]+','+a[1]+' L'+b[0]+','+b[1];
+ v.f.torso.setAttribute('d',line(pelvis,sh));v.f.torso.setAttribute('stroke-width',v.front?20:16);
+ v.f.neck.setAttribute('d',line(sh,n));v.f.neck.setAttribute('stroke-width',8);
+ v.f.upperArm.setAttribute('d',line(sh,elbow));v.f.foreArm.setAttribute('d',line(elbow,wrist));
+ v.f.thigh.setAttribute('d',line(pelvis,knee));v.f.shin.setAttribute('d',line(knee,ankle));
+ v.b.upperArm.setAttribute('d',line(mirror(sh),mirror(elbow)));v.b.foreArm.setAttribute('d',line(mirror(elbow),mirror(wrist)));
+ v.b.thigh.setAttribute('d',line(mirror(pelvis),mirror(knee)));v.b.shin.setAttribute('d',line(mirror(knee),mirror(ankle)));
+ v.head.setAttribute('cx',h[0]);v.head.setAttribute('cy',h[1]);
+ [sh,elbow,wrist,hip,knee,ankle].forEach((a,i)=>{v.dots[i].setAttribute('cx',a[0]);v.dots[i].setAttribute('cy',a[1]);});
+}
+function create(ex,opts){
+ const model=normalize(ex),host=opts&&opts.host;if(!host)throw Error('ExerciseVisualizer.create requires host');
+ const color=opts&&opts.theme==='gold'?'#fbbf24':'#38bdf8';host.innerHTML='';
+ const wrap=document.createElement('div');wrap.className='bb-ev-views';
+ const views=[makeSvg('Вид сбоку',false,color),makeSvg('Вид спереди',true,color)];
+ views.forEach((v,i)=>{const panel=document.createElement('div');panel.className='bb-ev-panel';const cap=document.createElement('span');cap.className='bb-ev-caption';cap.textContent=i?'СПЕРЕДИ':'СБОКУ';panel.appendChild(cap);panel.appendChild(v.s);wrap.appendChild(panel);});
+ const style=document.createElement('style');style.textContent='.bb-ev-views{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;height:100%;min-height:180px}.bb-ev-panel{position:relative;min-width:0;min-height:0;border:1px solid rgba(125,211,252,.2);border-radius:12px;background:linear-gradient(160deg,rgba(8,28,52,.9),rgba(2,8,23,.7));overflow:hidden}.bb-ev-panel svg{width:100%;height:100%;display:block}.bb-ev-caption{position:absolute;top:7px;left:8px;z-index:1;font:700 10px system-ui;letter-spacing:.12em;color:rgba(226,242,255,.7)}@media(max-width:520px){.bb-ev-views{gap:4px}.bb-ev-caption{font-size:9px;top:5px;left:6px}}';
+ host.appendChild(wrap);host.appendChild(style);
+ let status=null;
+ if(!model.supported||model.confidence<.72){status=document.createElement('div');status.className='bb-ev-status';status.textContent='Движение не распознано с достаточной уверенностью. Анимация отключена, чтобы не показывать неправильную технику.';host.appendChild(status);}
+ const base=model.supported?POSES[model.family]:POSES.standing;
+ const target=base.map(p=>p.slice());
+ const tweaks={squat:[[5,1,14],[6,0,-9],[7,0,18],[7,1,-10]],lunge:[[5,1,8],[7,0,-16],[7,1,-6]],wall_pushup:[[3,0,-8],[4,0,-14]],pushup:[[3,0,8],[4,0,14]],plank:[[3,0,8],[4,0,14]],knee_plank:[[3,0,8]],forearm_plank:[[3,0,8]],bridge:[[5,1,-18],[6,1,-18]],calf_raise:[[8,1,-8]],march:[[7,1,-22],[7,0,12]],arm_raise:[[3,1,-18],[4,1,-35]],overhead_press:[[3,1,-15],[4,1,-25]],curl:[[4,1,-22]],hinge:[[0,0,16],[1,0,16],[2,0,12]],lateral_bend:[[0,0,16],[1,0,10],[2,0,8]],cat_cow:[[5,1,-7],[2,1,-7]],seated_knee:[[7,0,-18],[7,1,-18]]};
+ (tweaks[model.family]||[]).forEach(a=>target[a[0]][a[1]]+=a[2]);
+ function update(progress,effort,resting){
+  if(status)return;const t=resting?0:smooth(Math.max(0,Math.min(1,progress||0)));
+  const points=base.map((p,i)=>[mix(p[0],target[i][0],t),mix(p[1],target[i][1],t)]);views.forEach(v=>draw(v,points));
+ }
+ if(!status)update(0,0,false);
+ return {model,update,destroy(){host.innerHTML='';}};
+}
+w.ExerciseVisualizer={version:'1.0.0',normalize,classify:normalize,create};
+})(window);
