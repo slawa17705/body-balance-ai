@@ -121,8 +121,7 @@ test('full-program API rejects malformed AI JSON without persisting a partial pr
         req.on('end', () => {
             const request = JSON.parse(body);
             const systemPrompt = request.messages?.[0]?.content || '';
-            const isFullTrainer = systemPrompt.includes('главный методист и спортивный физиолог') ||
-                systemPrompt.includes('АНАТОМИЧЕСКАЯ РАЗМЕТКА ДЛЯ БРАУЗЕРНОГО ВИЗУАЛИЗАТОРА');
+            const isFullTrainer = systemPrompt.includes('главный методист и спортивный физиолог');
             const isFullDiet = systemPrompt.includes('методист по спортивному питанию и восстановлению');
             const isTrainer = systemPrompt.includes('элитный личный тренер');
             const isDiet = systemPrompt.includes('консультант по питанию');
