@@ -189,11 +189,22 @@ function validateDietAndEnergyJson(de, calculations) {
     }
     const calorieText = String(de.diet.dailyCaloriesAndMacros);
     const calorieValues = [...calorieText.matchAll(/(\d{3,4})\s*(?:ккал|kcal)/gi)].map((match) => Number(match[1]));
-    if (calculations?.targetKcal && calorieValues.length && calorieValues.some((val) => val !== calculations.targetKcal)) {
+    if (calculations?.targetKcal && calorieValues.length && calorieValues.some((val) => Math.abs(val - calculations.targetKcal) > 250)) {
         return 'Калорийность расходится с серверным расчётом targetKcal.';
     }
     if (calculations?.targetKcal && calorieValues.length === 0) {
-        return 'Не указана точная серверная цель калорийности targetKcal.';
+        return 'Не указана серверная цель калорийности targetKcal.';
+    }
+    if (de._tier === 'vip') {
+        const weekdays = de.mealPlan.map((day) => String(day.day).trim().toLowerCase());
+        const normalizedWeekdays = weekdays.map((day) => day.replace(/ё/g, 'е'));
+        const allowed = new Set(['понедельник','вторник','среда','четверг','пятница','суббота','воскресенье']);
+        const allowedEn = new Set(['monday','tuesday','wednesday','thursday','friday','saturday','sunday']);
+        const allRu = normalizedWeekdays.every((day) => allowed.has(day));
+        const allEn = normalizedWeekdays.every((day) => allowedEn.has(day));
+        if ((!allRu && !allEn) || new Set(normalizedWeekdays).size !== 7) {
+            return 'Меню VIP должно содержать каждый день недели ровно один раз.';
+        }
     }
     if (de._underweight === true &&
         /дефицит|уменьшить|снизить|сократить|ниже поддержания|calorie deficit|reduce calories/i.test(calorieText)) {
@@ -244,7 +255,9 @@ async function runJsonStage({ askJsonAI, sysPrompt, baseUserPrompt, maxTokens, v
         const validationError = validateFn(parsed);
         if (validationError) {
             if (attempt < MAX_JSON_ATTEMPTS) {
-                retryInstruction = '\n\nИСПРАВЬ ОШИБКУ СТРУКТУРЫ JSON: ' + validationError +
+                retryInstruction = ( /безопасност|выпад/i.test(validationError)
+                    ? '\n\nПРЕДЫДУЩИЙ ПЛАН НЕ ПРОШЁЛ ПРОВЕРКУ БЕЗОПАСНОСТИ: '
+                    : '\n\nИСПРАВЬ ОШИБКУ СТРУКТУРЫ JSON: ') + validationError +
                     '. Верни полный исправленный JSON.';
                 continue;
             }
