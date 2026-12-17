@@ -96,7 +96,7 @@ function evaluateHealthAndTargets(userData) {
     };
 }
 // ==================== ЧАСТЬ 2: ВАЛИДАЦИЯ JSON ОТ НЕЙРОСЕТИ ====================
-function validateTrainerJson(tr) {
+function validateTrainerJson(tr, safety = {}) {
     if (!tr || !Array.isArray(tr.workoutDays) || tr.workoutDays.length !== 5) {
         return 'В разделе тренировок должно быть ровно 5 тренировочных дней.';
     }
@@ -121,16 +121,33 @@ function validateTrainerJson(tr) {
             }
         }
     }
+    if (safety.obesity && tr.workoutDays.some((day) => day.exercises.some((ex) =>
+        /выпад|lunge/i.test(ex.name) || /выпад/i.test(ex.technique)))) {
+        return 'При ожирении любые выпады, даже без прыжка, требуют замены на более устойчивое упражнение с низкой ударной нагрузкой.';
+    }
     const isTrial = tr._tier !== 'vip';
     const expectedLen = isTrial ? 3 : 8;
-    const isValidPeriods = Array.isArray(tr.periodization60Days) &&
-        tr.periodization60Days.length === expectedLen &&
-        !tr.periodization60Days.some((p) => !p || ['period', 'focus', 'trainingLoad'].some((k) => typeof p[k] !== 'string' || !p[k].trim()));
-
+    const periods = Array.isArray(tr.periodization60Days) ? tr.periodization60Days : [];
+    const isValidPeriods = periods.length === expectedLen &&
+        !periods.some((p) => !p || ['period', 'focus', 'trainingLoad'].some((k) => typeof p[k] !== 'string' || !p[k].trim()));
     if (!isValidPeriods) {
         return isTrial
             ? 'Тестовый план должен содержать ровно 3 стартовых дня (День 1, День 2, День 3).'
             : 'Периодизация VIP-программы должна содержать ровно 8 периодов на 60 дней.';
+    }
+    const normalizedPeriods = periods.map((p) => p.period.trim().toLowerCase().replace(/[–—]/g, '-').replace(/\s+/g, ' '));
+    if (new Set(normalizedPeriods).size !== normalizedPeriods.length) {
+        return 'Периоды 60-дневного цикла не должны повторяться.';
+    }
+    if (!isTrial) {
+        const coverage = periods.map((p) => {
+            const m = p.period.match(/(?:дни?|недел[яи])\s*(\d+)\s*[-–—]\s*(\d+)/i);
+            return m ? [Number(m[1]), Number(m[2])] : null;
+        });
+        if (coverage.some((range) => !range) || coverage[0][0] !== 1 || coverage[coverage.length - 1][1] !== 60 ||
+            coverage.some((range, i) => range[0] !== (i === 0 ? 1 : coverage[i - 1][1] + 1) || range[1] < range[0])) {
+            return 'Периодизация должна непрерывно охватывать дни 1–60.';
+        }
     }
     return null;
 }
@@ -170,10 +187,17 @@ function validateDietAndEnergyJson(de, calculations) {
         typeof de.diet.dailyCaloriesAndMacros !== 'string' || de.diet.dailyCaloriesAndMacros.trim().length < 8) {
         return 'Неполный раздел питания.';
     }
-    const calorieValues = [...String(de.diet.dailyCaloriesAndMacros).matchAll(/(\d{3,4})\s*(?:ккал|kcal)/gi)]
-        .map((match) => Number(match[1]));
-    if (calculations?.targetKcal && calorieValues.length && calorieValues.some((val) => Math.abs(val - calculations.targetKcal) > 250)) {
-        return 'Калорийность расходится с расчётом targetKcal.';
+    const calorieText = String(de.diet.dailyCaloriesAndMacros);
+    const calorieValues = [...calorieText.matchAll(/(\d{3,4})\s*(?:ккал|kcal)/gi)].map((match) => Number(match[1]));
+    if (calculations?.targetKcal && calorieValues.length && calorieValues.some((val) => val !== calculations.targetKcal)) {
+        return 'Калорийность расходится с серверным расчётом targetKcal.';
+    }
+    if (calculations?.targetKcal && calorieValues.length === 0) {
+        return 'Не указана точная серверная цель калорийности targetKcal.';
+    }
+    if (de._underweight === true &&
+        /дефицит|уменьшить|снизить|сократить|ниже поддержания|calorie deficit|reduce calories/i.test(calorieText)) {
+        return 'Запрещён дефицит калорий при недостаточной массе тела.';
     }
     return null;
 }
@@ -206,7 +230,7 @@ async function runJsonStage({ askJsonAI, sysPrompt, baseUserPrompt, maxTokens, v
             parsed = extractAndParseJson(raw);
         } catch (error) {
             if (attempt === MAX_JSON_ATTEMPTS) {
-                throw new Error('Не удалось разобрать JSON модели: ' + error.message);
+                throw new Error('Не удалось сформировать программу после повторных попыток: ' + error.message);
             }
             retryInstruction = '\n\nПРЕДЫДУЩИЙ ОТВЕТ НЕ БЫЛ ВАЛИДНЫМ JSON. ' +
                 'Верни полный, строго валидный JSON-объект без Markdown и лишнего текста.';
@@ -426,34 +450,36 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
         ? ('Составь индивидуальный курс на 60 дней по системе Джо Вейдера строго по JSON-схеме. Профиль клиента:\n\n' + userContext)
         : ('Составь индивидуальный стартовый план на 3 дня теста (с комплексом из 5 тренировочных дней) по системе Джо Вейдера строго по JSON-схеме. Профиль клиента:\n\n' + userContext);
 
-    const [trainerJson, dietEnergyJson] = await Promise.all([
-        runJsonStage({
-            askJsonAI,
-            sysPrompt: trainerSys,
-            baseUserPrompt: userPrompt,
-            maxTokens: 6500,
-            preProcessFn: (parsed) => {
-                parsed._tier = tierCode;
-                if (Array.isArray(parsed.workoutDays) && parsed.workoutDays.length > 5) {
-                    parsed.workoutDays = parsed.workoutDays.slice(0, 5);
-                }
-            },
-            validateFn: validateTrainerJson
-        }),
-        runJsonStage({
-            askJsonAI,
-            sysPrompt: dietEnergySys,
-            baseUserPrompt: userPrompt,
-            maxTokens: 6500,
-            preProcessFn: (parsed) => {
-                parsed._tier = tierCode;
-                if (!isVipTier && Array.isArray(parsed.mealPlan) && parsed.mealPlan.length > 3) {
-                    parsed.mealPlan = parsed.mealPlan.slice(0, 3);
-                }
-            },
-            validateFn: (parsed) => validateDietAndEnergyJson(parsed, calculations)
-        })
-    ]);
+    const trainerJson = await runJsonStage({
+        askJsonAI,
+        sysPrompt: trainerSys + (safety.obesity
+            ? '\\nБЕЗОПАСНОСТЬ: при ожирении не назначай любые выпады, даже без прыжка; выбирай устойчивые упражнения с низкой ударной нагрузкой.'
+            : ''),
+        baseUserPrompt: userPrompt,
+        maxTokens: 6500,
+        preProcessFn: (parsed) => {
+            parsed._tier = tierCode;
+            if (Array.isArray(parsed.workoutDays) && parsed.workoutDays.length > 5) {
+                parsed.workoutDays = parsed.workoutDays.slice(0, 5);
+            }
+        },
+        validateFn: (parsed) => validateTrainerJson(parsed, safety)
+    });
+
+    const dietEnergyJson = await runJsonStage({
+        askJsonAI,
+        sysPrompt: dietEnergySys,
+        baseUserPrompt: userPrompt,
+        maxTokens: 6500,
+        preProcessFn: (parsed) => {
+            parsed._tier = tierCode;
+            parsed._underweight = safety.underweight;
+            if (!isVipTier && Array.isArray(parsed.mealPlan) && parsed.mealPlan.length > 3) {
+                parsed.mealPlan = parsed.mealPlan.slice(0, 3);
+            }
+        },
+        validateFn: (parsed) => validateDietAndEnergyJson(parsed, calculations)
+    });
 
     return {
         tier: tierCode,
