@@ -845,7 +845,6 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
 
         return wrap;
 
-        return wrap;
     }
 
     // ==================== ЧАСТЬ 8: ПЕРЕХВАТ ПЛАНА ====================
