@@ -3,6 +3,7 @@
 
     const PLAN_KEY = 'bb_workout_plan';
     const STATE_KEY = 'bb_workout_state';
+    const NS = 'http://www.' + 'w3.org/2000/svg';
 
     function loadJson(key) {
         try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; }
@@ -12,7 +13,6 @@
         try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
     }
 
-    // ==================== ГОЛОСОВОЙ ТРЕНЕР (RU: М / Ж) ====================
     const VoiceCoach = {
         gender: 'female',
         muted: false,
@@ -75,28 +75,70 @@
             setTimeout(() => { osc.stop(); ctx.close(); }, 160);
         } catch (e) {}
     }
-
-    // ==================== SVG-РЕНДЕРЕР (НА БАЗЕ window.btSolveFK) ====================
-    const NS = 'http://www.' + 'w3.org/2000/svg';
-
     function svgEl(tag, attrs) {
         const el = document.createElementNS(NS, tag);
         if (attrs) for (const k in attrs) el.setAttribute(k, attrs[k]);
         return el;
     }
 
+    function limbPath(p1, p2, r1, r2, bulge) {
+        const dx = p2.x - p1.x, dy = p2.y - p1.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = -dy / len, ny = dx / len;
+        const mx = (p1.x + p2.x) * 0.5 + nx * (bulge || 0);
+        const my = (p1.y + p2.y) * 0.5 + ny * (bulge || 0);
+        const rm = (r1 + r2) * 0.55;
+        return (
+            'M' + (p1.x + nx * r1).toFixed(1) + ',' + (p1.y + ny * r1).toFixed(1) +
+            ' Q' + (mx + nx * rm).toFixed(1) + ',' + (my + ny * rm).toFixed(1) + ' ' + (p2.x + nx * r2).toFixed(1) + ',' + (p2.y + ny * r2).toFixed(1) +
+            ' A' + r2 + ',' + r2 + ' 0 1,1 ' + (p2.x - nx * r2).toFixed(1) + ',' + (p2.y - ny * r2).toFixed(1) +
+            ' Q' + (mx - nx * rm).toFixed(1) + ',' + (my - ny * rm).toFixed(1) + ' ' + (p1.x - nx * r1).toFixed(1) + ',' + (p1.y - ny * r1).toFixed(1) +
+            ' A' + r1 + ',' + r1 + ' 0 1,1 ' + (p1.x + nx * r1).toFixed(1) + ',' + (p1.y + ny * r1).toFixed(1) + ' Z'
+        );
+    }
+
+    function footShape(ankle, foot) {
+        const dx = foot.x - ankle.x, dy = foot.y - ankle.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const ux = dx / len, uy = dy / len;
+        const nx = -uy, ny = ux;
+        const heelX = ankle.x - ux * 4, heelY = ankle.y - uy * 4;
+        const toeX = ankle.x + ux * 15, toeY = ankle.y + uy * 15;
+        return (
+            'M' + (heelX - nx * 2).toFixed(1) + ',' + (heelY - ny * 2).toFixed(1) +
+            ' L' + (toeX - nx * 1.5).toFixed(1) + ',' + (toeY - ny * 1.5).toFixed(1) +
+            ' Q' + (toeX + ux * 3 + nx * 1.5).toFixed(1) + ',' + (toeY + uy * 3 + ny * 1.5).toFixed(1) +
+            ' ' + (toeX + nx * 3.5).toFixed(1) + ',' + (toeY + ny * 3.5).toFixed(1) +
+            ' L' + (heelX + nx * 3.5).toFixed(1) + ',' + (heelY + ny * 3.5).toFixed(1) + ' Z'
+        );
+    }
+
+    function segCapsule(p1, p2, r, offsetN) {
+        const dx = p2.x - p1.x, dy = p2.y - p1.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = -dy / len, ny = dx / len;
+        const cx = (p1.x + p2.x) * 0.5 + nx * (offsetN || 0);
+        const cy = (p1.y + p2.y) * 0.5 + ny * (offsetN || 0);
+        const ang = (Math.atan2(dy, dx) * 180 / Math.PI).toFixed(1);
+        return { cx, cy, w: len * 0.72, h: r * 2, ang };
+    }
     function buildTvSvgShell() {
         const svg = svgEl('svg', { viewBox: '0 0 320 220', xmlns: NS });
         const defs = svgEl('defs');
         const glow = svgEl('filter', { id: 'tv-glow', x: '-40%', y: '-40%', width: '180%', height: '180%' });
-        glow.appendChild(svgEl('feGaussianBlur', { stdDeviation: '6' }));
+        glow.appendChild(svgEl('feGaussianBlur', { stdDeviation: '5.5' }));
         defs.appendChild(glow);
+
+        const grad = svgEl('linearGradient', { id: 'tv-body-grad', x1: '0', y1: '0', x2: '1', y2: '1' });
+        const stop1 = svgEl('stop', { offset: '0%', 'stop-color': 'rgba(14,165,233,0.34)' });
+        const stop2 = svgEl('stop', { offset: '100%', 'stop-color': 'rgba(4,16,36,0.92)' });
+        grad.appendChild(stop1); grad.appendChild(stop2);
+        defs.appendChild(grad);
         svg.appendChild(defs);
 
         const floor = svgEl('line', { x1: '20', y1: '196', x2: '300', y2: '196', stroke: '#38bdf8', 'stroke-opacity': '0.35', 'stroke-width': '2', 'stroke-dasharray': '6 4' });
-        const shadow = svgEl('ellipse', { cx: '160', cy: '197', rx: '60', ry: '4', fill: 'rgba(0,0,0,0.45)' });
-        svg.appendChild(floor);
-        svg.appendChild(shadow);
+        const shadow = svgEl('ellipse', { cx: '160', cy: '197', rx: '60', ry: '4', fill: 'rgba(0,0,0,0.5)' });
+        svg.appendChild(floor); svg.appendChild(shadow);
 
         const propGroup = svgEl('g');
         const props = {
@@ -106,8 +148,8 @@
             dumbbell: svgEl('g', { display: 'none' }),
             barbell: svgEl('g', { display: 'none' })
         };
-        props.wall.appendChild(svgEl('line', { x1: '290', y1: '20', x2: '290', y2: '196', stroke: '#38bdf8', 'stroke-width': '12', 'stroke-opacity': '0.28' }));
-        props.wall.appendChild(svgEl('line', { x1: '290', y1: '20', x2: '290', y2: '196', stroke: '#38bdf8', 'stroke-width': '4', 'stroke-linecap': 'round' }));
+        props.wall.appendChild(svgEl('line', { x1: '290', y1: '20', x2: '290', y2: '196', stroke: '#38bdf8', 'stroke-width': '12', 'stroke-opacity': '0.25' }));
+        props.wall.appendChild(svgEl('line', { x1: '290', y1: '20', x2: '290', y2: '196', stroke: '#38bdf8', 'stroke-width': '3.5', 'stroke-linecap': 'round' }));
         props.chair.appendChild(svgEl('rect', { x: '214', y: '170', width: '54', height: '7', rx: '2', fill: 'rgba(15,23,42,0.9)', stroke: '#38bdf8', 'stroke-width': '1.6' }));
         props.chair.appendChild(svgEl('line', { x1: '220', y1: '177', x2: '220', y2: '196', stroke: '#38bdf8', 'stroke-width': '2' }));
         props.chair.appendChild(svgEl('line', { x1: '262', y1: '177', x2: '262', y2: '196', stroke: '#38bdf8', 'stroke-width': '2' }));
@@ -117,56 +159,52 @@
         Object.values(props).forEach(g => propGroup.appendChild(g));
         svg.appendChild(propGroup);
 
-        const body = svgEl('g', { fill: 'rgba(14,165,233,0.28)', stroke: '#38bdf8', 'stroke-width': '1.9', 'stroke-linejoin': 'round' });
-        const parts = {};
-        ['torso', 'neck', 'upperArmL', 'foreArmL', 'upperArmR', 'foreArmR', 'thighL', 'shinL', 'thighR', 'shinR'].forEach(id => {
-            const g = svgEl('g');
-            const line = svgEl('line', { 'stroke-linecap': 'round', stroke: '#38bdf8' });
-            const c1 = svgEl('circle', { fill: '#38bdf8' });
-            const c2 = svgEl('circle', { fill: '#38bdf8' });
-            g.appendChild(line); g.appendChild(c1); g.appendChild(c2);
-            body.appendChild(g);
-            parts[id] = { line, c1, c2 };
-        });
-        parts.head = svgEl('ellipse', { rx: '9.5', ry: '11.5' });
-        parts.ponytail = svgEl('path', { 'stroke-width': '2.2', 'stroke-linecap': 'round' });
-        body.appendChild(parts.head);
-        body.appendChild(parts.ponytail);
+        const body = svgEl('g', { fill: 'url(#tv-body-grad)', stroke: '#38bdf8', 'stroke-width': '1.8', 'stroke-linejoin': 'round' });
+        const farGroup = svgEl('g', { opacity: '0.45' });
+        const nearGroup = svgEl('g');
 
-        const glowGroup = svgEl('g');
+        const mkPath = (parent) => { const p = svgEl('path'); parent.appendChild(p); return p; };
+        const parts = {
+            thighR: mkPath(farGroup), shinR: mkPath(farGroup), footR: mkPath(farGroup),
+            upperArmR: mkPath(farGroup), foreArmR: mkPath(farGroup),
+            neck: mkPath(nearGroup), torso: mkPath(nearGroup),
+            thighL: mkPath(nearGroup), shinL: mkPath(nearGroup), footL: mkPath(nearGroup),
+            upperArmL: mkPath(nearGroup), foreArmL: mkPath(nearGroup),
+            ponytail: mkPath(nearGroup)
+        };
+        parts.head = svgEl('ellipse', { rx: '9.5', ry: '11.5' });
+        nearGroup.appendChild(parts.head);
+
+        const glowGroup = svgEl('g', { stroke: 'none' });
         const glowSlots = [];
         for (let i = 0; i < 10; i++) {
-            const e1 = svgEl('ellipse', { filter: 'url(#tv-glow)', display: 'none' });
-            const e2 = svgEl('ellipse', { fill: 'rgba(255,120,130,0.85)', display: 'none' });
+            const e1 = svgEl('rect', { rx: '8', filter: 'url(#tv-glow)', display: 'none' });
+            const e2 = svgEl('rect', { rx: '4', fill: 'rgba(255,140,150,0.9)', display: 'none' });
             glowGroup.appendChild(e1); glowGroup.appendChild(e2);
             glowSlots.push({ e1, e2 });
         }
+
+        body.appendChild(farGroup);
+        body.appendChild(nearGroup);
         body.appendChild(glowGroup);
         svg.appendChild(body);
-        return { svg, parts, props, glowSlots, shadow, floor };
-    }
-
-    function setCap(part, p1, p2, r1, r2, color) {
-        part.line.setAttribute('x1', p1.x.toFixed(1)); part.line.setAttribute('y1', p1.y.toFixed(1));
-        part.line.setAttribute('x2', p2.x.toFixed(1)); part.line.setAttribute('y2', p2.y.toFixed(1));
-        part.line.setAttribute('stroke-width', ((r1 + r2) * 0.9).toFixed(1));
-        part.line.setAttribute('stroke', color);
-        part.c1.setAttribute('cx', p1.x.toFixed(1)); part.c1.setAttribute('cy', p1.y.toFixed(1));
-        part.c1.setAttribute('r', r1.toFixed(1)); part.c1.setAttribute('fill', color);
-        part.c2.setAttribute('cx', p2.x.toFixed(1)); part.c2.setAttribute('cy', p2.y.toFixed(1));
-        part.c2.setAttribute('r', r2.toFixed(1)); part.c2.setAttribute('fill', color);
+        return { svg, body, parts, props, glowSlots, shadow, floor, stop1, stop2 };
     }
     function updateTvRig(refs, pose, factor, sex, isGold, effort) {
         if (typeof window.btSolveFK !== 'function') return;
         const J = window.btSolveFK(pose, factor, sex);
         const neon = isGold ? '#fbbf24' : '#38bdf8';
-        const fill = isGold ? 'rgba(245,158,11,0.28)' : 'rgba(14,165,233,0.28)';
+        const fill = isGold ? 'rgba(245,158,11,0.32)' : 'rgba(14,165,233,0.32)';
+        const deep = isGold ? 'rgba(45,16,3,0.92)' : 'rgba(4,16,36,0.92)';
         const f = sex === 'f';
 
-        const elL = J.elbowL || J.shoulderL;
-        const wrL = J.wristL || J.elbowL;
-        const elR = J.elbowR || J.shoulderR;
-        const wrR = J.wristR || J.elbowR;
+        refs.body.setAttribute('stroke', neon);
+        refs.stop1.setAttribute('stop-color', fill);
+        refs.stop2.setAttribute('stop-color', deep);
+        refs.floor.setAttribute('stroke', neon);
+
+        const elL = J.elbowL || J.shoulderL, wrL = J.wristL || J.elbowL;
+        const elR = J.elbowR || J.shoulderR, wrR = J.wristR || J.elbowR;
 
         for (const k in refs.props) refs.props[k].setAttribute('display', 'none');
         if (pose.prop && refs.props[pose.prop]) {
@@ -177,61 +215,72 @@
         }
 
         const xs = [J.ankleL.x, J.ankleR.x, J.pelvis.x, J.sh.x, J.head.x];
-        const minX = Math.min.apply(null, xs) - 10;
-        const maxX = Math.max.apply(null, xs) + 10;
+        const minX = Math.min.apply(null, xs) - 10, maxX = Math.max.apply(null, xs) + 10;
         refs.shadow.setAttribute('cx', ((minX + maxX) / 2).toFixed(1));
         refs.shadow.setAttribute('rx', Math.max(30, (maxX - minX) / 2).toFixed(1));
-        refs.floor.setAttribute('stroke', neon);
 
-        setCap(refs.parts.torso, J.pelvis, J.sh, f ? 10.5 : 13.5, f ? 8.5 : 10.5, neon);
-        setCap(refs.parts.neck, J.sh, J.neck, 4.0, 4.0, neon);
-        setCap(refs.parts.upperArmL, J.sh, elL, f ? 6.0 : 7.2, f ? 4.4 : 5.2, neon);
-        setCap(refs.parts.foreArmL, elL, wrL, f ? 4.0 : 4.6, f ? 2.8 : 3.4, neon);
-        setCap(refs.parts.upperArmR, J.sh, elR, f ? 6.0 : 7.2, f ? 4.4 : 5.2, neon);
-        setCap(refs.parts.foreArmR, elR, wrR, f ? 4.0 : 4.6, f ? 2.8 : 3.4, neon);
-        setCap(refs.parts.thighL, J.pelvis, J.kneeL, 10.5, f ? 5.8 : 5.2, neon);
-        setCap(refs.parts.shinL, J.kneeL, J.ankleL, f ? 5.6 : 5.2, f ? 3.6 : 3.4, neon);
-        setCap(refs.parts.thighR, J.pelvis, J.kneeR, 10.5, f ? 5.8 : 5.2, neon);
-        setCap(refs.parts.shinR, J.kneeR, J.ankleR, f ? 5.6 : 5.2, f ? 3.6 : 3.4, neon);
+        const off = { x: -4, y: -2 };
+        const shR = { x: J.sh.x + off.x, y: J.sh.y + off.y };
+        const elRs = { x: elR.x + off.x, y: elR.y + off.y };
+        const wrRs = { x: wrR.x + off.x, y: wrR.y + off.y };
+        const pelR = { x: J.pelvis.x + off.x, y: J.pelvis.y + off.y };
+        const knRs = { x: J.kneeR.x + off.x, y: J.kneeR.y + off.y };
+        const anRs = { x: J.ankleR.x + off.x, y: J.ankleR.y + off.y };
+        const ftRs = { x: J.footR.x + off.x, y: J.footR.y + off.y };
+
+        refs.parts.thighR.setAttribute('d', limbPath(pelR, knRs, f ? 11 : 10.5, f ? 6.2 : 5.8, 2.2));
+        refs.parts.shinR.setAttribute('d', limbPath(knRs, anRs, f ? 6.0 : 5.6, 3.6, -2.0));
+        refs.parts.footR.setAttribute('d', footShape(anRs, ftRs));
+        refs.parts.upperArmR.setAttribute('d', limbPath(shR, elRs, f ? 5.6 : 7.2, f ? 4.0 : 4.8, 1.4));
+        refs.parts.foreArmR.setAttribute('d', limbPath(elRs, wrRs, f ? 3.8 : 4.6, 2.8, 1.0));
+
+        refs.parts.neck.setAttribute('d', limbPath(J.sh, J.neck, 5.2, 4.0, 0));
+        refs.parts.torso.setAttribute('d', limbPath(J.sh, J.pelvis, f ? 9.5 : 14.0, f ? 13.0 : 10.5, f ? -2.2 : 2.0));
+        refs.parts.thighL.setAttribute('d', limbPath(J.pelvis, J.kneeL, f ? 11.2 : 10.8, f ? 6.2 : 5.8, 2.4));
+        refs.parts.shinL.setAttribute('d', limbPath(J.kneeL, J.ankleL, f ? 6.0 : 5.8, 3.6, -2.0));
+        refs.parts.footL.setAttribute('d', footShape(J.ankleL, J.footL));
+        refs.parts.upperArmL.setAttribute('d', limbPath(J.sh, elL, f ? 5.8 : 7.4, f ? 4.0 : 4.8, 1.5));
+        refs.parts.foreArmL.setAttribute('d', limbPath(elL, wrL, f ? 3.8 : 4.6, 2.8, 1.0));
 
         refs.parts.head.setAttribute('cx', J.head.x.toFixed(1));
         refs.parts.head.setAttribute('cy', J.head.y.toFixed(1));
-        refs.parts.head.setAttribute('fill', fill);
-        refs.parts.head.setAttribute('stroke', neon);
-
         if (f) {
             const hx = J.head.x, hy = J.head.y;
-            refs.parts.ponytail.setAttribute('d', 'M' + (hx - 8).toFixed(1) + ',' + (hy - 4).toFixed(1) + ' Q' + (hx - 22).toFixed(1) + ',' + (hy + 4).toFixed(1) + ' ' + (hx - 16).toFixed(1) + ',' + (hy + 20).toFixed(1));
-            refs.parts.ponytail.setAttribute('stroke', neon);
-            refs.parts.ponytail.setAttribute('fill', fill);
+            refs.parts.ponytail.setAttribute('d', 'M' + (hx - 8).toFixed(1) + ',' + (hy - 4).toFixed(1) + ' Q' + (hx - 23).toFixed(1) + ',' + (hy + 4).toFixed(1) + ' ' + (hx - 16).toFixed(1) + ',' + (hy + 21).toFixed(1));
         } else {
             refs.parts.ponytail.setAttribute('d', '');
         }
 
-        const centers = {
-            chest: [{ x: (J.sh.x + J.pelvis.x) / 2, y: (J.sh.y + J.pelvis.y) / 2, rx: 14, ry: 11 }],
-            back: [{ x: (J.sh.x + J.pelvis.x) / 2, y: (J.sh.y + J.pelvis.y) / 2, rx: 15, ry: 12 }],
-            core: [{ x: (J.sh.x + J.pelvis.x) / 2, y: (J.sh.y + J.pelvis.y) / 2 + 8, rx: 13, ry: 14 }],
-            shoulders: [{ x: J.sh.x, y: J.sh.y, rx: 12, ry: 12 }],
-            front_delts: [{ x: J.sh.x, y: J.sh.y, rx: 9, ry: 9 }],
-            triceps: [{ x: (J.sh.x + elL.x) / 2, y: (J.sh.y + elL.y) / 2, rx: 7, ry: 9 }, { x: (J.sh.x + elR.x) / 2, y: (J.sh.y + elR.y) / 2, rx: 7, ry: 9 }],
-            biceps: [{ x: (J.sh.x + elL.x) / 2, y: (J.sh.y + elL.y) / 2, rx: 7, ry: 9 }, { x: (J.sh.x + elR.x) / 2, y: (J.sh.y + elR.y) / 2, rx: 7, ry: 9 }],
-            glutes: [{ x: J.pelvis.x, y: J.pelvis.y, rx: 13, ry: 11 }],
-            quads: [{ x: (J.pelvis.x + J.kneeL.x) / 2, y: (J.pelvis.y + J.kneeL.y) / 2, rx: 10, ry: 16 }, { x: (J.pelvis.x + J.kneeR.x) / 2, y: (J.pelvis.y + J.kneeR.y) / 2, rx: 10, ry: 16 }],
-            hamstrings: [{ x: (J.pelvis.x + J.kneeL.x) / 2, y: (J.pelvis.y + J.kneeL.y) / 2, rx: 10, ry: 16 }, { x: (J.pelvis.x + J.kneeR.x) / 2, y: (J.pelvis.y + J.kneeR.y) / 2, rx: 10, ry: 16 }],
-            calves: [{ x: (J.kneeL.x + J.ankleL.x) / 2, y: (J.kneeL.y + J.ankleL.y) / 2, rx: 7, ry: 10 }, { x: (J.kneeR.x + J.ankleR.x) / 2, y: (J.kneeR.y + J.ankleR.y) / 2, rx: 7, ry: 10 }]
+        const segs = {
+            chest: [segCapsule(J.sh, J.pelvis, 8, 5)],
+            back: [segCapsule(J.sh, J.pelvis, 8, -6)],
+            core: [segCapsule(J.sh, J.pelvis, 7, 2)],
+            shoulders: [segCapsule(J.sh, elL, 6, 0)],
+            front_delts: [segCapsule(J.sh, elL, 5, 3)],
+            triceps: [segCapsule(J.sh, elL, 5.2, -3.5)],
+            biceps: [segCapsule(J.sh, elL, 5.2, 3.5)],
+            glutes: [segCapsule(J.pelvis, J.kneeL, 8.5, -5)],
+            quads: [segCapsule(J.pelvis, J.kneeL, 7.5, 4)],
+            hamstrings: [segCapsule(J.pelvis, J.kneeL, 7.5, -4)],
+            calves: [segCapsule(J.kneeL, J.ankleL, 5, -3)]
         };
 
-        const op = (0.2 + effort * 0.6).toFixed(2);
+        const op = (0.45 + effort * 0.5).toFixed(2);
         let slot = 0;
         (pose.muscles || []).forEach(m => {
-            (centers[m] || []).forEach(c => {
+            (segs[m] || []).forEach(c => {
                 if (slot >= refs.glowSlots.length) return;
                 const s = refs.glowSlots[slot++];
-                s.e1.setAttribute('display', 'inline'); s.e1.setAttribute('cx', c.x.toFixed(1)); s.e1.setAttribute('cy', c.y.toFixed(1));
-                s.e1.setAttribute('rx', c.rx); s.e1.setAttribute('ry', c.ry); s.e1.setAttribute('fill', 'rgba(255,30,56,' + op + ')');
-                s.e2.setAttribute('display', 'inline'); s.e2.setAttribute('cx', c.x.toFixed(1)); s.e2.setAttribute('cy', c.y.toFixed(1));
-                s.e2.setAttribute('rx', (c.rx * 0.5).toFixed(1)); s.e2.setAttribute('ry', (c.ry * 0.5).toFixed(1));
+                const tr = 'rotate(' + c.ang + ' ' + c.cx.toFixed(1) + ' ' + c.cy.toFixed(1) + ')';
+                s.e1.setAttribute('display', 'inline');
+                s.e1.setAttribute('x', (c.cx - c.w * 0.5).toFixed(1)); s.e1.setAttribute('y', (c.cy - c.h * 0.5).toFixed(1));
+                s.e1.setAttribute('width', c.w.toFixed(1)); s.e1.setAttribute('height', c.h.toFixed(1));
+                s.e1.setAttribute('fill', 'rgba(255,30,56,' + op + ')'); s.e1.setAttribute('transform', tr);
+
+                s.e2.setAttribute('display', 'inline');
+                s.e2.setAttribute('x', (c.cx - c.w * 0.35).toFixed(1)); s.e2.setAttribute('y', (c.cy - c.h * 0.25).toFixed(1));
+                s.e2.setAttribute('width', (c.w * 0.7).toFixed(1)); s.e2.setAttribute('height', (c.h * 0.5).toFixed(1));
+                s.e2.setAttribute('transform', tr);
             });
         });
         for (let i = slot; i < refs.glowSlots.length; i++) {
@@ -239,7 +288,7 @@
             refs.glowSlots[i].e2.setAttribute('display', 'none');
         }
     }
-    // ==================== ЛОГИКА ТРЕНИРОВКИ (ПОДХОДЫ, ПАУЗА, ТВ, ГОЛОС) ====================
+
     function initWorkoutSession() {
         const planData = loadJson(PLAN_KEY);
         const exercises = (planData && Array.isArray(planData.exercises)) ? planData.exercises : [];
@@ -433,10 +482,10 @@
             const wave = 0.5 - 0.5 * Math.cos(animClock * 2.5);
             const effort = Math.max(0, Math.sin(animClock * 2.5));
             const curPose = (isRest || finished) ? restPose : (exercises[exIdx].pose || restPose);
-            const sex = document.body.classList.contains('theme-royal-gold') ? 'f' : 'm';
+            const sex = isGold ? 'f' : 'm';
 
             phaseEl.textContent = finished ? '🏆 Завершено' : paused ? '⏸ Пауза' : isRest ? 'Вдох и выдох · Отдых' : (wave > 0.5 ? 'Выдох · Усилие' : 'Вдох · Возврат');
-            updateTvRig(refs, curPose, wave, sex, sex === 'f', effort);
+            updateTvRig(refs, curPose, wave, sex, isGold, effort);
             requestAnimationFrame(frame);
         }
         requestAnimationFrame(frame);
