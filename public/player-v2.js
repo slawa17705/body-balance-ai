@@ -245,7 +245,8 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
                         restSec: it.restSec || 30,
                         technique: it.technique || '',
                         propRaw: it.propRaw || '',
-                        muscleRaw: it.muscleRaw || ''
+                        muscleRaw: it.muscleRaw || '',
+                        targetMuscle: it.targetMuscle || it.muscleRaw || ''
                     }))
                 }));
                 localStorage.removeItem('bb_workout_state');
@@ -280,6 +281,7 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
                 sets: parsed.sets,
                 propRaw: parsed.propRaw,
                 muscleRaw: parsed.muscleRaw,
+                targetMuscle: parsed.targetMuscle || parsed.muscleRaw,
                 meta: `${parsed.sets} × ${parsed.repsMin}${parsed.repsMax !== parsed.repsMin ? '–' + parsed.repsMax : ''} · отдых ${parsed.restSec}с`,
                 workSec: parsed.workSec, restSec: parsed.restSec,
                 pose, technique: tech,
