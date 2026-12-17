@@ -77,7 +77,8 @@
     }
 
     // ==================== SVG-РЕНДЕРЕР (НА БАЗЕ window.btSolveFK) ====================
-    const NS = 'http://w3.org';
+    const NS = 'http://www.' + 'w3.org/2000/svg';
+
     function svgEl(tag, attrs) {
         const el = document.createElementNS(NS, tag);
         if (attrs) for (const k in attrs) el.setAttribute(k, attrs[k]);
