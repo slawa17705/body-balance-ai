@@ -52,12 +52,31 @@ chair_dip:[[160,34],[160,54],[160,70],[130,104],[128,138],[160,140],[184,142],[2
 function normalize(ex){
  ex=typeof ex==='string'?{title:ex}:(ex||{});
  const title=String(ex.title||ex.name||ex.exercise||'').trim(),technique=String(ex.technique||ex.instructions||ex.description||'').trim();
- const equipment=String(ex.propRaw||ex.equipment||ex.inventory||'').trim(),muscles=String(ex.muscleRaw||ex.muscles||ex.targetMuscles||'').trim();
+ const equipment=String(ex.propRaw||ex.equipment||ex.inventory||'').trim(),muscles=String(ex.targetMuscle||ex.muscleRaw||ex.muscles||ex.targetMuscles||'').trim();
  const titleText=title.toLocaleLowerCase('ru'),all=(title+' '+technique+' '+equipment).toLocaleLowerCase('ru');
  let hit=RULES.find(r=>r[1].test(titleText))||RULES.find(r=>r[1].test(all));
  const props=[['wall',/стен/],['chair',/стул|диван/],['band',/эспандер|резинк/],['dumbbell',/гантел/],['mat',/коврик|пол/]];
  const groups=[['chest',/груд/],['back',/спин|широчайш/],['core',/пресс|кор|живот/],['shoulders',/плеч/],['arms',/бицепс|трицепс|рук/],['glutes',/ягодиц/],['legs',/бедр|квадрицепс/],['calves',/икр|голен/]];
- return {title,technique,equipment,family:hit&&POSES[hit[0]]?hit[0]:null,confidence:hit?hit[2]:0,supported:Boolean(hit&&POSES[hit[0]]),prop:(props.find(x=>x[1].test(equipment||all))||['none'])[0],muscles:groups.filter(x=>x[1].test(muscles||all)).map(x=>x[0])};
+ const muscleRegions=parseMuscleRegions(muscles);
+ return {title,technique,equipment,targetMuscle:muscles,family:hit&&POSES[hit[0]]?hit[0]:null,confidence:hit?hit[2]:0,supported:Boolean(hit&&POSES[hit[0]]),prop:(props.find(x=>x[1].test(equipment||all))||['none'])[0],muscles:groups.filter(x=>x[1].test(muscles||all)).map(x=>x[0]),muscleRegions};
+}
+function parseMuscleRegions(text){
+ const t=String(text||'').toLocaleLowerCase('ru'), found=[];
+ const rules=[
+ ['chest',/грудн|грудь|большая грудн/],['front_shoulder',/передн.{0,18}дельт|передн.{0,18}плеч/],
+ ['side_shoulder',/средн.{0,18}дельт|боков.{0,18}плеч|средн.{0,18}пуч/],['rear_shoulder',/задн.{0,18}дельт|задн.{0,18}плеч/],
+ ['upper_back',/трапец|ромбовид|верхн.{0,18}спин/],['lats',/широчайш|боков.{0,18}спин/],
+ ['lower_back',/разгибател.{0,18}позвоноч|поясничн|нижн.{0,18}спин/],
+ ['abs',/прям.{0,18}мышц.{0,18}живот|пресс|передн.{0,18}поверхност.{0,18}живот/],
+ ['obliques',/кос.{0,18}мышц.{0,18}живот|боков.{0,18}(?:поверхност|област).{0,18}корпус/],
+ ['biceps',/бицепс|передн.{0,18}поверхност.{0,18}плеча/],['triceps',/трицепс|задн.{0,18}поверхност.{0,18}плеча/],
+ ['forearms',/предплеч/],['glutes',/ягодич/],['quads',/квадрицепс|передн.{0,18}поверхност.{0,18}бедра/],
+ ['hamstrings',/бицепс.{0,10}бедра|задн.{0,18}поверхност.{0,18}бедра|полусухожил|полуперепончат/],
+ ['adductors',/приводящ|внутренн.{0,18}поверхност.{0,18}бедра/],['abductors',/отводящ|наружн.{0,18}поверхност.{0,18}бедра/],
+ ['calves',/икронож|камбаловид|задн.{0,18}поверхност.{0,18}голени/],['tibialis',/передн.{0,18}поверхност.{0,18}голени|передн.{0,18}большеберц/]
+ ];
+ rules.forEach(([id,re])=>{if(re.test(t))found.push(id);});
+ return found;
 }
 function el(tag,attrs){const n=document.createElementNS(NS,tag);Object.keys(attrs||{}).forEach(k=>n.setAttribute(k,attrs[k]));return n;}
 function mix(a,b,t){return a+(b-a)*t;}
@@ -74,7 +93,8 @@ function makeSvg(label,front,color){
  ['upperArm','foreArm','thigh','shin'].forEach(k=>{b[k]=el('path',{});far.appendChild(b[k]);});
  const head=el('circle',{r:10,fill:color,'fill-opacity':'.22',stroke:color,'stroke-width':2});near.appendChild(head);
  const dots=Array.from({length:6},()=>{const d=el('circle',{r:3.3,fill:color,stroke:'#06152d','stroke-width':1.2});near.appendChild(d);return d;});
- return {s,front,f,b,head,dots};
+ const zones={};['chest','front_shoulder','side_shoulder','rear_shoulder','upper_back','lats','lower_back','abs','obliques','biceps','triceps','forearms','glutes','quads','hamstrings','adductors','abductors','calves','tibialis'].forEach(id=>{zones[id]=el('path',{fill:'#fb923c','fill-opacity':'0','stroke':'#fde68a','stroke-opacity':'0','stroke-width':'.8'});s.appendChild(zones[id]);});
+ return {s,front,f,b,head,dots,zones};
 }
 function capsule(a,b,r1,r2){
  const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;
@@ -108,6 +128,33 @@ function draw(v,p){
  v.b.shin.setAttribute('d',capsule(mirror(knee),mirror(ankle),6,3.8));
  v.head.setAttribute('cx',h[0]);v.head.setAttribute('cy',h[1]);
  [sh,elbow,wrist,hip,knee,ankle].forEach((a,i)=>{v.dots[i].setAttribute('cx',a[0]);v.dots[i].setAttribute('cy',a[1]);});
+ const m=a=>[320-a[0],a[1]], zone=(id,a,b,r1,r2)=>v.zones[id].setAttribute('d',capsule(a,b,r1,r2));
+ const mid=(a,b,t)=>[mix(a[0],b[0],t),mix(a[1],b[1],t)];
+ const torsoTop=mid(pelvis,sh,.22),torsoMid=mid(pelvis,sh,.58);
+ if(v.front){
+  zone('chest',mid(sh,pelvis,.12),mid(sh,pelvis,.43),8,10);
+  zone('abs',mid(sh,pelvis,.48),mid(sh,pelvis,.88),6,7);
+  zone('obliques',[145,torsoMid[1]],[145,torsoTop[1]],3.2,3.8);
+  zone('front_shoulder',sh,elbow,7.8,5.5);zone('side_shoulder',sh,elbow,8.5,5.8);
+  zone('biceps',sh,elbow,4.2,3.2);zone('triceps',m(sh),m(elbow),4.2,3.2);
+  zone('forearms',elbow,wrist,3.3,2.4);
+  zone('quads',hip,knee,6.8,4.5);zone('adductors',mid(hip,knee,.05),mid(hip,knee,.85),3.3,2.3);
+  zone('abductors',m(hip),m(knee),3.1,2.1);zone('calves',knee,ankle,3.6,2.3);zone('tibialis',m(knee),m(ankle),2.6,1.8);
+ }else{
+  const anterior=(a,b,r)=>zone('chest',a,b,r,r*.75);
+  zone('chest',mid(sh,pelvis,.12),mid(sh,pelvis,.38),5,6);
+  zone('upper_back',mid(sh,pelvis,.08),mid(sh,pelvis,.45),4.5,5.5);
+  zone('lats',mid(sh,pelvis,.36),mid(sh,pelvis,.75),5,4);
+  zone('lower_back',mid(sh,pelvis,.56),pelvis,4,3);
+  zone('glutes',pelvis,hip,7,5);zone('quads',hip,knee,5,4);
+  zone('hamstrings',m(hip),m(knee),5,4);zone('calves',knee,ankle,3.5,2.5);
+  zone('biceps',sh,elbow,3.6,2.6);zone('triceps',m(sh),m(elbow),3.6,2.6);
+  zone('forearms',elbow,wrist,2.8,2);
+  zone('front_shoulder',sh,elbow,6.2,4.5);zone('rear_shoulder',m(sh),m(elbow),6.2,4.5);
+  zone('obliques',mid(sh,pelvis,.48),mid(sh,pelvis,.82),3,3);
+  zone('adductors',hip,knee,2.8,2);zone('abductors',m(hip),m(knee),2.8,2);
+  zone('tibialis',knee,ankle,2.3,1.6);
+ }
 }
 function create(ex,opts){
  const model=normalize(ex),host=opts&&opts.host;if(!host)throw Error('ExerciseVisualizer.create requires host');
@@ -125,10 +172,10 @@ function create(ex,opts){
  (tweaks[model.family]||[]).forEach(a=>target[a[0]][a[1]]+=a[2]);
  function update(progress,effort,resting){
   if(status)return;const t=resting?0:smooth(Math.max(0,Math.min(1,progress||0)));
-  const points=base.map((p,i)=>[mix(p[0],target[i][0],t),mix(p[1],target[i][1],t)]);views.forEach(v=>draw(v,points));
+  const points=base.map((p,i)=>[mix(p[0],target[i][0],t),mix(p[1],target[i][1],t)]);views.forEach(v=>{draw(v,points);Object.entries(v.zones).forEach(([id,node])=>{const active=model.muscleRegions.includes(id);node.setAttribute('fill-opacity',active?'.72':'0');node.setAttribute('stroke-opacity',active?'.95':'0');});});
  }
  if(!status)update(0,0,false);
  return {model,update,destroy(){host.innerHTML='';}};
 }
-w.ExerciseVisualizer={version:'1.0.0',normalize,classify:normalize,create};
+w.ExerciseVisualizer={version:'1.1.0',normalize,classify:normalize,create,parseMuscleRegions};
 })(window);
