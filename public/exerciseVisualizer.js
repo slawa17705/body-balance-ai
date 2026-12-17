@@ -66,8 +66,8 @@ function makeSvg(label,front,color){
  const s=el('svg',{viewBox:'0 0 320 220',role:'img','aria-label':label});
  s.appendChild(el('line',{x1:14,y1:202,x2:306,y2:202,stroke:color,'stroke-opacity':'.35','stroke-dasharray':'5 5','stroke-width':2}));
  s.appendChild(el('ellipse',{cx:160,cy:202,rx:55,ry:4,fill:'#000','fill-opacity':'.35'}));
- const far=el('g',{fill:'none',stroke:color,'stroke-width':11,'stroke-linecap':'round','opacity':'.38'});
- const near=el('g',{fill:'none',stroke:color,'stroke-linecap':'round','stroke-linejoin':'round'});
+ const far=el('g',{fill:color,'fill-opacity':'.18',stroke:color,'stroke-width':1.2,'stroke-linejoin':'round','opacity':'.48'});
+ const near=el('g',{fill:color,'fill-opacity':'.42',stroke:color,'stroke-width':1.6,'stroke-linejoin':'round'});
  s.appendChild(far);s.appendChild(near);
  const f={},b={};
  ['torso','neck','upperArm','foreArm','thigh','shin'].forEach(k=>{f[k]=el('path',{});near.appendChild(f[k]);});
@@ -75,6 +75,14 @@ function makeSvg(label,front,color){
  const head=el('circle',{r:10,fill:color,'fill-opacity':'.22',stroke:color,'stroke-width':2});near.appendChild(head);
  const dots=Array.from({length:6},()=>{const d=el('circle',{r:3.3,fill:color,stroke:'#06152d','stroke-width':1.2});near.appendChild(d);return d;});
  return {s,front,f,b,head,dots};
+}
+function capsule(a,b,r1,r2){
+ const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;
+ const mx=(a[0]+b[0])*.5,my=(a[1]+b[1])*.5,rm=(r1+r2)*.55;
+ const f=(x,y)=>Number(x).toFixed(1)+','+Number(y).toFixed(1);
+ return 'M'+f(a[0]+nx*r1,a[1]+ny*r1)+' Q'+f(mx+nx*rm,my+ny*rm)+' '+f(b[0]+nx*r2,b[1]+ny*r2)+
+ ' A'+r2+','+r2+' 0 0 1 '+f(b[0]-nx*r2,b[1]-ny*r2)+' Q'+f(mx-nx*rm,my-ny*rm)+' '+f(a[0]-nx*r1,a[1]-ny*r1)+
+ ' A'+r1+','+r1+' 0 0 1 '+f(a[0]+nx*r1,a[1]+ny*r1)+' Z';
 }
 function draw(v,p){
  let q=p.map(x=>x.slice());
@@ -88,12 +96,16 @@ function draw(v,p){
   q[8]=[160-Math.max(15,Math.abs(ankle[0]-knee[0])*.6),ankle[1]];
  }
  const [h,n,sh,elbow,wrist,pelvis,hip,knee,ankle]=q,mirror=a=>[320-a[0],a[1]],line=(a,b)=>'M'+a[0]+','+a[1]+' L'+b[0]+','+b[1];
- v.f.torso.setAttribute('d',line(pelvis,sh));v.f.torso.setAttribute('stroke-width',v.front?20:16);
- v.f.neck.setAttribute('d',line(sh,n));v.f.neck.setAttribute('stroke-width',8);
- v.f.upperArm.setAttribute('d',line(sh,elbow));v.f.foreArm.setAttribute('d',line(elbow,wrist));
- v.f.thigh.setAttribute('d',line(pelvis,knee));v.f.shin.setAttribute('d',line(knee,ankle));
- v.b.upperArm.setAttribute('d',line(mirror(sh),mirror(elbow)));v.b.foreArm.setAttribute('d',line(mirror(elbow),mirror(wrist)));
- v.b.thigh.setAttribute('d',line(mirror(pelvis),mirror(knee)));v.b.shin.setAttribute('d',line(mirror(knee),mirror(ankle)));
+ v.f.torso.setAttribute('d',capsule(pelvis,sh,v.front?15:12,v.front?12:9));
+ v.f.neck.setAttribute('d',capsule(sh,n,5,4));
+ v.f.upperArm.setAttribute('d',capsule(sh,elbow,7,5));
+ v.f.foreArm.setAttribute('d',capsule(elbow,wrist,5,3.8));
+ v.f.thigh.setAttribute('d',capsule(pelvis,knee,v.front?10:9,6));
+ v.f.shin.setAttribute('d',capsule(knee,ankle,6,3.8));
+ v.b.upperArm.setAttribute('d',capsule(mirror(sh),mirror(elbow),7,5));
+ v.b.foreArm.setAttribute('d',capsule(mirror(elbow),mirror(wrist),5,3.8));
+ v.b.thigh.setAttribute('d',capsule(mirror(pelvis),mirror(knee),v.front?10:9,6));
+ v.b.shin.setAttribute('d',capsule(mirror(knee),mirror(ankle),6,3.8));
  v.head.setAttribute('cx',h[0]);v.head.setAttribute('cy',h[1]);
  [sh,elbow,wrist,hip,knee,ankle].forEach((a,i)=>{v.dots[i].setAttribute('cx',a[0]);v.dots[i].setAttribute('cy',a[1]);});
 }
