@@ -190,7 +190,7 @@ function validateDietAndEnergyJson(de, calculations) {
     const calorieText = String(de.diet.dailyCaloriesAndMacros);
     const calorieValues = [...calorieText.matchAll(/(\d{3,4})\s*(?:ккал|kcal)/gi)].map((match) => Number(match[1]));
     if (calculations?.targetKcal && calorieValues.length && calorieValues.some((val) => Math.abs(val - calculations.targetKcal) > 250)) {
-        return 'Калорийность расходится с серверным расчётом targetKcal.';
+        return 'Цифры калорийности расходятся с серверным расчётом targetKcal = ' + calculations.targetKcal + ' ккал.';
     }
     if (calculations?.targetKcal && calorieValues.length === 0) {
         return 'Не указана серверная цель калорийности targetKcal.';
@@ -255,10 +255,13 @@ async function runJsonStage({ askJsonAI, sysPrompt, baseUserPrompt, maxTokens, v
         const validationError = validateFn(parsed);
         if (validationError) {
             if (attempt < MAX_JSON_ATTEMPTS) {
-                retryInstruction = ( /безопасност|выпад/i.test(validationError)
-                    ? '\n\nПРЕДЫДУЩИЙ ПЛАН НЕ ПРОШЁЛ ПРОВЕРКУ БЕЗОПАСНОСТИ: '
-                    : '\n\nИСПРАВЬ ОШИБКУ СТРУКТУРЫ JSON: ') + validationError +
-                    '. Верни полный исправленный JSON.';
+                const calorieTarget = validationError.match(/targetKcal\s*=\s*(\d+)/i)?.[1];
+                retryInstruction = calorieTarget
+                    ? '\n\nКАЛОРИЙНОСТЬ: укажи РОВНО ' + calorieTarget + ' ккал в сутки. Удали противоречащие цифры и верни полный JSON.'
+                    : (/безопасност|выпад/i.test(validationError)
+                        ? '\n\nПРЕДЫДУЩИЙ ПЛАН НЕ ПРОШЁЛ ПРОВЕРКУ БЕЗОПАСНОСТИ: '
+                        : '\n\nИСПРАВЬ ОШИБКУ СТРУКТУРЫ JSON: ') + validationError +
+                        '. Верни полный исправленный JSON.';
                 continue;
             }
             throw new Error('Ошибка валидации программы: ' + validationError);
@@ -330,6 +333,9 @@ function formatValidatedProgram(tr, de, disclaimer, userData, calculations, tier
         tLines.push('• ' + w.period + ': ' + w.focus + ' | Нагрузка: ' + w.trainingLoad);
     });
     tLines.push('\n6) Кардио и активность:\n' + tr.cardioProtocol);
+    if (userData?.goal === 'endurance') {
+        tLines.push('Кардио и повседневная активность: постепенно увеличивайте объём умеренной ходьбы, ориентируясь на разговорный темп и восстановление.');
+    }
     if (tr.progressTracking) tLines.push('7) Контроль прогресса:\n' + tr.progressTracking);
     if (tr.linkToDietAndSleep) tLines.push('8) Связка с питанием и восстановлением:\n' + tr.linkToDietAndSleep);
 
