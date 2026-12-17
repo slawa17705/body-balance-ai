@@ -471,7 +471,6 @@
                 { host: svgHost, theme: isGold ? 'gold' : 'blue' }
             );
         }
-        renderCurrentExercise();
 
         const saved = loadJson(STATE_KEY);
         let exIdx = (saved && Number.isInteger(saved.exIdx) && exercises[saved.exIdx]) ? saved.exIdx : 0;
@@ -479,6 +478,7 @@
         let isRest = Boolean(saved && saved.isRest);
         let remaining = (saved && saved.remaining > 0) ? saved.remaining : exercises[exIdx].workSec;
         let paused = false, finished = false, lastSpokenSec = -1, animClock = 0, lastTick = performance.now();
+        renderCurrentExercise();
 
         function persistProgress() {
             if (finished) { localStorage.removeItem(STATE_KEY); return; }
