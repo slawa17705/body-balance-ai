@@ -80,7 +80,7 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
         if (m) propRaw = m[1].trim();
 
         let muscleRaw = '';
-        m = afterTitle.match(/группа\s*:\s*([^|]+)/i);
+        m = afterTitle.match(/(?:целевые\s+мышцы|targetMuscle|группа)\s*:\s*([^|]+)/i);
         if (m) muscleRaw = m[1].trim();
 
         const isHold = /сек|удержан/i.test(afterTitle.split('|')[0] || '');
@@ -91,7 +91,7 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
             num, title, sets, repsMin, repsMax,
             workSec: Math.min(300, workSec),
             restSec: Math.max(15, Math.min(180, restSec)),
-            propRaw, muscleRaw,
+            propRaw, muscleRaw, targetMuscle: muscleRaw,
         };
     }
 
@@ -111,7 +111,7 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
 
     // All exercise interpretation and rendering is owned by exerciseVisualizer.js.
     function buildPose(title, technique, propRaw, muscleRaw) {
-        return window.ExerciseVisualizer.normalize({ title, technique, propRaw, muscleRaw });
+        return window.ExerciseVisualizer.normalize({ title, technique, propRaw, muscleRaw, targetMuscle: muscleRaw });
     }
 
     // ==================== ЧАСТЬ 7: ПЛЕЕР ====================
@@ -344,6 +344,7 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
                 technique: g.technique,
                 propRaw: g.propRaw,
                 muscleRaw: g.muscleRaw,
+                targetMuscle: g.targetMuscle || g.muscleRaw,
                 workSec: g.workSec, restSec: g.restSec,
                 pose: g.pose,
             }));
