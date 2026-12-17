@@ -19,25 +19,26 @@
             display: flex; flex-direction: column; justify-content: space-between;
             width: 100%; height: 100%; padding: env(safe-area-inset-top, 12px) 16px env(safe-area-inset-bottom, 14px);
         }
-        .tv-top {
-            display: flex; align-items: center; justify-content: space-between; gap: 8px;
-            padding: 8px 12px; border-radius: 14px;
+                .tv-top {
+            display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px;
+            padding: 8px 10px; border-radius: 14px;
             background: rgba(0,0,0,.42); border: 1px solid rgba(255,255,255,.12);
         }
         .tv-badge {
-            padding: 5px 10px; border-radius: 8px; font-size: 13px; font-weight: 800;
+            padding: 5px 9px; border-radius: 8px; font-size: 12px; font-weight: 800;
             background: rgba(239,68,68,.25); border: 1px solid rgba(248,113,113,.55); color: #fecaca;
-            white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 46%;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
         }
         .tv-badge.rest {
             background: rgba(16,185,129,.22); border-color: rgba(52,211,153,.55); color: #a7f3d0;
         }
-        .tv-top-actions { display: flex; align-items: center; gap: 6px; }
+        .tv-top-actions { display: flex; align-items: center; gap: 5px; margin-left: auto; }
         .tv-btn {
             border: 1px solid rgba(255,255,255,.26); background: rgba(255,255,255,.11);
-            color: #fff; border-radius: 10px; padding: 8px 11px;
-            font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap;
+            color: #fff; border-radius: 9px; padding: 7px 9px;
+            font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
         }
+
         .tv-btn:active { transform: scale(.97); }
         .tv-stage {
             position: relative; flex: 1; display: flex; align-items: center; justify-content: center;
