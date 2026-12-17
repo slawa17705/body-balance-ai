@@ -730,11 +730,15 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
         const wrap = document.createElement('div');
         wrap.className = 'bt-player-wrap';
 
-        const listHtml = items.map((it, i) =>
-            '<div class="bt-q-item" style="cursor:default">' +
-            '<span>' + (i + 1) + '. ' + it.title + '</span>' +
-            '<span class="bt-q-sub">' + it.meta + '</span></div>'
-        ).join('');
+                const listHtml = items.map((it, i) => {
+            const mSub = it.workSec >= 60
+                ? (it.sets + ' × ' + Math.round(it.workSec / 60) + ' мин · отдых ' + it.restSec + 'с')
+                : (it.meta || (it.sets + ' × ' + it.workSec + 'с'));
+            return '<div class="bt-q-item" style="cursor:default">' +
+                '<span>' + (i + 1) + '. ' + it.title + '</span>' +
+                '<span class="bt-q-sub">' + mSub + '</span></div>';
+        }).join('');
+
 
         wrap.innerHTML =
             '<div class="bt-player-header">' +
