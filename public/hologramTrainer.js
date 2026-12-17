@@ -159,33 +159,36 @@
             '}';
         document.head.appendChild(st);
     }
-// ==================== ЧАСТЬ 2 из 5: БАЗА БИОМЕХАНИЧЕСКИХ ПОЗ И ПАРСЕР УПРАЖНЕНИЙ ====================
 
 
-    function detectPoseKey(titleText) {
-        const clean = String(titleText || '')
-            .split(/[—–\-:|]/)[0]
-            .replace(/\([^)]*\)/g, '')
-            .trim()
-            .toLowerCase();
-
-        if (/отжиман/i.test(clean)) return 'pushup';
-        if (/планк/i.test(clean)) return 'plank';
-        if (/присед|выпад|зашагиван|ягодиц/i.test(clean)) return 'squat';
-        if (/бицепс|сгибан.*рук|молотк/i.test(clean)) return 'bicep';
-        if (/тяг|наклон|румынск|станов|спин|лопат/i.test(clean)) return 'row';
-        if (/жим|махи|разведен|плеч|дельт|подъ[её]м.*рук/i.test(clean)) return 'press';
-        if (/пресс|скручиван|велосипед|подъ[её]м.*ног|мостик/i.test(clean)) return 'crunch';
-        return 'squat';
-    }
-
-// ==================== ЧАСТЬ 3 из 5: КООРДИНАТЫ ПОЗ И НЕОНОВЫЙ SVG-РЕНДЕРЕР М / Ж ====================
+// ==================== ЧАСТЬ 2 из 4: КООРДИНАТЫ ПОЗ И НЕОНОВЫЙ SVG-РЕНДЕРЕР М / Ж ====================
     const RAW_POSES = {
         pushup: {
             label: 'Грудные мышцы и трицепс', muscle: 'chest', prop: 'floor',
             a: '226,120 212,130 198,136 198,164 198,190 120,162 80,176 42,190',
             b: '234,158 218,166 202,172 174,174 198,190 120,180 80,185 42,190'
         },
+                wall_pushup: {
+            label: 'Грудные и трицепс (от стены)', muscle: 'chest', prop: 'wall',
+            a: '188,42 182,56 178,66 206,74 234,78 164,126 156,160 148,192',
+            b: '208,48 200,62 194,72 216,88 234,78 172,128 160,160 148,192'
+        },
+        half_squat: {
+            label: 'Квадрицепс и ягодицы (ЛФК)', muscle: 'legs', prop: 'floor',
+            a: '158,34 156,50 154,60 174,84 192,102 152,114 156,154 154,192',
+            b: '162,54 158,70 155,80 182,94 206,102 142,132 166,152 154,192'
+        },
+        bend_forward: {
+            label: 'Поясница и задняя цепь (наклон)', muscle: 'back', prop: 'floor',
+            a: '158,34 156,50 155,60 152,92 150,122 154,114 155,154 155,192',
+            b: '214,108 198,110 186,112 186,144 186,174 146,114 152,154 155,192'
+        },
+        side_bend: {
+            label: 'Косые мышцы корпуса (в стороны)', muscle: 'core', prop: 'floor',
+            a: '136,42 142,56 146,66 130,96 122,124 154,114 155,154 155,192',
+            b: '180,42 174,56 170,66 186,96 194,124 154,114 155,154 155,192'
+        },
+
         plank: {
             label: 'Мышцы кора, пресс и спина', muscle: 'core', prop: 'floor',
             a: '228,128 214,136 198,142 198,168 198,190 120,164 80,177 42,190',
@@ -288,7 +291,12 @@
                 '<line x1="' + (p.wr.x - 24).toFixed(1) + '" y1="' + p.wr.y.toFixed(1) + '" x2="' + (p.wr.x + 24).toFixed(1) + '" y2="' + p.wr.y.toFixed(1) + '" stroke="#e2e8f0" stroke-width="3" stroke-linecap="round"/>' +
                 '<circle cx="' + p.wr.x.toFixed(1) + '" cy="' + p.wr.y.toFixed(1) + '" r="13" fill="rgba(15,23,42,0.9)" stroke="' + neon + '" stroke-width="2.2"/>' +
                 '<circle cx="' + p.wr.x.toFixed(1) + '" cy="' + p.wr.y.toFixed(1) + '" r="5" fill="' + neon + '"/>';
+        }  else if (cfg.prop === 'wall') {
+            propSvg =
+                '<line x1="238" y1="24" x2="238" y2="194" stroke="' + neon + '" stroke-width="4" stroke-linecap="round"/>' +
+                '<line x1="238" y1="24" x2="238" y2="194" stroke="' + neonSoft + '" stroke-width="12"/>';
         }
+
 
         const ponytail = isGold
             ? '<path d="M' + (p.head.x - 8).toFixed(1) + ',' + (p.head.y - 4).toFixed(1) + ' Q' + (p.head.x - 20).toFixed(1) + ',' + (p.head.y + 4).toFixed(1) + ' ' + (p.head.x - 16).toFixed(1) + ',' + (p.head.y + 18).toFixed(1) + '" fill="none" stroke="' + neon + '" stroke-width="4" stroke-linecap="round"/>'
@@ -324,7 +332,7 @@
             '</svg>'
         );
     }
-// ==================== ЧАСТЬ 4 из 5: ЖИВОЙ ПЛЕЕР ТРЕНИРОВКИ (ТАЙМЕР, ПАУЗА И АВТОСМЕНА) ====================
+// ==================== ЧАСТЬ 3 из 4: ЖИВОЙ ПЛЕЕР ТРЕНИРОВКИ (ТАЙМЕР, ПАУЗА И АВТОСМЕНА) ====================
     function formatSec(sec) {
         const s = Math.max(0, Math.ceil(sec));
         const m = Math.floor(s / 60);
@@ -494,13 +502,17 @@
         return wrap;
     }
 
-// ==================== ЧАСТЬ 5 из 5: АВТО-ПЕРЕХВАТ ПЛАНА ИИ И ИНИЦИАЛИЗАЦИЯ ====================
+// ==================== ЧАСТЬ 4 из 4: АВТО-ПЕРЕХВАТ ПЛАНА ИИ И ИНИЦИАЛИЗАЦИЯ ====================
     function detectPoseKey(titleText) {
         const clean = String(titleText || '')
             .split(/[—–\-:|]/)[0]
             .replace(/\([^)]*\)/g, '')
             .trim()
             .toLowerCase();
+        if (/отжиман.*стен|от стен/i.test(clean)) return 'wall_pushup';
+        if (/наклон.*сторон|в сторон|боков.*наклон/i.test(clean)) return 'side_bend';
+        if (/наклон/i.test(clean)) return 'bend_forward';
+        if (/полуприсед/i.test(clean)) return 'half_squat';
 
         if (/отжиман/i.test(clean)) return 'pushup';
         if (/планк/i.test(clean)) return 'plank';
