@@ -1294,7 +1294,7 @@ try {
     } catch (error) {
         console.error('Ошибка /api/full-program:', error.response?.data || error.message);
         const isCacheFailure = error.code === 'CACHE_READ_FAILED' || error.cacheOperation === 'write';
-        const status = isCacheFailure ? 503 : (/некоррект|необходимо указать|медицинск|противопоказан/i.test(error.message || '') ? 422 : 500);
+        const status = isCacheFailure ? 503 : (/некоррект|необходимо указать|медицинск|противопоказан|возраст|от 16 лет/i.test(error.message || '') ? 422 : 500);
         return res.status(status).json({
             success: false,
             error: isCacheFailure
