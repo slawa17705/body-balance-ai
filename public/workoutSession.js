@@ -81,6 +81,104 @@
         return el;
     }
 
+    const KEY_POSES = {
+        standing: {
+            a: '158,34 156,50 155,60 154,94 154,126 155,114 156,154 155,194',
+            b: '158,36 156,52 155,62 154,96 154,128 155,114 156,154 155,194'
+        },
+        wall_pushup: {
+            a: '176,38 171,52 168,62 201,68 234,74 156,120 150,157 144,194',
+            b: '198,44 191,58 186,68 172,88 234,74 166,124 155,159 144,194'
+        },
+        pushup: {
+            a: '228,116 214,126 200,132 200,163 200,194 120,162 80,178 42,194',
+            b: '236,162 220,170 204,176 174,178 200,194 120,184 80,189 42,194'
+        },
+        squat: {
+            a: '158,34 156,50 154,60 184,66 212,70 152,114 156,154 154,194',
+            b: '174,78 166,92 160,102 192,104 220,104 124,148 176,152 154,194'
+        },
+        chair_squat: {
+            a: '158,34 156,50 154,60 184,66 212,70 152,114 156,154 154,194',
+            b: '168,58 162,74 157,84 188,88 216,90 132,134 170,154 154,194'
+        },
+        lunge: {
+            a: '158,34 156,50 154,60 152,94 150,124 154,114 155,154 154,194',
+            b: '166,56 164,72 162,82 160,114 158,142 156,136 192,152 190,194',
+            knR_b: '124,172', anR_b: '94,194'
+        },
+        glute_bridge: {
+            a: '82,182 96,182 110,182 134,186 162,188 164,184 198,148 228,194',
+            b: '82,182 96,180 110,178 134,186 162,188 160,148 198,148 228,194'
+        },
+        plank_forearm: {
+            a: '228,144 214,150 198,154 196,188 226,188 120,170 80,182 42,194',
+            b: '228,142 214,148 198,152 196,188 226,188 120,168 80,181 42,194'
+        },
+        plank_high: {
+            a: '228,116 214,126 200,132 200,163 200,194 120,162 80,178 42,194',
+            b: '228,114 214,124 200,130 200,163 200,194 120,160 80,177 42,194'
+        },
+        chair_dips: {
+            a: '174,78 172,94 170,104 146,126 124,148 172,152 212,154 214,194',
+            b: '174,104 172,120 170,130 138,136 124,148 172,174 212,156 214,194'
+        },
+        bird_dog: {
+            a: '216,126 204,132 192,136 192,165 192,194 132,136 132,165 132,194',
+            b: '216,126 204,132 192,136 226,136 260,136 132,136 132,165 132,194',
+            knR_b: '94,136', anR_b: '56,136'
+        },
+        crunch: {
+            a: '82,176 96,178 108,180 102,160 88,156 154,184 198,148 234,194',
+            b: '116,136 124,148 132,156 152,146 168,138 154,184 198,148 234,194'
+        }
+    };
+    Object.assign(KEY_POSES, {
+        calf_raise: {
+            a: '158,34 156,50 155,60 154,94 154,126 155,114 156,154 155,194',
+            b: '158,24 156,40 155,50 154,84 154,116 155,104 156,144 155,184'
+        },
+        curl: {
+            a: '158,34 156,50 155,60 158,94 162,126 154,114 155,154 155,194',
+            b: '158,34 156,50 155,60 160,94 178,66 154,114 155,154 155,194'
+        },
+        extension: {
+            a: '158,34 156,50 155,60 162,28 144,48 154,114 155,154 155,194',
+            b: '158,34 156,50 155,60 162,28 164,4 154,114 155,154 155,194'
+        },
+        press: {
+            a: '158,34 156,50 155,60 176,68 172,44 154,114 155,154 155,194',
+            b: '158,34 156,50 155,60 164,34 162,10 154,114 155,154 155,194'
+        },
+        raise: {
+            a: '158,34 156,50 155,60 156,94 158,126 154,114 155,154 155,194',
+            b: '158,34 156,50 155,60 186,60 216,60 154,114 155,154 155,194'
+        },
+        row: {
+            a: '204,76 192,86 182,94 184,126 186,156 138,116 146,154 146,194',
+            b: '204,76 192,86 182,94 152,96 164,120 138,116 146,154 146,194'
+        },
+        good_morning: {
+            a: '158,34 156,50 155,60 152,92 150,122 154,114 155,154 155,194',
+            b: '214,108 198,110 186,112 186,144 186,174 146,114 152,154 155,194'
+        },
+        pullup: {
+            a: '158,52 156,68 155,78 164,46 166,18 154,132 155,168 155,196',
+            b: '158,24 156,40 155,50 136,52 166,18 154,104 155,140 155,172'
+        },
+        rest: {
+            a: '158,34 156,50 155,60 152,92 150,122 154,114 155,154 155,194',
+            b: '158,36 156,52 155,62 152,94 150,124 154,114 155,154 155,194'
+        }
+    });
+    KEY_POSES.plank_knee = KEY_POSES.plank_forearm;
+    KEY_POSES.side_plank = KEY_POSES.plank_forearm;
+    KEY_POSES.fly = KEY_POSES.raise;
+    KEY_POSES.shrug = KEY_POSES.standing;
+    KEY_POSES.hyperextension = KEY_POSES.glute_bridge;
+    KEY_POSES.pullover = KEY_POSES.extension;
+    KEY_POSES.vacuum = KEY_POSES.standing;
+
     function limbPath(p1, p2, r1, r2, bulge) {
         const dx = p2.x - p1.x, dy = p2.y - p1.y;
         const len = Math.hypot(dx, dy) || 1;
@@ -148,8 +246,8 @@
             dumbbell: svgEl('g', { display: 'none' }),
             barbell: svgEl('g', { display: 'none' })
         };
-        props.wall.appendChild(svgEl('line', { x1: '290', y1: '20', x2: '290', y2: '196', stroke: '#38bdf8', 'stroke-width': '12', 'stroke-opacity': '0.25' }));
-        props.wall.appendChild(svgEl('line', { x1: '290', y1: '20', x2: '290', y2: '196', stroke: '#38bdf8', 'stroke-width': '3.5', 'stroke-linecap': 'round' }));
+        props.wall.appendChild(svgEl('line', { x1: '238', y1: '20', x2: '238', y2: '196', stroke: '#38bdf8', 'stroke-width': '12', 'stroke-opacity': '0.25' }));
+        props.wall.appendChild(svgEl('line', { x1: '238', y1: '20', x2: '238', y2: '196', stroke: '#38bdf8', 'stroke-width': '3.5', 'stroke-linecap': 'round' }));
         props.chair.appendChild(svgEl('rect', { x: '214', y: '170', width: '54', height: '7', rx: '2', fill: 'rgba(15,23,42,0.9)', stroke: '#38bdf8', 'stroke-width': '1.6' }));
         props.chair.appendChild(svgEl('line', { x1: '220', y1: '177', x2: '220', y2: '196', stroke: '#38bdf8', 'stroke-width': '2' }));
         props.chair.appendChild(svgEl('line', { x1: '262', y1: '177', x2: '262', y2: '196', stroke: '#38bdf8', 'stroke-width': '2' }));
@@ -190,9 +288,32 @@
         svg.appendChild(body);
         return { svg, body, parts, props, glowSlots, shadow, floor, stop1, stop2 };
     }
+    function parsePts(str) {
+        const keys = ['head', 'neck', 'sh', 'el', 'wr', 'hip', 'kn', 'an'];
+        const out = {};
+        str.split(' ').forEach((pair, i) => {
+            const p = pair.split(',');
+            out[keys[i]] = { x: Number(p[0]), y: Number(p[1]) };
+        });
+        return out;
+    }
+
+    function lerpP(p1, p2, f) {
+        return { x: p1.x + (p2.x - p1.x) * f, y: p1.y + (p2.y - p1.y) * f };
+    }
+
     function updateTvRig(refs, pose, factor, sex, isGold, effort) {
-        if (typeof window.btSolveFK !== 'function') return;
-        const J = window.btSolveFK(pose, factor, sex);
+        const tplId = (pose && pose.templateId && KEY_POSES[pose.templateId]) ? pose.templateId : 'standing';
+        const raw = KEY_POSES[tplId];
+        const a = parsePts(raw.a), b = parsePts(raw.b);
+        const J = {};
+        Object.keys(a).forEach(k => { J[k] = lerpP(a[k], b[k], factor); });
+
+        const knR_b = raw.knR_b ? parsePts('0,0 0,0 0,0 0,0 0,0 0,0 ' + raw.knR_b + ' 0,0').kn : b.kn;
+        const anR_b = raw.anR_b ? parsePts('0,0 0,0 0,0 0,0 0,0 0,0 0,0 ' + raw.anR_b).an : b.an;
+        const knR = lerpP(a.kn, knR_b, factor);
+        const anR = lerpP(a.an, anR_b, factor);
+
         const neon = isGold ? '#fbbf24' : '#38bdf8';
         const fill = isGold ? 'rgba(245,158,11,0.32)' : 'rgba(14,165,233,0.32)';
         const deep = isGold ? 'rgba(45,16,3,0.92)' : 'rgba(4,16,36,0.92)';
@@ -203,44 +324,40 @@
         refs.stop2.setAttribute('stop-color', deep);
         refs.floor.setAttribute('stroke', neon);
 
-        const elL = J.elbowL || J.shoulderL, wrL = J.wristL || J.elbowL;
-        const elR = J.elbowR || J.shoulderR, wrR = J.wristR || J.elbowR;
-
         for (const k in refs.props) refs.props[k].setAttribute('display', 'none');
         if (pose.prop && refs.props[pose.prop]) {
             refs.props[pose.prop].setAttribute('display', 'inline');
             if (pose.prop === 'dumbbell' || pose.prop === 'barbell') {
-                refs.props[pose.prop].setAttribute('transform', 'translate(' + wrR.x.toFixed(1) + ',' + wrR.y.toFixed(1) + ')');
+                refs.props[pose.prop].setAttribute('transform', 'translate(' + J.wr.x.toFixed(1) + ',' + J.wr.y.toFixed(1) + ')');
             }
         }
 
-        const xs = [J.ankleL.x, J.ankleR.x, J.pelvis.x, J.sh.x, J.head.x];
-        const minX = Math.min.apply(null, xs) - 10, maxX = Math.max.apply(null, xs) + 10;
+        const minX = Math.min(J.an.x, anR.x, J.hip.x, J.sh.x, J.head.x) - 12;
+        const maxX = Math.max(J.an.x, anR.x, J.hip.x, J.sh.x, J.head.x) + 16;
         refs.shadow.setAttribute('cx', ((minX + maxX) / 2).toFixed(1));
-        refs.shadow.setAttribute('rx', Math.max(30, (maxX - minX) / 2).toFixed(1));
+        refs.shadow.setAttribute('rx', Math.max(28, (maxX - minX) / 2).toFixed(1));
 
         const off = { x: -4, y: -2 };
         const shR = { x: J.sh.x + off.x, y: J.sh.y + off.y };
-        const elRs = { x: elR.x + off.x, y: elR.y + off.y };
-        const wrRs = { x: wrR.x + off.x, y: wrR.y + off.y };
-        const pelR = { x: J.pelvis.x + off.x, y: J.pelvis.y + off.y };
-        const knRs = { x: J.kneeR.x + off.x, y: J.kneeR.y + off.y };
-        const anRs = { x: J.ankleR.x + off.x, y: J.ankleR.y + off.y };
-        const ftRs = { x: J.footR.x + off.x, y: J.footR.y + off.y };
+        const elRs = { x: J.el.x + off.x, y: J.el.y + off.y };
+        const wrRs = { x: J.wr.x + off.x, y: J.wr.y + off.y };
+        const hipR = { x: J.hip.x + off.x, y: J.hip.y + off.y };
+        const knRs = { x: knR.x + off.x, y: knR.y + off.y };
+        const anRs = { x: anR.x + off.x, y: anR.y + off.y };
 
-        refs.parts.thighR.setAttribute('d', limbPath(pelR, knRs, f ? 11 : 10.5, f ? 6.2 : 5.8, 2.2));
+        refs.parts.thighR.setAttribute('d', limbPath(hipR, knRs, f ? 11 : 10.5, f ? 6.2 : 5.8, 2.2));
         refs.parts.shinR.setAttribute('d', limbPath(knRs, anRs, f ? 6.0 : 5.6, 3.6, -2.0));
-        refs.parts.footR.setAttribute('d', footShape(anRs, ftRs));
+        refs.parts.footR.setAttribute('d', footShape(anRs, { x: anRs.x + 14, y: anRs.y }));
         refs.parts.upperArmR.setAttribute('d', limbPath(shR, elRs, f ? 5.6 : 7.2, f ? 4.0 : 4.8, 1.4));
         refs.parts.foreArmR.setAttribute('d', limbPath(elRs, wrRs, f ? 3.8 : 4.6, 2.8, 1.0));
 
         refs.parts.neck.setAttribute('d', limbPath(J.sh, J.neck, 5.2, 4.0, 0));
-        refs.parts.torso.setAttribute('d', limbPath(J.sh, J.pelvis, f ? 9.5 : 14.0, f ? 13.0 : 10.5, f ? -2.2 : 2.0));
-        refs.parts.thighL.setAttribute('d', limbPath(J.pelvis, J.kneeL, f ? 11.2 : 10.8, f ? 6.2 : 5.8, 2.4));
-        refs.parts.shinL.setAttribute('d', limbPath(J.kneeL, J.ankleL, f ? 6.0 : 5.8, 3.6, -2.0));
-        refs.parts.footL.setAttribute('d', footShape(J.ankleL, J.footL));
-        refs.parts.upperArmL.setAttribute('d', limbPath(J.sh, elL, f ? 5.8 : 7.4, f ? 4.0 : 4.8, 1.5));
-        refs.parts.foreArmL.setAttribute('d', limbPath(elL, wrL, f ? 3.8 : 4.6, 2.8, 1.0));
+        refs.parts.torso.setAttribute('d', limbPath(J.sh, J.hip, f ? 9.5 : 14.0, f ? 13.0 : 10.5, f ? -2.2 : 2.0));
+        refs.parts.thighL.setAttribute('d', limbPath(J.hip, J.kn, f ? 11.2 : 10.8, f ? 6.2 : 5.8, 2.4));
+        refs.parts.shinL.setAttribute('d', limbPath(J.kn, J.an, f ? 6.0 : 5.8, 3.6, -2.0));
+        refs.parts.footL.setAttribute('d', footShape(J.an, { x: J.an.x + 14, y: J.an.y }));
+        refs.parts.upperArmL.setAttribute('d', limbPath(J.sh, J.el, f ? 5.8 : 7.4, f ? 4.0 : 4.8, 1.5));
+        refs.parts.foreArmL.setAttribute('d', limbPath(J.el, J.wr, f ? 3.8 : 4.6, 2.8, 1.0));
 
         refs.parts.head.setAttribute('cx', J.head.x.toFixed(1));
         refs.parts.head.setAttribute('cy', J.head.y.toFixed(1));
@@ -250,19 +367,18 @@
         } else {
             refs.parts.ponytail.setAttribute('d', '');
         }
-
         const segs = {
-            chest: [segCapsule(J.sh, J.pelvis, 8, 5)],
-            back: [segCapsule(J.sh, J.pelvis, 8, -6)],
-            core: [segCapsule(J.sh, J.pelvis, 7, 2)],
-            shoulders: [segCapsule(J.sh, elL, 6, 0)],
-            front_delts: [segCapsule(J.sh, elL, 5, 3)],
-            triceps: [segCapsule(J.sh, elL, 5.2, -3.5)],
-            biceps: [segCapsule(J.sh, elL, 5.2, 3.5)],
-            glutes: [segCapsule(J.pelvis, J.kneeL, 8.5, -5)],
-            quads: [segCapsule(J.pelvis, J.kneeL, 7.5, 4)],
-            hamstrings: [segCapsule(J.pelvis, J.kneeL, 7.5, -4)],
-            calves: [segCapsule(J.kneeL, J.ankleL, 5, -3)]
+            chest: [segCapsule(J.sh, J.hip, 8, 5)],
+            back: [segCapsule(J.sh, J.hip, 8, -6)],
+            core: [segCapsule(J.sh, J.hip, 7, 2)],
+            shoulders: [segCapsule(J.sh, J.el, 6, 0)],
+            front_delts: [segCapsule(J.sh, J.el, 5, 3)],
+            triceps: [segCapsule(J.sh, J.el, 5.2, -3.5)],
+            biceps: [segCapsule(J.sh, J.el, 5.2, 3.5)],
+            glutes: [segCapsule(J.hip, J.kn, 8.5, -5)],
+            quads: [segCapsule(J.hip, J.kn, 7.5, 4)],
+            hamstrings: [segCapsule(J.hip, J.kn, 7.5, -4)],
+            calves: [segCapsule(J.kn, J.an, 5, -3)]
         };
 
         const op = (0.45 + effort * 0.5).toFixed(2);
@@ -326,7 +442,7 @@
 
         const restPose = typeof window.btBuildPose === 'function'
             ? window.btBuildPose('Отдых', 'лягте на спину, руки вдоль тела, ровное дыхание', 'Коврик', 'Диафрагма')
-            : { a: {}, b: {}, pelvis: { x: 160, y: 168 }, lying: true, prop: 'mat', muscles: ['core'] };
+            : { templateId: 'rest', prop: 'mat', muscles: ['core'] };
 
         exercises.forEach(ex => {
             if (!ex.pose && typeof window.btBuildPose === 'function') {
@@ -466,7 +582,7 @@
                 animClock += dt;
                 remaining -= dt;
                 const ceilSec = Math.ceil(remaining);
-                if (ceilSec <= 3 && ceilSec >= 1 && ceilSec !== lastSpokenSec) {
+                                if (ceilSec <= 3 && ceilSec >= 1 && ceilSec !== lastSpokenSec) {
                     lastSpokenSec = ceilSec;
                     playBeep(ceilSec === 1 ? 880 : 620);
                     VoiceCoach.speak(String(ceilSec));
@@ -494,3 +610,4 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initWorkoutSession);
     else initWorkoutSession();
 })();
+
