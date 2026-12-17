@@ -128,7 +128,7 @@ function draw(v,p){
  v.b.shin.setAttribute('d',capsule(mirror(knee),mirror(ankle),6,3.8));
  v.head.setAttribute('cx',h[0]);v.head.setAttribute('cy',h[1]);
  [sh,elbow,wrist,hip,knee,ankle].forEach((a,i)=>{v.dots[i].setAttribute('cx',a[0]);v.dots[i].setAttribute('cy',a[1]);});
- const m=a=>[320-a[0],a[1]], zone=(id,a,b,r1,r2)=>v.zones[id].setAttribute('d',capsule(a,b,r1,r2));
+ const m=a=>[320-a[0],a[1]], zone=(id,a,b,r1,r2)=>v.zones[id].setAttribute('d',capsule(a,b,r1,r2)+(v.front?' '+capsule(m(a),m(b),r1,r2):''));
  const mid=(a,b,t)=>[mix(a[0],b[0],t),mix(a[1],b[1],t)];
  const torsoTop=mid(pelvis,sh,.22),torsoMid=mid(pelvis,sh,.58);
  if(v.front){
