@@ -251,87 +251,130 @@
         return { x: p1.x + (p2.x - p1.x) * f, y: p1.y + (p2.y - p1.y) * f };
     }
 
+    function limbPoly(p1, p2, r1, r2, bulge) {
+        const dx = p2.x - p1.x;
+        const dy = p2.y - p1.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = -dy / len;
+        const ny = dx / len;
+        const mx = (p1.x + p2.x) * 0.5 + nx * (bulge || 0);
+        const my = (p1.y + p2.y) * 0.5 + ny * (bulge || 0);
+        const rm = (r1 + r2) * 0.56;
+
+        const a1x = (p1.x + nx * r1).toFixed(1), a1y = (p1.y + ny * r1).toFixed(1);
+        const a2x = (mx + nx * rm).toFixed(1), a2y = (my + ny * rm).toFixed(1);
+        const a3x = (p2.x + nx * r2).toFixed(1), a3y = (p2.y + ny * r2).toFixed(1);
+
+        const b3x = (p2.x - nx * r2).toFixed(1), b3y = (p2.y - ny * r2).toFixed(1);
+        const b2x = (mx - nx * rm).toFixed(1), b2y = (my - ny * rm).toFixed(1);
+        const b1x = (p1.x - nx * r1).toFixed(1), b1y = (p1.y - ny * r1).toFixed(1);
+
+        return (
+            'M' + a1x + ',' + a1y +
+            ' Q' + a2x + ',' + a2y + ' ' + a3x + ',' + a3y +
+            ' A' + r2 + ',' + r2 + ' 0 1,1 ' + b3x + ',' + b3y +
+            ' Q' + b2x + ',' + b2y + ' ' + b1x + ',' + b1y +
+            ' A' + r1 + ',' + r1 + ' 0 1,1 ' + a1x + ',' + a1y + ' Z'
+        );
+    }
+
     function renderNeonAthleteSvg(poseKey, factor, isGold) {
         const cfg = PARSED_POSES[poseKey] || PARSED_POSES.squat;
         const p = {};
         Object.keys(cfg.a).forEach((k) => { p[k] = lerpPt(cfg.a[k], cfg.b[k], factor); });
 
         const neon = isGold ? '#fbbf24' : '#38bdf8';
-        const neonSoft = isGold ? 'rgba(251,191,36,0.22)' : 'rgba(56,189,248,0.22)';
-        const torsoW = isGold ? 13 : 18;
-        const hipW = isGold ? 16 : 14;
-        const armW = isGold ? 8 : 11;
-        const legW = isGold ? 11 : 13;
-        const pulseOp = (0.35 + factor * 0.55).toFixed(2);
+        const fillCore = isGold ? 'rgba(245, 158, 11, 0.28)' : 'rgba(14, 165, 233, 0.28)';
+        const fillDeep = isGold ? 'rgba(69, 26, 3, 0.85)' : 'rgba(7, 25, 48, 0.85)';
+        const pulseOp = (0.38 + factor * 0.55).toFixed(2);
+
+        // Анатомические пропорции фигур М и Ж (плечи, таз, бедро, голень, плечо, предплечье)
+        const shR = isGold ? 9.5 : 14.5;
+        const hipR = isGold ? 13.5 : 10.5;
+        const thighR = isGold ? 9.5 : 10.5;
+        const kneeR = isGold ? 5.2 : 5.8;
+        const ankleR = isGold ? 3.5 : 4.0;
+        const armR = isGold ? 5.2 : 7.2;
+        const elbowR = isGold ? 3.8 : 4.6;
+        const wristR = isGold ? 2.8 : 3.4;
+
+        const torsoPath = limbPoly(p.sh, p.hip, shR, hipR, isGold ? -2.2 : 2.0);
+        const thighPath = limbPoly(p.hip, p.kn, thighR, kneeR, 2.2);
+        const calfPath = limbPoly(p.kn, p.an, kneeR + 0.8, ankleR, -2.0);
+        const upperArmPath = limbPoly(p.sh, p.el, armR, elbowR, 1.4);
+        const foreArmPath = limbPoly(p.el, p.wr, elbowR, wristR, 1.0);
+        const neckPath = limbPoly(p.neck, p.sh, 4.2, 5.5, 0);
+
+        const footPath =
+            'M' + (p.an.x - 3).toFixed(1) + ',' + (p.an.y - 2).toFixed(1) +
+            ' L' + (p.an.x + 15).toFixed(1) + ',' + (p.an.y + 1).toFixed(1) +
+            ' Q' + (p.an.x + 18).toFixed(1) + ',' + (p.an.y + 4).toFixed(1) + ' ' + (p.an.x + 13).toFixed(1) + ',' + (p.an.y + 5).toFixed(1) +
+            ' L' + (p.an.x - 4).toFixed(1) + ',' + (p.an.y + 5).toFixed(1) + ' Z';
 
         let muscleGlow = '';
         const glowTarget = {
-            chest: { x: (p.sh.x + p.hip.x) * 0.52, y: (p.sh.y + p.hip.y) * 0.45, r: 22 },
-            biceps: { x: (p.sh.x + p.el.x) * 0.5, y: (p.sh.y + p.el.y) * 0.5, r: 16 },
-            back: { x: (p.sh.x + p.hip.x) * 0.48, y: (p.sh.y + p.hip.y) * 0.48, r: 22 },
-            shoulders: { x: p.sh.x, y: p.sh.y, r: 17 },
-            legs: { x: (p.hip.x + p.kn.x) * 0.5, y: (p.hip.y + p.kn.y) * 0.5, r: 22 },
-            core: { x: (p.sh.x + p.hip.x) * 0.5, y: (p.sh.y + p.hip.y) * 0.65, r: 20 }
+            chest: { x: (p.sh.x + p.hip.x) * 0.54, y: (p.sh.y + p.hip.y) * 0.42, rx: 16, ry: 12 },
+            biceps: { x: (p.sh.x + p.el.x) * 0.5, y: (p.sh.y + p.el.y) * 0.5, rx: 10, ry: 13 },
+            back: { x: (p.sh.x + p.hip.x) * 0.46, y: (p.sh.y + p.hip.y) * 0.46, rx: 17, ry: 13 },
+            shoulders: { x: p.sh.x, y: p.sh.y, rx: 13, ry: 13 },
+            legs: { x: (p.hip.x + p.kn.x) * 0.5, y: (p.hip.y + p.kn.y) * 0.5, rx: 13, ry: 18 },
+            core: { x: (p.sh.x + p.hip.x) * 0.5, y: (p.sh.y + p.hip.y) * 0.65, rx: 14, ry: 15 }
         }[cfg.muscle];
 
         if (glowTarget) {
             muscleGlow =
-                '<circle cx="' + glowTarget.x.toFixed(1) + '" cy="' + glowTarget.y.toFixed(1) + '" r="' + glowTarget.r + '" fill="rgba(255,30,56,' + pulseOp + ')" filter="url(#bt-glow)"/>' +
-                '<circle cx="' + glowTarget.x.toFixed(1) + '" cy="' + glowTarget.y.toFixed(1) + '" r="' + (glowTarget.r * 0.45).toFixed(1) + '" fill="rgba(255,110,120,0.85)"/>';
+                '<ellipse cx="' + glowTarget.x.toFixed(1) + '" cy="' + glowTarget.y.toFixed(1) + '" rx="' + glowTarget.rx + '" ry="' + glowTarget.ry + '" fill="rgba(255,30,56,' + pulseOp + ')" filter="url(#bt-glow)"/>' +
+                '<ellipse cx="' + glowTarget.x.toFixed(1) + '" cy="' + glowTarget.y.toFixed(1) + '" rx="' + (glowTarget.rx * 0.5).toFixed(1) + '" ry="' + (glowTarget.ry * 0.5).toFixed(1) + '" fill="rgba(255,120,130,0.85)"/>';
         }
 
         let propSvg = '';
         if (cfg.prop === 'dumbbell') {
             propSvg =
-                '<rect x="' + (p.wr.x - 11).toFixed(1) + '" y="' + (p.wr.y - 5).toFixed(1) + '" width="22" height="10" rx="3" fill="#1e293b" stroke="' + neon + '" stroke-width="1.6"/>' +
-                '<circle cx="' + (p.wr.x - 10).toFixed(1) + '" cy="' + p.wr.y.toFixed(1) + '" r="6" fill="#0f172a" stroke="' + neon + '" stroke-width="1.8"/>' +
-                '<circle cx="' + (p.wr.x + 10).toFixed(1) + '" cy="' + p.wr.y.toFixed(1) + '" r="6" fill="#0f172a" stroke="' + neon + '" stroke-width="1.8"/>';
+                '<rect x="' + (p.wr.x - 12).toFixed(1) + '" y="' + (p.wr.y - 4).toFixed(1) + '" width="24" height="8" rx="3" fill="#0f172a" stroke="' + neon + '" stroke-width="1.6"/>' +
+                '<rect x="' + (p.wr.x - 13).toFixed(1) + '" y="' + (p.wr.y - 8).toFixed(1) + '" width="5" height="16" rx="2" fill="#1e293b" stroke="' + neon + '" stroke-width="1.6"/>' +
+                '<rect x="' + (p.wr.x + 8).toFixed(1) + '" y="' + (p.wr.y - 8).toFixed(1) + '" width="5" height="16" rx="2" fill="#1e293b" stroke="' + neon + '" stroke-width="1.6"/>';
         } else if (cfg.prop === 'barbell') {
             propSvg =
-                '<line x1="' + (p.wr.x - 24).toFixed(1) + '" y1="' + p.wr.y.toFixed(1) + '" x2="' + (p.wr.x + 24).toFixed(1) + '" y2="' + p.wr.y.toFixed(1) + '" stroke="#e2e8f0" stroke-width="3" stroke-linecap="round"/>' +
-                '<circle cx="' + p.wr.x.toFixed(1) + '" cy="' + p.wr.y.toFixed(1) + '" r="13" fill="rgba(15,23,42,0.9)" stroke="' + neon + '" stroke-width="2.2"/>' +
+                '<line x1="' + (p.wr.x - 26).toFixed(1) + '" y1="' + p.wr.y.toFixed(1) + '" x2="' + (p.wr.x + 26).toFixed(1) + '" y2="' + p.wr.y.toFixed(1) + '" stroke="#e2e8f0" stroke-width="3" stroke-linecap="round"/>' +
+                '<circle cx="' + p.wr.x.toFixed(1) + '" cy="' + p.wr.y.toFixed(1) + '" r="14" fill="rgba(15,23,42,0.92)" stroke="' + neon + '" stroke-width="2.2"/>' +
                 '<circle cx="' + p.wr.x.toFixed(1) + '" cy="' + p.wr.y.toFixed(1) + '" r="5" fill="' + neon + '"/>';
-        }  else if (cfg.prop === 'wall') {
+        } else if (cfg.prop === 'wall') {
             propSvg =
-                '<line x1="238" y1="24" x2="238" y2="194" stroke="' + neon + '" stroke-width="4" stroke-linecap="round"/>' +
-                '<line x1="238" y1="24" x2="238" y2="194" stroke="' + neonSoft + '" stroke-width="12"/>';
+                '<line x1="238" y1="22" x2="238" y2="194" stroke="' + neon + '" stroke-width="4" stroke-linecap="round"/>' +
+                '<line x1="238" y1="22" x2="238" y2="194" stroke="' + fillCore + '" stroke-width="12"/>';
         }
 
-
         const ponytail = isGold
-            ? '<path d="M' + (p.head.x - 8).toFixed(1) + ',' + (p.head.y - 4).toFixed(1) + ' Q' + (p.head.x - 20).toFixed(1) + ',' + (p.head.y + 4).toFixed(1) + ' ' + (p.head.x - 16).toFixed(1) + ',' + (p.head.y + 18).toFixed(1) + '" fill="none" stroke="' + neon + '" stroke-width="4" stroke-linecap="round"/>'
+            ? '<path d="M' + (p.head.x - 8).toFixed(1) + ',' + (p.head.y - 4).toFixed(1) + ' Q' + (p.head.x - 22).toFixed(1) + ',' + (p.head.y + 4).toFixed(1) + ' ' + (p.head.x - 16).toFixed(1) + ',' + (p.head.y + 20).toFixed(1) + '" fill="' + fillCore + '" stroke="' + neon + '" stroke-width="2.2" stroke-linecap="round"/>'
             : '';
-
-        const jointDots = ['sh', 'el', 'wr', 'hip', 'kn', 'an'].map((k) =>
-            '<circle cx="' + p[k].x.toFixed(1) + '" cy="' + p[k].y.toFixed(1) + '" r="3.4" fill="#020817" stroke="' + neon + '" stroke-width="1.8"/>'
-        ).join('');
 
         return (
             '<svg viewBox="0 0 320 220" xmlns="http://w3.org">' +
             '<defs>' +
             '  <filter id="bt-glow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="6"/></filter>' +
+            '  <linearGradient id="bt-body-grad" x1="0" y1="0" x2="1" y2="1">' +
+            '    <stop offset="0%" stop-color="' + fillCore + '"/>' +
+            '    <stop offset="100%" stop-color="' + fillDeep + '"/>' +
+            '  </linearGradient>' +
             '</defs>' +
-            '<line x1="24" y1="194" x2="296" y2="194" stroke="' + neon + '" stroke-opacity="0.35" stroke-width="2" stroke-dasharray="6 4"/>' +
-            '<line x1="' + p.hip.x.toFixed(1) + '" y1="' + p.hip.y.toFixed(1) + '" x2="' + p.kn.x.toFixed(1) + '" y2="' + p.kn.y.toFixed(1) + '" stroke="' + neonSoft + '" stroke-width="' + legW + '" stroke-linecap="round"/>' +
-            '<line x1="' + p.kn.x.toFixed(1) + '" y1="' + p.kn.y.toFixed(1) + '" x2="' + p.an.x.toFixed(1) + '" y2="' + p.an.y.toFixed(1) + '" stroke="' + neonSoft + '" stroke-width="' + (legW - 2) + '" stroke-linecap="round"/>' +
-            '<line x1="' + p.sh.x.toFixed(1) + '" y1="' + p.sh.y.toFixed(1) + '" x2="' + p.hip.x.toFixed(1) + '" y2="' + p.hip.y.toFixed(1) + '" stroke="' + neon + '" stroke-width="' + torsoW + '" stroke-linecap="round" stroke-opacity="0.28"/>' +
-            '<line x1="' + p.sh.x.toFixed(1) + '" y1="' + p.sh.y.toFixed(1) + '" x2="' + p.hip.x.toFixed(1) + '" y2="' + p.hip.y.toFixed(1) + '" stroke="' + neon + '" stroke-width="2.5" stroke-linecap="round"/>' +
-            '<circle cx="' + p.hip.x.toFixed(1) + '" cy="' + p.hip.y.toFixed(1) + '" r="' + (hipW * 0.55).toFixed(1) + '" fill="' + neonSoft + '" stroke="' + neon + '" stroke-width="1.8"/>' +
-            '<line x1="' + p.hip.x.toFixed(1) + '" y1="' + p.hip.y.toFixed(1) + '" x2="' + p.kn.x.toFixed(1) + '" y2="' + p.kn.y.toFixed(1) + '" stroke="' + neon + '" stroke-width="2.4" stroke-linecap="round"/>' +
-            '<line x1="' + p.kn.x.toFixed(1) + '" y1="' + p.kn.y.toFixed(1) + '" x2="' + p.an.x.toFixed(1) + '" y2="' + p.an.y.toFixed(1) + '" stroke="' + neon + '" stroke-width="2.2" stroke-linecap="round"/>' +
-            '<line x1="' + p.an.x.toFixed(1) + '" y1="' + p.an.y.toFixed(1) + '" x2="' + (p.an.x + 14).toFixed(1) + '" y2="' + p.an.y.toFixed(1) + '" stroke="' + neon + '" stroke-width="3" stroke-linecap="round"/>' +
+            '<line x1="24" y1="195" x2="296" y2="195" stroke="' + neon + '" stroke-opacity="0.35" stroke-width="2" stroke-dasharray="6 4"/>' +
+            '<g fill="url(#bt-body-grad)" stroke="' + neon + '" stroke-width="1.9" stroke-linejoin="round">' +
+            '  <path d="' + neckPath + '"/>' +
+            '  <path d="' + thighPath + '"/>' +
+            '  <path d="' + calfPath + '"/>' +
+            '  <path d="' + footPath + '"/>' +
+            '  <path d="' + torsoPath + '"/>' +
             muscleGlow +
-            '<line x1="' + p.sh.x.toFixed(1) + '" y1="' + p.sh.y.toFixed(1) + '" x2="' + p.el.x.toFixed(1) + '" y2="' + p.el.y.toFixed(1) + '" stroke="' + neonSoft + '" stroke-width="' + armW + '" stroke-linecap="round"/>' +
-            '<line x1="' + p.el.x.toFixed(1) + '" y1="' + p.el.y.toFixed(1) + '" x2="' + p.wr.x.toFixed(1) + '" y2="' + p.wr.y.toFixed(1) + '" stroke="' + neonSoft + '" stroke-width="' + (armW - 2) + '" stroke-linecap="round"/>' +
-            '<line x1="' + p.sh.x.toFixed(1) + '" y1="' + p.sh.y.toFixed(1) + '" x2="' + p.el.x.toFixed(1) + '" y2="' + p.el.y.toFixed(1) + '" stroke="' + neon + '" stroke-width="2.3" stroke-linecap="round"/>' +
-            '<line x1="' + p.el.x.toFixed(1) + '" y1="' + p.el.y.toFixed(1) + '" x2="' + p.wr.x.toFixed(1) + '" y2="' + p.wr.y.toFixed(1) + '" stroke="' + neon + '" stroke-width="2.1" stroke-linecap="round"/>' +
+            '  <path d="' + upperArmPath + '"/>' +
+            '  <path d="' + foreArmPath + '"/>' +
             ponytail +
-            '<circle cx="' + p.head.x.toFixed(1) + '" cy="' + p.head.y.toFixed(1) + '" r="11" fill="#020817" stroke="' + neon + '" stroke-width="2.4"/>' +
+            '  <ellipse cx="' + p.head.x.toFixed(1) + '" cy="' + p.head.y.toFixed(1) + '" rx="9.5" ry="11.5"/>' +
+            '</g>' +
             propSvg +
-            jointDots +
             '</svg>'
         );
     }
+
 // ==================== ЧАСТЬ 3 из 4: ЖИВОЙ ПЛЕЕР ТРЕНИРОВКИ (ТАЙМЕР, ПАУЗА И АВТОСМЕНА) ====================
     function formatSec(sec) {
         const s = Math.max(0, Math.ceil(sec));
