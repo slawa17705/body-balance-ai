@@ -160,57 +160,7 @@
         document.head.appendChild(st);
     }
 // ==================== ЧАСТЬ 2 из 5: БАЗА БИОМЕХАНИЧЕСКИХ ПОЗ И ПАРСЕР УПРАЖНЕНИЙ ====================
-    const POSES = {
-        pushup: {
-            label: 'Грудные мышцы и трицепс',
-            muscle: 'chest',
-            prop: 'floor',
-            a: { head:, neck:, sh:, el:, wr:, hip:, kn:, an: [42, 190] },
-            b: { head:, neck:, sh:, el:, wr:, hip:, kn:, an: [42, 190] }
-        },
-        plank: {
-            label: 'Мышцы кора, пресс и спина',
-            muscle: 'core',
-            prop: 'floor',
-            a: { head:, neck:, sh:, el:, wr:, hip:, kn:, an: [42, 190] },
-            b: { head:, neck:, sh:, el:, wr:, hip:, kn:, an: [42, 190] }
-        },
-        squat: {
-            label: 'Квадрицепс и ягодицы',
-            muscle: 'legs',
-            prop: 'floor',
-            a: { head:, neck:, sh:, el:, wr:, hip:, kn:, an: [154, 192] },
-            b: { head:, neck:, sh:, el:, wr:, hip:, kn:, an: [154, 192] }
-        },
-        bicep: {
-            label: 'Бицепс и предплечья',
-            muscle: 'biceps',
-            prop: 'dumbbell',
-            a: { head:, neck:, sh:, el:, wr:, hip:, kn:, an: [155, 192] },
-            b: { head:, neck:, sh:, el:, wr:, hip:, kn:, an: [155, 192] }
-        },
-        row: {
-            label: 'Широчайшие мышцы спины',
-            muscle: 'back',
-            prop: 'barbell',
-            a: { head:, neck:, sh:, el:, wr:, hip:, kn:, an: [146, 192] },
-            b: { head:, neck:, sh:, el:, wr:, hip:, kn:, an: [146, 192] }
-        },
-        press: {
-            label: 'Дельты и плечевой пояс',
-            muscle: 'shoulders',
-            prop: 'dumbbell',
-            a: { head:, neck:, sh:, el:, wr:, hip:, kn:, an: [155, 192] },
-            b: { head:, neck:, sh:, el:, wr:, hip:, kn:, an: [155, 192] }
-        },
-        crunch: {
-            label: 'Прямая и косые мышцы пресса',
-            muscle: 'core',
-            prop: 'floor',
-            a: { head:, neck:, sh:, el:, wr:, hip:, kn:, an: [238, 188] },
-            b: { head:, neck:, sh:, el:, wr:, hip:, kn:, an: [238, 188] }
-        }
-    };
+
 
     function detectPoseKey(titleText) {
         const clean = String(titleText || '')
