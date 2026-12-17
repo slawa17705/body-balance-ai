@@ -374,8 +374,8 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
 
     window.btDebug = function (title, technique, propRaw, muscleRaw) {
         const p = buildPose(title || '', technique || '', propRaw || '', muscleRaw || '');
-        console.log(LOG, 'template:', p.templateId, '| prop:', p.prop, '| muscles:', p.muscles, '| mods:', p.mods);
-        console.log(LOG, 'pose a:', p.a, '| b:', p.b);
+        console.log(LOG, 'распознанное движение:', p.family || 'не определено', '| уверенность:', p.confidence, '| инвентарь:', p.prop, '| мышцы:', p.muscles);
+        if (!p.supported) console.warn(LOG, 'анимация отключена: движение не распознано надёжно.');
         return p;
     };
 
