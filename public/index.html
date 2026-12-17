@@ -1656,6 +1656,11 @@ body.theme-royal-gold .bt-sq-stop {
                     <span>План на сегодня</span>
                 </button>
 
+                <button type="button" id="edit-profile-btn" class="drawer-btn"
+                    style="width: 100%; margin: 0 0 14px; justify-content: center;">
+                    <span>Изменить параметры анкеты</span>
+                </button>
+
                 <!-- 3. Три кнопки отметки дня (без квадратиков) -->
                 <div style="margin-bottom: 14px;">
                     <div class="today-check-row" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;">
@@ -4201,6 +4206,12 @@ if (shouldInvalidatePlanCache) {
                     loadDailyQuoteUI(dayNum);
                 }
 
+                document.getElementById('edit-profile-btn')?.addEventListener('click', () => {
+                    forceFormMode = true;
+                    refreshMainScreenMode();
+                    document.getElementById('questionnaire-view')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                });
+
                 document.getElementById('admin-open-pult-btn')?.addEventListener('click', () => {
                     const papa = localStorage.getItem('bt_papa_key');
                     if (papa) localStorage.setItem('bt_mentor_pass', papa);
@@ -6552,6 +6563,7 @@ footer a, .footer a, [class*="footer"] a {
 </script>
 <!-- === КОНЕЦ БЛОКА АВТОПЕРЕВОДА === -->
 
+        <script src="/client-compat.js" defer></script>
         <script src="/exerciseVisualizer.js?v=2"></script>
         <script src="/player-v2.js?v=8"></script>
 <script src="/tabataTimer.js?v=14"></script>
