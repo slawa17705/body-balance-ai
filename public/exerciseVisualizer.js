@@ -177,7 +177,6 @@ function draw(v,p){
   zone('abductors',m(hip),m(knee),1.8,1.3,-3.1);
   zone('tibialis',knee,ankle,1.6,1.2,-2.4);
  }
- }
 }
 function create(ex,opts){
  const model=normalize(ex),host=opts&&opts.host;if(!host)throw Error('ExerciseVisualizer.create requires host');
