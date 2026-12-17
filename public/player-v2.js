@@ -815,12 +815,13 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
             rafId = requestAnimationFrame(frame);
         }
         rafId = requestAnimationFrame(frame);
-                const tvBtn = document.createElement('button');
-        tvBtn.type = 'button';
+        const tvBtn = document.createElement('a');
+        tvBtn.href = '/workout.html';
         tvBtn.className = 'bt-p-btn bt-p-btn-main';
-        tvBtn.style.cssText = 'width:calc(100% - 24px);margin:0 12px 10px;';
+        tvBtn.style.cssText = 'display:block;text-align:center;text-decoration:none;width:calc(100% - 24px);margin:0 12px 10px;box-sizing:border-box;';
         tvBtn.textContent = '▶ Начать тренировку / На телек';
-        tvBtn.addEventListener('click', () => {
+        const savePlanForTv = (e) => {
+            if (e) e.stopPropagation();
             const isGold = document.body.classList.contains('theme-royal-gold');
             try {
                 localStorage.setItem('bb_workout_plan', JSON.stringify({
@@ -838,9 +839,11 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
                     }))
                 }));
                 localStorage.removeItem('bb_workout_state');
-            } catch (e) {}
-            window.location.href = '/workout.html';
-        });
+            } catch (err) {}
+        };
+        tvBtn.addEventListener('pointerdown', savePlanForTv);
+        tvBtn.addEventListener('click', savePlanForTv);
+
         wrap.querySelector('.bt-player-controls').insertAdjacentElement('afterend', tvBtn);
 
         return wrap;
@@ -943,8 +946,9 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
             if (el.closest('.bt-player-wrap')) return false;
             if (el.children.length > 3) return false;
             const t = (el.textContent || '').replace(/\s+/g, ' ').trim();
-            return /подход|повтор/i.test(t) && /—|–|-/.test(t);
+            return /^\d+[\.\)]\s+/.test(t) && /подход|повтор/i.test(t);
         });
+
         allLines.forEach((el) => {
             if (el.dataset.btPlayerAttached !== '1') {
                 console.warn(LOG, 'не распознано:', (el.textContent || '').slice(0, 140));
