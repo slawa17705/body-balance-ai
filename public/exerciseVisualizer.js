@@ -368,8 +368,9 @@
       const c = document.createElement('span'); c.className = 'bb-ev-caption'; c.textContent = i ? 'СПЕРЕДИ' : 'СБОКУ';
       p.appendChild(c); p.appendChild(v.s); wrap.appendChild(p);
     });
-      end:   { px: 1    const names = { chest: 'Грудь', front_shoulder: 'Передняя дельта', side_shoulder: 'Средняя дельта', rear_shoulder: 'Задняя дельта', upper_back: 'Верх спины', lats: 'Широчайшие', lower_back: 'Поясница', abs: 'Пресс', obliques: 'Косые мышцы', biceps: 'Бицепс', triceps: 'Трицепс', forearms: 'Предплечья', glutes: 'Ягодичные', quads: 'Квадрицепс', hamstrings: 'Задняя поверхность бедра', adductors: 'Внутренняя поверхность бедра', abductors: 'Наружная поверхность бедра', calves: 'Икроножные', tibialis: 'Передняя поверхность голени' };68, py: 126, torso: 150, shF: 12, elF: 112, shB: 12, elB: 112, hipF: -30, kneeF: 0, hipB: -30, kneeB: 0 }
+    const names = { chest: 'Грудь', front_shoulder: 'Передняя дельта', side_shoulder: 'Средняя дельта', rear_shoulder: 'Задняя дельта', upper_back: 'Верх спины', lats: 'Широчайшие', lower_back: 'Поясница', abs: 'Пресс', obliques: 'Косые мышцы', biceps: 'Бицепс', triceps: 'Трицепс', forearms: 'Предплечья', glutes: 'Ягодичные', quads: 'Квадрицепс', hamstrings: 'Задняя поверхность бедра', adductors: 'Внутренняя поверхность бедра', abductors: 'Наружная поверхность бедра', calves: 'Икроножные', tibialis: 'Передняя поверхность голени' };
     if (model.muscleRegions.length) {
+
       const leg = document.createElement('div'); leg.className = 'bb-ev-legend';
       leg.textContent = 'Работающие зоны: ' + model.muscleRegions.map(id => names[id]).filter(Boolean).join(' · ');
       wrap.appendChild(leg);
