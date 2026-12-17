@@ -215,6 +215,15 @@
     KEY_POSES.hyperextension = KEY_POSES.glute_bridge;
     KEY_POSES.pullover = KEY_POSES.extension;
     KEY_POSES.vacuum = KEY_POSES.standing;
+    KEY_POSES.side_bend = {
+        front: true,
+        a: '160,34 160,50 160,62 136,94 134,126 160,114 146,154 146,194',
+        b: '184,42 178,56 174,66 144,94 140,124 160,114 146,154 146,194',
+        elR_a: '184,94', wrR_a: '186,126', knR_a: '174,154', anR_a: '174,194',
+        elR_b: '192,98', wrR_b: '190,132', knR_b: '174,154', anR_b: '174,194',
+        muscles: ['core', 'back'], prop: 'none'
+    };
+
 
     function resolveExerciseSpec(ex) {
         const text = ((ex.title || '') + ' ' + (ex.technique || '') + ' ' + (ex.propRaw || '')).toLowerCase();
@@ -238,7 +247,9 @@
         else if (/жим/.test(text)) id = 'press';
         else if (/махи|разведен\w*\s+в\s+сторон|разводк/.test(text)) id = 'raise';
         else if (/тяг|румынск|станов/.test(text)) id = 'row';
+        else if (/боков\w*\s+наклон|наклон\w*\s+в\s+сторон/.test(text)) id = 'side_bend';
         else if (/доброе\s+утро|наклон\w*\s+вперёд/.test(text)) id = 'good_morning';
+
         else if (/подтягиван/.test(text)) id = 'pullup';
 
         const base = KEY_POSES[id] || KEY_POSES.standing;
@@ -464,11 +475,12 @@
         }
 
         const dT = { x: J.hip.x - J.sh.x, y: J.hip.y - J.sh.y };
-        const off = Math.abs(dT.y) >= Math.abs(dT.x) ? { x: -11, y: 0 } : { x: 0, y: -8 };
+        const off = raw.front ? { x: 24, y: 0 } : (Math.abs(dT.y) >= Math.abs(dT.x) ? { x: -11, y: 0 } : { x: 0, y: -8 });
         const rKn = knR || addP(J.kn, off);
         const rAn = anR || addP(J.an, off);
-        const rEl = addP(J.el, off);
-        const rWr = addP(J.wr, off);
+        const rEl = raw.elR_a ? lerpP(parsePair(raw.elR_a), parsePair(raw.elR_b || raw.elR_a), factor) : addP(J.el, off);
+        const rWr = raw.wrR_a ? lerpP(parsePair(raw.wrR_a), parsePair(raw.wrR_b || raw.wrR_a), factor) : addP(J.wr, off);
+
 
         const facing = (J.head.x >= J.hip.x) ? 1 : -1;
         const dirL = footDir(J.kn, J.an, facing);
