@@ -120,12 +120,13 @@
         </div>
     </div>
 
-    <script>
-      document.write('<scr'+'ipt src="https://' + 'https://cloudflare.com' + 'three.js/r128/three.min.js"></scr'+'ipt>');
+       <script>
+      document.write('<scr'+'ipt src="' + ['https:/','https://cloudflare.com','ajax','libs','three.js','r128','three.min.js'].join('/') + '"></scr'+'ipt>');
     </script>
-    <script src="/exerciseVisualizer.js"></script>
+    <script src="/exerciseVisualizer.js?v=3"></script>
     <script src="/player-v2.js?v=6"></script>
-    <script src="/workoutSession.js?v=6"></script>
+    <script src="/workoutSession.js?v=7"></script>
+
 </body>
 </html>
 
