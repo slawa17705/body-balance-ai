@@ -78,7 +78,7 @@
     wall_pushup: {
       prop: 'wall_right',
       start: { px: 152, py: 122, torso: 165, shF: 75, elF: 10, shB: 75, elB: 10, hipF: -15, kneeF: 0, hipB: -15, kneeB: 0 },
-      end:   { px: 168, py: 126, torso: 150, shF: 25, elF: 95, shB: 25, elB: 95, hipF: -30, kneeF: 0, hipB: -30, kneeB: 0 }
+      end:   { px: 168, py: 126, torso: 150, shF: 12, elF: 112, shB: 12, elB: 112, hipF: -30, kneeF: 0, hipB: -30, kneeB: 0 }
     },
     pushup: {
       prop: 'mat',
@@ -368,12 +368,13 @@
       const c = document.createElement('span'); c.className = 'bb-ev-caption'; c.textContent = i ? 'СПЕРЕДИ' : 'СБОКУ';
       p.appendChild(c); p.appendChild(v.s); wrap.appendChild(p);
     });
-    const names = { chest: 'Грудь', front_shoulder: 'Передняя дельта', side_shoulder: 'Средняя дельта', rear_shoulder: 'Задняя дельта', upper_back: 'Верх спины', lats: 'Широчайшие', lower_back: 'Поясница', abs: 'Пресс', obliques: 'Косые мышцы', biceps: 'Бицепс', triceps: 'Трицепс', forearms: 'Предплечья', glutes: 'Ягодичные', quads: 'Квадрицепс', hamstrings: 'Задняя поверхность бедра', calves: 'Икроножные' };
+      end:   { px: 1    const names = { chest: 'Грудь', front_shoulder: 'Передняя дельта', side_shoulder: 'Средняя дельта', rear_shoulder: 'Задняя дельта', upper_back: 'Верх спины', lats: 'Широчайшие', lower_back: 'Поясница', abs: 'Пресс', obliques: 'Косые мышцы', biceps: 'Бицепс', triceps: 'Трицепс', forearms: 'Предплечья', glutes: 'Ягодичные', quads: 'Квадрицепс', hamstrings: 'Задняя поверхность бедра', adductors: 'Внутренняя поверхность бедра', abductors: 'Наружная поверхность бедра', calves: 'Икроножные', tibialis: 'Передняя поверхность голени' };68, py: 126, torso: 150, shF: 12, elF: 112, shB: 12, elB: 112, hipF: -30, kneeF: 0, hipB: -30, kneeB: 0 }
     if (model.muscleRegions.length) {
       const leg = document.createElement('div'); leg.className = 'bb-ev-legend';
       leg.textContent = 'Работающие зоны: ' + model.muscleRegions.map(id => names[id]).filter(Boolean).join(' · ');
-      host.appendChild(leg);
+      wrap.appendChild(leg);
     }
+
     const style = document.createElement('style');
     style.textContent = '.bb-ev-views{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;height:100%;min-height:180px}' +
       '.bb-ev-panel{position:relative;min-width:0;min-height:0;border:1px solid rgba(125,211,252,.2);border-radius:12px;background:linear-gradient(160deg,rgba(8,28,52,.9),rgba(2,8,23,.7));overflow:hidden}' +
