@@ -729,97 +729,25 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
     function createWorkoutPlayer(items, sex) {
         const wrap = document.createElement('div');
         wrap.className = 'bt-player-wrap';
+
+        const listHtml = items.map((it, i) =>
+            '<div class="bt-q-item" style="cursor:default">' +
+            '<span>' + (i + 1) + '. ' + it.title + '</span>' +
+            '<span class="bt-q-sub">' + it.meta + '</span></div>'
+        ).join('');
+
         wrap.innerHTML =
-            '<div class="bt-player-header"><div class="bt-player-badge"></div><div class="bt-player-step"></div></div>' +
-            '<div class="bt-player-stage"><div class="bt-player-svg-host" style="width:100%;height:100%"></div>' +
-            '<div class="bt-player-timer-box"><div class="bt-player-timer">00:45</div><div class="bt-player-phase">Выдох · Усилие</div></div></div>' +
-            '<div class="bt-player-info"><div class="bt-player-title"></div><div class="bt-player-meta"></div></div>' +
-            '<div class="bt-player-controls"><button type="button" class="bt-p-btn" data-act="prev">⏮ Назад</button>' +
-            '<button type="button" class="bt-p-btn bt-p-btn-main" data-act="toggle">⏸ Пауза</button>' +
-            '<button type="button" class="bt-p-btn" data-act="next">Вперёд ⏭</button></div>' +
-            '<div class="bt-player-queue"></div>';
+            '<div class="bt-player-header">' +
+            '<div class="bt-player-badge">🔥 Тренировка на сегодня</div>' +
+            '<div class="bt-player-step">' + items.length + ' упр.</div></div>' +
+            '<div class="bt-player-queue" style="max-height:none">' + listHtml + '</div>';
 
-        const badgeEl = wrap.querySelector('.bt-player-badge');
-        const stepEl = wrap.querySelector('.bt-player-step');
-        const svgHost = wrap.querySelector('.bt-player-svg-host');
-        const timerEl = wrap.querySelector('.bt-player-timer');
-        const phaseEl = wrap.querySelector('.bt-player-phase');
-        const titleEl = wrap.querySelector('.bt-player-title');
-        const metaEl = wrap.querySelector('.bt-player-meta');
-        const toggleBtn = wrap.querySelector('[data-act="toggle"]');
-        const queueEl = wrap.querySelector('.bt-player-queue');
-
-        const refs = buildSvgShell();
-        svgHost.appendChild(refs.svg);
-
-        let idx = 0, isRest = false, paused = false;
-        let remaining = items[0].workSec;
-        let lastTick = performance.now();
-        let animClock = 0;
-        let rafId = null;
-
-        const restPose = buildPose('Отдых', 'лягте на спину, руки вдоль тела, ровное дыхание', 'Коврик', 'Диафрагма');
-
-        items.forEach((it, i) => {
-            const q = document.createElement('div');
-            q.className = 'bt-q-item' + (i === 0 ? ' active' : '');
-            q.innerHTML = '<span>' + (i + 1) + '. ' + it.title + '</span><span class="bt-q-sub">' + it.workSec + 'с</span>';
-            q.addEventListener('click', () => selectExercise(i, false));
-            queueEl.appendChild(q);
-        });
-
-        function updateHeaderAndInfo() {
-            const cur = items[idx];
-            badgeEl.textContent = isRest ? '😮‍💨 Восстановление' : ('🔥 ' + cur.title);
-            stepEl.textContent = 'Упр. ' + (idx + 1) + ' из ' + items.length;
-            titleEl.textContent = isRest ? ('Отдых перед: ' + cur.title) : ((idx + 1) + '. ' + cur.title);
-            metaEl.textContent = isRest ? ('Восстановите дыхание · ' + cur.restSec + ' сек') : cur.meta;
-            timerEl.textContent = formatSec(remaining);
-            Array.from(queueEl.children).forEach((el, i) => el.classList.toggle('active', i === idx));
-        }
-        function selectExercise(newIdx, startWithRest) {
-            idx = (newIdx + items.length) % items.length;
-            isRest = Boolean(startWithRest);
-            remaining = isRest ? items[idx].restSec : items[idx].workSec;
-            updateHeaderAndInfo();
-        }
-        wrap.querySelector('[data-act="prev"]').addEventListener('click', () => selectExercise(idx - 1, false));
-        wrap.querySelector('[data-act="next"]').addEventListener('click', () => selectExercise(idx + 1, false));
-        toggleBtn.addEventListener('click', () => {
-            paused = !paused;
-            toggleBtn.textContent = paused ? '▶ Продолжить' : '⏸ Пауза';
-            lastTick = performance.now();
-        });
-
-        updateHeaderAndInfo();
-
-        function frame(now) {
-            if (!document.body.contains(wrap)) { if (rafId) cancelAnimationFrame(rafId); return; }
-            const dt = (now - lastTick) * 0.001; lastTick = now;
-            if (!paused) {
-                animClock += dt; remaining -= dt;
-                if (remaining <= 0) {
-                    playBeep();
-                    if (!isRest && idx < items.length - 1) selectExercise(idx + 1, true);
-                    else if (isRest) selectExercise(idx, false);
-                    else selectExercise(0, false);
-                }
-                timerEl.textContent = formatSec(remaining);
-            }
-            const wave = 0.5 - 0.5 * Math.cos(animClock * 2.5);
-            const effort = Math.max(0, Math.sin(animClock * 2.5));
-            const isGold = document.body.classList.contains('theme-royal-gold');
-            const curPose = isRest ? restPose : items[idx].pose;
-            phaseEl.textContent = paused ? '⏸ На паузе' : isRest ? 'Ровный глубокий вдох и выдох' : (wave > 0.5 ? 'Выдох · Рабочая фаза' : 'Вдох · Возврат');
-            updateRig(refs, curPose, wave, sex, isGold, effort);
-            rafId = requestAnimationFrame(frame);
-        }
-        rafId = requestAnimationFrame(frame);
         const tvBtn = document.createElement('a');
         tvBtn.href = '/workout.html';
         tvBtn.className = 'bt-p-btn bt-p-btn-main';
-        tvBtn.style.cssText = 'display:block;text-align:center;text-decoration:none;width:calc(100% - 24px);margin:0 12px 10px;box-sizing:border-box;';
-        tvBtn.textContent = '▶ Начать тренировку / На телек';
+        tvBtn.style.cssText = 'display:block;text-align:center;text-decoration:none;width:calc(100% - 20px);margin:10px;padding:13px 16px;font-size:15px;box-sizing:border-box;';
+        tvBtn.textContent = '▶ Начать тренировку';
+
         const savePlanForTv = (e) => {
             if (e) e.stopPropagation();
             const isGold = document.body.classList.contains('theme-royal-gold');
@@ -841,13 +769,11 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
                 localStorage.removeItem('bb_workout_state');
             } catch (err) {}
         };
+
         tvBtn.addEventListener('pointerdown', savePlanForTv);
         tvBtn.addEventListener('click', savePlanForTv);
-
-        wrap.querySelector('.bt-player-controls').insertAdjacentElement('afterend', tvBtn);
-
+        wrap.appendChild(tvBtn);
         return wrap;
-
     }
 
     // ==================== ЧАСТЬ 8: ПЕРЕХВАТ ПЛАНА ====================
