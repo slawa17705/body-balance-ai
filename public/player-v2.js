@@ -571,15 +571,17 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
         const neck = vAdd(sh, vFromAngle(torsoGlobal, BONE.neck));
         const head = vAdd(neck, vFromAngle(torsoGlobal, BONE.head * 1.15));
 
-        // Руки: плечо → локоть → запястье
+      
+        // Руки: плечо (sh) → локоть (elbow) → запястье (wrist)
         const shGlobalL = torsoGlobal + 90 + L('shL');
         const elGlobalL = shGlobalL + L('elL');
-        const shoulderL = vAdd(sh, vFromAngle(shGlobalL, BONE.upperArm * s.sh));
-        const elbowL = vAdd(shoulderL, vFromAngle(elGlobalL, BONE.foreArm * s.sh));
+        const elbowL = vAdd(sh, vFromAngle(shGlobalL, BONE.upperArm * s.sh));
+        const wristL = vAdd(elbowL, vFromAngle(elGlobalL, BONE.foreArm * s.sh));
         const shGlobalR = torsoGlobal + 90 + L('shR');
         const elGlobalR = shGlobalR + L('elR');
-        const shoulderR = vAdd(sh, vFromAngle(shGlobalR, BONE.upperArm * s.sh));
-        const elbowR = vAdd(shoulderR, vFromAngle(elGlobalR, BONE.foreArm * s.sh));
+        const elbowR = vAdd(sh, vFromAngle(shGlobalR, BONE.upperArm * s.sh));
+        const wristR = vAdd(elbowR, vFromAngle(elGlobalR, BONE.foreArm * s.sh));
+
 
         // Ноги: таз → колено → щиколотка
         const hipGlobalL = 90 + L('hipL');
@@ -721,10 +723,10 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
             refs.props[p].setAttribute('display', 'inline');
             // Позиционирование
             if (p === 'dumbbell' || p === 'barbell') {
-                // Привязываем к правой кисти (elbowR = запястье)
-                const w = J.elbowR;
+                const w = J.wristR;
                 refs.props[p].setAttribute('transform', `translate(${w.x.toFixed(1)},${w.y.toFixed(1)})`);
             }
+
         }
     }
 
@@ -747,13 +749,15 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
                 { x: J.sh.x, y: J.sh.y, rx: 9, ry: 9 },
             ],
             triceps: [
-                { x: J.shoulderL.x, y: J.shoulderL.y, rx: 7, ry: 9 },
-                { x: J.shoulderR.x, y: J.shoulderR.y, rx: 7, ry: 9 },
+            triceps: [
+                { x: (J.sh.x + J.elbowL.x) / 2, y: (J.sh.y + J.elbowL.y) / 2, rx: 7, ry: 9 },
+                { x: (J.sh.x + J.elbowR.x) / 2, y: (J.sh.y + J.elbowR.y) / 2, rx: 7, ry: 9 },
             ],
             biceps: [
-                { x: J.shoulderL.x, y: J.shoulderL.y, rx: 7, ry: 9 },
-                { x: J.shoulderR.x, y: J.shoulderR.y, rx: 7, ry: 9 },
+                { x: (J.sh.x + J.elbowL.x) / 2, y: (J.sh.y + J.elbowL.y) / 2, rx: 7, ry: 9 },
+                { x: (J.sh.x + J.elbowR.x) / 2, y: (J.sh.y + J.elbowR.y) / 2, rx: 7, ry: 9 },
             ],
+
             glutes: [
                 { x: J.pelvis.x, y: J.pelvis.y, rx: 13, ry: 11 },
             ],
@@ -789,10 +793,11 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
         const f = sex === 'f';
         setCapsule(refs.parts.torso, J.pelvis, J.sh, f ? 10.5 : 13.5, f ? 8.5 : 10.5, neon);
         setCapsule(refs.parts.neck, J.sh, J.neck, 4.0, 4.0, neon);
-        setCapsule(refs.parts.upperArmL, J.sh, J.shoulderL, f ? 6.0 : 7.2, f ? 4.4 : 5.2, neon);
-        setCapsule(refs.parts.foreArmL, J.shoulderL, J.elbowL, f ? 4.0 : 4.6, f ? 2.8 : 3.4, neon);
-        setCapsule(refs.parts.upperArmR, J.sh, J.shoulderR, f ? 6.0 : 7.2, f ? 4.4 : 5.2, neon);
-        setCapsule(refs.parts.foreArmR, J.shoulderR, J.elbowR, f ? 4.0 : 4.6, f ? 2.8 : 3.4, neon);
+        setCapsule(refs.parts.upperArmL, J.sh, J.elbowL, f ? 6.0 : 7.2, f ? 4.4 : 5.2, neon);
+        setCapsule(refs.parts.foreArmL, J.elbowL, J.wristL, f ? 4.0 : 4.6, f ? 2.8 : 3.4, neon);
+        setCapsule(refs.parts.upperArmR, J.sh, J.elbowR, f ? 6.0 : 7.2, f ? 4.4 : 5.2, neon);
+        setCapsule(refs.parts.foreArmR, J.elbowR, J.wristR, f ? 4.0 : 4.6, f ? 2.8 : 3.4, neon);
+
         setCapsule(refs.parts.thighL, J.pelvis, J.kneeL, f ? 10.5 : 10.5, f ? 5.8 : 5.2, neon);
         setCapsule(refs.parts.shinL, J.kneeL, J.ankleL, f ? 5.6 : 5.2, f ? 3.6 : 3.4, neon);
         setCapsule(refs.parts.thighR, J.pelvis, J.kneeR, f ? 10.5 : 10.5, f ? 5.8 : 5.2, neon);
