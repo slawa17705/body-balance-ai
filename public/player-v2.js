@@ -380,51 +380,7 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
 
     // ==================== ЧАСТЬ 4: ПОЗА ИЗ ТЕКСТА ====================
     function buildPose(title, technique, propRaw, muscleRaw) {
-        const all = title + ' ' + technique + ' ' + propRaw + ' ' + muscleRaw;
-        const templateId = detectTemplate(title, technique);
-        const template = TEMPLATES[templateId] || TEMPLATES.standing;
-        const prop = detectProp(propRaw, all);
-        const muscles = detectMuscles(muscleRaw, all);
-        const mods = detectMods(technique);
-
-        const pose = {
-            templateId,
-            pelvis: { ...template.pelvis },
-            torso: template.torso || 0,
-            lying: !!template.lying,
-            seated: !!template.seated,
-            quadruped: !!template.quadruped,
-            hanging: !!template.hanging,
-            a: { ...template.a },
-            b: template.b ? { ...template.b } : { ...template.a },
-            pelvisDrop: template.pelvisDrop || 0,
-            pelvisLift: template.pelvisLift || 0,
-            torsoCrunch: template.torsoCrunch || 0,
-            torsoHinge: template.torsoHinge || 0,
-            shoulderShrug: template.shoulderShrug || 0,
-            armSwing: !!template.armSwing,
-            vacuum: !!template.vacuum,
-            prop,
-            muscles,
-            mods,
-            technique,
-            title,
-        };
-
-        for (const mod of mods) {
-            if (mod === 'elbows_flex') { pose.b.elL = 70; pose.b.elR = 70; }
-            if (mod === 'elbows_extend') { pose.b.elL = 5; pose.b.elR = 5; }
-            if (mod === 'knees_flex') { pose.b.knL = 80; pose.b.knR = 80; }
-            if (mod === 'ankles_plantarflex') { pose.b.anL = -25; pose.b.anR = -25; pose.pelvisLift = Math.max(pose.pelvisLift, 8); }
-            if (mod === 'hips_up') { pose.b.hipL = 55; pose.b.hipR = 55; pose.pelvisLift = Math.max(pose.pelvisLift, 22); }
-            if (mod === 'torso_crunch') { pose.torsoCrunch = Math.max(pose.torsoCrunch, 35); }
-            if (mod === 'right_arm_forward') { pose.b.shL = 170; pose.b.elL = 5; }
-            if (mod === 'left_leg_back') { pose.b.hipR = 170; pose.b.knR = 5; }
-            if (mod === 'arms_on_wall') { pose.b.shL = 85; pose.b.shR = 85; }
-            if (mod === 'facing_wall') { pose.prop = pose.prop === 'none' ? 'wall' : pose.prop; }
-        }
-
-        return pose;
+        return window.ExerciseVisualizer.normalize({ title, technique, propRaw, muscleRaw });
     }
 
     // ==================== ЧАСТЬ 5: FK — ЛОКАЛЬНЫЕ УГЛЫ ====================
@@ -749,16 +705,16 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
         const toggleBtn = wrap.querySelector('[data-act="toggle"]');
         const queueEl = wrap.querySelector('.bt-player-queue');
 
-        const refs = buildSvgShell();
-        svgHost.appendChild(refs.svg);
+        let stage = window.ExerciseVisualizer.create(items[0], {
+            host: svgHost,
+            theme: document.body.classList.contains('theme-royal-gold') ? 'gold' : 'blue'
+        });
 
         let idx = 0, isRest = false, paused = false;
         let remaining = items[0].workSec;
         let lastTick = performance.now();
         let animClock = 0;
         let rafId = null;
-
-        const restPose = buildPose('Отдых', 'лягте на спину, руки вдоль тела, ровное дыхание', 'Коврик', 'Диафрагма');
 
         items.forEach((it, i) => {
             const q = document.createElement('div');
@@ -781,6 +737,11 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
             idx = (newIdx + items.length) % items.length;
             isRest = Boolean(startWithRest);
             remaining = isRest ? items[idx].restSec : items[idx].workSec;
+            stage.destroy();
+            stage = window.ExerciseVisualizer.create(isRest ? { title: 'Отдых' } : items[idx], {
+                host: svgHost,
+                theme: document.body.classList.contains('theme-royal-gold') ? 'gold' : 'blue'
+            });
             updateHeaderAndInfo();
         }
         wrap.querySelector('[data-act="prev"]').addEventListener('click', () => selectExercise(idx - 1, false));
@@ -809,9 +770,8 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
             const wave = 0.5 - 0.5 * Math.cos(animClock * 2.5);
             const effort = Math.max(0, Math.sin(animClock * 2.5));
             const isGold = document.body.classList.contains('theme-royal-gold');
-            const curPose = isRest ? restPose : items[idx].pose;
             phaseEl.textContent = paused ? '⏸ На паузе' : isRest ? 'Ровный глубокий вдох и выдох' : (wave > 0.5 ? 'Выдох · Рабочая фаза' : 'Вдох · Возврат');
-            updateRig(refs, curPose, wave, sex, isGold, effort);
+            stage.update(wave, effort, isRest);
             rafId = requestAnimationFrame(frame);
         }
         rafId = requestAnimationFrame(frame);
