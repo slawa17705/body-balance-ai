@@ -60,3 +60,38 @@ test('does not invent a standing animation for an unknown movement', () => {
   assert.equal(result.family, null);
   assert.equal(result.confidence, 0);
 });
+
+test('renders separate SVG geometry for distinct anatomical surfaces', () => {
+  function node(tag) {
+    return {
+      tag,
+      attrs: {},
+      children: [],
+      style: {},
+      setAttribute(key, value) { this.attrs[key] = String(value); },
+      appendChild(child) { this.children.push(child); return child; }
+    };
+  }
+  sandbox.document = {
+    createElementNS(_ns, tag) { return node(tag); },
+    createElement(tag) { return node(tag); }
+  };
+  const host = node('host');
+  const scene = visualizer.create({
+    title: 'Приседания',
+    targetMuscle: 'Основные: грудные мышцы и квадрицепс — передняя поверхность бедра; второстепенные: косые мышцы живота — боковая поверхность корпуса.'
+  }, { host });
+
+  const all = [];
+  const visit = (item) => {
+    all.push(item);
+    (item.children || []).forEach(visit);
+  };
+  visit(host);
+  const regions = all.filter((item) => item.attrs && item.attrs['data-region']);
+  const front = new Map(regions.map((item) => [item.attrs['data-region'], item.attrs.d]));
+  assert.notEqual(front.get('chest'), front.get('abs'));
+  assert.notEqual(front.get('front_shoulder'), front.get('side_shoulder'));
+  assert.notEqual(front.get('adductors'), front.get('abductors'));
+  scene.destroy();
+});
