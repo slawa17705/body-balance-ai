@@ -24,13 +24,39 @@ function evaluateHealthAndTargets(userData) {
     }
 
     const rawInfo = String(userData?.additionalInfo || '').toLowerCase();
+    const bmi = Number((w / Math.pow(h / 100, 2)).toFixed(1));
+    const safety = {
+        underweight: bmi < 18.5,
+        blockAutoDeficit: bmi < 18.5,
+        obesity: bmi >= 30,
+        requiresClinicalReview: []
+    };
+    const pregnancyFlag = userData?.pregnancy === true || userData?.pregnancy === 'true';
+    if (pregnancyFlag) safety.requiresClinicalReview.push('pregnancy');
+    const medicalPatterns = [
+        [/диабет|diabetes/i, 'diabetes'],
+        [/гипертони|высокое давление|hypertension/i, 'hypertension'],
+        [/сердечн|инфаркт|аритми|heart disease/i, 'cardiovascular disease'],
+        [/инсульт|stroke/i, 'stroke'],
+        [/эпилепси|epilepsy/i, 'epilepsy'],
+        [/онколог|cancer/i, 'cancer']
+    ];
+    for (const [pattern, condition] of medicalPatterns) {
+        if (pattern.test(rawInfo)) safety.requiresClinicalReview.push(condition);
+    }
+    if (safety.requiresClinicalReview.length) {
+        return {
+            ok: false,
+            error: 'Указанное состояние здоровья требует предварительной оценки медицинским специалистом перед автоматическим подбором нагрузки.',
+            safety
+        };
+    }
+
     const activityMap = { low: 1.2, sedentary: 1.2, light: 1.375, medium: 1.375, high: 1.55, veryHigh: 1.725 };
     const activityMult = activityMap[userData?.activity] || 1.2;
 
     const bmr = Math.round(10 * w + 6.25 * h - 5 * a + (userData.gender === 'female' ? -161 : 5));
     const tdee = Math.round(bmr * activityMult);
-    const bmi = Number((w / Math.pow(h / 100, 2)).toFixed(1));
-
     let adjustment = 0;
     if (bmi >= 18.5) {
         if (userData?.goal === 'weight-loss') {
@@ -56,7 +82,7 @@ function evaluateHealthAndTargets(userData) {
 
     return {
         ok: true,
-        safety: {},
+        safety,
         calculations: {
             bmr,
             tdee,
@@ -616,9 +642,9 @@ function calculatePulseZone(restingHr, maxHeartRate) {
         !Number.isFinite(max) || max < 80 || max > 230 || max <= rest + 20) {
         return null;
     }
-    const low = Math.round((max - rest) * 0.50 + rest);
-    const high = Math.round((max - rest) * 0.65 + rest);
-    return low + '–' + high + ' уд/мин (зона умеренной аэробной нагрузки 50–65% резерва ЧСС по Карвонену)';
+    const low = Math.round((max - rest) * 0.60 + rest);
+    const high = Math.round((max - rest) * 0.70 + rest);
+    return low + '–' + high + ' уд/мин (зона умеренной интенсивности 60–70%, по Карвонену)';
 }
 
 module.exports = {
