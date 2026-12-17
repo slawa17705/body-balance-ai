@@ -1,4 +1,4 @@
-// ==================== BT PLAYER V2.1: ИНТЕРПРЕТАТОР УПРАЖНЕНИЙ ИИ ====================
+// ==================== BT PLAYER V2.2: ИНТЕРПРЕТАТОР УПРАЖНЕНИЙ ИИ ====================
 // Читает текст упражнения от ИИ, строит скелет (локальные углы FK), рисует SVG.
 // Никакого каталога упражнений. Только биомеханические шаблоны + модификаторы из текста.
 (function () {
@@ -42,18 +42,14 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
     }
 
     // ==================== ЧАСТЬ 2: ПАРСЕР СТРОКИ ИИ ====================
-    // Поддерживает: "3 подхода по 10-12 повторений", "3х12", "3 x 12",
-    // "Отдых: 60-90 секунд", "(отдых 60 сек)", "| Инвентарь: ...", "| Группа: ..."
     function parseExerciseLine(text) {
         const t = String(text || '').replace(/\s+/g, ' ').trim();
         if (!t) return null;
 
-        // Номер
         const numMatch = t.match(/^(\d+)[\.\)]\s*/);
         const num = numMatch ? +numMatch[1] : null;
         let rest = t.replace(/^(\d+)[\.\)]\s*/, '');
 
-        // Название до разделителя — или до "подход/х"
         let title = rest;
         let afterTitle = '';
         const dashMatch = rest.match(/^(.+?)\s*[—–-]\s*(.+)$/);
@@ -61,13 +57,11 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
             title = dashMatch[1].trim();
             afterTitle = dashMatch[2];
         } else {
-            // без тире: ищем "3 подхода" или "3х12"
             const m = rest.match(/^(.+?)\s+(?=\d+\s*(?:подход|х|x|×))/i);
             if (m) { title = m[1].trim(); afterTitle = rest.slice(m[0].length); }
         }
         if (!title || title.length < 2) return null;
 
-        // Подходы и повторения: "3 подхода по 10-12 повторений" или "3х12" или "3 x 12"
         let sets = 1, repsMin = 10, repsMax = 10;
         let m = afterTitle.match(/(\d+)\s*подход\w*\s*по\s*(\d+)(?:\s*[-–]\s*(\d+))?/i);
         if (m) {
@@ -77,22 +71,18 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
             if (m) { sets = +m[1]; repsMin = +m[2]; repsMax = m[3] ? +m[3] : repsMin; }
         }
 
-        // Отдых
         let restMin = 60, restMax = 60;
         m = afterTitle.match(/отдых[^\d]*(\d+)(?:\s*[-–]\s*(\d+))?\s*сек/i);
         if (m) { restMin = +m[1]; restMax = m[2] ? +m[2] : restMin; }
 
-        // Инвентарь
         let propRaw = '';
         m = afterTitle.match(/инвентар\w*\s*:\s*([^|]+)/i);
         if (m) propRaw = m[1].trim();
 
-        // Группа мышц
         let muscleRaw = '';
         m = afterTitle.match(/группа\s*:\s*([^|]+)/i);
         if (m) muscleRaw = m[1].trim();
 
-        // Удержание (сек) вместо повторений
         const isHold = /сек|удержан/i.test(afterTitle.split('|')[0] || '');
         const workSec = isHold ? repsMax : Math.max(15, repsMax * 3);
         const restSec = Math.round((restMin + restMax) / 2);
@@ -105,7 +95,6 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
         };
     }
 
-    // Техника — из следующего элемента
     function extractTechnique(el) {
         let next = el.nextElementSibling;
         let guard = 0;
@@ -121,14 +110,6 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
     }
 
     // ==================== ЧАСТЬ 3: СЛОВАРЬ БИОМЕХАНИКИ ====================
-    // Шаблоны (паттерны движения) — не упражнения.
-    // Каждый шаблон: база + локальные углы a/b.
-    // Углы ЛОКАЛЬНЫЕ: сустав относительно родителя.
-    //   0° = вдоль родителя "вперёд" (для руки — вниз от плеча, для ноги — вниз от таза)
-    //   Положительный угол = отклонение в сторону "сгибания".
-    // Это избавляет от путаницы глобальных углов.
-
-    // Длины сегментов
     const BONE = {
         torso: 52, neck: 12, head: 11,
         upperArm: 30, foreArm: 28,
@@ -136,237 +117,164 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
         foot: 12,
     };
 
-    // Базовые позы: pelvis (точка таза), torsoAngle (наклон корпуса от вертикали),
-    // и локальные углы суставов. 0 = прямо вдоль родителя.
-    // Для руки: 0 = вниз вдоль тела, + = вперёд/сгибание.
-    // Для ноги: 0 = вниз, + = вперёд/сгибание.
     const TEMPLATES = {
         standing: {
-            pelvis: { x: 160, y: 118 },
-            torso: 0,
+            pelvis: { x: 160, y: 118 }, torso: 0,
             a: { shL: 5, elL: 5, shR: 5, elR: 5, hipL: 0, knL: 0, hipR: 0, knR: 0, anL: 0, anR: 0 },
             b: null,
         },
-        // Отжимание от стены: стоя лицом к стене, руки вперёд, локти сгибаются
         wall_pushup: {
-            pelvis: { x: 150, y: 118 },
-            torso: -4,
+            pelvis: { x: 150, y: 118 }, torso: -4,
             a: { shL: 85, elL: 5, shR: 85, elR: 5, hipL: 0, knL: 0, hipR: 0, knR: 0, anL: 0, anR: 0 },
             b: { shL: 85, elL: 70, shR: 85, elR: 70, hipL: 0, knL: 0, hipR: 0, knR: 0, anL: 0, anR: 0 },
         },
-        // Присед: таз назад-вниз, колени сгибаются, корпус наклоняется
         squat: {
-            pelvis: { x: 160, y: 118 },
-            torso: 0,
+            pelvis: { x: 160, y: 118 }, torso: 0,
             a: { shL: 85, elL: 5, shR: 85, elR: 5, hipL: 0, knL: 0, hipR: 0, knR: 0, anL: 0, anR: 0 },
             b: { shL: 85, elL: 5, shR: 85, elR: 5, hipL: 55, knL: 75, hipR: 55, knR: 75, anL: 0, anR: 0 },
-            pelvisDrop: 34, // таз опускается на 34 px в фазе b
+            pelvisDrop: 34,
         },
-        // Присед с опорой на стул — то же, но таз не опускается ниже сиденья
         chair_squat: {
-            pelvis: { x: 160, y: 118 },
-            torso: 0,
+            pelvis: { x: 160, y: 118 }, torso: 0,
             a: { shL: 85, elL: 5, shR: 85, elR: 5, hipL: 0, knL: 0, hipR: 0, knR: 0, anL: 0, anR: 0 },
             b: { shL: 85, elL: 5, shR: 85, elR: 5, hipL: 50, knL: 70, hipR: 50, knR: 70, anL: 0, anR: 0 },
             pelvisDrop: 28,
         },
-        // Выпад
         lunge: {
-            pelvis: { x: 160, y: 118 },
-            torso: 0,
+            pelvis: { x: 160, y: 118 }, torso: 0,
             a: { shL: 5, elL: 5, shR: 5, elR: 5, hipL: 0, knL: 0, hipR: 0, knR: 0, anL: 0, anR: 0 },
             b: { shL: 5, elL: 5, shR: 5, elR: 5, hipL: 55, knL: 70, hipR: -25, knR: 5, anL: 0, anR: 0 },
             pelvisDrop: 26,
         },
-        // Ягодичный мостик: лёжа на спине, таз поднимается
         glute_bridge: {
-            pelvis: { x: 160, y: 168 },
-            torso: 0, // корпус горизонтально (специальная обработка для lying)
-            lying: true,
+            pelvis: { x: 160, y: 168 }, torso: 0, lying: true,
             a: { shL: 5, elL: 5, shR: 5, elR: 5, hipL: 0, knL: 75, hipR: 0, knR: 75, anL: 0, anR: 0 },
             b: { shL: 5, elL: 5, shR: 5, elR: 5, hipL: 55, knL: 85, hipR: 55, knR: 85, anL: 0, anR: 0 },
-            pelvisLift: 22, // таз поднимается на 22 px в фазе b
+            pelvisLift: 22,
         },
-        // Планка на предплечьях
         plank_forearm: {
-            pelvis: { x: 160, y: 160 },
-            torso: 0,
-            lying: true,
+            pelvis: { x: 160, y: 160 }, torso: 0, lying: true,
             a: { shL: 85, elL: 90, shR: 85, elR: 90, hipL: 0, knL: 0, hipR: 0, knR: 0, anL: 0, anR: 0 },
             b: null,
         },
-        // Планка на коленях (укороченная)
         plank_knee: {
-            pelvis: { x: 160, y: 160 },
-            torso: 0,
-            lying: true,
+            pelvis: { x: 160, y: 160 }, torso: 0, lying: true,
             a: { shL: 85, elL: 90, shR: 85, elR: 90, hipL: 0, knL: 90, hipR: 0, knR: 90, anL: 0, anR: 0 },
             b: null,
         },
-        // Планка на прямых руках
         plank_high: {
-            pelvis: { x: 160, y: 158 },
-            torso: 0,
-            lying: true,
+            pelvis: { x: 160, y: 158 }, torso: 0, lying: true,
             a: { shL: 85, elL: 5, shR: 85, elR: 5, hipL: 0, knL: 0, hipR: 0, knR: 0, anL: 0, anR: 0 },
             b: { shL: 85, elL: 70, shR: 85, elR: 70, hipL: 0, knL: 0, hipR: 0, knR: 0, anL: 0, anR: 0 },
         },
-        // Отжимание от пола — как plank_high, но локти сгибаются глубже
         pushup: {
-            pelvis: { x: 160, y: 158 },
-            torso: 0,
-            lying: true,
+            pelvis: { x: 160, y: 158 }, torso: 0, lying: true,
             a: { shL: 85, elL: 5, shR: 85, elR: 5, hipL: 0, knL: 0, hipR: 0, knR: 0, anL: 0, anR: 0 },
             b: { shL: 85, elL: 85, shR: 85, elR: 85, hipL: 0, knL: 0, hipR: 0, knR: 0, anL: 0, anR: 0 },
             pelvisDrop: 8,
         },
-        // Обратные отжимания от стула: сидя на краю, таз вниз
         chair_dips: {
-            pelvis: { x: 160, y: 150 },
-            torso: -6,
-            seated: true,
+            pelvis: { x: 160, y: 150 }, torso: -6, seated: true,
             a: { shL: 40, elL: 5, shR: 40, elR: 5, hipL: 80, knL: 80, hipR: 80, knR: 80, anL: 0, anR: 0 },
             b: { shL: 40, elL: 75, shR: 40, elR: 75, hipL: 80, knL: 80, hipR: 80, knR: 80, anL: 0, anR: 0 },
             pelvisDrop: 18,
         },
-        // Птица-собака: на четвереньках, противоположные рука/нога
         bird_dog: {
-            pelvis: { x: 160, y: 140 },
-            torso: 0,
-            quadruped: true,
+            pelvis: { x: 160, y: 140 }, torso: 0, quadruped: true,
             a: { shL: 90, elL: 5, shR: 90, elR: 5, hipL: 90, knL: 90, hipR: 90, knR: 90, anL: 0, anR: 0 },
             b: { shL: 170, elL: 5, shR: 90, elR: 5, hipL: 90, knL: 90, hipR: 170, knR: 5, anL: 0, anR: 0 },
         },
-        // Скручивание лёжа
         crunch: {
-            pelvis: { x: 160, y: 168 },
-            torso: 0,
-            lying: true,
+            pelvis: { x: 160, y: 168 }, torso: 0, lying: true,
             a: { shL: 80, elL: 60, shR: 80, elR: 60, hipL: 0, knL: 75, hipR: 0, knR: 75, anL: 0, anR: 0 },
             b: { shL: 80, elL: 60, shR: 80, elR: 60, hipL: 0, knL: 75, hipR: 0, knR: 75, anL: 0, anR: 0 },
-            torsoCrunch: 35, // корпус поднимается на 35° в фазе b
+            torsoCrunch: 35,
         },
-        // Подъём на носки
         calf_raise: {
-            pelvis: { x: 160, y: 118 },
-            torso: 0,
+            pelvis: { x: 160, y: 118 }, torso: 0,
             a: { shL: 5, elL: 5, shR: 5, elR: 5, hipL: 0, knL: 0, hipR: 0, knR: 0, anL: 0, anR: 0 },
             b: { shL: 5, elL: 5, shR: 5, elR: 5, hipL: 0, knL: 0, hipR: 0, knR: 0, anL: -25, anR: -25 },
             pelvisLift: 8,
         },
-        // Бицепс (сгибание рук)
         curl: {
-            pelvis: { x: 160, y: 118 },
-            torso: 0,
+            pelvis: { x: 160, y: 118 }, torso: 0,
             a: { shL: 5, elL: 5, shR: 5, elR: 5, hipL: 0, knL: 0, hipR: 0, knR: 0, anL: 0, anR: 0 },
             b: { shL: 5, elL: 130, shR: 5, elR: 130, hipL: 0, knL: 0, hipR: 0, knR: 0, anL: 0, anR: 0 },
         },
-        // Разгибание на трицепс (французский жим сидя/лёжа)
         extension: {
-            pelvis: { x: 160, y: 118 },
-            torso: 0,
+            pelvis: { x: 160, y: 118 }, torso: 0,
             a: { shL: 170, elL: 70, shR: 170, elR: 70, hipL: 0, knL: 0, hipR: 0, knR: 0, anL: 0, anR: 0 },
             b: { shL: 170, elL: 5, shR: 170, elR: 5, hipL: 0, knL: 0, hipR: 0, knR: 0, anL: 0, anR: 0 },
         },
-        // Разводка (fly)
         fly: {
-            pelvis: { x: 160, y: 118 },
-            torso: 0,
+            pelvis: { x: 160, y: 118 }, torso: 0,
             a: { shL: 85, elL: 5, shR: 85, elR: 5, hipL: 0, knL: 0, hipR: 0, knR: 0, anL: 0, anR: 0 },
             b: { shL: 85, elL: 5, shR: 85, elR: 5, hipL: 0, knL: 0, hipR: 0, knR: 0, anL: 0, anR: 0 },
-            armSwing: true, // руки расходятся в стороны (специальная обработка)
+            armSwing: true,
         },
-        // Махи / подъём рук
         raise: {
-            pelvis: { x: 160, y: 118 },
-            torso: 0,
+            pelvis: { x: 160, y: 118 }, torso: 0,
             a: { shL: 5, elL: 5, shR: 5, elR: 5, hipL: 0, knL: 0, hipR: 0, knR: 0, anL: 0, anR: 0 },
             b: { shL: 90, elL: 5, shR: 90, elR: 5, hipL: 0, knL: 0, hipR: 0, knR: 0, anL: 0, anR: 0 },
         },
-        // Жим (от плеча вверх)
         press: {
-            pelvis: { x: 160, y: 118 },
-            torso: 0,
+            pelvis: { x: 160, y: 118 }, torso: 0,
             a: { shL: 170, elL: 70, shR: 170, elR: 70, hipL: 0, knL: 0, hipR: 0, knR: 0, anL: 0, anR: 0 },
             b: { shL: 170, elL: 5, shR: 170, elR: 5, hipL: 0, knL: 0, hipR: 0, knR: 0, anL: 0, anR: 0 },
         },
-        // Тяга в наклоне
         row: {
-            pelvis: { x: 160, y: 118 },
-            torso: 0,
+            pelvis: { x: 160, y: 118 }, torso: 0,
             a: { shL: 85, elL: 5, shR: 85, elR: 5, hipL: 0, knL: 0, hipR: 0, knR: 0, anL: 0, anR: 0 },
             b: { shL: 85, elL: 100, shR: 85, elR: 100, hipL: 0, knL: 0, hipR: 0, knR: 0, anL: 0, anR: 0 },
-            torsoHinge: 35, // корпус наклоняется вперёд
+            torsoHinge: 35,
         },
-        // Шраги
         shrug: {
-            pelvis: { x: 160, y: 118 },
-            torso: 0,
+            pelvis: { x: 160, y: 118 }, torso: 0,
             a: { shL: 5, elL: 5, shR: 5, elR: 5, hipL: 0, knL: 0, hipR: 0, knR: 0, anL: 0, anR: 0 },
             b: { shL: 5, elL: 5, shR: 5, elR: 5, hipL: 0, knL: 0, hipR: 0, knR: 0, anL: 0, anR: 0 },
             shoulderShrug: 12,
         },
-        // «Доброе утро» / наклон вперёд
         good_morning: {
-            pelvis: { x: 160, y: 118 },
-            torso: 0,
+            pelvis: { x: 160, y: 118 }, torso: 0,
             a: { shL: 5, elL: 5, shR: 5, elR: 5, hipL: 0, knL: 0, hipR: 0, knR: 0, anL: 0, anR: 0 },
             b: { shL: 5, elL: 5, shR: 5, elR: 5, hipL: 0, knL: 0, hipR: 0, knR: 0, anL: 0, anR: 0 },
             torsoHinge: 55,
         },
-        // Гиперэкстензия
         hyperextension: {
-            pelvis: { x: 160, y: 168 },
-            torso: 0,
-            lying: true,
+            pelvis: { x: 160, y: 168 }, torso: 0, lying: true,
             a: { shL: 80, elL: 60, shR: 80, elR: 60, hipL: 0, knL: 0, hipR: 0, knR: 0, anL: 0, anR: 0 },
             b: { shL: 80, elL: 60, shR: 80, elR: 60, hipL: 0, knL: 0, hipR: 0, knR: 0, anL: 0, anR: 0 },
             torsoCrunch: 30,
         },
-        // Подтягивание
         pullup: {
-            pelvis: { x: 160, y: 110 },
-            torso: 0,
-            hanging: true,
+            pelvis: { x: 160, y: 110 }, torso: 0, hanging: true,
             a: { shL: 170, elL: 5, shR: 170, elR: 5, hipL: 0, knL: 0, hipR: 0, knR: 0, anL: 0, anR: 0 },
             b: { shL: 170, elL: 100, shR: 170, elR: 100, hipL: 0, knL: 0, hipR: 0, knR: 0, anL: 0, anR: 0 },
         },
-        // Пуловер
         pullover: {
-            pelvis: { x: 160, y: 168 },
-            torso: 0,
-            lying: true,
+            pelvis: { x: 160, y: 168 }, torso: 0, lying: true,
             a: { shL: 170, elL: 5, shR: 170, elR: 5, hipL: 0, knL: 60, hipR: 0, knR: 60, anL: 0, anR: 0 },
             b: { shL: 170, elL: 5, shR: 170, elR: 5, hipL: 0, knL: 60, hipR: 0, knR: 60, anL: 0, anR: 0 },
             armSwing: true,
         },
-        // Вакуум
         vacuum: {
-            pelvis: { x: 160, y: 118 },
-            torso: 0,
+            pelvis: { x: 160, y: 118 }, torso: 0,
             a: { shL: 5, elL: 5, shR: 5, elR: 5, hipL: 0, knL: 0, hipR: 0, knR: 0, anL: 0, anR: 0 },
             b: { shL: 5, elL: 5, shR: 5, elR: 5, hipL: 0, knL: 0, hipR: 0, knR: 0, anL: 0, anR: 0 },
             vacuum: true,
         },
-        // Боковая планка
         side_plank: {
-            pelvis: { x: 160, y: 160 },
-            torso: 0,
-            lying: true,
+            pelvis: { x: 160, y: 160 }, torso: 0, lying: true,
             a: { shL: 85, elL: 90, shR: 85, elR: 90, hipL: 0, knL: 0, hipR: 0, knR: 0, anL: 0, anR: 0 },
             b: null,
         },
-        // Отдых
         rest: {
-            pelvis: { x: 160, y: 168 },
-            torso: 0,
-            lying: true,
+            pelvis: { x: 160, y: 168 }, torso: 0, lying: true,
             a: { shL: 80, elL: 60, shR: 80, elR: 60, hipL: 0, knL: 60, hipR: 0, knR: 60, anL: 0, anR: 0 },
             b: null,
         },
     };
 
-    // Правила выбора шаблона по названию (порядок важен — сначала специфичные)
     const TEMPLATE_RULES = [
         { re: /обратн\w*\s+отжиман|отжиман\w*\s+от\s+ступ|отжиман\w*\s+от\s+диван/i, id: 'chair_dips' },
         { re: /птиц\w*[- ]собак|bird.?dog/i, id: 'bird_dog' },
@@ -396,7 +304,6 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
         { re: /отдых|восстановлен|дыхани/i, id: 'rest' },
     ];
 
-    // Инвентарь
     const PROP_RULES = [
         { re: /стен/i, id: 'wall' },
         { re: /стул|диван|табурет|скамь/i, id: 'chair' },
@@ -409,7 +316,6 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
         { re: /резинк|эспандер/i, id: 'band' },
     ];
 
-    // Мышцы
     const MUSCLE_RULES = [
         { re: /груд/i, id: 'chest' },
         { re: /трицепс/i, id: 'triceps' },
@@ -425,7 +331,6 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
         { re: /стабилизатор/i, id: 'core' },
     ];
 
-    // Модификаторы из техники
     const MOD_RULES = [
         { re: /встаньте\s+лицом\s+к\s+стен|лицом\s+к\s+стене/i, mod: 'facing_wall' },
         { re: /ладони\s+на\s+стен|руки\s+на\s+стен/i, mod: 'arms_on_wall' },
@@ -482,7 +387,6 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
         const muscles = detectMuscles(muscleRaw, all);
         const mods = detectMods(technique);
 
-        // Копия шаблона с модификаторами
         const pose = {
             templateId,
             pelvis: { ...template.pelvis },
@@ -507,7 +411,6 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
             title,
         };
 
-        // Применяем модификаторы к b-фазе
         for (const mod of mods) {
             if (mod === 'elbows_flex') { pose.b.elL = 70; pose.b.elR = 70; }
             if (mod === 'elbows_extend') { pose.b.elL = 5; pose.b.elR = 5; }
@@ -525,53 +428,33 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
     }
 
     // ==================== ЧАСТЬ 5: FK — ЛОКАЛЬНЫЕ УГЛЫ ====================
-    // Локальный угол: 0 = вдоль родителя "вниз" (для руки/ноги), + = сгибание вперёд.
-    // Торс: угол от вертикали (0 = вверх, + = наклон вперёд).
-    // В SVG Y вниз, поэтому "вверх" = -Y, "вниз" = +Y.
-
     function deg(d) { return d * Math.PI / 180; }
     function vAdd(a, b) { return { x: a.x + b.x, y: a.y + b.y }; }
     function vFromAngle(degAngle, len) {
-        // degAngle: 0 = вправо (+X), 90 = вниз (+Y)
         const r = deg(degAngle);
         return { x: Math.cos(r) * len, y: Math.sin(r) * len };
     }
-
-    // Переводим локальные углы в глобальные для FK.
-    // Торс: глобальный угол = -90 + torso (вверх при 0).
-    // Рука: глобальный угол плеча = torsoGlobal + 90 + shLocal (вниз при 0, вперёд при +).
-    // Локоть: глобальный = плечоGlobal + elLocal (сгибание вперёд).
-    // Нога: глобальный угол бедра = 90 + hipLocal (вниз при 0, вперёд при +).
-    // Колено: глобальный = бедроGlobal - knLocal (колено сгибается назад, если бедро вперёд).
-    // Стопа: глобальный = коленоGlobal + 90 + anLocal.
 
     function solveFK(pose, factor, sex) {
         const s = sex === 'f' ? { sh: 0.85, hip: 1.1, thigh: 1.12 } : { sh: 1.0, hip: 0.9, thigh: 1.0 };
         const A = pose.a, B = pose.b;
         const L = (k) => (A[k] || 0) + ((B[k] || 0) - (A[k] || 0)) * factor;
 
-        // Таз
         let pelvisY = pose.pelvis.y;
         if (pose.pelvisDrop) pelvisY += pose.pelvisDrop * factor;
         if (pose.pelvisLift) pelvisY -= pose.pelvisLift * factor;
         const pelvis = { x: pose.pelvis.x, y: pelvisY };
 
-        // Торс: наклон
         let torsoLocal = pose.torso + (pose.torsoHinge || 0) * factor + (pose.torsoCrunch || 0) * factor;
         if (pose.lying) {
-            // Лёжа: корпус горизонтально. torso = 90 (вправо).
-            // При crunch корпус поднимается: 90 - torsoCrunch*factor.
-            // При bridge корпус остаётся горизонтально (torsoCrunch=0).
             torsoLocal = 90 - (pose.torsoCrunch || 0) * factor;
         }
-        // Глобальный угол торса: 0 = вверх (-Y). В SVG: -90 + local.
         const torsoGlobal = pose.lying ? torsoLocal : (-90 + torsoLocal);
 
         const sh = vAdd(pelvis, vFromAngle(torsoGlobal, BONE.torso));
         const neck = vAdd(sh, vFromAngle(torsoGlobal, BONE.neck));
         const head = vAdd(neck, vFromAngle(torsoGlobal, BONE.head * 1.15));
 
-      
         // Руки: плечо (sh) → локоть (elbow) → запястье (wrist)
         const shGlobalL = torsoGlobal + 90 + L('shL');
         const elGlobalL = shGlobalL + L('elL');
@@ -581,7 +464,6 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
         const elGlobalR = shGlobalR + L('elR');
         const elbowR = vAdd(sh, vFromAngle(shGlobalR, BONE.upperArm * s.sh));
         const wristR = vAdd(elbowR, vFromAngle(elGlobalR, BONE.foreArm * s.sh));
-
 
         // Ноги: таз → колено → щиколотка
         const hipGlobalL = 90 + L('hipL');
@@ -593,7 +475,6 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
         const kneeR = vAdd(pelvis, vFromAngle(hipGlobalR, BONE.thigh * s.thigh));
         const ankleR = vAdd(kneeR, vFromAngle(knGlobalR, BONE.shin * s.thigh));
 
-        // Стопы: от щиколотки вперёд
         const footGlobalL = knGlobalL + 90 + L('anL');
         const footL = vAdd(ankleL, vFromAngle(footGlobalL, BONE.foot));
         const footGlobalR = knGlobalR + 90 + L('anR');
@@ -601,7 +482,7 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
 
         return {
             pelvis, sh, neck, head,
-            shoulderL, elbowL, shoulderR, elbowR,
+            elbowL, wristL, elbowR, wristR,
             kneeL, ankleL, footL,
             kneeR, ankleR, footR,
         };
@@ -625,15 +506,12 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
         defs.appendChild(glow);
         svg.appendChild(defs);
 
-        // Пол
         const floor = svgEl('line', { x1: '20', y1: '196', x2: '300', y2: '196', stroke: '#38bdf8', 'stroke-opacity': '0.35', 'stroke-width': '2', 'stroke-dasharray': '6 4' });
         svg.appendChild(floor);
 
-        // Тень
         const shadow = svgEl('ellipse', { cx: '160', cy: '197', rx: '60', ry: '4', fill: 'rgba(0,0,0,0.45)' });
         svg.appendChild(shadow);
 
-        // Пропсы — пул: стена, стул, коврик, гантели, штанга (скрыты по умолчанию)
         const propGroup = svgEl('g', { id: 'bt-props' });
         const props = {
             wall: svgEl('g', { display: 'none' }),
@@ -642,27 +520,21 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
             dumbbell: svgEl('g', { display: 'none' }),
             barbell: svgEl('g', { display: 'none' }),
         };
-        // Стена: 2 линии
         props.wall.appendChild(svgEl('line', { x1: '290', y1: '20', x2: '290', y2: '196', stroke: '#38bdf8', 'stroke-width': '12', 'stroke-opacity': '0.28' }));
         props.wall.appendChild(svgEl('line', { x1: '290', y1: '20', x2: '290', y2: '196', stroke: '#38bdf8', 'stroke-width': '4', 'stroke-linecap': 'round' }));
-        // Стул: сиденье + 2 ножки + спинка
         const chair = props.chair;
         chair.appendChild(svgEl('rect', { x: '214', y: '170', width: '54', height: '7', rx: '2', fill: 'rgba(15,23,42,0.9)', stroke: '#38bdf8', 'stroke-width': '1.6' }));
         chair.appendChild(svgEl('line', { x1: '220', y1: '177', x2: '220', y2: '196', stroke: '#38bdf8', 'stroke-width': '2' }));
         chair.appendChild(svgEl('line', { x1: '262', y1: '177', x2: '262', y2: '196', stroke: '#38bdf8', 'stroke-width': '2' }));
         chair.appendChild(svgEl('line', { x1: '264', y1: '120', x2: '264', y2: '170', stroke: '#38bdf8', 'stroke-width': '2' }));
-        // Коврик
         props.mat.appendChild(svgEl('rect', { x: '70', y: '196', width: '180', height: '6', rx: '3', fill: 'rgba(14,165,233,0.28)', stroke: '#38bdf8', 'stroke-width': '1' }));
-        // Гантель
         props.dumbbell.appendChild(svgEl('rect', { x: '-10', y: '-4', width: '20', height: '8', rx: '3', fill: '#0f172a', stroke: '#38bdf8', 'stroke-width': '1.6' }));
         props.dumbbell.appendChild(svgEl('rect', { x: '-12', y: '-8', width: '5', height: '16', rx: '2', fill: '#1e293b', stroke: '#38bdf8', 'stroke-width': '1.6' }));
         props.dumbbell.appendChild(svgEl('rect', { x: '7', y: '-8', width: '5', height: '16', rx: '2', fill: '#1e293b', stroke: '#38bdf8', 'stroke-width': '1.6' }));
-        // Штанга
         props.barbell.appendChild(svgEl('line', { x1: '-26', y1: '0', x2: '26', y2: '0', stroke: '#e2e8f0', 'stroke-width': '3', 'stroke-linecap': 'round' }));
         Object.values(props).forEach((g) => propGroup.appendChild(g));
         svg.appendChild(propGroup);
 
-        // Тело
         const body = svgEl('g', { fill: 'rgba(14,165,233,0.28)', stroke: '#38bdf8', 'stroke-width': '1.9', 'stroke-linejoin': 'round' });
         const parts = {};
         CAPSULE_IDS.forEach((id) => {
@@ -674,16 +546,13 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
             body.appendChild(g);
             parts[id] = { line, c1, c2 };
         });
-        // Голова
         const head = svgEl('ellipse', { rx: '9.5', ry: '11.5', fill: 'rgba(14,165,233,0.28)', stroke: '#38bdf8', 'stroke-width': '1.9' });
         body.appendChild(head);
         parts.head = head;
-        // Хвостик
         const ponytail = svgEl('path', { fill: 'rgba(14,165,233,0.28)', stroke: '#38bdf8', 'stroke-width': '2.2', 'stroke-linecap': 'round' });
         body.appendChild(ponytail);
         parts.ponytail = ponytail;
 
-        // Свечение мышц — пул из 12 эллипсов (по 2 на каждую возможную мышцу)
         const glowGroup = svgEl('g', { id: 'bt-muscle-glow' });
         const glowSlots = [];
         for (let i = 0; i < 12; i++) {
@@ -716,21 +585,18 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
     }
 
     function updateProps(refs, pose, J, neon) {
-        // Сначала скрыть все
         for (const k in refs.props) refs.props[k].setAttribute('display', 'none');
         const p = pose.prop;
         if (p && refs.props[p]) {
             refs.props[p].setAttribute('display', 'inline');
-            // Позиционирование
+            // Гантель/штанга — в кисти (wrist), не выше
             if (p === 'dumbbell' || p === 'barbell') {
                 const w = J.wristR;
                 refs.props[p].setAttribute('transform', `translate(${w.x.toFixed(1)},${w.y.toFixed(1)})`);
             }
-
         }
     }
 
-    // Центры мышц (с учётом поворота и обеих сторон)
     function muscleCenters(J) {
         return {
             chest: [
@@ -749,7 +615,6 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
                 { x: J.sh.x, y: J.sh.y, rx: 9, ry: 9 },
             ],
             triceps: [
-            triceps: [
                 { x: (J.sh.x + J.elbowL.x) / 2, y: (J.sh.y + J.elbowL.y) / 2, rx: 7, ry: 9 },
                 { x: (J.sh.x + J.elbowR.x) / 2, y: (J.sh.y + J.elbowR.y) / 2, rx: 7, ry: 9 },
             ],
@@ -757,7 +622,6 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
                 { x: (J.sh.x + J.elbowL.x) / 2, y: (J.sh.y + J.elbowL.y) / 2, rx: 7, ry: 9 },
                 { x: (J.sh.x + J.elbowR.x) / 2, y: (J.sh.y + J.elbowR.y) / 2, rx: 7, ry: 9 },
             ],
-
             glutes: [
                 { x: J.pelvis.x, y: J.pelvis.y, rx: 13, ry: 11 },
             ],
@@ -783,13 +647,11 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
 
         updateProps(refs, pose, J, neon);
 
-        // Тень
         const xs = [J.ankleL.x, J.ankleR.x, J.pelvis.x, J.sh.x, J.head.x];
         const minX = Math.min(...xs) - 10, maxX = Math.max(...xs) + 10;
         refs.shadow.setAttribute('cx', ((minX + maxX) / 2).toFixed(1));
         refs.shadow.setAttribute('rx', Math.max(30, (maxX - minX) / 2).toFixed(1));
 
-        // Капсулы
         const f = sex === 'f';
         setCapsule(refs.parts.torso, J.pelvis, J.sh, f ? 10.5 : 13.5, f ? 8.5 : 10.5, neon);
         setCapsule(refs.parts.neck, J.sh, J.neck, 4.0, 4.0, neon);
@@ -803,13 +665,11 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
         setCapsule(refs.parts.thighR, J.pelvis, J.kneeR, f ? 10.5 : 10.5, f ? 5.8 : 5.2, neon);
         setCapsule(refs.parts.shinR, J.kneeR, J.ankleR, f ? 5.6 : 5.2, f ? 3.6 : 3.4, neon);
 
-        // Голова
         refs.parts.head.setAttribute('cx', J.head.x.toFixed(1));
         refs.parts.head.setAttribute('cy', J.head.y.toFixed(1));
         refs.parts.head.setAttribute('fill', fill);
         refs.parts.head.setAttribute('stroke', neon);
 
-        // Хвостик
         if (f) {
             const hx = J.head.x, hy = J.head.y;
             refs.parts.ponytail.setAttribute('d',
@@ -820,7 +680,6 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
             refs.parts.ponytail.setAttribute('d', '');
         }
 
-        // Свечение мышц — по пулу
         const centers = muscleCenters(J);
         const op = 0.2 + effort * 0.6;
         let slot = 0;
@@ -843,7 +702,6 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
                 s.e2.setAttribute('ry', (c.ry * 0.5).toFixed(1));
             }
         }
-        // Скрыть неиспользованные
         for (let i = slot; i < refs.glowSlots.length; i++) {
             refs.glowSlots[i].e1.setAttribute('display', 'none');
             refs.glowSlots[i].e2.setAttribute('display', 'none');
@@ -957,6 +815,36 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
             rafId = requestAnimationFrame(frame);
         }
         rafId = requestAnimationFrame(frame);
+                const tvBtn = document.createElement('button');
+        tvBtn.type = 'button';
+        tvBtn.className = 'bt-p-btn bt-p-btn-main';
+        tvBtn.style.cssText = 'width:calc(100% - 24px);margin:0 12px 10px;';
+        tvBtn.textContent = '▶ Начать тренировку / На телек';
+        tvBtn.addEventListener('click', () => {
+            const isGold = document.body.classList.contains('theme-royal-gold');
+            try {
+                localStorage.setItem('bb_workout_plan', JSON.stringify({
+                    createdAt: Date.now(),
+                    gender: isGold ? 'female' : 'male',
+                    exercises: items.map(it => ({
+                        title: it.title,
+                        sets: it.sets || 3,
+                        meta: it.meta || '',
+                        workSec: it.workSec || 36,
+                        restSec: it.restSec || 30,
+                        technique: it.technique || '',
+                        propRaw: it.propRaw || '',
+                        muscleRaw: it.muscleRaw || ''
+                    }))
+                }));
+                localStorage.removeItem('bb_workout_state');
+            } catch (e) {}
+            window.location.href = '/workout.html';
+        });
+        wrap.querySelector('.bt-player-controls').insertAdjacentElement('afterend', tvBtn);
+
+        return wrap;
+
         return wrap;
     }
 
@@ -976,10 +864,14 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
             const pose = buildPose(parsed.title, tech, parsed.propRaw, parsed.muscleRaw);
             matched.push({
                 el, title: parsed.title,
+                sets: parsed.sets,
+                propRaw: parsed.propRaw,
+                muscleRaw: parsed.muscleRaw,
                 meta: `${parsed.sets} × ${parsed.repsMin}${parsed.repsMax !== parsed.repsMin ? '–' + parsed.repsMax : ''} · отдых ${parsed.restSec}с`,
                 workSec: parsed.workSec, restSec: parsed.restSec,
                 pose, technique: tech,
             });
+
         });
         return matched;
     }
@@ -988,7 +880,7 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
         const root = containerEl || document.body;
         if (!root) return;
         injectStyles();
-        sex = sex || window.btPlayerSex || root.getAttribute && root.getAttribute('data-sex') || 'm';
+        sex = sex || window.btPlayerSex || (root.getAttribute && root.getAttribute('data-sex')) || 'm';
 
         const items = parsePlanFromDom(root);
         if (!items.length) {
@@ -996,7 +888,6 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
             return;
         }
 
-        // Группировка по "День N" — ищем ближайший заголовок с "День"
         function findDayKey(el) {
             let cur = el;
             let guard = 0;
@@ -1036,14 +927,18 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
 
             const playerItems = grp.map((g) => ({
                 title: g.title, meta: g.meta,
+                sets: g.sets,
+                technique: g.technique,
+                propRaw: g.propRaw,
+                muscleRaw: g.muscleRaw,
                 workSec: g.workSec, restSec: g.restSec,
                 pose: g.pose,
             }));
+
             const playerEl = createWorkoutPlayer(playerItems, sex);
             firstEl.insertAdjacentElement('beforebegin', playerEl);
         });
 
-        // Лог пропусков
         const allLines = Array.from(root.querySelectorAll('p, li, div')).filter((el) => {
             if (el.closest('.bt-player-wrap')) return false;
             if (el.children.length > 3) return false;
@@ -1063,8 +958,8 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
     window.btBuildPose = buildPose;
     window.btSolveFK = solveFK;
     window.btTemplates = TEMPLATES;
+    window.btCreateWorkoutPlayer = createWorkoutPlayer;
 
-    // Диагностика в консоли
     window.btDebug = function (title, technique, propRaw, muscleRaw) {
         const p = buildPose(title || '', technique || '', propRaw || '', muscleRaw || '');
         console.log(LOG, 'template:', p.templateId, '| prop:', p.prop, '| muscles:', p.muscles, '| mods:', p.mods);
