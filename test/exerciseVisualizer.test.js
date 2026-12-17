@@ -41,7 +41,7 @@ test('reads anatomical targetMuscle field and identifies surface-specific region
     title: 'Приседания',
     targetMuscle: 'Основные: квадрицепс — передняя поверхность бедра, обе ноги; ягодичные мышцы — задняя область таза. Второстепенные: приводящие мышцы — внутренняя поверхность бедра. Стабилизаторы: косые мышцы живота — боковая поверхность корпуса.'
   });
-  assert.deepEqual(Array.from(result.muscleRegions), ['quads', 'glutes', 'adductors', 'obliques']);
+  assert.deepEqual(Array.from(result.muscleRegions), ['obliques', 'glutes', 'quads', 'adductors']);
   assert.match(result.targetMuscle, /Основные:/);
 });
 
