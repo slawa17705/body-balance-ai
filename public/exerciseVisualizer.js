@@ -212,12 +212,15 @@
     const isDynamicPlank = /гусениц|червяк|выход.*планк|медвеж|проходк/.test(t);
     const isHold = !isDynamicPlank && /планк|удержан|статик|стульчик|вакуум/.test(t);
     const isWall = /стен/.test(t);
-    const isFloor = /коврик|планк|пресс|скручиван|велосипед|отжиман|птиц\w*[- ]собак|подъ[её]м\w*\s+корпус|подъ[её]м\w*\s+ног/.test(t) && !isWall;
+    const isFloor = /коврик|планк|пресс|скручиван|велосипед|отжиман|птиц\w*[- ]собак|мостик|подъ[её]м\w*\s+таз|подъ[её]м\w*\s+корпус|подъ[её]м\w*\s+ног/.test(t) && !isWall;
     const prop = isWall ? 'wall' : (isFloor ? 'mat' : 'none');
 
     let file = 'Air Squat.fbx';
-    if (/бег.*лестниц|высок\w*\s+колен|подниман\w*\s+бедр/.test(t)) file = 'Running Up Stairs.fbx';
-
+    if (/высок\w*\s+колен|подниман\w*\s+бедр|захл[её]ст/.test(t)) file = 'Does_high_knees.fbx';
+    else if (/бег.*лестниц/.test(t)) file = 'Running Up Stairs.fbx';
+    else if (/ягодичн\w*\s+мостик|мостик|подъ[её]м\w*\s+таз/.test(t)) file = 'Glute_Bridge.fbx';
+    else if (/выпад/.test(t)) file = 'Does_lunges.fbx';
+    else if (/потягиван|растяжк|заминк|дыхательн|рук\w*\s+вверх/.test(t)) file = 'Stretches_arms_above_the_head.fbx';
     else if (/гусениц|червяк|выход.*планк/.test(t)) file = 'Pike Walk.fbx';
     else if (/медвеж|проходк.*четверен|скалолаз/.test(t)) file = 'Running Crawl.fbx';
     else if (/планк|птиц\w*[- ]собак/.test(t)) file = 'Start Plank.fbx';
@@ -228,6 +231,7 @@
     else if (/скручиван|подъ[её]м\w*\s+корпус|пресс|сит-?ап/.test(t)) file = 'Situps.fbx';
     else if (/бурпи|берпи/.test(t)) file = 'Burpee.fbx';
     else if (/пистолет|зашагиван/.test(t)) file = 'Pistol Start.fbx';
+
     else if (/присед.*над\s+голов|оверхед/.test(t)) file = 'Overhead Squat.fbx';
     else if (/присед.*штан/.test(t)) file = 'Back Squat.fbx';
     else if (/присед.*рук/.test(t)) file = 'Air Squat Bent Arms.fbx';
