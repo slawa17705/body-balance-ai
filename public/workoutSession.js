@@ -868,9 +868,10 @@
                 const curEx = exercises[exIdx] || {};
                 const ms = (phase === PH_REST || finished) ? [] : ((curEx.pose && curEx.pose.muscles) || []);
                 const fullSpec = [curEx.title, curEx.technique, curEx.propRaw].filter(Boolean).join(' ');
-                const activeTitle = (phase === PH_WORK) ? (fullSpec || '') : '__idle__';
-                window.BtMannequin3D.update(activeTitle, factor, alpha, ms, paused);
+                const activeTitle = (phase === PH_WORK || phase === PH_PREP) ? (fullSpec || '') : '__idle__';
+                window.BtMannequin3D.update(activeTitle, factor, alpha, ms, paused || phase === PH_PREP);
             } else {
+
 
 
                 updateTvRig(refs, tplId, factor, isGold ? 'f' : 'm', isGold, alpha);
