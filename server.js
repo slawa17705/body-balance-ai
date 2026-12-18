@@ -569,7 +569,7 @@ async function askAI(systemPrompt, userPrompt, maxTokens = 2500, modelName = AI_
     }
     return content;
 }
-const PLAN_VERSION = 16;
+const PLAN_VERSION = 17;
 const FULL_PROGRAM_QUOTA = 2;
 const FULL_PROGRAM_WINDOW_MS = TWO_MONTHS_MS;
 const MENTOR_SESSION_COOKIE = 'bt_mentor_session';
