@@ -508,7 +508,7 @@ function getPlanPhysKey(req) {
         maxHeartRate: Number(u.maxHeartRate)
     };
     return crypto.createHash('sha256')
-        .update('plan_v14|' + JSON.stringify(profile))
+        .update('plan_v15|' + JSON.stringify(profile))
         .digest('hex')
         .slice(0, 32);
 }
@@ -516,7 +516,7 @@ function getPlanPhysKey(req) {
 function getUserPlanKey(req) {
     if (!req.coreClientKey) throw new Error('Не установлена серверная идентичность клиента.');
     return crypto.createHash('sha256')
-        .update('user_plan_v14|' + req.coreClientKey + '|' + getPlanPhysKey(req))
+        .update('user_plan_v15|' + req.coreClientKey + '|' + getPlanPhysKey(req))
         .digest('hex')
         .slice(0, 32);
 }
@@ -569,7 +569,7 @@ async function askAI(systemPrompt, userPrompt, maxTokens = 2500, modelName = AI_
     }
     return content;
 }
-const PLAN_VERSION = 14;
+const PLAN_VERSION = 15;
 const FULL_PROGRAM_QUOTA = 2;
 const FULL_PROGRAM_WINDOW_MS = TWO_MONTHS_MS;
 const MENTOR_SESSION_COOKIE = 'bt_mentor_session';
