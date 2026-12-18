@@ -3644,18 +3644,30 @@
                         modalBody.scrollTop = 0;
 
                         document.getElementById('sel-home-btn')?.addEventListener('click', goHome);
+                          const isVipMode = window.btUserVipStatus?.mode === 'vip' || localStorage.getItem('bt_plan_tier') === 'vip';
                         modalBody.querySelectorAll('.sel-stage-btn').forEach((btn) => {
                             btn.addEventListener('click', () => {
                                 const sNum = Number(btn.dataset.id);
+                                if (sNum > 1 && !isVipMode) {
+                                    closeResultModal();
+                                    openTariffModal();
+                                    return;
+                                }
                                 renderFullReaderPage(`🏋️ Тренировки • Этап ${sNum}`, `Формируем комплекс упражнений для Этапа ${sNum}...`, () => fetchOrLoadTrainingStage(sNum));
                             });
                         });
                         modalBody.querySelectorAll('.sel-week-btn').forEach((btn) => {
                             btn.addEventListener('click', () => {
                                 const wNum = Number(btn.dataset.id);
+                                if (wNum > 1 && !isVipMode) {
+                                    closeResultModal();
+                                    openTariffModal();
+                                    return;
+                                }
                                 renderFullReaderPage(`🥗 Диета • Неделя ${wNum} из 9`, `Составляем уникальное меню на Неделю ${wNum}...`, () => fetchOrLoadWeekDiet(wNum));
                             });
                         });
+
 
 
                     }
@@ -6761,7 +6773,7 @@
         </script>
         <!-- === КОНЕЦ БЛОКА АВТОПЕРЕВОДА === -->
 
-        <script src="player-v2.js?v=8"></script>
+        <script src="player-v2.js?v=10"></script>
         <script src="/tabataTimer.js?v=14"></script>
 </body>
 
