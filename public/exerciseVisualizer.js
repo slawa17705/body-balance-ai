@@ -215,8 +215,9 @@
     const isFloor = /коврик|лёжа|лежа|планк|пресс|скручиван|велосипед|мостик|отжиман|птиц\w*[- ]собак|подъ[её]м\w*\s+корпус|подъ[её]м\w*\s+ног/.test(t) && !isWall;
     const prop = isWall ? 'wall' : (isFloor ? 'mat' : 'none');
 
-    let file = 'Idle.fbx';
-    if (/гусениц|червяк|выход.*планк/.test(t)) file = 'Pike Walk.fbx';
+     let file = 'Idle.fbx';
+    if (/бег.*лестниц|высок\w*\s+колен|подниман\w*\s+бедр/.test(t)) file = 'Running Up Stairs.fbx';
+    else if (/гусениц|червяк|выход.*планк/.test(t)) file = 'Pike Walk.fbx';
     else if (/медвеж|проходк.*четверен|скалолаз/.test(t)) file = 'Running Crawl.fbx';
     else if (/планк|птиц\w*[- ]собак/.test(t)) file = 'Start Plank.fbx';
     else if (/отжиман.*прыж|хлопк/.test(t)) file = 'Jump Push Up.fbx';
@@ -224,9 +225,8 @@
     else if (/велосипед/.test(t)) file = 'Bicycle Crunch.fbx';
     else if (/косы|кругов.*скруч|русск.*твист/.test(t)) file = 'Circle Crunch.fbx';
     else if (/скручиван|подъ[её]м\w*\s+корпус|пресс|сит-?ап/.test(t)) file = 'Situps.fbx';
-    else if (/мостик|гиперэкстенз/.test(t)) file = 'Start Bicycle Sit Up.fbx';
     else if (/бурпи|берпи/.test(t)) file = 'Burpee.fbx';
-    else if (/пистолет|выпад|зашагиван/.test(t)) file = 'Pistol Start.fbx';
+    else if (/пистолет|зашагиван/.test(t)) file = 'Pistol Start.fbx';
     else if (/присед.*над\s+голов|оверхед/.test(t)) file = 'Overhead Squat.fbx';
     else if (/присед.*штан/.test(t)) file = 'Back Squat.fbx';
     else if (/присед.*рук/.test(t)) file = 'Air Squat Bent Arms.fbx';
@@ -239,17 +239,17 @@
     else if (/хук|боков.*удар/.test(t)) file = 'Hook.fbx';
     else if (/лок/.test(t)) file = 'Illegal Elbow Punch.fbx';
     else if (/бокс|бой\s+с\s+тень|удар/.test(t)) file = 'Combo Punch.fbx';
-    else if (/джампинг|разведен|бабочк/.test(t)) file = 'Start Jumping Jacks.fbx';
+    else if (/джампинг/.test(t)) file = 'Start Jumping Jacks.fbx';
     else if (/разножк.*поворот|скруч.*прыж/.test(t)) file = 'Cross Jumps Rotation.fbx';
     else if (/прыж.*сторон|крест|разножк/.test(t)) file = 'Cross Jumps.fbx';
     else if (/тумб|ящик|платформ/.test(t)) file = 'Box Jump.fbx';
     else if (/прыж|подъ[её]м\w*\s+на\s+нос|икронож/.test(t)) file = 'Jump.fbx';
     else if (/приставн.*шаг|защитн.*стойк/.test(t)) file = 'Quick Steps.fbx';
-    else if (/бег.*лестниц|высок\w*\s+колен/.test(t)) file = 'Running Up Stairs.fbx';
     else if (/ходьб.*назад|бег.*назад/.test(t)) file = 'Jog Backward.fbx';
     else if (/спринт|ускорен|быстр.*бег/.test(t)) file = 'Jog Forward Diagonal.fbx';
     else if (/бег|ходьб|марш/.test(t)) file = 'Jog Forward.fbx';
     else if (/танц|размин/.test(t)) file = 'Breakdance Uprock Var 2.fbx';
+
 
 
     return { file, isHold, prop };
