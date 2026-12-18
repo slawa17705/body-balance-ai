@@ -18,7 +18,7 @@
         try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; }
     }
     function saveJson(key, val) {
-        try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+        try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { }
     }
 
     const VoiceCoach = {
@@ -51,11 +51,11 @@
                 u.pitch = this.gender === 'female' ? 1.12 : 0.86;
                 u.rate = 1.0;
                 window.speechSynthesis.speak(u);
-            } catch (e) {}
+            } catch (e) { }
         },
         stop() {
             if ('speechSynthesis' in window) {
-                try { window.speechSynthesis.cancel(); } catch (e) {}
+                try { window.speechSynthesis.cancel(); } catch (e) { }
             }
         }
     };
@@ -81,7 +81,7 @@
             gain.connect(ctx.destination);
             osc.start();
             setTimeout(() => { osc.stop(); ctx.close(); }, 160);
-        } catch (e) {}
+        } catch (e) { }
     }
 
     function svgEl(tag, attrs) {
@@ -778,8 +778,8 @@
         };
         fsBtn.onclick = () => {
             const el = document.documentElement;
-            if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(() => {});
-            else if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+            if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(() => { });
+            else if (document.exitFullscreen) document.exitFullscreen().catch(() => { });
         };
         exitBtn.onclick = () => { VoiceCoach.stop(); persistProgress(); window.location.href = '/'; };
         toggleBtn.onclick = () => {
@@ -807,7 +807,7 @@
                     const u = new SpeechSynthesisUtterance(' ');
                     u.volume = 0;
                     window.speechSynthesis.speak(u);
-                } catch (e) {}
+                } catch (e) { }
             }
             document.removeEventListener('pointerdown', unlockSpeech);
             document.removeEventListener('keydown', unlockSpeech);
@@ -867,8 +867,12 @@
             if (use3D) {
                 const curEx = exercises[exIdx] || {};
                 const ms = (phase === PH_REST || finished) ? [] : ((curEx.pose && curEx.pose.muscles) || []);
-                window.BtMannequin3D.update(curEx.title || '', factor, alpha, ms);
+                const fullSpec = [curEx.title, curEx.technique, curEx.propRaw].filter(Boolean).join(' ');
+                const activeTitle = (phase === PH_WORK) ? (fullSpec || '') : '__idle__';
+                window.BtMannequin3D.update(activeTitle, factor, alpha, ms, paused);
             } else {
+
+
                 updateTvRig(refs, tplId, factor, isGold ? 'f' : 'm', isGold, alpha);
             }
             requestAnimationFrame(frame);

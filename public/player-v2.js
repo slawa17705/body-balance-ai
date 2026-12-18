@@ -62,18 +62,29 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
         }
         if (!title || title.length < 2) return null;
 
+        const firstSeg = afterTitle.split('|')[0] || '';
+        const isMin = /\d+\s*(?:мин|минут)/i.test(firstSeg);
+        const isSec = /\d+\s*(?:сек|секунд)/i.test(firstSeg);
+        const isHold = isMin || isSec || /удержан|статик/i.test(firstSeg);
+
         let sets = 1, repsMin = 10, repsMax = 10;
-        let m = afterTitle.match(/(\d+)\s*подход\w*\s*по\s*(\d+)(?:\s*[-–]\s*(\d+))?/i);
+        let m = firstSeg.match(/(\d+)\s*подход\w*\s*(?:по\s*)?(\d+)(?:\s*[-–]\s*(\d+))?/i);
         if (m) {
             sets = +m[1]; repsMin = +m[2]; repsMax = m[3] ? +m[3] : repsMin;
         } else {
-            m = afterTitle.match(/(\d+)\s*[хx×]\s*(\d+)(?:\s*[-–]\s*(\d+))?/i);
+            m = firstSeg.match(/(\d+)\s*[хx×]\s*(\d+)(?:\s*[-–]\s*(\d+))?/i);
             if (m) { sets = +m[1]; repsMin = +m[2]; repsMax = m[3] ? +m[3] : repsMin; }
+            else if (isHold && (m = firstSeg.match(/(\d+)(?:\s*[-–]\s*(\d+))?\s*(?:мин|сек)/i))) {
+                sets = 1; repsMin = +m[1]; repsMax = m[2] ? +m[2] : repsMin;
+            }
         }
 
         let restMin = 60, restMax = 60;
-        m = afterTitle.match(/отдых[^\d]*(\d+)(?:\s*[-–]\s*(\d+))?\s*сек/i);
-        if (m) { restMin = +m[1]; restMax = m[2] ? +m[2] : restMin; }
+        m = afterTitle.match(/отдых[^\d]*(\d+)(?:\s*[-–]\s*(\d+))?\s*(мин|сек)/i);
+        if (m) {
+            const mult = /^мин/i.test(m[3]) ? 60 : 1;
+            restMin = +m[1] * mult; restMax = (m[2] ? +m[2] : +m[1]) * mult;
+        }
 
         let propRaw = '';
         m = afterTitle.match(/инвентар\w*\s*:\s*([^|]+)/i);
@@ -83,16 +94,16 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
         m = afterTitle.match(/группа\s*:\s*([^|]+)/i);
         if (m) muscleRaw = m[1].trim();
 
-        const isHold = /сек|удержан/i.test(afterTitle.split('|')[0] || '');
-        const workSec = isHold ? repsMax : Math.max(15, repsMax * 3);
-        const restSec = Math.round((restMin + restMax) / 2);
+        const rawSec = isMin ? repsMax * 60 : (isHold ? repsMax : Math.max(15, repsMax * 3));
+        const workSec = Math.min(600, rawSec);
+        const restSec = Math.max(15, Math.min(180, Math.round((restMin + restMax) / 2)));
+        const unitLabel = isMin ? ' мин' : (isSec ? ' сек' : '');
 
         return {
-            num, title, sets, repsMin, repsMax,
-            workSec: Math.min(300, workSec),
-            restSec: Math.max(15, Math.min(180, restSec)),
-            propRaw, muscleRaw,
+            num, title, sets, repsMin, repsMax, isHold, unitLabel,
+            workSec, restSec, propRaw, muscleRaw,
         };
+
     }
 
     function extractTechnique(el) {
@@ -723,21 +734,20 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
             osc.type = 'sine'; osc.frequency.value = 660; gain.gain.value = 0.12;
             osc.connect(gain); gain.connect(ctx.destination);
             osc.start(); setTimeout(() => { osc.stop(); ctx.close(); }, 180);
-        } catch (e) {}
+        } catch (e) { }
     }
 
     function createWorkoutPlayer(items, sex) {
         const wrap = document.createElement('div');
         wrap.className = 'bt-player-wrap';
 
-                const listHtml = items.map((it, i) => {
-            const mSub = it.workSec >= 60
-                ? (it.sets + ' × ' + Math.round(it.workSec / 60) + ' мин · отдых ' + it.restSec + 'с')
-                : (it.meta || (it.sets + ' × ' + it.workSec + 'с'));
+        const listHtml = items.map((it, i) => {
+            const mSub = it.meta || (it.sets + ' × ' + it.workSec + 'с');
             return '<div class="bt-q-item" style="cursor:default">' +
                 '<span>' + (i + 1) + '. ' + it.title + '</span>' +
                 '<span class="bt-q-sub">' + mSub + '</span></div>';
         }).join('');
+
 
 
         wrap.innerHTML =
@@ -771,7 +781,7 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
                     }))
                 }));
                 localStorage.removeItem('bb_workout_state');
-            } catch (err) {}
+            } catch (err) { }
         };
 
         tvBtn.addEventListener('pointerdown', savePlanForTv);
@@ -789,22 +799,22 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
             if (el.children.length > 3) return;
             const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
             if (!/^\d+[\.\)]\s+/.test(txt)) return;
-            if (!/подход|повтор|\d+\s*[хx×]\s*\d+/i.test(txt)) return;
+            if (!/подход|повтор|секунд|минут|удержан|\d+\s*[хx×]\s*\d+/i.test(txt)) return;
 
             const parsed = parseExerciseLine(txt);
             if (!parsed || parsed.title.length < 3 || parsed.title.length > 140) return;
             const tech = extractTechnique(el);
             const pose = buildPose(parsed.title, tech, parsed.propRaw, parsed.muscleRaw);
+            const rangeStr = `${parsed.repsMin}${parsed.repsMax !== parsed.repsMin ? '–' + parsed.repsMax : ''}${parsed.unitLabel || ''}`;
             matched.push({
                 el, title: parsed.title,
                 sets: parsed.sets,
                 propRaw: parsed.propRaw,
                 muscleRaw: parsed.muscleRaw,
-                meta: `${parsed.sets} × ${parsed.repsMin}${parsed.repsMax !== parsed.repsMin ? '–' + parsed.repsMax : ''} · отдых ${parsed.restSec}с`,
+                meta: `${parsed.sets} × ${rangeStr} · отдых ${parsed.restSec}с`,
                 workSec: parsed.workSec, restSec: parsed.restSec,
                 pose, technique: tech,
             });
-
         });
         return matched;
     }
@@ -825,14 +835,24 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
             let cur = el;
             let guard = 0;
             while (cur && guard < 8) {
-                const t = (cur.textContent || '').slice(0, 200);
-                const m = t.match(/День\s*(\d+)/i);
-                if (m) return 'day-' + m[1];
+                let sib = cur.previousElementSibling;
+                let sGuard = 0;
+                while (sib && sGuard < 12) {
+                    const st = (sib.textContent || '').slice(0, 120);
+                    const sm = st.match(/(?:Тренировочный\s+)?день\s*(\d+)/i);
+                    if (sm && !/^\d+[\.\)]/.test(st.trim())) return 'day-' + sm[1];
+                    sib = sib.previousElementSibling;
+                    sGuard++;
+                }
+                const t = (cur.textContent || '').slice(0, 120);
+                const m = t.match(/(?:Тренировочный\s+)?день\s*(\d+)/i);
+                if (m && !/^\d+[\.\)]/.test(t.trim())) return 'day-' + m[1];
                 cur = cur.parentElement;
                 guard++;
             }
             return 'default';
         }
+
 
         const groups = [];
         let cur = [items[0]];
@@ -842,11 +862,12 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
         }
         groups.push(cur);
 
-        groups.forEach((grp) => {
-            const firstEl = grp[0].el;
-            if (firstEl.dataset.btPlayerAttached === '1') return;
-            if (firstEl.previousElementSibling && firstEl.previousElementSibling.classList.contains('bt-player-wrap')) return;
+        const validGroups = groups.filter((grp) => grp[0].el.dataset.btPlayerAttached !== '1');
+        if (!validGroups.length) return;
 
+        const dayCards = [];
+        validGroups.forEach((grp, idx) => {
+            const firstEl = grp[0].el;
             grp.forEach((g) => {
                 g.el.dataset.btPlayerAttached = '1';
                 g.el.style.display = 'none';
@@ -857,20 +878,35 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
                     next = next.nextElementSibling; guard++;
                 }
             });
-
-            const playerItems = grp.map((g) => ({
-                title: g.title, meta: g.meta,
-                sets: g.sets,
-                technique: g.technique,
-                propRaw: g.propRaw,
-                muscleRaw: g.muscleRaw,
-                workSec: g.workSec, restSec: g.restSec,
-                pose: g.pose,
-            }));
-
-            const playerEl = createWorkoutPlayer(playerItems, sex);
+            const playerEl = createWorkoutPlayer(grp.map((g) => ({
+                title: g.title, meta: g.meta, sets: g.sets,
+                technique: g.technique, propRaw: g.propRaw, muscleRaw: g.muscleRaw,
+                workSec: g.workSec, restSec: g.restSec, pose: g.pose
+            })), sex);
+            if (idx > 0) playerEl.style.display = 'none';
             firstEl.insertAdjacentElement('beforebegin', playerEl);
+            dayCards.push(playerEl);
         });
+
+        if (dayCards.length > 1) {
+            let curDay = 0;
+            const nav = document.createElement('div');
+            nav.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;margin:8px 0 4px;border-radius:12px;background:rgba(15,23,42,.85);border:1px solid rgba(56,189,248,.4);color:#fff;font-weight:800;font-size:13px;';
+            const prevBtn = document.createElement('button');
+            prevBtn.type = 'button'; prevBtn.className = 'bt-p-btn'; prevBtn.textContent = '◀';
+            const label = document.createElement('span');
+            const nextBtn = document.createElement('button');
+            nextBtn.type = 'button'; nextBtn.className = 'bt-p-btn'; nextBtn.textContent = '▶';
+            const syncDay = () => {
+                label.textContent = `День ${curDay + 1} / ${dayCards.length}`;
+                dayCards.forEach((c, i) => { c.style.display = i === curDay ? '' : 'none'; });
+            };
+            prevBtn.onclick = () => { curDay = (curDay - 1 + dayCards.length) % dayCards.length; syncDay(); };
+            nextBtn.onclick = () => { curDay = (curDay + 1) % dayCards.length; syncDay(); };
+            syncDay();
+            nav.append(prevBtn, label, nextBtn);
+            dayCards[0].insertAdjacentElement('beforebegin', nav);
+        }
 
         const allLines = Array.from(root.querySelectorAll('p, li, div')).filter((el) => {
             if (el.closest('.bt-player-wrap')) return false;

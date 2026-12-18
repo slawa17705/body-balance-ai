@@ -65,11 +65,12 @@
     scene.background = new THREE.Color(0x0b1220);
 
     camera = new THREE.PerspectiveCamera(38, W / H, 0.1, 50);
-    renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'default', alpha: false });
     renderer.setSize(W, H);
-    renderer.setPixelRatio(Math.min(w.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(w.devicePixelRatio || 1, 1.75));
     renderer.outputEncoding = THREE.sRGBEncoding;
     host.appendChild(renderer.domElement);
+
 
     const amb = new THREE.AmbientLight(0xffffff, 0.85);
     const key = new THREE.DirectionalLight(0xffffff, 1.15);
@@ -85,7 +86,24 @@
     );
     floor.rotation.x = -Math.PI / 2;
     scene.add(floor, grid);
+    const matMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.8, 0.85),
+      new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.85 })
+    );
+    matMesh.rotation.x = -Math.PI / 2;
+    matMesh.position.set(0, 0.002, 0.1);
+    matMesh.visible = false;
+    const wallMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(1.6, 2.1, 0.06),
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.22, roughness: 0.5 })
+    );
+    wallMesh.position.set(0, 1.05, 0.62);
+    wallMesh.visible = false;
+    scene.add(matMesh, wallMesh);
+    w._btProps3D = { mat: matMesh, wall: wallMesh };
     bindOrbit(renderer.domElement);
+
+
 
     w.addEventListener('resize', () => {
       if (!host.clientWidth || !renderer || !camera) return;
@@ -115,11 +133,13 @@
             const mats = Array.isArray(o.material) ? o.material : [o.material];
             mats.forEach(m => {
               if (o.isSkinnedMesh) m.skinning = true;
-              if (!m.map) m.color.setHex(isFemale ? 0xe2e8f0 : 0x94a3b8);
+              if (m.map) { m.map.encoding = THREE.sRGBEncoding; m.map.needsUpdate = true; }
+              else m.color.setHex(isFemale ? 0xe2e8f0 : 0x94a3b8);
               m.roughness = 0.55;
               m.metalness = 0.05;
               m.needsUpdate = true;
             });
+
           }
 
         });
@@ -151,7 +171,7 @@
         try {
           obj = await tryLoadSingleFbx(url);
           if (obj) break;
-        } catch (e) {}
+        } catch (e) { }
       }
       if (!obj || !obj.animations || !obj.animations.length) return null;
       const srcClip = obj.animations[0];
@@ -165,9 +185,16 @@
         if (!targetName) return;
         if (prop === '.position' && suffix !== 'Hips') return;
         const cloned = tr.clone();
+        if (prop === '.position' && suffix === 'Hips') {
+          for (let i = 0; i < cloned.values.length; i += 3) {
+            cloned.values[i] = 0;
+            cloned.values[i + 2] = 0;
+          }
+        }
         cloned.name = targetName + prop;
         tracks.push(cloned);
       });
+
       console.log('[BtMannequin3D] Loaded:', animFile, 'tracks:', tracks.length);
       return new THREE.AnimationClip(srcClip.name || animFile, srcClip.duration, tracks);
     })();
@@ -175,39 +202,62 @@
     return p;
   }
 
-  const ANIM_RULES = [
-    [/отдых|восстановлен|дыхан|пауз/, 'Idle.fbx'],
-    [/обратн\w*\s+отжиман|отжиман.{0,15}(?:стул|скамь)/, 'Push Up.fbx'],
-    [/отжиман.*прыж/, 'Jump Push Up.fbx'],
-    [/отжиман/, 'Push Up.fbx'],
-    [/боков\w*\s+планк|планк/, 'Start Plank.fbx'],
-    [/пистолет/, 'Pistol Start.fbx'],
-    [/присед.*штан|присед.*спин/, 'Back Squat.fbx'],
-    [/присед.*рук/, 'Air Squat Bent Arms.fbx'],
-    [/присед|стульчик/, 'Air Squat.fbx'],
-    [/выпад|зашагиван/, 'Air Squat.fbx'],
-    [/бурпи|берпи/, 'Burpee.fbx'],
-    [/велосипед|скручиван|пресс|колен.*груд/, 'Bicycle Crunch.fbx'],
-    [/джампинг|разведен.*рук.*прыж/, 'Start Jumping Jacks.fbx'],
-    [/прыж.*в стороны|крест/, 'Cross Jumps.fbx'],
-    [/запрыгиван|прыж/, 'Box Jump.fbx'],
-    [/бег.*лестниц|высок\w*\s+колен/, 'Running Up Stairs.fbx'],
-    [/ходьб.*назад/, 'Jog Backward.fbx'],
-    [/ходьб|бег|марш/, 'Jog Forward.fbx'],
-    [/бицепс|сгибан.*рук/, 'Bicep Curl.fbx'],
-    [/тяг|сумо/, 'Sumo High Pull.fbx'],
-    [/рывок/, 'Snatch.fbx']
-  ];
+  const STATIC_HOLD_CLIPS = new Set(['Start Plank.fbx']);
 
-  function pickAnimFile(title) {
-    const t = String(title || '').toLowerCase();
-    for (const [re, file] of ANIM_RULES) {
-      if (re.test(t)) return file;
-    }
-    return 'Idle.fbx';
+  function analyzeExercise(rawText) {
+    const t = String(rawText || '').toLowerCase();
+    const isIdle = !t || /__idle__|отдых|восстановлен|дыхан|пауз/.test(t);
+    if (isIdle) return { file: 'Idle.fbx', isHold: false, prop: 'none', forearms: false };
+
+    const isDynamicPlank = /гусениц|червяк|выход.*планк|медвеж|проходк/.test(t);
+    const isHold = !isDynamicPlank && /планк|удержан|статик|стульчик|вакуум/.test(t);
+    const isWall = /стен/.test(t);
+    const isFloor = /коврик|лёжа|лежа|планк|пресс|скручиван|велосипед|мостик|отжиман|птиц\w*[- ]собак|подъ[её]м\w*\s+корпус|подъ[её]м\w*\s+ног/.test(t) && !isWall;
+    const prop = isWall ? 'wall' : (isFloor ? 'mat' : 'none');
+
+    let file = 'Idle.fbx';
+    if (/гусениц|червяк|выход.*планк/.test(t)) file = 'Pike Walk.fbx';
+    else if (/медвеж|проходк.*четверен|скалолаз/.test(t)) file = 'Running Crawl.fbx';
+    else if (/планк|птиц\w*[- ]собак/.test(t)) file = 'Start Plank.fbx';
+    else if (/отжиман.*прыж|хлопк/.test(t)) file = 'Jump Push Up.fbx';
+    else if (/отжиман/.test(t)) file = 'Push Up.fbx';
+    else if (/велосипед/.test(t)) file = 'Bicycle Crunch.fbx';
+    else if (/косы|кругов.*скруч|русск.*твист/.test(t)) file = 'Circle Crunch.fbx';
+    else if (/скручиван|подъ[её]м\w*\s+корпус|пресс|сит-?ап/.test(t)) file = 'Situps.fbx';
+    else if (/мостик|гиперэкстенз/.test(t)) file = 'Start Bicycle Sit Up.fbx';
+    else if (/бурпи|берпи/.test(t)) file = 'Burpee.fbx';
+    else if (/пистолет|выпад|зашагиван/.test(t)) file = 'Pistol Start.fbx';
+    else if (/присед.*над\s+голов|оверхед/.test(t)) file = 'Overhead Squat.fbx';
+    else if (/присед.*штан/.test(t)) file = 'Back Squat.fbx';
+    else if (/присед.*рук/.test(t)) file = 'Air Squat Bent Arms.fbx';
+    else if (/присед|стульчик/.test(t)) file = 'Air Squat.fbx';
+    else if (/мах.*гир|гир|румынск|наклон/.test(t)) file = 'Kettlebell Swing.fbx';
+    else if (/толчок|трастер|жим.*стоя/.test(t)) file = 'Clean And Jerk.fbx';
+    else if (/рывок|жим/.test(t)) file = 'Snatch.fbx';
+    else if (/бицепс|молотк|сгибан.*рук/.test(t)) file = 'Bicep Curl.fbx';
+    else if (/тяг|сумо/.test(t)) file = 'Sumo High Pull.fbx';
+    else if (/хук|боков.*удар/.test(t)) file = 'Hook.fbx';
+    else if (/лок/.test(t)) file = 'Illegal Elbow Punch.fbx';
+    else if (/бокс|бой\s+с\s+тень|удар/.test(t)) file = 'Combo Punch.fbx';
+    else if (/джампинг|разведен|бабочк/.test(t)) file = 'Start Jumping Jacks.fbx';
+    else if (/разножк.*поворот|скруч.*прыж/.test(t)) file = 'Cross Jumps Rotation.fbx';
+    else if (/прыж.*сторон|крест|разножк/.test(t)) file = 'Cross Jumps.fbx';
+    else if (/тумб|ящик|платформ/.test(t)) file = 'Box Jump.fbx';
+    else if (/прыж|подъ[её]м\w*\s+на\s+нос|икронож/.test(t)) file = 'Jump.fbx';
+    else if (/приставн.*шаг|защитн.*стойк/.test(t)) file = 'Quick Steps.fbx';
+    else if (/бег.*лестниц|высок\w*\s+колен/.test(t)) file = 'Running Up Stairs.fbx';
+    else if (/ходьб.*назад|бег.*назад/.test(t)) file = 'Jog Backward.fbx';
+    else if (/спринт|ускорен|быстр.*бег/.test(t)) file = 'Jog Forward Diagonal.fbx';
+    else if (/бег|ходьб|марш/.test(t)) file = 'Jog Forward.fbx';
+    else if (/танц|размин/.test(t)) file = 'Breakdance Uprock Var 2.fbx';
+
+
+    return { file, isHold, prop };
   }
 
-  async function applyPose(isFemale, animFile) {
+  let lastSpec = { file: 'Idle.fbx', isHold: false, prop: 'none' };
+
+  async function applyPose(isFemale, spec) {
     const seq = ++loadSeq;
     const modelUrl = isFemale ? '/models/female.glb' : '/models/male.glb';
     const { model, boneMap } = await loadGltf(modelUrl, isFemale);
@@ -220,17 +270,43 @@
       mixer = new THREE.AnimationMixer(currentModel);
       currentAction = null;
     }
+    if (w._btProps3D) {
+      w._btProps3D.mat.visible = spec.prop === 'mat';
+      if (w._btProps3D.wall) w._btProps3D.wall.visible = spec.prop === 'wall';
+    }
+    if (currentModel) {
+      if (spec.prop === 'wall') {
+        currentModel.rotation.x = -1.03;
+        currentModel.position.set(0, 0.69, 0.32);
+      } else {
+        currentModel.rotation.x = 0;
+        currentModel.position.set(0, spec.prop === 'mat' ? 0.045 : 0, 0);
+      }
+    }
 
-    const clip = await loadFbxAnim(animFile, boneMap);
+
+
+
+    const clip = await loadFbxAnim(spec.file, boneMap);
     if (seq !== loadSeq || !clip || !mixer) return;
 
     const nextAction = mixer.clipAction(clip);
-    nextAction.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).setLoop(THREE.LoopRepeat, Infinity).play();
+    nextAction.reset().setEffectiveTimeScale(1).setEffectiveWeight(1);
+    if (spec.isHold) {
+      nextAction.setLoop(THREE.LoopOnce, 1);
+      nextAction.clampWhenFinished = true;
+      nextAction.play();
+      nextAction.time = Math.max(0, clip.duration - 0.05);
+      mixer.update(0);
+    } else {
+      nextAction.setLoop(THREE.LoopRepeat, Infinity);
+      nextAction.clampWhenFinished = false;
+      nextAction.play();
+    }
     if (currentAction && currentAction !== nextAction) {
       nextAction.crossFadeFrom(currentAction, 0.25, false);
     }
     currentAction = nextAction;
-
   }
 
   w.BtMannequin3D = {
@@ -239,24 +315,30 @@
       ensureLibs().then(() => {
         initScene(host);
         lastGender = isFemale ? 'f' : 'm';
+        lastSpec = { file: 'Idle.fbx', isHold: false, prop: 'none', forearms: false };
         lastAnimFile = 'Idle.fbx';
         ready = true;
-        applyPose(isFemale, 'Idle.fbx');
+        applyPose(isFemale, lastSpec);
       }).catch(err => console.warn('[BtMannequin3D]', err));
       return true;
     },
-    update(title) {
+    update(title, factor, alpha, ms, isPaused) {
       if (!ready || !renderer || !scene || !camera) return;
       const now = performance.now();
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
 
-      const file = pickAnimFile(title);
-      if (file !== lastAnimFile) {
-        lastAnimFile = file;
-        applyPose(lastGender === 'f', file);
+      const spec = analyzeExercise(title);
+      const key = spec.file + '|' + spec.isHold + '|' + spec.prop + '|' + spec.forearms;
+      if (key !== lastAnimFile) {
+        lastAnimFile = key;
+        lastSpec = spec;
+        applyPose(lastGender === 'f', spec);
       }
-      if (mixer) mixer.update(dt);
+      if (mixer && !isPaused) mixer.update(dt);
+
+
+
 
       camera.position.set(
         Math.sin(camYaw) * Math.cos(camPitch) * camDist,
