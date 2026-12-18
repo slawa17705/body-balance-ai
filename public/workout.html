@@ -231,11 +231,13 @@
     <div class="tv-app" id="tv-app-root">
         <div class="tv-top">
             <div class="tv-badge" id="tv-badge">🔥 Подготовка</div>
-            <div class="tv-top-actions">
+                       <div class="tv-top-actions">
                 <button type="button" class="tv-btn" id="tv-voice-btn" title="Голос тренера">🔊 Голос: Ж</button>
-                <button type="button" class="tv-btn" id="tv-fs-btn">📺 На весь экран (ТВ)</button>
-                <button type="button" class="tv-btn tv-btn-exit" id="tv-exit-btn">💾 Сохранить и выйти</button>
+                <button type="button" class="tv-btn" id="tv-cast-btn" title="Транслировать на телевизор по Wi-Fi">📡 На ТВ</button>
+                <button type="button" class="tv-btn" id="tv-fs-btn">⛶ Весь экран</button>
+                <button type="button" class="tv-btn tv-btn-exit" id="tv-exit-btn">💾 Выйти</button>
             </div>
+
         </div>
 
         <div class="tv-stage">
@@ -260,12 +262,53 @@
             </div>
         </div>
     </div>
-
     <script src="/vendor/three.min.js"></script>
-    <script src="/exerciseVisualizer.js?v=14"></script>
-    <script src="/player-v2.js?v=9"></script>
-    <script src="/workoutSession.js?v=12"></script>
+    <script src="/exerciseVisualizer.js?v=15"></script>
+    <script src="/player-v2.js?v=10"></script>
+    <script src="/workoutSession.js?v=13"></script>
+    <script>
+        (function () {
+            const castBtn = document.getElementById('tv-cast-btn');
+            if (!castBtn) return;
+
+            let activeConn = null;
+            castBtn.addEventListener('click', async function () {
+                if (activeConn) {
+                    try { activeConn.terminate(); } catch (e) {}
+                    activeConn = null;
+                    castBtn.textContent = '📡 На ТВ';
+                    return;
+                }
+
+                if ('PresentationRequest' in window) {
+                    try {
+                        const req = new PresentationRequest([window.location.href]);
+                        const conn = await req.start();
+                        activeConn = conn;
+                        castBtn.textContent = '🟢 На ТВ (отключить)';
+                        conn.addEventListener('close', () => {
+                            activeConn = null;
+                            castBtn.textContent = '📡 На ТВ';
+                        });
+                        conn.addEventListener('terminate', () => {
+                            activeConn = null;
+                            castBtn.textContent = '📡 На ТВ';
+                        });
+                        return;
+                    } catch (err) {
+                        if (err && err.name === 'AbortError') return;
+                    }
+                }
+
+                if (screen.orientation && screen.orientation.lock) {
+                    screen.orientation.lock('landscape').catch(() => {});
+                }
+                alert('Выберите ваш телевизор в шторке телефона: «Smart View» (Samsung), «Трансляция» (Android) или «Повтор экрана» (iPhone) — тренировка развернётся на весь экран ТВ.');
+            });
+        })();
+    </script>
 
 </body>
+
 
 </html>
