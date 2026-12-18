@@ -114,11 +114,14 @@
           if (o.isMesh && o.material) {
             const mats = Array.isArray(o.material) ? o.material : [o.material];
             mats.forEach(m => {
+              if (o.isSkinnedMesh) m.skinning = true;
               if (!m.map) m.color.setHex(isFemale ? 0xe2e8f0 : 0x94a3b8);
-              m.roughness = 0.45;
-              m.metalness = 0.08;
+              m.roughness = 0.55;
+              m.metalness = 0.05;
+              m.needsUpdate = true;
             });
           }
+
         });
         resolve({ model, boneMap });
       }, undefined, reject);
@@ -222,11 +225,12 @@
     if (seq !== loadSeq || !clip || !mixer) return;
 
     const nextAction = mixer.clipAction(clip);
-    nextAction.reset().setLoop(THREE.LoopRepeat, Infinity).play();
+    nextAction.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).setLoop(THREE.LoopRepeat, Infinity).play();
     if (currentAction && currentAction !== nextAction) {
-      currentAction.crossFadeFrom(nextAction, 0.25, false);
+      nextAction.crossFadeFrom(currentAction, 0.25, false);
     }
     currentAction = nextAction;
+
   }
 
   w.BtMannequin3D = {
