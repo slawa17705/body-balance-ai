@@ -23,7 +23,14 @@
 
   async function ensureLibs() {
     if (!w.THREE) await loadScriptOnce('/vendor/three.min.js');
-    if (!w.fflate) await loadScriptOnce('/vendor/fflate.min.js');
+    if (!w.fflate) {
+      try {
+        await loadScriptOnce('/vendor/fflate.min.js');
+      } catch (e) {
+        const cdn = ['https:/', 'unpkg.com', 'fflate@0.7.4', 'umd', 'index.js'].join('/');
+        await loadScriptOnce(cdn);
+      }
+    }
     if (!w.THREE.GLTFLoader) await loadScriptOnce('/vendor/GLTFLoader.js');
     if (!w.THREE.FBXLoader) await loadScriptOnce('/vendor/FBXLoader.js');
   }
@@ -64,7 +71,7 @@
     renderer.outputEncoding = THREE.sRGBEncoding;
     host.appendChild(renderer.domElement);
 
-    const amb = new THREE.AmbientLight(0xffffff, 0.78);
+    const amb = new THREE.AmbientLight(0xffffff, 0.85);
     const key = new THREE.DirectionalLight(0xffffff, 1.15);
     key.position.set(2.5, 4.5, 3.0);
     const rim = new THREE.DirectionalLight(0x38bdf8, 0.65);
@@ -90,7 +97,7 @@
 
   const cleanBone = name => String(name || '').replace(/^.*mixamorig\d*[:_]?/i, '');
 
-  function loadGltf(url) {
+  function loadGltf(url, isFemale) {
     if (gltfCache.has(url)) return gltfCache.get(url);
     const p = new Promise((resolve, reject) => {
       new THREE.GLTFLoader().load(url, gltf => {
@@ -104,6 +111,14 @@
         const boneMap = new Map();
         model.traverse(o => {
           if (o.isBone) boneMap.set(cleanBone(o.name), o.name);
+          if (o.isMesh && o.material) {
+            const mats = Array.isArray(o.material) ? o.material : [o.material];
+            mats.forEach(m => {
+              if (!m.map) m.color.setHex(isFemale ? 0xe2e8f0 : 0x94a3b8);
+              m.roughness = 0.45;
+              m.metalness = 0.08;
+            });
+          }
         });
         resolve({ model, boneMap });
       }, undefined, reject);
@@ -112,29 +127,47 @@
     return p;
   }
 
-  function loadFbxAnim(url, boneMap) {
-    const key = url + '::' + (boneMap.get('Hips') || '');
-    if (fbxCache.has(key)) return fbxCache.get(key);
-    const p = new Promise((resolve, reject) => {
-      new THREE.FBXLoader().load(encodeURI(url), obj => {
-        const srcClip = obj.animations && obj.animations[0];
-        if (!srcClip) return resolve(null);
-        const tracks = [];
-        srcClip.tracks.forEach(tr => {
-          const dot = tr.name.lastIndexOf('.');
-          const rawBone = dot >= 0 ? tr.name.slice(0, dot) : tr.name;
-          const prop = dot >= 0 ? tr.name.slice(dot) : '';
-          const suffix = cleanBone(rawBone);
-          const targetName = boneMap.get(suffix);
-          if (!targetName) return;
-          if (prop === '.position' && suffix !== 'Hips') return;
-          const cloned = tr.clone();
-          cloned.name = targetName + prop;
-          tracks.push(cloned);
-        });
-        resolve(new THREE.AnimationClip(srcClip.name || url, srcClip.duration, tracks));
-      }, undefined, reject);
+  function tryLoadSingleFbx(url) {
+    return new Promise((resolve, reject) => {
+      new THREE.FBXLoader().load(encodeURI(url), resolve, undefined, reject);
     });
+  }
+
+  async function loadFbxAnim(animFile, boneMap) {
+    const key = animFile + '::' + (boneMap.get('Hips') || '');
+    if (fbxCache.has(key)) return fbxCache.get(key);
+    const p = (async () => {
+      const candidates = [
+        '/models/anims/' + animFile,
+        '/models/anims/' + animFile.toLowerCase(),
+        '/models/' + animFile,
+        '/models/' + animFile.toLowerCase()
+      ];
+      let obj = null;
+      for (const url of candidates) {
+        try {
+          obj = await tryLoadSingleFbx(url);
+          if (obj) break;
+        } catch (e) {}
+      }
+      if (!obj || !obj.animations || !obj.animations.length) return null;
+      const srcClip = obj.animations[0];
+      const tracks = [];
+      (srcClip.tracks || []).forEach(tr => {
+        const dot = tr.name.lastIndexOf('.');
+        const rawBone = dot >= 0 ? tr.name.slice(0, dot) : tr.name;
+        const prop = dot >= 0 ? tr.name.slice(dot) : '';
+        const suffix = cleanBone(rawBone);
+        const targetName = boneMap.get(suffix);
+        if (!targetName) return;
+        if (prop === '.position' && suffix !== 'Hips') return;
+        const cloned = tr.clone();
+        cloned.name = targetName + prop;
+        tracks.push(cloned);
+      });
+      console.log('[BtMannequin3D] Loaded:', animFile, 'tracks:', tracks.length);
+      return new THREE.AnimationClip(srcClip.name || animFile, srcClip.duration, tracks);
+    })();
     fbxCache.set(key, p);
     return p;
   }
@@ -174,7 +207,7 @@
   async function applyPose(isFemale, animFile) {
     const seq = ++loadSeq;
     const modelUrl = isFemale ? '/models/female.glb' : '/models/male.glb';
-    const { model, boneMap } = await loadGltf(modelUrl);
+    const { model, boneMap } = await loadGltf(modelUrl, isFemale);
     if (seq !== loadSeq) return;
 
     if (currentModel !== model) {
@@ -185,7 +218,7 @@
       currentAction = null;
     }
 
-    const clip = await loadFbxAnim('/models/anims/' + animFile, boneMap);
+    const clip = await loadFbxAnim(animFile, boneMap);
     if (seq !== loadSeq || !clip || !mixer) return;
 
     const nextAction = mixer.clipAction(clip);
