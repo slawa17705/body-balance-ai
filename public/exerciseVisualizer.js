@@ -335,8 +335,12 @@
     currentAction = nextAction;
   }
 
-  w.BtMannequin3D = {
+    w.BtMannequin3D = {
+    hasAnimation(rawText) {
+      return analyzeExercise(rawText).hasAnim;
+    },
     mount(host, isFemale) {
+
       if (!host) return false;
       ensureLibs().then(() => {
         initScene(host);
