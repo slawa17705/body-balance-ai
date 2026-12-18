@@ -1260,8 +1260,9 @@ try {
                     }
                     const target = profiles[reqClientId];
                     target.hasProgram = true;
-
+                    target.planVersion = PLAN_VERSION;
                     target.planTier = requestedTier;
+
                     target.status = 'active';
 
                     target.cycleStart = target.cycleStart || Date.now();
