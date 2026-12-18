@@ -569,7 +569,7 @@ async function askAI(systemPrompt, userPrompt, maxTokens = 2500, modelName = AI_
     }
     return content;
 }
-const PLAN_VERSION = 15;
+const PLAN_VERSION = 16;
 const FULL_PROGRAM_QUOTA = 2;
 const FULL_PROGRAM_WINDOW_MS = TWO_MONTHS_MS;
 const MENTOR_SESSION_COOKIE = 'bt_mentor_session';
@@ -845,8 +845,9 @@ function formatUserContext(userData, bmiData) {
         } else if (/(дома|без инвентаря|на дому)/i.test(info)) {
             inferredAccess = 'Только дом, без инвентаря';
         } else {
-            inferredAccess = 'Не уточнён (выбираем безопасную домашнюю дорожку без инвентаря, если не указан зал)';
+            inferredAccess = 'Не уточнён';
         }
+
     }
 
     const hasSpineOrJointIssue = [true, 1, '1', 'true', 'yes', 'да'].includes(typeof userData.has_back_pain === 'string' ? userData.has_back_pain.trim().toLowerCase() : userData.has_back_pain) || /(грыж|протруз|радикулит|спин|позвоноч|сустав|колен|остеохондроз|травм)/i.test(info);
@@ -1169,7 +1170,8 @@ try {
             try {
                 const allProfiles = userProfilesStore.loadCache();
                 const existingActive = Object.values(allProfiles).find((p) => {
-                    if (!p || p.isDeleted || !p.hasProgram || !p.savedPlans || Object.keys(p.savedPlans).length === 0) return false;
+                    if (!p || p.isDeleted || !p.hasProgram || p.planVersion !== PLAN_VERSION || !p.savedPlans || Object.keys(p.savedPlans).length === 0) return false;
+
                     const maxDays = p.planTier === 'vip' ? 60 : 3;
                     const daysUsed = Math.floor((Date.now() - (Number(p.cycleStart) || 0)) / (24 * 60 * 60 * 1000));
                     if (daysUsed >= maxDays) return false;
