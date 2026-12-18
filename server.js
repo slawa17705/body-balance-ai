@@ -258,9 +258,8 @@ function upsertUserMeta(req, extra = {}) {
             const hwHeaderKey = 'x-' + 'hw-' + 'hash';
             const incomingHw = String(extra.hwHash || req.headers[hwHeaderKey] || '').trim().slice(0, 32);
             const isDeletedById = Boolean(profiles[clientId]?.isDeleted);
-            const isDeletedByHw = Boolean(incomingHw && Object.values(profiles).some((p) => p && p.isDeleted && p.hwHash === incomingHw));
 
-if (isDeletedById || isDeletedByHw) {
+if (isDeletedById) {
     if (extra.hasProgram) {
         profiles[clientId] = {
             ...profiles[clientId],
@@ -273,6 +272,7 @@ if (isDeletedById || isDeletedByHw) {
         return;
     }
 }
+
 
             const existing = profiles[clientId];
             if (!existing && !extra.hasProgram && isAnonIncoming) return;
@@ -1235,23 +1235,12 @@ try {
         }
 
         // Сохраняем аппаратный слепок гаджета, профиль и готовый план на диск для мгновенного автовосстановления
+        // Сохраняем аппаратный слепок гаджета, профиль и готовый план на диск для мгновенного автовосстановления
         if (reqClientId) {
             try {
                 userProfilesStore.updateCache((profiles) => {
-                    const isBlockedDeleted = Boolean(profiles[reqClientId]?.isDeleted) ||
-                        Boolean(reqHwHash && Object.values(profiles).some((p) => p && p.isDeleted && p.hwHash === reqHwHash));
-                    if (isBlockedDeleted) {
-                        profiles[reqClientId] = {
-                            clientId: reqClientId,
-                            hwHash: reqHwHash || profiles[reqClientId]?.hwHash || '',
-                            isDeleted: true,
-                            deletedAt: profiles[reqClientId]?.deletedAt || Date.now(),
-                            resetAt: profiles[reqClientId]?.resetAt || Date.now()
-                        };
-                        return;
-                    }
-
                     if (!profiles[reqClientId]) {
+
                         profiles[reqClientId] = {
                             clientId: reqClientId,
                             firstSeenAt: Date.now(),
