@@ -675,11 +675,18 @@
             const cur = exercises[exIdx];
             const ms = ((cur.pose && cur.pose.muscles) || []).map(m => MUSCLE_LABELS[m]).filter(Boolean);
             let text;
+            
+            
+                        const fullSpec = [cur.title, cur.technique, cur.propRaw].filter(Boolean).join(' ');
+            const has3DAnim = !use3D || (window.BtMannequin3D && window.BtMannequin3D.hasAnimation(fullSpec));
+
             if (fullAnnounce || setNum === 1) {
                 text = 'Упражнение ' + (exIdx + 1) + ': ' + cur.title + '. '
                     + (ms.length ? 'Рабочие мышцы: ' + ms.join(', ') + '. ' : '')
+                    + (!has3DAnim && cur.technique ? cur.technique + '. ' : '')
                     + 'Подход ' + setNum + ' из ' + cur.sets + '. Приготовьтесь.';
             } else {
+
                 text = 'Подход ' + setNum + ' из ' + cur.sets + '. Приготовьтесь.';
             }
             VoiceCoach.speak(text);
@@ -714,7 +721,8 @@
                     finished = true;
                     VoiceCoach.speak('Тренировка завершена! Отличная работа!');
                 }
-            } else if (phase === PH_REST) {
+            } else 
+            if (phase === PH_REST) {
                 startPrep(false);
             }
             lastSpokenSec = -1;
@@ -760,14 +768,40 @@
             renderChips((cur.pose && cur.pose.muscles) || []);
             if (phase === PH_PREP) prepEl.classList.remove('hidden');
             else prepEl.classList.add('hidden');
-            if (phase === PH_REST) {
+                        if (phase === PH_REST) {
                 nextTitle.textContent = cur.title;
                 nextEl.classList.remove('hidden');
             } else {
                 nextEl.classList.add('hidden');
             }
+
+            const fullSpec = [cur.title, cur.technique, cur.propRaw].filter(Boolean).join(' ');
+            const has3DAnim = !use3D || (window.BtMannequin3D && window.BtMannequin3D.hasAnimation(fullSpec));
+
+            let techCard = document.getElementById('tv-tech-fallback');
+            if (!techCard && stageEl) {
+                techCard = document.createElement('div');
+                techCard.id = 'tv-tech-fallback';
+                techCard.style.cssText = 'display:none;max-width:540px;margin:auto;padding:22px 24px;border-radius:18px;background:rgba(15,23,42,0.92);border:1px solid rgba(56,189,248,0.45);text-align:left;line-height:1.6;box-shadow:0 12px 32px rgba(0,0,0,0.5);z-index:3;';
+                stageEl.appendChild(techCard);
+            }
+
+            if ((phase === PH_WORK || phase === PH_PREP) && !has3DAnim) {
+                svgHost.style.display = 'none';
+                if (techCard) {
+                    techCard.style.display = 'block';
+                    techCard.innerHTML =
+                        '<div style="font-size:12px;font-weight:800;color:#38bdf8;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">📋 Техника выполнения и дыхание</div>' +
+                        '<div style="font-size:clamp(15px,2.8vw,19px);color:#f8fafc;">' + (cur.technique || 'Выполняйте движение плавно, подконтрольно, с выдохом на усилии.') + '</div>';
+                }
+            } else {
+                svgHost.style.display = 'flex';
+                if (techCard) techCard.style.display = 'none';
+            }
+
             updateMainBtn();
         }
+
 
         voiceBtn.onclick = () => {
             if (VoiceCoach.muted) { VoiceCoach.muted = false; VoiceCoach.gender = 'female'; }
