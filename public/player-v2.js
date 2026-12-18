@@ -937,23 +937,5 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
         return p;
     };
 
-    let autoTimer = null;
-    function scheduleAutoAttach() {
-        if (autoTimer) clearTimeout(autoTimer);
-        autoTimer = setTimeout(() => {
-            attachHologramsToContainer(document.body, window.btPlayerSex);
-        }, 400);
-    }
 
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', scheduleAutoAttach);
-    else scheduleAutoAttach();
-
-    const observer = new MutationObserver((muts) => {
-        for (const m of muts) {
-            if (m.target && m.target.closest && m.target.closest('.bt-player-wrap')) return;
-        }
-        scheduleAutoAttach();
-    });
-    if (document.body) observer.observe(document.body, { childList: true, subtree: true });
-    else document.addEventListener('DOMContentLoaded', () => observer.observe(document.body, { childList: true, subtree: true }));
 })();
