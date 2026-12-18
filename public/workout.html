@@ -265,45 +265,55 @@
     <script src="/vendor/three.min.js"></script>
     <script src="/exerciseVisualizer.js?v=15"></script>
     <script src="/player-v2.js?v=10"></script>
-    <script src="/workoutSession.js?v=13"></script>
+    <script src="/workoutSession.js?v=13"></
     <script>
         (function () {
             const castBtn = document.getElementById('tv-cast-btn');
             if (!castBtn) return;
 
-            let activeConn = null;
+            let castVideo = null;
+
+            async function getStreamVideo() {
+                if (castVideo && castVideo.srcObject) return castVideo;
+                castVideo = document.createElement('video');
+                castVideo.setAttribute('playsinline', '');
+                castVideo.setAttribute('webkit-playsinline', '');
+                castVideo.muted = true;
+                castVideo.style.cssText = 'position:fixed;width:2px;height:2px;opacity:0.01;pointer-events:none;bottom:0;right:0;';
+                document.body.appendChild(castVideo);
+
+                const canvas = document.querySelector('#tv-svg-host canvas');
+                if (canvas && typeof canvas.captureStream === 'function') {
+                    castVideo.srcObject = canvas.captureStream(30);
+                    await castVideo.play();
+                }
+                return castVideo;
+            }
+
             castBtn.addEventListener('click', async function () {
-                if (activeConn) {
-                    try { activeConn.terminate(); } catch (e) {}
-                    activeConn = null;
-                    castBtn.textContent = '📡 На ТВ';
+                const video = await getStreamVideo();
+
+                // 1. iPhone / iPad (нативный системный поиск AirPlay по Wi-Fi)
+                if (typeof video.webkitShowPlaybackTargetPicker === 'function') {
+                    video.webkitShowPlaybackTargetPicker();
                     return;
                 }
 
+                // 2. Android / Chrome (нативный системный поиск Cast / ТВ по Wi-Fi)
+                if (video.remote && typeof video.remote.prompt === 'function') {
+                    try {
+                        await video.remote.prompt();
+                    } catch (e) {}
+                    return;
+                }
+
+                // 3. Десктопный Chrome / Edge (Presentation API)
                 if ('PresentationRequest' in window) {
                     try {
                         const req = new PresentationRequest([window.location.href]);
-                        const conn = await req.start();
-                        activeConn = conn;
-                        castBtn.textContent = '🟢 На ТВ (отключить)';
-                        conn.addEventListener('close', () => {
-                            activeConn = null;
-                            castBtn.textContent = '📡 На ТВ';
-                        });
-                        conn.addEventListener('terminate', () => {
-                            activeConn = null;
-                            castBtn.textContent = '📡 На ТВ';
-                        });
-                        return;
-                    } catch (err) {
-                        if (err && err.name === 'AbortError') return;
-                    }
+                        await req.start();
+                    } catch (e) {}
                 }
-
-                if (screen.orientation && screen.orientation.lock) {
-                    screen.orientation.lock('landscape').catch(() => {});
-                }
-                alert('Выберите ваш телевизор в шторке телефона: «Smart View» (Samsung), «Трансляция» (Android) или «Повтор экрана» (iPhone) — тренировка развернётся на весь экран ТВ.');
             });
         })();
     </script>
