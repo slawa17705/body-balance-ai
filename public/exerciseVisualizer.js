@@ -206,17 +206,18 @@
 
   function analyzeExercise(rawText) {
     const t = String(rawText || '').toLowerCase();
-    const isIdle = !t || /__idle__|отдых|восстановлен|дыхан|пауз/.test(t);
+    const isIdle = !t || t.includes('__idle__') || /^(?:отдых|восстановлен|пауз)/.test(t.trim());
     if (isIdle) return { file: 'Idle.fbx', isHold: false, prop: 'none', forearms: false };
 
     const isDynamicPlank = /гусениц|червяк|выход.*планк|медвеж|проходк/.test(t);
     const isHold = !isDynamicPlank && /планк|удержан|статик|стульчик|вакуум/.test(t);
     const isWall = /стен/.test(t);
-    const isFloor = /коврик|лёжа|лежа|планк|пресс|скручиван|велосипед|мостик|отжиман|птиц\w*[- ]собак|подъ[её]м\w*\s+корпус|подъ[её]м\w*\s+ног/.test(t) && !isWall;
+    const isFloor = /коврик|планк|пресс|скручиван|велосипед|отжиман|птиц\w*[- ]собак|подъ[её]м\w*\s+корпус|подъ[её]м\w*\s+ног/.test(t) && !isWall;
     const prop = isWall ? 'wall' : (isFloor ? 'mat' : 'none');
 
-     let file = 'Idle.fbx';
+    let file = 'Air Squat.fbx';
     if (/бег.*лестниц|высок\w*\s+колен|подниман\w*\s+бедр/.test(t)) file = 'Running Up Stairs.fbx';
+
     else if (/гусениц|червяк|выход.*планк/.test(t)) file = 'Pike Walk.fbx';
     else if (/медвеж|проходк.*четверен|скалолаз/.test(t)) file = 'Running Crawl.fbx';
     else if (/планк|птиц\w*[- ]собак/.test(t)) file = 'Start Plank.fbx';
