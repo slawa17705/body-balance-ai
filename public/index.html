@@ -4704,7 +4704,7 @@
                     const dayMatch = fullText.match(dayRegex);
                     if (!dayMatch) return null;
 
-                    const warmupMatch = fullText.match(/3[.)]\s*Разминка[\s\S]*?(?=\n\s*4[.)]\s*|$)/i);
+                                        const warmupMatch = fullText.match(/(?:2|3)[.)]\s*Разминка[\s\S]*?(?=\n\s*(?:3|4)[.)]\s*|$)/i);
                     const cleanWarmup = warmupMatch ? warmupMatch.at(0).replace(/^\d+[.)]\s*/, '').trim() : '';
                     const cleanDayBody = dayMatch.at(0).replace(/^[^\n]*\n+/, '').trim();
 
@@ -4713,7 +4713,6 @@
                         cleanDayBody
                     ].filter(Boolean).join('\n\n');
 
-                    
                       }
 
 
@@ -4732,11 +4731,11 @@
                     const isGold = document.body.classList.contains('theme-royal-gold');
                     const activeBg = isGold ? '#8f1138' : '#0284c7';
                     const idleBg = isGold ? '#590620' : '#092347';
-
                     let selectedTrainStage = getCycleTrainingStageNumber();
-                    const trainerNoteSuffix = `\n\n> 💡 **Важно:** вся программа носит рекомендательный характер. Если у вас уже есть свои привычные тренировки, подобранные лично под вас — смело занимайтесь по ним.`;
+                    const trainerNoteSuffix = `\n\n💡 **Важно:** вся программа носит рекомендательный характер. Если у вас уже есть свои привычные тренировки, подобранные лично под вас — смело занимайтесь по ним.`;
 
-                    let selectedDietWeek = getCycleWeekNumber();
+                    
+                     let selectedDietWeek = getCycleWeekNumber();
 
                     const week1Md = plans.diet?.text
                         ? (extractTodayDietView(plans.diet.text, 1) || plans.diet.text)
