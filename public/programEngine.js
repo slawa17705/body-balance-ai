@@ -303,9 +303,11 @@ function formatValidatedProgram(tr, de, disclaimer, userData, calculations, tier
     const rawBanner = buildProgramHeaderBanner(userData, calculations);
     const headerBanner = rawBanner ? (tierTag + '\n' + rawBanner) : tierTag;
 
-    const tLines = [];
+        const tLines = [];
     if (headerBanner) tLines.push(headerBanner);
-    tLines.push('1) Стратегия по системе Джо Вейдера:\n' + tr.profileAnalysis + '\n' + tr.strategyExplanation);
+    tLines.push('1) Научная методология и стратегия:\n' + tr.profileAnalysis + '\n' + tr.strategyExplanation);
+
+    
     tLines.push('2) Тренировочный график (5 тренировочных дней):\n' + tr.weeklySchedule);
     tLines.push('3) Разминка:\n' + tr.warmup);
     tLines.push('4) Тренировочный цикл и техника упражнений:');
