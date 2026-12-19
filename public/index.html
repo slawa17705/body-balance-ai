@@ -3344,11 +3344,7 @@
                             <span>→</span>
                         </button>
                         <button type="button" id="drawer-weekly-diet-btn" class="drawer-btn" style="font-weight:700;">
-                            <span>🍽️ Меню на 7 дней (Нед. 1–9)</span>
-                            <span>→</span>
-                        </button>
-                        <button type="button" id="drawer-weekly-energy-btn" class="drawer-btn" style="font-weight:700;">
-                            <span>⚡ Распорядок дня и режим</span>
+                            <span>🍽️ Меню на 7 дней (Нед. 1–9) и сон</span>
                             <span>→</span>
                         </button>
                         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
@@ -3365,8 +3361,7 @@
                         const latest = getSavedPlansMap();
                         return [
                             latest.trainer?.text ? '1. ПРОГРАММА ТРЕНИРОВОК\n\n' + latest.trainer.text : '',
-                            latest.diet?.text ? '2. СБАЛАНСИРОВАННОЕ ПИТАНИЕ\n\n' + latest.diet.text : '',
-                            latest.energy?.text ? '3. РАСПОРЯДОК ДНЯ И РЕЖИМ\n\n' + latest.energy.text : ''
+                            latest.diet?.text ? '2. СБАЛАНСИРОВАННОЕ ПИТАНИЕ И СОН\n\n' + latest.diet.text : ''
                         ].filter(Boolean).join('\n\n========================================\n\n');
                     };
 
@@ -3378,10 +3373,7 @@
                         toggleDrawer(false);
                         openFullWeeklyProgramModal('diet');
                     });
-                    document.getElementById('drawer-weekly-energy-btn')?.addEventListener('click', () => {
-                        toggleDrawer(false);
-                        openFullWeeklyProgramModal('energy');
-                    });
+
                     document.getElementById('drawer-download-all-btn')?.addEventListener('click', () => {
                         const combined = buildCombinedProgramText();
                         if (combined) downloadPlanTxt('Персональная программа Баланс Тела (60 дней)', combined);
@@ -4031,13 +4023,18 @@
                     if (loaderText) loaderText.textContent = t.loading;
                     loader.classList.add('active');
 
+                    const controller = new AbortController();
+                    const reqTimeout = setTimeout(() => controller.abort(), 120000);
                     try {
                         const res = await fetch('/api/' + 'full-program', {
+
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ userData })
+                            body: JSON.stringify({ userData }),
+                            signal: controller.signal
                         });
                         const data = await res.json();
+
                         if (!res.ok || !data.success || !data.plans) throw new Error(data.error || 'Server error');
 
                         const now = Date.now();
@@ -4658,9 +4655,11 @@
                         normSummary ? `**Ориентир дня:** ${normSummary}` : '',
                         `Ешьте в удобное время, ориентируясь только на чувство голода, в пределах указанных порций.`,
                         `### 🛒 Продукты на 1 день:\n${productsToday}`,
-                        `### 🍽️ Рекомендованные блюда на сегодня:\n${dayMenu}`
+                        `### 🍽️ Рекомендованные блюда на сегодня:\n${dayMenu}`,
+                        `### 😴 Отдых и сон:\n• Очень важен полноценный отдых: по возможности ложитесь спать до 23:00 и спите 7,5–8 часов.`
                     ].filter(Boolean).join('\n\n');
                 }
+
 
                 function extractTodayTrainerView(fullText, stageNum = 1) {
                     const cycleDay = getCycleDayNumber();
@@ -4748,14 +4747,14 @@
                     modalTitle.textContent = `📋 План на сегодня • День ${dayNum}`;
                     modalBody.innerHTML = `
                     <div style="position:sticky;top:-14px;z-index:15;background:${stickyBg};padding:10px 0 12px;margin:-14px 0 10px;border-bottom:1px solid rgba(255,255,255,0.18);">
-                        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;width:100%;">
-                            <button type="button" class="today-tab-btn" data-tab="trainer" style="min-width:0;padding:8px 3px;border-radius:9px;border:1px solid rgba(255,255,255,0.45);background:${idleBg};color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">🏋️ Фитнес</button>
-                            <button type="button" class="today-tab-btn" data-tab="diet" style="min-width:0;padding:8px 3px;border-radius:9px;border:1px solid rgba(255,255,255,0.45);background:${idleBg};color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">🥗 Питание</button>
-                            <button type="button" class="today-tab-btn" data-tab="routine" style="min-width:0;padding:8px 3px;border-radius:9px;border:1px solid rgba(255,255,255,0.45);background:${idleBg};color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">⚡ Режим</button>
+                        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;">
+                            <button type="button" class="today-tab-btn" data-tab="trainer" style="min-width:0;padding:9px 6px;border-radius:9px;border:1px solid rgba(255,255,255,0.45);background:${idleBg};color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">🏋️ Фитнес</button>
+                            <button type="button" class="today-tab-btn" data-tab="diet" style="min-width:0;padding:9px 6px;border-radius:9px;border:1px solid rgba(255,255,255,0.45);background:${idleBg};color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">🥗 Питание и сон</button>
                         </div>
                     </div>
                     <div id="today-tab-content" style="width:100%;overflow-x:hidden;"></div>
                 `;
+
 
 
                     const contentEl = document.getElementById('today-tab-content');
