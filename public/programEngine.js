@@ -228,7 +228,7 @@ function extractAndParseJson(rawText) {
 }
 
 async function runJsonStage({ askJsonAI, sysPrompt, baseUserPrompt, maxTokens, validateFn, preProcessFn }) {
-    const MAX_JSON_ATTEMPTS = 2;
+    const MAX_JSON_ATTEMPTS = 1;
     let retryInstruction = '';
 
     for (let attempt = 1; attempt <= MAX_JSON_ATTEMPTS; attempt += 1) {
@@ -335,12 +335,13 @@ function formatValidatedProgram(tr, de, disclaimer, userData, calculations, tier
     }
     if (tr.progressTracking) tLines.push('7) Контроль прогресса:\n' + tr.progressTracking);
     if (tr.linkToDietAndSleep) tLines.push('8) Связка с питанием и восстановлением:\n' + tr.linkToDietAndSleep);
-
     const dt = de.diet || {};
     const dLines = [];
     if (headerBanner) dLines.push(headerBanner);
-    dLines.push('1) 🎯 Питание по системе Джо Вейдера:\n' + dt.nutritionAssessment + '\n' + dt.dailyCaloriesAndMacros);
-    dLines.push('2) 💧 Питьевой режим:\n' + dt.hydrationProtocol);
+    dLines.push('1) 🎯 Методология питания и норма калорий:\n' + dt.nutritionAssessment + '\n' + dt.dailyCaloriesAndMacros);
+
+    
+     dLines.push('2) 💧 Питьевой режим:\n' + dt.hydrationProtocol);
     dLines.push(isVipTier ? '3) 🛒 Продуктовая корзина на 7 дней:' : '3) 🛒 Продуктовая корзина на 3 стартовых дня:');
 
     de.shoppingList.forEach((item) => {
