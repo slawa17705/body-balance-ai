@@ -364,6 +364,9 @@ function formatValidatedProgram(tr, de, disclaimer, userData, calculations, tier
     if (dt.week5Protocol) dLines.push('6) 🔄 Развитие рациона:\n' + dt.week5Protocol);
     if (dt.linkToTraining) dLines.push('7) 🔗 Связка с тренировками:\n' + dt.linkToTraining);
 
+dLines.push('8) 😴 Отдых и сон:\nОчень важен полноценный отдых: по возможности ложитесь спать до 23:00, спите 7,5–8 часов и не ешьте плотно за 2–3 часа до сна.');
+
+
     const en = de.energy || {};
     const eLines = [];
     if (headerBanner) eLines.push(headerBanner);
