@@ -275,12 +275,16 @@
     else if (/лок/.test(t)) file = 'Illegal Elbow Punch.fbx';
     else if (/стойк.*бокс/.test(t)) file = 'box idle.fbx';
     else if (/бокс|бой\s+с\s+тень|удар/.test(t)) file = 'Combo Punch.fbx';
-    else if (/приставн.*шаг|защитн.*стойк/.test(t)) file = 'ginga sideways 1.fbx';
+    else if (/защитн.*стойк|челноч.*вбок/.test(t)) file = 'goalkeeper sidestep.fbx';
+    else if (/приставн.*шаг.*влев|шаг.*влев/.test(t)) file = 'jog strafe left.fbx';
+    else if (/приставн.*шаг|шаг.*вправо|шаг.*вбок|шаг.*сторон/.test(t)) file = 'jog strafe right.fbx';
+    else if (/подъ[её]м\w*\s+колен.*стоя|колен.*вверх/.test(t)) file = 'kneeing soccerball.fbx';
+    else if (/вставан|подъ[её]м\w*\s+с\s+пола/.test(t)) file = 'standing up.fbx';
     else if (/ходьб.*назад|бег.*назад/.test(t)) file = 'Jog Backward.fbx';
-    else if (/ходьб|марш|семенящ|шаг.*на\s+месте/.test(t)) file = 'Quick Steps.fbx';
-
+    else if (/ходьб|марш/.test(t)) file = 'Walking.fbx';
     else if (/спринт|ускорен|быстр.*бег/.test(t)) file = 'Jog Forward Diagonal.fbx';
-    else if (/бег/.test(t)) file = 'Jog Forward.fbx';
+    else if (/бег|семенящ/.test(t)) file = 'Jog Forward.fbx';
+
 
     else if (/танц|размин/.test(t)) file = 'Breakdance Uprock Var 2.fbx';
 
@@ -323,7 +327,22 @@
     const clip = await loadFbxAnim(spec.file, boneMap);
     if (seq !== loadSeq || !clip || !mixer) return;
 
+    const isSingleSide = /Standing_Crunch|kneeing soccerball/i.test(spec.file);
+    let mirrorClip = null;
+    if (isSingleSide) {
+      const mTracks = clip.tracks.map(tr => {
+        const c = tr.clone();
+        c.name = c.name.replace(/Left/g, '__TMP__').replace(/Right/g, 'Left').replace(/__TMP__/g, 'Right');
+        if (c.name.endsWith('.quaternion')) {
+          for (let i = 0; i < c.values.length; i += 4) { c.values[i + 1] *= -1; c.values[i + 2] *= -1; }
+        }
+        return c;
+      });
+      mirrorClip = new THREE.AnimationClip(clip.name + '_mirror', clip.duration, mTracks);
+    }
+
     const nextAction = mixer.clipAction(clip);
+
     nextAction.reset().setEffectiveTimeScale(1).setEffectiveWeight(1);
     if (spec.isHold) {
       nextAction.setLoop(THREE.LoopOnce, 1);
@@ -331,11 +350,25 @@
       nextAction.play();
       nextAction.time = Math.max(0, clip.duration - 0.05);
       mixer.update(0);
+    } else if (mirrorClip) {
+      const mirrorAction = mixer.clipAction(mirrorClip);
+      nextAction.setLoop(THREE.LoopOnce, 1);
+      mirrorAction.setLoop(THREE.LoopOnce, 1);
+      nextAction.clampWhenFinished = false;
+      mirrorAction.clampWhenFinished = false;
+      nextAction.play();
+      mixer._btAltHandler && mixer.removeEventListener('loop', mixer._btAltHandler);
+      mixer._btAltHandler = (e) => {
+        if (e.action === nextAction) { mirrorAction.reset().play(); currentAction = mirrorAction; }
+        else if (e.action === mirrorAction) { nextAction.reset().play(); currentAction = nextAction; }
+      };
+      mixer.addEventListener('finished', mixer._btAltHandler);
     } else {
       nextAction.setLoop(THREE.LoopRepeat, Infinity);
       nextAction.clampWhenFinished = false;
       nextAction.play();
     }
+
     if (currentAction && currentAction !== nextAction) {
       nextAction.crossFadeFrom(currentAction, 0.25, false);
     }
