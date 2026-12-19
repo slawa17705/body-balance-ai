@@ -95,15 +95,39 @@
             transform: scale(.97);
         }
 
-        .tv-stage {
+                .tv-stage {
             position: relative;
             flex: 1;
+            width: 100%;
+            overflow: hidden;
             display: flex;
             align-items: center;
             justify-content: center;
             min-height: 0;
             margin: 8px 0;
         }
+
+        #tv-svg-host {
+            position: absolute !important;
+            inset: 0 !important;
+            width: 100% !important;
+            height: 100% !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+        }
+
+        #tv-svg-host canvas {
+            width: 100% !important;
+            height: 100% !important;
+            display: block !important;
+            margin: 0 auto !important;
+        }
+
+        .bt-prep {
+            top: 66px !important;
+        }
+
 
         .tv-stage svg {
             width: 100%;
@@ -229,10 +253,9 @@
 
 <body>
     <div class="tv-app" id="tv-app-root">
-        <div class="tv-top">
+               <div class="tv-top">
             <div class="tv-badge" id="tv-badge">🔥 Подготовка</div>
-           <div class="tv-top-actions">
-                            <div class="tv-top-actions">
+            <div class="tv-top-actions">
                 <button type="button" class="tv-btn" id="tv-voice-btn" title="Голос тренера">🔊 Голос: Ж</button>
                 <button type="button" class="tv-btn" id="tv-cast-btn" aria-label="На ТВ" style="width:36px;height:34px;padding:0;display:inline-flex;align-items:center;justify-content:center;">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square">
@@ -252,9 +275,8 @@
                 </button>
                 <button type="button" class="tv-btn tv-btn-exit" id="tv-exit-btn">💾 Выйти</button>
             </div>
-
-
         </div>
+
 
         <div class="tv-stage">
             <div class="tv-set-pill" id="tv-set-pill">Упр. 1/1 · Подход 1/1</div>
