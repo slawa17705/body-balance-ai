@@ -215,7 +215,7 @@
     const isFloor = /коврик|планк|пресс|скручиван|велосипед|отжиман|птиц\w*[- ]собак|мостик|подъ[её]м\w*\s+таз|подъ[её]м\w*\s+корпус|подъ[её]м\w*\s+ног|растейр|подсечк/.test(t) && !isWall;
     const prop = isWall ? 'wall' : (isFloor ? 'mat' : 'none');
 
-    let file = null;
+       let file = null, speed = 1;
 
     // 1. Ноги, ягодицы и выпады
     if (/ягодичн\w*\s+мостик|мостик|подъ[её]м\w*\s+таз/.test(t)) file = 'Glute_Bridge.fbx';
@@ -283,12 +283,12 @@
     else if (/ходьб.*назад|бег.*назад/.test(t)) file = 'Jog Backward.fbx';
     else if (/ходьб|марш/.test(t)) file = 'Walking.fbx';
     else if (/спринт|ускорен|быстр.*бег/.test(t)) file = 'Jog Forward Diagonal.fbx';
-    else if (/бег|семенящ/.test(t)) file = 'Jog Forward.fbx';
-
-
+    else if (/семенящ/.test(t)) { file = 'Jog Forward.fbx'; speed = 1.85; }
+    else if (/бег/.test(t)) file = 'Jog Forward.fbx';
     else if (/танц|размин/.test(t)) file = 'Breakdance Uprock Var 2.fbx';
 
-    return { file: file || 'Idle.fbx', isHold, prop, hasAnim: Boolean(file) };
+    return { file: file || 'Idle.fbx', isHold, prop, speed, hasAnim: Boolean(file) };
+
   }
 
 
@@ -342,8 +342,8 @@
     }
 
     const nextAction = mixer.clipAction(clip);
+    nextAction.reset().setEffectiveTimeScale(spec.speed || 1).setEffectiveWeight(1);
 
-    nextAction.reset().setEffectiveTimeScale(1).setEffectiveWeight(1);
     if (spec.isHold) {
       nextAction.setLoop(THREE.LoopOnce, 1);
       nextAction.clampWhenFinished = true;
@@ -399,7 +399,8 @@
       lastTime = now;
 
       const spec = analyzeExercise(title);
-      const key = spec.file + '|' + spec.isHold + '|' + spec.prop + '|' + spec.forearms;
+      const key = spec.file + '|' + spec.isHold + '|' + spec.prop + '|' + (spec.speed || 1);
+
       if (key !== lastAnimFile) {
         lastAnimFile = key;
         lastSpec = spec;
