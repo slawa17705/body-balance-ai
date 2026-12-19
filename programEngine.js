@@ -2,31 +2,41 @@
 function selectScientificMethodology(userData, calculations, safety) {
     const goal = String(userData?.goal || 'health');
     const age = Number(userData?.age) || 30;
+    const isAdvanced = userData?.fitnessLevel === 'advanced';
+    const isGym = calculations.accessTrack === 'gym';
     const rawInfo = String(userData?.additionalInfo || '').toLowerCase();
     const hasBackOrJoints = Boolean(userData?.has_back_pain) ||
-        /(грыж|протруз|радикулит|спин|позвоноч|сустав|колен|остеохондроз|травм|варикоз|давлен|сосуд)/i.test(rawInfo);
+        /(грыж|протруз|радикулит|спин|позвоноч|сустав|колен|остеохондроз|травм|варикоз|давлен|сосуд|аневризм)/i.test(rawInfo);
     const hasCombatOrSport = /(бокс|самбо|борьб|мма|mma|дзюдо|футбол|хоккей|теннис|бег|плаван|вело|триатлон|лыж)/i.test(rawInfo);
     const isYoYoDiet = userData?.dietHistory === 'yo-yo' || userData?.dietHistory === 'strict';
 
+    const targetDaysCount = (isAdvanced && isGym && !hasBackOrJoints && !safety.obesity && goal === 'muscle-gain') ? 6 : 5;
+
     let trainingSchool = {
         name: 'Система Джо Вейдера (Weider System)',
-        directive: 'Методика: классическая система Джо Вейдера (раздельный сплит, принцип приоритета, прогрессия нагрузки, контроль негативной фазы 2–3 сек и связь «мозг — мышцы»). Используй широкий арсенал разных базовых и изолирующих упражнений без дублирования одних и тех же движений в разные дни.'
+        targetDaysCount,
+        directive: isAdvanced
+            ? 'Методика: продвинутая система Джо Вейдера (6-дневный двойной сплит, приоритет базовых жимов/тяг со штангой с последующей изолирующей добивкой и пиковым сокращением, контроль негативной фазы 2–3 сек).'
+            : 'Методика: классическая система Джо Вейдера (раздельный сплит, принцип приоритета, прогрессия нагрузки, контроль негативной фазы 2–3 сек и связь «мозг — мышцы»).'
     };
 
     if (hasBackOrJoints || safety.obesity || age >= 50) {
         trainingSchool = {
             name: 'Протокол стабилизации Стюарта Макгилла + суставная ЛФК (NSCA)',
-            directive: 'Методика: протокол стабилизации позвоночника Стюарта Макгилла («Большая тройка»: планка на предплечьях, птица-собака, боковая планка/ягодичный мост) и суставная ЛФК. Подбирай разнообразные безопасные упражнения с опорой спины, в блоках или с собственным весом без осевой компрессии позвоночника, ударных прыжков и глубоких выпадов.'
+            targetDaysCount: 5,
+            directive: 'Методика: протокол стабилизации позвоночника Стюарта Макгилла («Большая тройка»: планка, птица-собака, ягодичный мост) и суставная ЛФК. Подбирай щадящие упражнения из каталога без осевой компрессии, прыжков, берпи и выпадов; безопасные адаптации (с колен, у стены, в неглубокой амплитуде) пиши в technique.'
         };
     } else if (goal === 'endurance' || hasCombatOrSport) {
         trainingSchool = {
             name: 'Поляризованная система Лидьярда / Сейлера + СФП (ACSM)',
-            directive: 'Методика: поляризованная тренировочная система Артура Лидьярда и Стивена Сейлера (80% аэробной и силовой выносливости в комфортном темпе + 20% скоростно-силовой СФП под профиль клиента). Используй разнообразные функциональные, взрывные и стабилизирующие упражнения на все мышечные группы.'
+            targetDaysCount: 5,
+            directive: 'Методика: поляризованная тренировочная система Артура Лидьярда и Стивена Сейлера (80% аэробной и силовой выносливости в комфортном темпе + 20% скоростно-силовой и ударной СФП под профиль клиента).'
         };
     } else if (goal === 'weight-loss') {
         trainingSchool = {
             name: 'Метаболический тренинг и периодизация NSCA',
-            directive: 'Методика: метаболический силовой тренинг по стандарту NSCA (чередование многосуставных силовых движений и интервального кардио для максимального расхода энергии и сохранения мышц). Включи 15–20 разных упражнений на неделю без повторов.'
+            targetDaysCount: 5,
+            directive: 'Методика: метаболический силовой тренинг по стандарту NSCA (чередование многосуставных силовых движений и интервального кардио для максимального расхода энергии и сохранения мышц).'
         };
     }
 
@@ -38,7 +48,7 @@ function selectScientificMethodology(userData, calculations, safety) {
     if (goal === 'muscle-gain' && !hasBackOrJoints && !safety.obesity) {
         dietSchool = {
             name: 'Анаболический профицит по системе Джо Вейдера',
-            directive: 'Методика питания: профицитный рацион по Джо Вейдеру (4–5 приёмов пищи, акцент на качественный белок, сложные углеводы и полезные жиры для чистого роста мышечной массы).'
+            directive: 'Методика питания: профицитный рацион по Джо Вейдеру (4–5 приёмов пищи, акцент на качественный белок 1.8–2 г/кг, крупные порции сложных углеводов и полезные жиры для чистого роста мышечной массы).'
         };
     } else if (goal === 'weight-loss' || isYoYoDiet) {
         dietSchool = {
@@ -164,8 +174,9 @@ function evaluateHealthAndTargets(userData) {
 
 // ==================== ЧАСТЬ 2: ВАЛИДАЦИЯ JSON ОТ НЕЙРОСЕТИ ====================
 function validateTrainerJson(tr, safety = {}) {
-    if (!tr || !Array.isArray(tr.workoutDays) || tr.workoutDays.length !== 5) {
-        return 'В разделе тренировок должно быть ровно 5 тренировочных дней.';
+    const expectedWorkoutDays = tr?._expectedDays || 5;
+    if (!tr || !Array.isArray(tr.workoutDays) || tr.workoutDays.length !== expectedWorkoutDays) {
+        return 'В разделе тренировок должно быть ровно ' + expectedWorkoutDays + ' тренировочных дней.';
     }
     const reqFields = [
         'profileAnalysis', 'strategyExplanation', 'weeklySchedule',
@@ -374,12 +385,13 @@ function formatValidatedProgram(tr, de, disclaimer, userData, calculations, tier
 
     const trainSchoolName = methodology?.trainingSchool?.name || 'Система Джо Вейдера (Weider System)';
     const dietSchoolName = methodology?.dietSchool?.name || 'Сбалансированный спортивный рацион';
+    const daysCount = Array.isArray(tr.workoutDays) ? tr.workoutDays.length : 5;
 
     const tLines = [];
     if (headerBanner) tLines.push(headerBanner);
     tLines.push('🏛️ **Научная школа тренировок:** ' + trainSchoolName);
     tLines.push('1) Стратегия программы:\n' + tr.profileAnalysis + '\n' + tr.strategyExplanation);
-    tLines.push('2) Тренировочный график (5 тренировочных дней):\n' + tr.weeklySchedule);
+    tLines.push('2) Тренировочный график (' + daysCount + ' тренировочных дней):\n' + tr.weeklySchedule);
     tLines.push('3) Разминка:\n' + tr.warmup);
     tLines.push('4) Тренировочный цикл и техника упражнений:');
 
@@ -470,7 +482,7 @@ function detectUserRegion(userData) {
     return 'Регион пользователя (' + regionName + '): используй ' + localFoods + '.';
 }
 
-// ==================== ЧАСТЬ 6: ПАРАЛЛЕЛЬНАЯ ГЕНЕРАЦИЯ ПО МИРОВЫМ МЕТОДИКАМ ====================
+// ==================== ЧАСТЬ 6: БЫСТРАЯ ПАРАЛЛЕЛЬНАЯ ГЕНЕРАЦИЯ ПО МИРОВЫМ МЕТОДИКАМ ====================
 async function generateValidatedProgram({ askJsonAI, userData, userContext, langInstruction, disclaimer, tier = 'trial' }) {
     const evalRes = evaluateHealthAndTargets(userData);
     if (!evalRes.ok) {
@@ -480,55 +492,65 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
     const isVipTier = tier === 'vip';
     const tierCode = isVipTier ? 'vip' : 'trial';
     const { safety, calculations, methodology } = evalRes;
+    const expectedDays = methodology.trainingSchool.targetDaysCount || 5;
     const systemDataSummary = JSON.stringify({ calculations, tier: tierCode });
 
-    const trainerSchemaHint = '{"profileAnalysis":"2–3 предложения по делу",' +
-        '"strategyExplanation":"2–3 предложения: почему выбрана эта научная школа под цель и параметры",' +
-        '"weeklySchedule":"2–3 предложения (распределение 5 тренировочных дней)",' +
-        '"warmup":"2–3 предложения",' +
-        '"workoutDays":[' +
-        '{"dayTitle":"Тренировочный день 1","exercises":[{"name":"string","setsAndReps":"string","rest":"string","equipment":"string","targetMuscle":"string","technique":"чёткая техника выполнения и дыхания"}]},' +
-        '{"dayTitle":"Тренировочный день 2","exercises":[]},' +
-        '{"dayTitle":"Тренировочный день 3","exercises":[]},' +
-        '{"dayTitle":"Тренировочный день 4","exercises":[]},' +
-        '{"dayTitle":"Тренировочный день 5","exercises":[]}],' +
-        '"periodization60Days":[{"period":"...","focus":"...","trainingLoad":"..."}],' +
-        '"cardioProtocol":"2–3 предложения","progressTracking":"2–3 предложения","linkToDietAndSleep":"2–3 предложения"}';
+    const daysArrayHint = Array.from({ length: expectedDays }, (_, idx) =>
+        idx === 0
+            ? '{"dayTitle":"Тренировочный день 1","exercises":[{"name":"string","setsAndReps":"string","rest":"string","equipment":"string","targetMuscle":"string","technique":"string"}]}'
+            : '{"dayTitle":"Тренировочный день ' + (idx + 1) + '","exercises":[]}'
+    ).join(',');
 
-    const exerciseDiversityRule =
-        'ОБШИРНЫЙ АРСЕНАЛ УПРАЖНЕНИЙ (НЕ ОГРАНИЧИВАЙСЯ ШАБЛОНАМИ): ' +
-        'Используй богатый профессиональный набор упражнений из мировой спортивной практики под инвентарь (' + calculations.accessTrack + '), пол, возраст и особенности из анкеты. ' +
-        'В каждом из 5 дней подбирай по 4–5 РАЗНЫХ упражнений, не повторяя одинаковые движения в соседних днях (включай разнообразные жимы, тяги, приседания, выпады/сплит-приседы, мосты, наклоны, работу на плечи, руки, глубокий кор и функциональные связки).';
+    const trainerSchemaHint = '{"profileAnalysis":"2 предложения",' +
+        '"strategyExplanation":"2 предложения: почему выбрана эта научная школа",' +
+        '"weeklySchedule":"2 предложения",' +
+        '"warmup":"2 предложения",' +
+        '"workoutDays":[' + daysArrayHint + '],' +
+        '"periodization60Days":[{"period":"...","focus":"...","trainingLoad":"..."}],' +
+        '"cardioProtocol":"2 предложения","progressTracking":"2 предложения","linkToDietAndSleep":"2 предложения"}';
+
+    const allowed3DCatalog =
+        'СЛОВАРЬ УПРАЖНЕНИЙ ДЛЯ 3D-МАССОВОГО ВИЗУАЛИЗАТОРА (в поле name пиши ЧИСТОЕ базовое название без скобок, чтобы запускался 3D-тренер, а все модификации — с колен, у стула, с гантелями, на наклонной скамье, разведения — указывай в technique): ' +
+        'Воздушные приседания, Приседания с руками вперёд, Приседания со штангой, Приседания со штангой над головой, Выпады на месте, Ягодичный мостик лёжа, Приседания пистолетик, Стульчик у стены, Подъём на носки, Запрыгивания на тумбу, ' +
+        'Классические отжимания, Отжимания от стены, Отжимания с хлопком, Сгибания рук на бицепс, Жим штанги стоя, Жим штанги лёжа, Разведение гантелей лёжа, Тяга верхнего блока, Тяга штанги в наклоне, Подтягивания широким хватом, Французский жим, Махи гантелями в стороны, Рывок / жим вверх, ' +
+        'Планка на прямых руках, Выход в планку (гусеница), Медвежья проходка на четвереньках, Птица-собака на четвереньках, Классические скручивания на пресс, Скручивания велосипед, Русский твист, Тяга сумо к подбородку, Махи гирей / румынский наклон, ' +
+        'Ходьба вперёд, Ходьба назад, Семенящий бег на месте, Бег с высоким подниманием колен, Бег по лестнице, Прыжки джампинг-джек, Прыжки разножка, Берпи, Бой с тенью (удары руками), Боковые удары (хук), Удары локтями, Потягивания и растяжка рук вверх.';
 
     const trainerSys = [
-        'Ты — главный спортивный физиолог и тренер-методист уровня института физической культуры.',
+        'Ты — главный спортивный физиолог и тренер-методист.',
         methodology.trainingSchool.directive,
-        exerciseDiversityRule,
-        'АНАТОМИЧЕСКАЯ РАЗМЕТКА ДЛЯ БРАУЗЕРНОГО ВИЗУАЛИЗАТОРА: для каждого упражнения заполняй поле targetMuscle в формате «Основные: [мышца, поверхность, сторона]; второстепенные: ...; стабилизаторы: ...» (до 120 символов).',
+        allowed3DCatalog,
+        'ПРАВИЛА СКОРОСТИ И КАЧЕСТВА: в workoutDays строго ' + expectedDays + ' дней, по 4–5 РАЗНЫХ упражнений в день без повторов в соседних днях. ' +
+        'Поле targetMuscle пиши КОРОТКО (до 65 символов, например: «Основные: грудные, передняя дельта; второстепенные: трицепс»). ' +
+        'Поле technique пиши чётко и сжато (до 120 символов). Инвентарь: ' + calculations.accessTrack + '.',
         langInstruction,
-        'Расчётные ориентиры: ИМТ ' + calculations.bmi + ', целевая калорийность ' + calculations.targetKcal + ' ккал/сутки.',
-        'Пиши кратко, чётко и без воды (в текстовых полях по 2–3 предложения, technique — до 160 символов). Верни СТРОГО валидный JSON без markdown. В workoutDays ВСЕГДА ровно 5 тренировочных дней.',
-        'Схема JSON: ' + trainerSchemaHint + '. ' +
-        'Для теста periodization60Days — ровно 3 элемента (День 1, День 2, День 3); ' +
-        'для VIP — ровно 8 («Дни 1–7», «Дни 8–14», «Дни 15–21», «Дни 22–28», «Дни 29–35», «Дни 36–42», «Дни 43–49», «Дни 50–60»).'
+        'Расчётные ориентиры: ИМТ ' + calculations.bmi + ', калорийность ' + calculations.targetKcal + ' ккал/сутки.',
+        'Верни СТРОГО валидный JSON без markdown. Схема: ' + trainerSchemaHint + '. ' +
+        'Для теста periodization60Days — 3 элемента (День 1, День 2, День 3); ' +
+        'для VIP — 8 («Дни 1–7», «Дни 8–14», «Дни 15–21», «Дни 22–28», «Дни 29–35», «Дни 36–42», «Дни 43–49», «Дни 50–60»).'
     ].join('\n');
 
-    const dietSchemaHint = '{"diet":{"nutritionAssessment":"2–3 предложения",' +
-        '"dailyCaloriesAndMacros":"2 предложения: targetKcal ккал и режим питания по выбранной школе",' +
+    const dietSchemaHint = '{"diet":{"nutritionAssessment":"2 предложения",' +
+        '"dailyCaloriesAndMacros":"2 предложения: targetKcal ккал и режим питания",' +
         '"hydrationProtocol":"2 предложения","cookingGuidelines":"2 предложения","week5Protocol":"2 предложения","linkToTraining":"2 предложения"},' +
         '"shoppingList":[{"product":"string","amount":"string","note":"string"}],' +
         '"mealPlan":[{"day":"string","breakfast":"string","lunch":"string","dinner":"string","snack":"string"}]}';
 
     const regionHint = detectUserRegion(userData);
+    const portionCalorieRule = calculations.targetKcal >= 2800
+        ? ('ВАЖНО ДЛЯ МАССОНАБОРА (' + calculations.targetKcal + ' ккал): не занижай порции! В каждом дне давай 130–160 г сухих круп на приём, 500–650 г мяса/птицы/рыбы в день, яйца, творог и 60–80 г орехов/масел, чтобы реальная сумма блюд составляла ровно ' + calculations.targetKcal + ' ккал.')
+        : ('Следи, чтобы сумма граммовок блюд за день реально соответствовала ' + calculations.targetKcal + ' ккал, а shoppingList строго совпадал с продуктами из mealPlan.');
+
     const dietEnergySys = [
         'Ты — спортивный нутрициолог и диетолог-методист.',
         methodology.dietSchool.directive,
         langInstruction,
         'Расчётные ориентиры: ' + systemDataSummary,
         'ЦЕЛЕВАЯ КАЛОРИЙНОСТЬ: строго ' + calculations.targetKcal + ' ккал в сутки.',
+        portionCalorieRule,
         regionHint,
-        'Пиши кратко и по делу (в текстовых полях по 2–3 предложения). В dailyCaloriesAndMacros укажи целевую калорийность в формате «X ккал» (ровно targetKcal, без раскладок БЖУ в граммах и формул). ' +
-        'В каждом блюде mealPlan укажи вес продуктов в г/мл/шт. и разнообразные блюда без повторов изо дня в день, а в shoppingList — суммарный список покупок на этот период. Верни СТРОГО валидный JSON без markdown.',
+        'Пиши кратко (по 2 предложения). В dailyCaloriesAndMacros укажи целевую калорийность в формате «X ккал» (ровно targetKcal, без раскладок БЖУ в граммах и формул). ' +
+        'В mealPlan укажи вес продуктов в г/мл/шт., а в shoppingList — суммарный список покупок. Верни СТРОГО валидный JSON без markdown.',
         'Схема JSON: ' + dietSchemaHint + '. ' +
         'Для старта (3 дня) в mealPlan укажи ровно 3 элемента: «День 1», «День 2», «День 3»; ' +
         'для VIP — ровно 7 дней: Понедельник, Вторник, Среда, Четверг, Пятница, Суббота, Воскресенье.'
@@ -536,7 +558,7 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
 
     const userPrompt = isVipTier
         ? ('Составь индивидуальный курс на 60 дней строго по JSON-схеме. Профиль клиента:\n\n' + userContext)
-        : ('Составь индивидуальный стартовый план на 3 дня теста (с комплексом из 5 тренировочных дней) строго по JSON-схеме. Профиль клиента:\n\n' + userContext);
+        : ('Составь индивидуальный стартовый план на 3 дня теста (с комплексом из ' + expectedDays + ' тренировочных дней) строго по JSON-схеме. Профиль клиента:\n\n' + userContext);
 
     const [trainerJson, dietEnergyJson] = await Promise.all([
         runJsonStage({
@@ -545,11 +567,12 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
                 ? '\nБЕЗОПАСНОСТЬ: при ожирении не назначай любые выпады, даже без прыжка; выбирай устойчивые упражнения с низкой ударной нагрузкой.'
                 : ''),
             baseUserPrompt: userPrompt,
-            maxTokens: 4800,
+            maxTokens: 3400,
             preProcessFn: (parsed) => {
                 parsed._tier = tierCode;
-                if (Array.isArray(parsed.workoutDays) && parsed.workoutDays.length > 5) {
-                    parsed.workoutDays = parsed.workoutDays.slice(0, 5);
+                parsed._expectedDays = expectedDays;
+                if (Array.isArray(parsed.workoutDays) && parsed.workoutDays.length > expectedDays) {
+                    parsed.workoutDays = parsed.workoutDays.slice(0, expectedDays);
                 }
             },
             validateFn: (parsed) => validateTrainerJson(parsed, safety)
@@ -558,7 +581,7 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
             askJsonAI,
             sysPrompt: dietEnergySys,
             baseUserPrompt: userPrompt,
-            maxTokens: 3500,
+            maxTokens: 3200,
             preProcessFn: (parsed) => {
                 parsed._tier = tierCode;
                 parsed._underweight = safety.underweight;
@@ -635,7 +658,7 @@ async function generateWeeklyDietPlan({ askJsonAI, userData, userContext, langIn
         askJsonAI,
         sysPrompt,
         baseUserPrompt,
-        maxTokens: 4500,
+        maxTokens: 4200,
         validateFn: validateWeeklyDietOnlyJson
     });
 
@@ -727,7 +750,7 @@ async function generateTrainingStagePlan({ askJsonAI, userData, userContext, lan
         askJsonAI,
         sysPrompt,
         baseUserPrompt,
-        maxTokens: 4800,
+        maxTokens: 3600,
         validateFn: validateTrainerStageJson
     });
 
