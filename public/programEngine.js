@@ -97,9 +97,11 @@ function evaluateHealthAndTargets(userData) {
 }
 // ==================== ЧАСТЬ 2: ВАЛИДАЦИЯ JSON ОТ НЕЙРОСЕТИ ====================
 function validateTrainerJson(tr, safety = {}) {
-    if (!tr || !Array.isArray(tr.workoutDays) || tr.workoutDays.length !== 5) {
-        return 'В разделе тренировок должно быть ровно 5 тренировочных дней.';
+    const needDays = tr?._tier === 'vip' ? 5 : 3;
+    if (!tr || !Array.isArray(tr.workoutDays) || tr.workoutDays.length !== needDays) {
+        return 'В разделе тренировок должно быть ровно ' + needDays + ' тренировочных дней.';
     }
+
     const reqFields = [
         'profileAnalysis', 'strategyExplanation', 'weeklySchedule',
         'warmup', 'cardioProtocol', 'progressTracking', 'linkToDietAndSleep'
