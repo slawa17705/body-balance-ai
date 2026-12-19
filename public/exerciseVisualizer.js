@@ -338,13 +338,14 @@
     else if (/бег/.test(t)) file = 'Jog Forward.fbx';
     else if (/танц|размин/.test(t)) file = 'Breakdance Uprock Var 2.fbx';
 
-    // Подбор 3D-инвентаря в руки
+        // Подбор 3D-инвентаря в руки
     let gear = 'none';
     if (file === 'Kettlebell Swing.fbx' || /гир/.test(t)) gear = 'kettlebell';
     else if (file === 'Bicep Curl.fbx' || /гантел|молотк/.test(t)) gear = 'dumbbells';
     else if (['Back Squat.fbx', 'Overhead Squat.fbx', 'Clean And Jerk.fbx', 'Snatch.fbx', 'Sumo High Pull.fbx'].includes(file) || /штан/.test(t)) {
-      gear = 'barbell';
+      gear = (lastGender === 'f' && !/штан/.test(t)) ? 'dumbbells' : 'barbell';
     }
+
 
     return { file: file || 'Idle.fbx', isHold, prop, gear, speed, hasAnim: Boolean(file) };
   }
@@ -378,11 +379,16 @@
       const qR = new THREE.Quaternion();
       leftHandBone.getWorldQuaternion(qL);
       rightHandBone.getWorldQuaternion(qR);
+            const dbScale = lastGender === 'f' ? 0.72 : 1.0;
+      p.dbLeft.scale.setScalar(dbScale);
+      p.dbRight.scale.setScalar(dbScale);
       p.dbLeft.position.copy(pL);
-      p.dbLeft.quaternion.copy(qL);
+      p.dbLeft.quaternion.copy(qL).multiply(rotFix);
       p.dbRight.position.copy(pR);
-      p.dbRight.quaternion.copy(qR);
-    } else if (gearType === 'kettlebell') {
+      p.dbRight.quaternion.copy(qR).multiply(rotFix);
+
+      
+       } else if (gearType === 'kettlebell') {
       p.kettlebell.position.copy(pL).add(pR).multiplyScalar(0.5);
     }
   }
