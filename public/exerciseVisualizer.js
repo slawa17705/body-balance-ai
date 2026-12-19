@@ -238,12 +238,16 @@
     else if (/тяг.*сумо|сумо/.test(t)) file = 'Sumo High Pull.fbx';
 
     // 3. Пресс, кор и планки
+    else if (/кошк.*коров|прогиб.*спин/.test(t)) file = 'Cat_Cow.fbx';
+    else if (/боков\w*\s+планк/.test(t)) file = 'Side_Plank.fbx';
     else if (/гусениц|червяк|выход.*планк/.test(t)) file = 'Pike Walk.fbx';
     else if (/медвеж|проходк.*четверен|скалолаз/.test(t)) file = 'Running Crawl.fbx';
     else if (/планк|птиц\w*[- ]собак/.test(t)) file = 'Start Plank.fbx';
     else if (/велосипед/.test(t)) file = 'Bicycle Crunch.fbx';
     else if (/косы|кругов.*скруч|русск.*твист/.test(t)) file = 'Circle Crunch.fbx';
+    else if (/скручиван.*стоя|колен.*локт.*стоя/.test(t)) file = 'Standing_Crunch.fbx';
     else if (/скручиван|подъ[её]м\w*\s+корпус|пресс|сит-?ап/.test(t)) file = 'Situps.fbx';
+
 
     // 4. Растяжка, махи и мобильность
     else if (/потягиван|растяжк|заминк|дыхательн|рук\w*\s+вверх/.test(t)) file = 'Stretches_arms_above_the_head.fbx';
@@ -272,9 +276,13 @@
     else if (/стойк.*бокс/.test(t)) file = 'box idle.fbx';
     else if (/бокс|бой\s+с\s+тень|удар/.test(t)) file = 'Combo Punch.fbx';
     else if (/приставн.*шаг|защитн.*стойк/.test(t)) file = 'ginga sideways 1.fbx';
-    else if (/ходьб.*назад|бег.*назад/.test(t)) file = 'Jog Backward.fbx';
+    else if (/ходьб.*назад/.test(t)) file = 'ginga backward.fbx';
+    else if (/бег.*назад/.test(t)) file = 'Jog Backward.fbx';
+    else if (/семенящ|шаг.*на\s+месте/.test(t)) file = 'Quick Steps.fbx';
+    else if (/ходьб|марш/.test(t)) file = 'ginga forward.fbx';
     else if (/спринт|ускорен|быстр.*бег/.test(t)) file = 'Jog Forward Diagonal.fbx';
-    else if (/бег|ходьб|марш/.test(t)) file = 'Jog Forward.fbx';
+    else if (/бег/.test(t)) file = 'Jog Forward.fbx';
+
     else if (/танц|размин/.test(t)) file = 'Breakdance Uprock Var 2.fbx';
 
     return { file: file || 'Idle.fbx', isHold, prop, hasAnim: Boolean(file) };
