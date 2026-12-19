@@ -367,15 +367,7 @@ function formatValidatedProgram(tr, de, disclaimer, userData, calculations, tier
 dLines.push('8) 😴 Отдых и сон:\nОчень важен полноценный отдых: по возможности ложитесь спать до 23:00, спите 7,5–8 часов и не ешьте плотно за 2–3 часа до сна.');
 
 
-    const en = de.energy || {};
-    const eLines = [];
-    if (headerBanner) eLines.push(headerBanner);
-    eLines.push('1) Восстановление по системе Вейдера:\n' + en.biorhythmAssessment);
-    eLines.push('2) Распорядок дня:\n' + en.anchorRoutine);
-    eLines.push('3) Тренировочный ритм:\n' + en.trainingAndCaffeine);
-    eLines.push('4) Протокол сна:\n' + en.eveningSleepProtocol);
-    eLines.push('5) Восстановление между тренировками:\n' + en.recoveryTechniques);
-    eLines.push('6) Связка с питанием и тренировками:\n' + en.linkToDietAndTraining);
+        const eLines = [(headerBanner ? headerBanner + '\n\n' : '') + '😴 **Отдых и здоровый сон:**\n• Очень важен полноценный отдых: по возможности ложитесь спать до 23:00 и спите 7,5–8 часов.'];
 
     const safeDisclaimer = disclaimer || '';
     return {
