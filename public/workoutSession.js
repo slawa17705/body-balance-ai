@@ -719,12 +719,14 @@
             });
         }
 
-        function updateMainBtn() {
-            if (finished) { toggleBtn.textContent = '🏆 Готово'; return; }
-            if (phase === PH_PREP) toggleBtn.textContent = '▶ Начать сейчас';
-            else if (phase === PH_REST) toggleBtn.textContent = '⏭ Пропустить отдых';
-            else toggleBtn.textContent = paused ? '▶ Продолжить' : '⏸ Пауза';
+                function updateMainBtn() {
+            const pPlay = document.getElementById('tv-icon-play');
+            const pPause = document.getElementById('tv-icon-pause');
+            const showPlay = Boolean(finished || paused || phase === PH_PREP || phase === PH_REST);
+            if (pPlay) pPlay.style.display = showPlay ? 'block' : 'none';
+            if (pPause) pPause.style.display = showPlay ? 'none' : 'block';
         }
+
 
         function syncUi() {
             const cur = exercises[exIdx];
@@ -788,27 +790,37 @@
             updateVoiceBtn();
             if (!VoiceCoach.muted) VoiceCoach.speak('Голос тренера включён');
         };
-                function syncFsIcon() {
-            const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+                        let pseudoFs = false;
+        function syncFsIcon() {
+            const root = document.getElementById('tv-app-root');
+            const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement || pseudoFs);
             const exp = document.getElementById('tv-fs-icon-expand');
             const cmp = document.getElementById('tv-fs-icon-compress');
             if (exp) exp.style.display = isFs ? 'none' : 'block';
             if (cmp) cmp.style.display = isFs ? 'block' : 'none';
+            if (root) root.classList.toggle('is-fs-mode', isFs);
+            window.dispatchEvent(new Event('resize'));
         }
         document.addEventListener('fullscreenchange', syncFsIcon);
         document.addEventListener('webkitfullscreenchange', syncFsIcon);
 
         fsBtn.onclick = () => {
             const el = document.documentElement;
-            const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
-            if (!isFs) {
-                const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+            const isNativeFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+            const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+            const exit = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+
+            if (!isNativeFs && !pseudoFs) {
+                pseudoFs = true;
+                syncFsIcon();
                 if (req) req.call(el).catch(() => {});
             } else {
-                const exit = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
-                if (exit) exit.call(document).catch(() => {});
+                pseudoFs = false;
+                if (isNativeFs && exit) exit.call(document).catch(() => {});
+                syncFsIcon();
             }
         };
+
 
         exitBtn.onclick = () => { VoiceCoach.stop(); persistProgress(); window.location.href = '/'; };
         toggleBtn.onclick = () => {
