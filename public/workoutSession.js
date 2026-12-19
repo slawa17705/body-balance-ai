@@ -866,10 +866,10 @@
                     }
                 }
             }
-            if (phase === PH_PREP) {
-                prepCount.textContent = String(Math.max(1, Math.ceil(remaining)));
-                if (!paused) phaseEl.textContent = 'Приготовьтесь · смотрите позу';
+                        if (phase === PH_PREP) {
+                if (!paused) phaseEl.textContent = '';
             } else if (phase === PH_REST && !paused) {
+
                 phaseEl.textContent = 'Вдох и выдох · Отдых';
             }
             if (paused) phaseEl.textContent = '⏸ Пауза';
