@@ -178,10 +178,7 @@ function validateDietAndEnergyJson(de, calculations) {
     if (!isValidShopping) {
         return 'Продуктовая корзина пуста или содержит неполные позиции.';
     }
-    const energyKeys = ['biorhythmAssessment', 'anchorRoutine', 'trainingAndCaffeine', 'eveningSleepProtocol', 'recoveryTechniques', 'linkToDietAndTraining'];
-    if (!de.energy || energyKeys.some((key) => typeof de.energy[key] !== 'string' || de.energy[key].trim().length < 8)) {
-        return 'Неполный раздел сна и восстановления.';
-    }
+    
     if (!de.diet || typeof de.diet !== 'object') de.diet = {};
     for (const k of ['cookingGuidelines', 'week5Protocol', 'linkToTraining', 'hydrationProtocol']) {
         if (typeof de.diet[k] !== 'string' && typeof de[k] === 'string') de.diet[k] = de[k];
