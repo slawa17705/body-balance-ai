@@ -74,9 +74,13 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
         } else {
             m = firstSeg.match(/(\d+)\s*[хx×]\s*(\d+)(?:\s*[-–]\s*(\d+))?/i);
             if (m) { sets = +m[1]; repsMin = +m[2]; repsMax = m[3] ? +m[3] : repsMin; }
-            else if (isHold && (m = firstSeg.match(/(\d+)(?:\s*[-–]\s*(\d+))?\s*(?:мин|сек)/i))) {
-                sets = 1; repsMin = +m[1]; repsMax = m[2] ? +m[2] : repsMin;
+                        else if (isHold && (m = firstSeg.match(/(\d+)(?:\s*[-–]\s*(\d+))?\s*(?:мин|сек)/i))) {
+                const isRoundEx = /бой\s+с\s+тень|планк|скакалк|интервал|табата/i.test(title);
+                sets = isRoundEx ? 4 : 1;
+                repsMin = +m[1];
+                repsMax = m[2] ? +m[2] : repsMin;
             }
+
         }
 
         let restMin = 60, restMax = 60;
