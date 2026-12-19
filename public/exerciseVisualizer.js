@@ -276,10 +276,9 @@
     else if (/стойк.*бокс/.test(t)) file = 'box idle.fbx';
     else if (/бокс|бой\s+с\s+тень|удар/.test(t)) file = 'Combo Punch.fbx';
     else if (/приставн.*шаг|защитн.*стойк/.test(t)) file = 'ginga sideways 1.fbx';
-    else if (/ходьб.*назад/.test(t)) file = 'ginga backward.fbx';
-    else if (/бег.*назад/.test(t)) file = 'Jog Backward.fbx';
-    else if (/семенящ|шаг.*на\s+месте/.test(t)) file = 'Quick Steps.fbx';
-    else if (/ходьб|марш/.test(t)) file = 'ginga forward.fbx';
+    else if (/ходьб.*назад|бег.*назад/.test(t)) file = 'Jog Backward.fbx';
+    else if (/ходьб|марш|семенящ|шаг.*на\s+месте/.test(t)) file = 'Quick Steps.fbx';
+
     else if (/спринт|ускорен|быстр.*бег/.test(t)) file = 'Jog Forward Diagonal.fbx';
     else if (/бег/.test(t)) file = 'Jog Forward.fbx';
 
