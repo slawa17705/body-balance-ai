@@ -810,11 +810,28 @@
             updateVoiceBtn();
             if (!VoiceCoach.muted) VoiceCoach.speak('Голос тренера включён');
         };
+                function syncFsIcon() {
+            const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+            const exp = document.getElementById('tv-fs-icon-expand');
+            const cmp = document.getElementById('tv-fs-icon-compress');
+            if (exp) exp.style.display = isFs ? 'none' : 'block';
+            if (cmp) cmp.style.display = isFs ? 'block' : 'none';
+        }
+        document.addEventListener('fullscreenchange', syncFsIcon);
+        document.addEventListener('webkitfullscreenchange', syncFsIcon);
+
         fsBtn.onclick = () => {
             const el = document.documentElement;
-            if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(() => { });
-            else if (document.exitFullscreen) document.exitFullscreen().catch(() => { });
+            const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+            if (!isFs) {
+                const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+                if (req) req.call(el).catch(() => {});
+            } else {
+                const exit = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+                if (exit) exit.call(document).catch(() => {});
+            }
         };
+
         exitBtn.onclick = () => { VoiceCoach.stop(); persistProgress(); window.location.href = '/'; };
         toggleBtn.onclick = () => {
             if (finished) return;
