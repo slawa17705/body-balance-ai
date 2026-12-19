@@ -570,7 +570,7 @@ async function askAI(systemPrompt, userPrompt, maxTokens = 2500, modelName = AI_
     return content;
 }
 const PLAN_VERSION = 17;
-const FULL_PROGRAM_QUOTA = 2;
+const FULL_PROGRAM_QUOTA = 5;
 const FULL_PROGRAM_WINDOW_MS = TWO_MONTHS_MS;
 const MENTOR_SESSION_COOKIE = 'bt_mentor_session';
 const MENTOR_SESSION_TTL_MS = 12 * 60 * 60 * 1000;
@@ -632,7 +632,7 @@ function reserveFullProgramGeneration(req) {
     const ipPlanKey = getQuotaKey('__full_program_ip_saved_', rawIp);
     let result;
     updateCache((cache) => {
-        const saved = cache[sessionPlanKey] || cache[ipPlanKey];
+        const saved = cache[sessionPlanKey];
         const readActive = (key) => {
             const record = cache[key];
             if (!record || now - record.windowStartedAt >= FULL_PROGRAM_WINDOW_MS) {
