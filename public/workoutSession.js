@@ -614,30 +614,16 @@
         const nextLabel = document.createElement('span');
         nextLabel.className = 'bt-next-label';
         nextLabel.textContent = 'Далее';
-        const nextTitle = document.createElement('span');
+        
+                const nextTitle = document.createElement('span');
         nextTitle.className = 'bt-next-title';
         nextEl.appendChild(nextLabel);
         nextEl.appendChild(nextTitle);
-        const prepEl = document.createElement('div');
-        prepEl.className = 'bt-prep hidden';
-        const prepLabel = document.createElement('div');
-        prepLabel.className = 'bt-prep-label';
-        prepLabel.textContent = '⚡ Приготовьтесь';
-        const prepCount = document.createElement('div');
-        prepCount.className = 'bt-prep-count';
-        prepCount.textContent = String(PREP_SEC);
-        const prepHint = document.createElement('div');
-        prepHint.className = 'bt-prep-hint';
-        prepHint.textContent = 'Смотрите позу и подсвеченные мышцы';
-        prepEl.appendChild(prepLabel);
-        prepEl.appendChild(prepCount);
-        prepEl.appendChild(prepHint);
         extra.appendChild(chipsEl);
         extra.appendChild(nextEl);
-        extra.appendChild(prepEl);
         if (stageEl) stageEl.appendChild(extra);
 
-        exercises.forEach(ex => { ex.pose = resolveExerciseSpec(ex); });
+         exercises.forEach(ex => { ex.pose = resolveExerciseSpec(ex); });
 
         const saved = loadJson(STATE_KEY);
         let exIdx = (saved && Number.isInteger(saved.exIdx) && exercises[saved.exIdx]) ? saved.exIdx : 0;
@@ -758,10 +744,9 @@
             titleEl.textContent = (exIdx + 1) + '. ' + cur.title;
             metaEl.textContent = phase === PH_REST ? ('Отдых · далее: ' + cur.title) : (cur.meta || '');
 
-            renderChips((cur.pose && cur.pose.muscles) || []);
-            if (phase === PH_PREP) prepEl.classList.remove('hidden');
-            else prepEl.classList.add('hidden');
-                        if (phase === PH_REST) {
+                        renderChips((cur.pose && cur.pose.muscles) || []);
+            if (phase === PH_REST) {
+
                 nextTitle.textContent = cur.title;
                 nextEl.classList.remove('hidden');
             } else {
