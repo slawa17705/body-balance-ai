@@ -231,12 +231,28 @@
     <div class="tv-app" id="tv-app-root">
         <div class="tv-top">
             <div class="tv-badge" id="tv-badge">🔥 Подготовка</div>
-                       <div class="tv-top-actions">
+           <div class="tv-top-actions">
+                            <div class="tv-top-actions">
                 <button type="button" class="tv-btn" id="tv-voice-btn" title="Голос тренера">🔊 Голос: Ж</button>
-                <button type="button" class="tv-btn" id="tv-cast-btn" title="Транслировать на телевизор по Wi-Fi">📡 На ТВ</button>
-                <button type="button" class="tv-btn" id="tv-fs-btn">⛶ Весь экран</button>
+                <button type="button" class="tv-btn" id="tv-cast-btn" aria-label="На ТВ" style="width:36px;height:34px;padding:0;display:inline-flex;align-items:center;justify-content:center;">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square">
+                        <path d="M2 8V5h20v14h-7"/>
+                        <path d="M2 12a9 9 0 0 1 9 9"/>
+                        <path d="M2 16a5 5 0 0 1 5 5"/>
+                        <rect x="2" y="19" width="2" height="2" fill="currentColor" stroke="none"/>
+                    </svg>
+                </button>
+                <button type="button" class="tv-btn" id="tv-fs-btn" aria-label="Весь экран" style="width:36px;height:34px;padding:0;display:inline-flex;align-items:center;justify-content:center;">
+                    <svg id="tv-fs-icon-expand" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square">
+                        <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>
+                    </svg>
+                    <svg id="tv-fs-icon-compress" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" style="display:none;">
+                        <path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/>
+                    </svg>
+                </button>
                 <button type="button" class="tv-btn tv-btn-exit" id="tv-exit-btn">💾 Выйти</button>
             </div>
+
 
         </div>
 
@@ -262,11 +278,12 @@
             </div>
         </div>
     </div>
-    <script src="/vendor/three.min.js"></script>
-    <script src="/exerciseVisualizer.js?v=17"></script>
+       <script src="/vendor/three.min.js"></script>
+    <script src="/exerciseVisualizer.js?v=20"></script>
     <script src="/player-v2.js?v=10"></script>
-    <script src="/workoutSession.js?v=13"></
+    <script src="/workoutSession.js?v=14"></script>
     <script>
+
         (function () {
             const castBtn = document.getElementById('tv-cast-btn');
             if (!castBtn) return;
