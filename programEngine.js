@@ -178,7 +178,7 @@ function validateDietAndEnergyJson(de, calculations) {
     if (!isValidShopping) {
         return 'Продуктовая корзина пуста или содержит неполные позиции.';
     }
-    
+
     if (!de.diet || typeof de.diet !== 'object') de.diet = {};
     for (const k of ['cookingGuidelines', 'week5Protocol', 'linkToTraining', 'hydrationProtocol']) {
         if (typeof de.diet[k] !== 'string' && typeof de[k] === 'string') de.diet[k] = de[k];
@@ -198,8 +198,8 @@ function validateDietAndEnergyJson(de, calculations) {
     if (de._tier === 'vip') {
         const weekdays = de.mealPlan.map((day) => String(day.day).trim().toLowerCase());
         const normalizedWeekdays = weekdays.map((day) => day.replace(/ё/g, 'е'));
-        const allowed = new Set(['понедельник','вторник','среда','четверг','пятница','суббота','воскресенье']);
-        const allowedEn = new Set(['monday','tuesday','wednesday','thursday','friday','saturday','sunday']);
+        const allowed = new Set(['понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота', 'воскресенье']);
+        const allowedEn = new Set(['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']);
         const allRu = normalizedWeekdays.every((day) => allowed.has(day));
         const allEn = normalizedWeekdays.every((day) => allowedEn.has(day));
         if ((!allRu && !allEn) || new Set(normalizedWeekdays).size !== 7) {
@@ -231,9 +231,8 @@ function extractAndParseJson(rawText) {
 }
 
 async function runJsonStage({ askJsonAI, sysPrompt, baseUserPrompt, maxTokens, validateFn, preProcessFn }) {
-    const MAX_JSON_ATTEMPTS = 1;
+    const MAX_JSON_ATTEMPTS = 2;
     let retryInstruction = '';
-
 
     for (let attempt = 1; attempt <= MAX_JSON_ATTEMPTS; attempt += 1) {
         const raw = await askJsonAI(sysPrompt, baseUserPrompt + retryInstruction, maxTokens);
@@ -262,7 +261,7 @@ async function runJsonStage({ askJsonAI, sysPrompt, baseUserPrompt, maxTokens, v
                     : (/безопасност|выпад/i.test(validationError)
                         ? '\n\nПРЕДЫДУЩИЙ ПЛАН НЕ ПРОШЁЛ ПРОВЕРКУ БЕЗОПАСНОСТИ: '
                         : '\n\nИСПРАВЬ ОШИБКУ СТРУКТУРЫ JSON: ') + validationError +
-                        '. Верни полный исправленный JSON.';
+                    '. Верни полный исправленный JSON.';
                 continue;
             }
             throw new Error('Ошибка валидации программы: ' + validationError);
@@ -364,10 +363,9 @@ function formatValidatedProgram(tr, de, disclaimer, userData, calculations, tier
     if (dt.week5Protocol) dLines.push('6) 🔄 Развитие рациона:\n' + dt.week5Protocol);
     if (dt.linkToTraining) dLines.push('7) 🔗 Связка с тренировками:\n' + dt.linkToTraining);
 
-dLines.push('8) 😴 Отдых и сон:\nОчень важен полноценный отдых: по возможности ложитесь спать до 23:00, спите 7,5–8 часов и не ешьте плотно за 2–3 часа до сна.');
+    dLines.push('8) 😴 Отдых и сон:\nОчень важен полноценный отдых: по возможности ложитесь спать до 23:00, спите 7,5–8 часов и не ешьте плотно за 2–3 часа до сна.');
 
-
-        const eLines = [(headerBanner ? headerBanner + '\n\n' : '') + '😴 **Отдых и здоровый сон:**\n• Очень важен полноценный отдых: по возможности ложитесь спать до 23:00 и спите 7,5–8 часов.'];
+    const eLines = [(headerBanner ? headerBanner + '\n\n' : '') + '😴 **Отдых и здоровый сон:**\n• Очень важен полноценный отдых: по возможности ложитесь спать до 23:00 и спите 7,5–8 часов.'];
 
     const safeDisclaimer = disclaimer || '';
     return {
@@ -424,7 +422,6 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
         '"periodization60Days":[{"period":"...","focus":"...","trainingLoad":"..."}],' +
         '"cardioProtocol":"2–3 предложения","progressTracking":"2–3 предложения","linkToDietAndSleep":"2–3 предложения"}';
 
-    // ВРЕМЕННЫЙ ЭКСПЕРИМЕНТ: ИИ один на один с классической системой Джо Вейдера
     const allowed3DCatalog =
         'КАТАЛОГ УПРАЖНЕНИЙ ДЛЯ 3D-ВИЗУАЛИЗАТОРА (называй упражнения строго этими понятными названиями или их прямыми вариантами): ' +
         'Ноги и ягодицы: Воздушные приседания, Приседания с руками вперёд, Приседания со штангой, Приседания со штангой над головой, Выпады на месте, Ягодичный мостик лёжа, Приседания пистолетик, Стульчик у стены, Подъём на носки, Запрыгивания на тумбу. ' +
@@ -443,7 +440,6 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
         'Опирайся на настоящие принципы и методы Джо Вейдера (сплит-система, прогрессия нагрузки, контроль негативной фазы, связь «мозг — мышцы»), адаптируя программу под анкету пользователя (пол, возраст, стаж, цель, доступный инвентарь и особенности здоровья).',
         medicalSafetyRule,
         allowed3DCatalog,
-
         'АНАТОМИЧЕСКАЯ РАЗМЕТКА ДЛЯ БРАУЗЕРНОГО ВИЗУАЛИЗАТОРА: для каждого упражнения заполняй поле targetMuscle кратко (до 110 символов) в формате: «Основные: [мышца, поверхность, сторона]; второстепенные: ...; стабилизаторы: ...». Пиши без лишней воды.',
         langInstruction,
         'Расчётные ориентиры: ИМТ ' + calculations.bmi + ', целевая калорийность ' + calculations.targetKcal + ' ккал/сутки.',
@@ -453,18 +449,15 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
         'для VIP — ровно 8 («Дни 1–7», «Дни 8–14», «Дни 15–21», «Дни 22–28», «Дни 29–35», «Дни 36–42», «Дни 43–49», «Дни 50–60»).'
     ].join('\n');
 
-
     const dietSchemaHint = '{"diet":{"nutritionAssessment":"2–3 предложения",' +
         '"dailyCaloriesAndMacros":"2 предложения: targetKcal ккал и режим питания по Вейдеру",' +
         '"hydrationProtocol":"2 предложения","cookingGuidelines":"2 предложения","week5Protocol":"2 предложения","linkToTraining":"2 предложения"},' +
         '"shoppingList":[{"product":"string","amount":"string","note":"string"}],' +
-        '"mealPlan":[{"day":"string","breakfast":"string","lunch":"string","dinner":"string","snack":"string"}],' +
-        '"energy":{"biorhythmAssessment":"2–3 предложения","anchorRoutine":"3 предложения",' +
-        '"trainingAndCaffeine":"2–3 предложения","eveningSleepProtocol":"2–3 предложения","recoveryTechniques":"2–3 предложения","linkToDietAndTraining":"2 предложения"}}';
+        '"mealPlan":[{"day":"string","breakfast":"string","lunch":"string","dinner":"string","snack":"string"}]}';
 
     const regionHint = detectUserRegion(userData);
     const dietEnergySys = [
-        'Составь рацион питания и режим восстановления строго по классической системе Джо Вейдера (Weider System).',
+        'Составь рацион питания строго по классической системе Джо Вейдера (Weider System).',
         langInstruction,
         'ЦЕЛЕВАЯ КАЛОРИЙНОСТЬ: строго ' + calculations.targetKcal + ' ккал в сутки (укажи её в dailyCaloriesAndMacros в формате «X ккал»).',
         regionHint,
@@ -478,34 +471,35 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
         ? ('Составь индивидуальный курс на 60 дней строго по классической системе Джо Вейдера по JSON-схеме. Профиль клиента:\n\n' + userContext)
         : ('Составь индивидуальный стартовый план на 3 дня теста (с комплексом из 5 тренировочных дней) строго по классической системе Джо Вейдера по JSON-схеме. Профиль клиента:\n\n' + userContext);
 
-    const trainerJson = await runJsonStage({
-        askJsonAI,
-        sysPrompt: trainerSys,
-        baseUserPrompt: userPrompt,
-        maxTokens: 6500,
-        preProcessFn: (parsed) => {
-            parsed._tier = tierCode;
-            if (Array.isArray(parsed.workoutDays) && parsed.workoutDays.length > 5) {
-                parsed.workoutDays = parsed.workoutDays.slice(0, 5);
-            }
-        },
-        validateFn: (parsed) => validateTrainerJson(parsed, safety)
-    });
-
-    const dietEnergyJson = await runJsonStage({
-        askJsonAI,
-        sysPrompt: dietEnergySys,
-        baseUserPrompt: userPrompt,
-        maxTokens: 6500,
-        preProcessFn: (parsed) => {
-            parsed._tier = tierCode;
-            parsed._underweight = safety.underweight;
-            if (!isVipTier && Array.isArray(parsed.mealPlan) && parsed.mealPlan.length > 3) {
-                parsed.mealPlan = parsed.mealPlan.slice(0, 3);
-            }
-        },
-        validateFn: (parsed) => validateDietAndEnergyJson(parsed, calculations)
-    });
+    const [trainerJson, dietEnergyJson] = await Promise.all([
+        runJsonStage({
+            askJsonAI,
+            sysPrompt: trainerSys,
+            baseUserPrompt: userPrompt,
+            maxTokens: 4500,
+            preProcessFn: (parsed) => {
+                parsed._tier = tierCode;
+                if (Array.isArray(parsed.workoutDays) && parsed.workoutDays.length > 5) {
+                    parsed.workoutDays = parsed.workoutDays.slice(0, 5);
+                }
+            },
+            validateFn: (parsed) => validateTrainerJson(parsed, safety)
+        }),
+        runJsonStage({
+            askJsonAI,
+            sysPrompt: dietEnergySys,
+            baseUserPrompt: userPrompt,
+            maxTokens: 3500,
+            preProcessFn: (parsed) => {
+                parsed._tier = tierCode;
+                parsed._underweight = safety.underweight;
+                if (!isVipTier && Array.isArray(parsed.mealPlan) && parsed.mealPlan.length > 3) {
+                    parsed.mealPlan = parsed.mealPlan.slice(0, 3);
+                }
+            },
+            validateFn: (parsed) => validateDietAndEnergyJson(parsed, calculations)
+        })
+    ]);
 
     return {
         tier: tierCode,
