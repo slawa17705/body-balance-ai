@@ -6,6 +6,7 @@
   let camYaw = 0.55, camPitch = 0.22, camDist = 2.6, camTargetY = 0.9;
   let dragging = false, lastX = 0, lastY = 0, ready = false;
   let lastGender = '', lastAnimFile = '', loadSeq = 0, lastTime = performance.now();
+  let leftHandBone = null, rightHandBone = null;
   const gltfCache = new Map();
   const fbxCache = new Map();
 
@@ -58,6 +59,55 @@
     }, { passive: false });
   }
 
+  function buildGymGear() {
+    const steelMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.75, roughness: 0.25 });
+    const plateMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.35, roughness: 0.55 });
+    const accentMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, metalness: 0.4, roughness: 0.4 });
+
+    const barbell = new THREE.Group();
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 1.65, 16), steelMat);
+    shaft.rotation.z = Math.PI / 2;
+    barbell.add(shaft);
+    [-0.64, 0.64].forEach(x => {
+      const bigPlate = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.032, 24), plateMat);
+      bigPlate.rotation.z = Math.PI / 2;
+      bigPlate.position.x = x;
+      const smallPlate = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.026, 24), accentMat);
+      smallPlate.rotation.z = Math.PI / 2;
+      smallPlate.position.x = x + (x < 0 ? -0.032 : 0.032);
+      barbell.add(bigPlate, smallPlate);
+    });
+    barbell.visible = false;
+
+    const makeDumbbell = () => {
+      const g = new THREE.Group();
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.24, 14), steelMat);
+      handle.rotation.z = Math.PI / 2;
+      g.add(handle);
+      [-0.095, 0.095].forEach(x => {
+        const wMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.036, 18), plateMat);
+        wMesh.rotation.z = Math.PI / 2;
+        wMesh.position.x = x;
+        g.add(wMesh);
+      });
+      g.visible = false;
+      return g;
+    };
+    const dbLeft = makeDumbbell();
+    const dbRight = makeDumbbell();
+
+    const kettlebell = new THREE.Group();
+    const kbBody = new THREE.Mesh(new THREE.SphereGeometry(0.105, 20, 16), plateMat);
+    kbBody.position.y = -0.11;
+    const kbHandle = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.014, 12, 24, Math.PI), steelMat);
+    kbHandle.position.y = -0.02;
+    kettlebell.add(kbBody, kbHandle);
+    kettlebell.visible = false;
+
+    scene.add(barbell, dbLeft, dbRight, kettlebell);
+    return { barbell, dbLeft, dbRight, kettlebell };
+  }
+
   function initScene(host) {
     host.innerHTML = '';
     const W = host.clientWidth || 640, H = host.clientHeight || 420;
@@ -70,7 +120,6 @@
     renderer.setPixelRatio(Math.min(w.devicePixelRatio || 1, 1.75));
     renderer.outputEncoding = THREE.sRGBEncoding;
     host.appendChild(renderer.domElement);
-
 
     const amb = new THREE.AmbientLight(0xffffff, 0.85);
     const key = new THREE.DirectionalLight(0xffffff, 1.15);
@@ -86,6 +135,7 @@
     );
     floor.rotation.x = -Math.PI / 2;
     scene.add(floor, grid);
+
     const matMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(1.8, 0.85),
       new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.85 })
@@ -93,6 +143,7 @@
     matMesh.rotation.x = -Math.PI / 2;
     matMesh.position.set(0, 0.002, 0.1);
     matMesh.visible = false;
+
     const wallMesh = new THREE.Mesh(
       new THREE.BoxGeometry(1.6, 2.1, 0.06),
       new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.22, roughness: 0.5 })
@@ -100,10 +151,10 @@
     wallMesh.position.set(0, 1.05, 0.62);
     wallMesh.visible = false;
     scene.add(matMesh, wallMesh);
-    w._btProps3D = { mat: matMesh, wall: wallMesh };
+
+    const gear = buildGymGear();
+    w._btProps3D = { mat: matMesh, wall: wallMesh, ...gear };
     bindOrbit(renderer.domElement);
-
-
 
     w.addEventListener('resize', () => {
       if (!host.clientWidth || !renderer || !camera) return;
@@ -127,8 +178,13 @@
         const box2 = new THREE.Box3().setFromObject(model);
         model.position.y = -box2.min.y;
         const boneMap = new Map();
+        const boneObjs = new Map();
         model.traverse(o => {
-          if (o.isBone) boneMap.set(cleanBone(o.name), o.name);
+          if (o.isBone) {
+            const clean = cleanBone(o.name);
+            boneMap.set(clean, o.name);
+            boneObjs.set(clean, o);
+          }
           if (o.isMesh && o.material) {
             const mats = Array.isArray(o.material) ? o.material : [o.material];
             mats.forEach(m => {
@@ -139,11 +195,9 @@
               m.metalness = 0.05;
               m.needsUpdate = true;
             });
-
           }
-
         });
-        resolve({ model, boneMap });
+        resolve({ model, boneMap, boneObjs });
       }, undefined, reject);
     });
     gltfCache.set(url, p);
@@ -202,20 +256,18 @@
     return p;
   }
 
-  const STATIC_HOLD_CLIPS = new Set(['Start Plank.fbx']);
-
-    function analyzeExercise(rawText) {
+  function analyzeExercise(rawText) {
     const t = String(rawText || '').toLowerCase();
     const isIdle = !t || t.includes('__idle__') || /^(?:отдых|восстановлен|пауз)/.test(t.trim());
-    if (isIdle) return { file: 'Idle.fbx', isHold: false, prop: 'none', forearms: false, hasAnim: true };
+    if (isIdle) return { file: 'Idle.fbx', isHold: false, prop: 'none', gear: 'none', speed: 1, hasAnim: true };
 
     const isDynamicPlank = /гусениц|червяк|выход.*планк|медвеж|проходк/.test(t);
     const isHold = !isDynamicPlank && /планк|удержан|статик|стульчик|вакуум/.test(t);
-    const isWall = /стен/.test(t);
+    const isWall = /отжиман.*стен/.test(t);
     const isFloor = /коврик|планк|пресс|скручиван|велосипед|отжиман|птиц\w*[- ]собак|мостик|подъ[её]м\w*\s+таз|подъ[её]м\w*\s+корпус|подъ[её]м\w*\s+ног|растейр|подсечк/.test(t) && !isWall;
     const prop = isWall ? 'wall' : (isFloor ? 'mat' : 'none');
 
-       let file = null, speed = 1;
+    let file = null, speed = 1;
 
     // 1. Ноги, ягодицы и выпады
     if (/ягодичн\w*\s+мостик|мостик|подъ[её]м\w*\s+таз/.test(t)) file = 'Glute_Bridge.fbx';
@@ -235,7 +287,7 @@
     else if (/толчок|трастер|жим.*стоя|армейск/.test(t)) file = 'Clean And Jerk.fbx';
     else if (/рывок/.test(t)) file = 'Snatch.fbx';
     else if (/мах.*гир|гир|румынск|наклон.*гантел/.test(t)) file = 'Kettlebell Swing.fbx';
-    else if (/тяг.*сумо|сумо/.test(t)) file = 'Sumo High Pull.fbx';
+    else if (/тяг.*сумо|сумо|тяг.*штан|тяг.*наклон/.test(t)) file = 'Sumo High Pull.fbx';
 
     // 3. Пресс, кор и планки
     else if (/кошк.*коров|прогиб.*спин/.test(t)) file = 'Cat_Cow.fbx';
@@ -247,7 +299,6 @@
     else if (/косы|кругов.*скруч|русск.*твист/.test(t)) file = 'Circle Crunch.fbx';
     else if (/скручиван.*стоя|колен.*локт.*стоя/.test(t)) file = 'Standing_Crunch.fbx';
     else if (/скручиван|подъ[её]м\w*\s+корпус|пресс|сит-?ап/.test(t)) file = 'Situps.fbx';
-
 
     // 4. Растяжка, махи и мобильность
     else if (/потягиван|растяжк|заминк|дыхательн|рук\w*\s+вверх/.test(t)) file = 'Stretches_arms_above_the_head.fbx';
@@ -287,18 +338,63 @@
     else if (/бег/.test(t)) file = 'Jog Forward.fbx';
     else if (/танц|размин/.test(t)) file = 'Breakdance Uprock Var 2.fbx';
 
-    return { file: file || 'Idle.fbx', isHold, prop, speed, hasAnim: Boolean(file) };
+    // Подбор 3D-инвентаря в руки
+    let gear = 'none';
+    if (file === 'Kettlebell Swing.fbx' || /гир/.test(t)) gear = 'kettlebell';
+    else if (file === 'Bicep Curl.fbx' || /гантел|молотк/.test(t)) gear = 'dumbbells';
+    else if (['Back Squat.fbx', 'Overhead Squat.fbx', 'Clean And Jerk.fbx', 'Snatch.fbx', 'Sumo High Pull.fbx'].includes(file) || /штан/.test(t)) {
+      gear = 'barbell';
+    }
 
+    return { file: file || 'Idle.fbx', isHold, prop, gear, speed, hasAnim: Boolean(file) };
   }
 
+  let lastSpec = { file: 'Idle.fbx', isHold: false, prop: 'none', gear: 'none', speed: 1 };
 
-  let lastSpec = { file: 'Idle.fbx', isHold: false, prop: 'none' };
+  function updateGymGearTransform(gearType) {
+    const p = w._btProps3D;
+    if (!p || !p.barbell) return;
+    p.barbell.visible = gearType === 'barbell';
+    p.dbLeft.visible = gearType === 'dumbbells';
+    p.dbRight.visible = gearType === 'dumbbells';
+    p.kettlebell.visible = gearType === 'kettlebell';
+
+    if (gearType === 'none' || !leftHandBone || !rightHandBone) return;
+
+    const pL = new THREE.Vector3();
+    const pR = new THREE.Vector3();
+    leftHandBone.getWorldPosition(pL);
+    rightHandBone.getWorldPosition(pR);
+
+    if (gearType === 'barbell') {
+      p.barbell.position.copy(pL).add(pR).multiplyScalar(0.5);
+      const dir = new THREE.Vector3().subVectors(pR, pL);
+      if (dir.lengthSq() > 0.0001) {
+        dir.normalize();
+        p.barbell.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), dir);
+      }
+    } else if (gearType === 'dumbbells') {
+      const qL = new THREE.Quaternion();
+      const qR = new THREE.Quaternion();
+      leftHandBone.getWorldQuaternion(qL);
+      rightHandBone.getWorldQuaternion(qR);
+      p.dbLeft.position.copy(pL);
+      p.dbLeft.quaternion.copy(qL);
+      p.dbRight.position.copy(pR);
+      p.dbRight.quaternion.copy(qR);
+    } else if (gearType === 'kettlebell') {
+      p.kettlebell.position.copy(pL).add(pR).multiplyScalar(0.5);
+    }
+  }
 
   async function applyPose(isFemale, spec) {
     const seq = ++loadSeq;
     const modelUrl = isFemale ? '/models/female.glb' : '/models/male.glb';
-    const { model, boneMap } = await loadGltf(modelUrl, isFemale);
+    const { model, boneMap, boneObjs } = await loadGltf(modelUrl, isFemale);
     if (seq !== loadSeq) return;
+
+    leftHandBone = boneObjs.get('LeftHand') || null;
+    rightHandBone = boneObjs.get('RightHand') || null;
 
     if (currentModel !== model) {
       if (currentModel) scene.remove(currentModel);
@@ -320,9 +416,6 @@
         currentModel.position.set(0, spec.prop === 'mat' ? 0.045 : 0, 0);
       }
     }
-
-
-
 
     const clip = await loadFbxAnim(spec.file, boneMap);
     if (seq !== loadSeq || !clip || !mixer) return;
@@ -357,7 +450,7 @@
       nextAction.clampWhenFinished = false;
       mirrorAction.clampWhenFinished = false;
       nextAction.play();
-      mixer._btAltHandler && mixer.removeEventListener('loop', mixer._btAltHandler);
+      mixer._btAltHandler && mixer.removeEventListener('finished', mixer._btAltHandler);
       mixer._btAltHandler = (e) => {
         if (e.action === nextAction) { mirrorAction.reset().play(); currentAction = mirrorAction; }
         else if (e.action === mirrorAction) { nextAction.reset().play(); currentAction = nextAction; }
@@ -375,17 +468,16 @@
     currentAction = nextAction;
   }
 
-    w.BtMannequin3D = {
+  w.BtMannequin3D = {
     hasAnimation(rawText) {
       return analyzeExercise(rawText).hasAnim;
     },
     mount(host, isFemale) {
-
       if (!host) return false;
       ensureLibs().then(() => {
         initScene(host);
         lastGender = isFemale ? 'f' : 'm';
-        lastSpec = { file: 'Idle.fbx', isHold: false, prop: 'none', forearms: false };
+        lastSpec = { file: 'Idle.fbx', isHold: false, prop: 'none', gear: 'none', speed: 1 };
         lastAnimFile = 'Idle.fbx';
         ready = true;
         applyPose(isFemale, lastSpec);
@@ -399,7 +491,7 @@
       lastTime = now;
 
       const spec = analyzeExercise(title);
-      const key = spec.file + '|' + spec.isHold + '|' + spec.prop + '|' + (spec.speed || 1);
+      const key = spec.file + '|' + spec.isHold + '|' + spec.prop + '|' + spec.gear + '|' + (spec.speed || 1);
 
       if (key !== lastAnimFile) {
         lastAnimFile = key;
@@ -407,9 +499,8 @@
         applyPose(lastGender === 'f', spec);
       }
       if (mixer && !isPaused) mixer.update(dt);
-
-
-
+      if (currentModel) currentModel.updateMatrixWorld(true);
+      updateGymGearTransform(lastSpec.gear);
 
       camera.position.set(
         Math.sin(camYaw) * Math.cos(camPitch) * camDist,
