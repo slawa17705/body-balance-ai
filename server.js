@@ -2057,9 +2057,7 @@ app.post('/api/restore-plan', (req, res) => {
         const isAppleMobile = /iPhone|iPad|iPod/i.test(uaStr);
         if (!matched && isAppleMobile && rawIp && rawIp !== 'unknown' && rawIp !== '127.0.0.1' && rawIp !== '::1') {
                         const iosCandidates = Object.values(profiles)
-                .filter((p) => p && !p.isDeleted && !p.isBanned && p.hasProgram && p.lastIp === rawIp && /^iOS\b/i.test(String(p.deviceApp || '')) && (Date.now() - Number(p.cycleStart || 0)) < 5 * 60 * 1000 && p.savedPlans && Object.keys(p.savedPlans).length > 0)
-
-            
+                              .filter((p) => p && !p.isDeleted && !p.isBanned && p.hasProgram && p.lastIp === rawIp && /^iOS\b/i.test(String(p.deviceApp || '')) && (Date.now() - Number(p.cycleStart || 0)) < 5 * 60 * 1000 && p.savedPlans && Object.keys(p.savedPlans).length > 0)
                .sort((a, b) => (b.cycleStart || b.lastSeenAt || 0) - (a.cycleStart || a.lastSeenAt || 0));
             if (iosCandidates.length === 1) {
                 matched = iosCandidates[0];
