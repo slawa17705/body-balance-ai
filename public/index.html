@@ -4023,19 +4023,27 @@
                     if (loaderText) loaderText.textContent = t.loading;
                     loader.classList.add('active');
 
-                    const controller = new AbortController();
-                    const reqTimeout = setTimeout(() => controller.abort(), 120000);
-                    try {
-                        const res = await fetch('/api/' + 'full-program', {
+                    
+                                        try {
+                        let res, data;
+                        try {
+                            res = await fetch('/api/' + 'full-program', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ userData })
+                            });
+                            data = await res.json();
+                        } catch (firstErr) {
+                            await new Promise((r) => setTimeout(r, 4500));
+                            res = await fetch('/api/' + 'full-program', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ userData })
+                            });
+                            data = await res.json();
+                        }
 
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ userData }),
-                            signal: controller.signal
-                        });
-                        const data = await res.json();
-
-                        if (!res.ok || !data.success || !data.plans) throw new Error(data.error || 'Server error');
+                      if (!res.ok || !data.success || !data.plans) throw new Error(data.error || 'Server error');
 
                         const now = Date.now();
                         const respTier = data.tier === 'vip' ? 'vip' : 'trial';
