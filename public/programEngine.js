@@ -97,17 +97,20 @@ function evaluateHealthAndTargets(userData) {
 }
 // ==================== ЧАСТЬ 2: ВАЛИДАЦИЯ JSON ОТ НЕЙРОСЕТИ ====================
 function validateTrainerJson(tr, safety = {}) {
-    const needDays = tr?._tier === 'vip' ? 5 : 3;
-    if (!tr || !Array.isArray(tr.workoutDays) || tr.workoutDays.length !== needDays) {
-        return 'В разделе тренировок должно быть ровно ' + needDays + ' тренировочных дней.';
+    const isVip = tr?._tier === 'vip';
+    const daysCount = Array.isArray(tr?.workoutDays) ? tr.workoutDays.length : 0;
+    const validDays = isVip ? (daysCount === 5 || daysCount === 6) : (daysCount === 3);
+    if (!tr || !validDays) {
+        return isVip
+            ? 'В VIP-программе должно быть 5 или 6 тренировочных дней в недельном сплите.'
+            : 'В тестовом плане должно быть ровно 3 стартовых дня.';
     }
 
-    const reqFields = [
-        'profileAnalysis', 'strategyExplanation', 'weeklySchedule',
-        'warmup', 'cardioProtocol', 'progressTracking', 'linkToDietAndSleep'
-    ];
+    const reqFields = isVip
+        ? ['profileAnalysis', 'strategyExplanation', 'weeklySchedule', 'warmup', 'cardioProtocol', 'progressTracking', 'linkToDietAndSleep']
+        : ['profileAnalysis', 'strategyExplanation', 'warmup'];
     for (const field of reqFields) {
-        if (typeof tr[field] !== 'string' || tr[field].trim().length < 15) {
+        if (typeof tr[field] !== 'string' || tr[field].trim().length < 10) {
             return 'В разделе тренировок отсутствует поле: ' + field + '.';
         }
     }
@@ -123,32 +126,22 @@ function validateTrainerJson(tr, safety = {}) {
             }
         }
     }
-    if (safety.obesity && tr.workoutDays.some((day) => day.exercises.some((ex) =>
-        /выпад|lunge/i.test(ex.name) || /выпад/i.test(ex.technique)))) {
-        return 'При ожирении любые выпады, даже без прыжка, требуют замены на более устойчивое упражнение с низкой ударной нагрузкой.';
-    }
-    const isTrial = tr._tier !== 'vip';
-    const expectedLen = isTrial ? 3 : 8;
-    const periods = Array.isArray(tr.periodization60Days) ? tr.periodization60Days : [];
-    const isValidPeriods = periods.length === expectedLen &&
-        !periods.some((p) => !p || ['period', 'focus', 'trainingLoad'].some((k) => typeof p[k] !== 'string' || !p[k].trim()));
-    if (!isValidPeriods) {
-        return isTrial
-            ? 'Тестовый план должен содержать ровно 3 стартовых дня (День 1, День 2, День 3).'
-            : 'Периодизация VIP-программы должна содержать ровно 8 периодов на 60 дней.';
-    }
-    const normalizedPeriods = periods.map((p) => p.period.trim().toLowerCase().replace(/[–—]/g, '-').replace(/\s+/g, ' '));
-    if (new Set(normalizedPeriods).size !== normalizedPeriods.length) {
-        return 'Периоды 60-дневного цикла не должны повторяться.';
-    }
-    if (!isTrial) {
-        const coverage = periods.map((p) => {
-            const m = p.period.match(/(?:дни?|недел[яи])\s*(\d+)\s*[-–—]\s*(\d+)/i);
-            return m ? [Number(m[1]), Number(m[2])] : null;
+    if (safety.obesity) {
+        tr.workoutDays.forEach((day) => {
+            day.exercises.forEach((ex) => {
+                if (/выпад|lunge/i.test(ex.name) || /выпад/i.test(ex.technique)) {
+                    ex.name = 'Приседания с опорой на стул';
+                    ex.technique = 'Плавное опускание таза до касания сиденья без завала коленей, выдох на подъёме.';
+                }
+            });
         });
-        if (coverage.some((range) => !range) || coverage[0][0] !== 1 || coverage[coverage.length - 1][1] !== 60 ||
-            coverage.some((range, i) => range[0] !== (i === 0 ? 1 : coverage[i - 1][1] + 1) || range[1] < range[0])) {
-            return 'Периодизация должна непрерывно охватывать дни 1–60.';
+    }
+    if (isVip) {
+        const periods = Array.isArray(tr.periodization60Days) ? tr.periodization60Days : [];
+        const isValidPeriods = periods.length === 4 &&
+            !periods.some((p) => !p || ['period', 'focus', 'trainingLoad'].some((k) => typeof p[k] !== 'string' || !p[k].trim()));
+        if (!isValidPeriods) {
+            return 'Периодизация VIP-программы на 60 дней должна содержать ровно 4 двухнедельных цикла.';
         }
     }
     return null;
@@ -230,7 +223,7 @@ function extractAndParseJson(rawText) {
 }
 
 async function runJsonStage({ askJsonAI, sysPrompt, baseUserPrompt, maxTokens, validateFn, preProcessFn }) {
-    const MAX_JSON_ATTEMPTS = 1;
+    const MAX_JSON_ATTEMPTS = 2;
     let retryInstruction = '';
 
     for (let attempt = 1; attempt <= MAX_JSON_ATTEMPTS; attempt += 1) {
@@ -304,18 +297,17 @@ function formatValidatedProgram(tr, de, disclaimer, userData, calculations, tier
     const tierTag = isVipTier ? '👑 [VIP-КУРС • 60 ДНЕЙ]' : '🔴 [ТЕСТОВЫЙ СТАРТ • 3 ДНЯ]';
     const rawBanner = buildProgramHeaderBanner(userData, calculations);
     const headerBanner = rawBanner ? (tierTag + '\n' + rawBanner) : tierTag;
-
-        const tLines = [];
+    const tLines = [];
     if (headerBanner) tLines.push(headerBanner);
     tLines.push('1) Научная методология и стратегия:\n' + tr.profileAnalysis + '\n' + tr.strategyExplanation);
-
-    
-    tLines.push('2) Тренировочный график (5 тренировочных дней):\n' + tr.weeklySchedule);
-    tLines.push('3) Разминка:\n' + tr.warmup);
-    tLines.push('4) Тренировочный цикл и техника упражнений:');
+    if (isVipTier && tr.weeklySchedule) {
+        tLines.push('2) Тренировочный сплит (' + tr.workoutDays.length + ' тренировок в неделю, цикл 2 недели):\n' + tr.weeklySchedule);
+    }
+    tLines.push((isVipTier ? '3) ' : '2) ') + 'Разминка:\n' + tr.warmup);
+    tLines.push(isVipTier ? '4) Тренировочный цикл и техника упражнений:' : '3) Программа на 3 стартовых дня:');
 
     tr.workoutDays.forEach((d, idx) => {
-        tLines.push('\n🔹 ' + (d.dayTitle || ('Тренировочный день ' + (idx + 1))) + ':');
+        tLines.push('\n🔹 ' + (d.dayTitle || ('День ' + (idx + 1))) + ':');
         d.exercises.forEach((ex, i) => {
             const exLine = (i + 1) + '. ' + ex.name + ' — ' + ex.setsAndReps +
                 ' | Отдых: ' + ex.rest +
@@ -326,26 +318,21 @@ function formatValidatedProgram(tr, de, disclaimer, userData, calculations, tier
         });
     });
 
-    tLines.push(isVipTier
-        ? '\n5) Периодизация на 60 дней (8 этапов):'
-        : '\n5) Стартовый план на 3 дня теста (День 1 — День 3):');
-
-    tr.periodization60Days.forEach((w) => {
-        tLines.push('• ' + w.period + ': ' + w.focus + ' | Нагрузка: ' + w.trainingLoad);
-    });
-    tLines.push('\n6) Кардио и активность:\n' + tr.cardioProtocol);
-    if (userData?.goal === 'endurance') {
-        tLines.push('Кардио и повседневная активность: постепенно увеличивайте объём умеренной ходьбы, ориентируясь на разговорный темп и восстановление.');
+    if (isVipTier && Array.isArray(tr.periodization60Days)) {
+        tLines.push('\n5) Периодизация на 60 дней (4 двухнедельных цикла):');
+        tr.periodization60Days.forEach((w) => {
+            tLines.push('• ' + w.period + ': ' + w.focus + ' | Нагрузка: ' + w.trainingLoad);
+        });
+        if (tr.cardioProtocol) tLines.push('\n6) Кардио и активность:\n' + tr.cardioProtocol);
+        if (tr.progressTracking) tLines.push('7) Контроль прогресса:\n' + tr.progressTracking);
+        if (tr.linkToDietAndSleep) tLines.push('8) Связка с питанием и восстановлением:\n' + tr.linkToDietAndSleep);
     }
-    if (tr.progressTracking) tLines.push('7) Контроль прогресса:\n' + tr.progressTracking);
-    if (tr.linkToDietAndSleep) tLines.push('8) Связка с питанием и восстановлением:\n' + tr.linkToDietAndSleep);
+
     const dt = de.diet || {};
     const dLines = [];
     if (headerBanner) dLines.push(headerBanner);
     dLines.push('1) 🎯 Методология питания и норма калорий:\n' + dt.nutritionAssessment + '\n' + dt.dailyCaloriesAndMacros);
-
-    
-     dLines.push('2) 💧 Питьевой режим:\n' + dt.hydrationProtocol);
+    dLines.push('2) 💧 Питьевой режим:\n' + dt.hydrationProtocol);
     dLines.push(isVipTier ? '3) 🛒 Продуктовая корзина на 7 дней:' : '3) 🛒 Продуктовая корзина на 3 стартовых дня:');
 
     de.shoppingList.forEach((item) => {
@@ -367,7 +354,6 @@ function formatValidatedProgram(tr, de, disclaimer, userData, calculations, tier
     dLines.push('8) 😴 Отдых и сон:\nОчень важен полноценный отдых: по возможности ложитесь спать до 23:00, спите 7,5–8 часов и не ешьте плотно за 2–3 часа до сна.');
 
     const eLines = [(headerBanner ? headerBanner + '\n\n' : '') + '😴 **Отдых и здоровый сон:**\n• Очень важен полноценный отдых: по возможности ложитесь спать до 23:00 и спите 7,5–8 часов.'];
-
 
     const safeDisclaimer = disclaimer || '';
     return {
@@ -411,19 +397,19 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
     const tierCode = isVipTier ? 'vip' : 'trial';
     const { safety, calculations } = evalRes;
     const systemDataSummary = JSON.stringify({ calculations, tier: tierCode });
-
-        const trainerSchemaHint = '{"profileAnalysis":"2–3 предложения: анализ профиля и выбор научной школы",' +
-        '"strategyExplanation":"2–3 предложения: принципы выбранной системы (Вейдер / Макгилл+ЛФК / NSCA) под цель",' +
-        '"weeklySchedule":"2–3 предложения (распределение 5 тренировочных дней)",' +
-        '"warmup":"2–3 предложения",' +
-        '"workoutDays":[' +
-        '{"dayTitle":"Тренировочный день 1","exercises":[{"name":"string","setsAndReps":"string","rest":"string","equipment":"string","targetMuscle":"string","technique":"техника и дыхание (до 150 символов)"}]},' +
-        '{"dayTitle":"Тренировочный день 2","exercises":[]},' +
-        '{"dayTitle":"Тренировочный день 3","exercises":[]},' +
-        '{"dayTitle":"Тренировочный день 4","exercises":[]},' +
-        '{"dayTitle":"Тренировочный день 5","exercises":[]}],' +
-        '"periodization60Days":[{"period":"...","focus":"...","trainingLoad":"..."}],' +
-        '"cardioProtocol":"2–3 предложения","progressTracking":"2–3 предложения","linkToDietAndSleep":"2–3 предложения"}';
+    const exSchema = '{"name":"string","setsAndReps":"строго с числом подходов/раундов (ориентир 4 подхода по 10–12 повторений или 4 раунда по 2 минуты; для кардио-ходьбы: 1 сессия 25–30 минут)","rest":"string","equipment":"string","targetMuscle":"string","technique":"техника и дыхание (до 150 символов)"}';
+    const trainerSchemaHint = isVipTier
+        ? ('{"profileAnalysis":"2–3 предложения: анализ профиля и выбор научной школы",' +
+           '"strategyExplanation":"2–3 предложения: принципы выбранной системы (Вейдер / Макгилл+ЛФК / NSCA) под цель",' +
+           '"weeklySchedule":"2–3 предложения (распределение 5–6 тренировочных дней в неделю, цикл 2 недели)",' +
+           '"warmup":"2–3 предложения",' +
+           '"workoutDays":[{"dayTitle":"Тренировочный день 1","exercises":[' + exSchema + ']}],' +
+           '"periodization60Days":[{"period":"...","focus":"...","trainingLoad":"..."}],' +
+           '"cardioProtocol":"2–3 предложения","progressTracking":"2–3 предложения","linkToDietAndSleep":"2–3 предложения"}')
+        : ('{"profileAnalysis":"2–3 предложения: анализ профиля и выбор научной школы",' +
+           '"strategyExplanation":"2–3 предложения: принципы выбранной системы (Вейдер / Макгилл+ЛФК / NSCA) под цель",' +
+           '"warmup":"2–3 предложения",' +
+           '"workoutDays":[{"dayTitle":"День 1","exercises":[' + exSchema + ']},{"dayTitle":"День 2","exercises":[]},{"dayTitle":"День 3","exercises":[]}]}');
 
     const trainerSys = [
         'Ты — главный методист и спортивный физиолог. Выбери оптимальную научную школу строго под профиль клиента:',
@@ -434,10 +420,10 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
         'Заполняй поле targetMuscle кратко (до 90 символов): «Основные: ...; второстепенные: ...; стабилизаторы: ...» (с указанием поверхности и стороны для подсветки манекена).',
         langInstruction,
         'Расчётные ориентиры: ИМТ ' + calculations.bmi + ', целевая калорийность ' + calculations.targetKcal + ' ккал/сутки.',
-    'Пиши кратко, чётко и по делу (в текстовых полях по 2–3 предложения без воды). Верни СТРОГО валидный JSON без markdown. В workoutDays ВСЕГДА ровно 3 тренировочных дней.', 
-        'Схема JSON: ' + trainerSchemaHint + '. ' +
-        'Для теста periodization60Days — ровно 3 элемента (День 1, День 2, День 3); ' +
-        'для VIP — ровно 8 («Дни 1–7», «Дни 8–14», «Дни 15–21», «Дни 22–28», «Дни 29–35», «Дни 36–42», «Дни 43–49», «Дни 50–60»).'
+        'Пиши кратко, чётко и по делу (в текстовых полях по 2–3 предложения без воды). Верни СТРОГО валидный JSON без markdown.',
+        isVipTier
+            ? 'Для VIP в workoutDays составь сплит на 5 или 6 тренировочных дней в неделю (цикл 2 недели); в periodization60Days — ровно 4 двухнедельных цикла («Дни 1–14», «Дни 15–28», «Дни 29–42», «Дни 43–60»). Схема JSON: ' + trainerSchemaHint
+            : 'Для старта в workoutDays составь РОВНО 3 стартовых дня (День 1, День 2, День 3). Схема JSON: ' + trainerSchemaHint
     ].join('\n');
 
     const dietSchemaHint = '{"diet":{"nutritionAssessment":"2–3 предложения: выбор методики питания под профиль",' +
@@ -458,13 +444,14 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
         'Пиши кратко и по делу (в текстовых полях по 2–3 предложения). В dailyCaloriesAndMacros укажи целевую калорийность в формате «X ккал» (ровно targetKcal). ' +
         'В каждом блюде mealPlan укажи вес продуктов в г/мл/шт., а в shoppingList — суммарный список покупок строго из продуктов меню. Верни СТРОГО валидный JSON без markdown.',
         'Схема JSON: ' + dietSchemaHint + '. ' +
-        'Для старта (3 дня) в mealPlan укажи ровно 3 элемента: «День 1», «День 2», «День 3»; ' +
-        'для VIP — ровно 7 дней: Понедельник, Вторник, Среда, Четверг, Пятница, Суббота, Воскресенье.'
+        (isVipTier
+            ? 'Для VIP в mealPlan укажи ровно 7 дней: Понедельник, Вторник, Среда, Четверг, Пятница, Суббота, Воскресенье.'
+            : 'Для старта (3 дня) в mealPlan укажи ровно 3 элемента: «День 1», «День 2», «День 3».')
     ].join('\n');
 
     const userPrompt = isVipTier
-        ? ('Составь индивидуальный курс на 60 дней строго по JSON-схеме. Профиль клиента:\n\n' + userContext)
-        : ('Составь индивидуальный стартовый план на 3 дня теста (с комплексом из 5 тренировочных дней) строго по JSON-схеме. Профиль клиента:\n\n' + userContext);
+        ? ('Составь индивидуальный курс на 60 дней (сплит 5–6 тренировок в неделю, 4 двухнедельных цикла) строго по JSON-схеме. Профиль клиента:\n\n' + userContext)
+        : ('Составь индивидуальный стартовый план на 3 дня теста строго по JSON-схеме. Профиль клиента:\n\n' + userContext);
 
     const [trainerJson, dietEnergyJson] = await Promise.all([
         runJsonStage({
@@ -473,11 +460,12 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
                 ? '\nБЕЗОПАСНОСТЬ: при ожирении не назначай любые выпады, даже без прыжка; выбирай устойчивые упражнения с низкой ударной нагрузкой.'
                 : ''),
             baseUserPrompt: userPrompt,
-            maxTokens: 4500,
+            maxTokens: isVipTier ? 7500 : 2500,
             preProcessFn: (parsed) => {
                 parsed._tier = tierCode;
-                if (Array.isArray(parsed.workoutDays) && parsed.workoutDays.length > 5) {
-                    parsed.workoutDays = parsed.workoutDays.slice(0, 5);
+                const maxDays = isVipTier ? 6 : 3;
+                if (Array.isArray(parsed.workoutDays) && parsed.workoutDays.length > maxDays) {
+                    parsed.workoutDays = parsed.workoutDays.slice(0, maxDays);
                 }
             },
             validateFn: (parsed) => validateTrainerJson(parsed, safety)
@@ -486,7 +474,7 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
             askJsonAI,
             sysPrompt: dietEnergySys,
             baseUserPrompt: userPrompt,
-            maxTokens: 3500,
+            maxTokens: isVipTier ? 5500 : 2500,
             preProcessFn: (parsed) => {
                 parsed._tier = tierCode;
                 parsed._underweight = safety.underweight;
@@ -497,7 +485,6 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
             validateFn: (parsed) => validateDietAndEnergyJson(parsed, calculations)
         })
     ]);
-
 
     return {
         tier: tierCode,
@@ -641,12 +628,9 @@ async function generateTrainingStagePlan({ askJsonAI, userData, userContext, lan
         'Сам сформируй 3-дневный комплекс на Этап ' + stageNum + ' из 3 (' + weeksLabel + ') по принципам периодизации и прогрессии Джо Вейдера под инвентарь (' + calculations.accessTrack + ') без искусственных запретов и без длинных лекций.',
         'Назначай полноценные классические упражнения системы Джо Вейдера с прогрессией нагрузки относительно предыдущего этапа.',
         langInstruction,
-
-    
         cleanPrev.length > 0 ? ('Упражнения прошлого этапа для учёта прогрессии:\n- ' + cleanPrev.join('\n- ')) : '',
         'Верни СТРОГО валидный JSON без markdown. Схема: ' + schemaHint
     ].filter(Boolean).join('\n');
-
 
     const baseUserPrompt = 'Составь 3-дневный комплекс на Этап ' + stageNum + ' (' + weeksLabel + ') для профиля:\n\n' + userContext;
 
