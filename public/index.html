@@ -4705,14 +4705,16 @@
                     if (!dayMatch) return null;
 
                     const warmupMatch = fullText.match(/3[.)]\s*Разминка[\s\S]*?(?=\n\s*4[.)]\s*|$)/i);
+                    const cleanWarmup = warmupMatch ? warmupMatch.at(0).replace(/^\d+[.)]\s*/, '').trim() : '';
+                    const cleanDayBody = dayMatch.at(0).replace(/^[^\n]*\n+/, '').trim();
 
                     return [
-                        `### 🏋️ Тренировка на сегодня (${headerSubtitle})`,
-                        timeHint,
-                        warmupMatch ? warmupMatch.at(0).trim() : '',
-                        `**План на сегодня:**\n${dayMatch.at(0).trim()}`
+                        cleanWarmup,
+                        cleanDayBody
                     ].filter(Boolean).join('\n\n');
-                }
+
+                    
+                      }
 
 
 
