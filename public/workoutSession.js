@@ -667,10 +667,11 @@ if (exercises.length && window.BtWarmupPreset) {
             const has3DAnim = !use3D || (window.BtMannequin3D && window.BtMannequin3D.hasAnimation(cur.animFile ? cur : fullSpec));
 
             if (cur.isWarmup) {
-                const easyHint = cur.hasEasyOption ? ' При необходимости можете заменить на более лёгкий вариант.' : '';
-                text = cur.title + '.' + easyHint + ' Приготовьтесь.';
+                text = cur.hasEasyOption ? 'Если сложно, замените на лёгкий бег на месте.' : '';
             } else if (fullAnnounce || setNum === 1) {
-                const mainNum = firstMainIdx >= 0 ? (exIdx - firstMainIdx + 1) : (exIdx + 1);
+
+
+  const mainNum = firstMainIdx >= 0 ? (exIdx - firstMainIdx + 1) : (exIdx + 1);
                 text = 'Упражнение ' + mainNum + ': ' + cur.title + '. '
                     + (ms.length ? 'Рабочие мышцы: ' + ms.join(', ') + '. ' : '')
                     + (!has3DAnim && cur.technique ? cur.technique + '. ' : '')
@@ -689,15 +690,21 @@ if (exercises.length && window.BtWarmupPreset) {
             VoiceCoach.speak('Отдых ' + remaining + ' секунд. Восстановите дыхание.');
         }
 
-        function startWork() {
+                function startWork() {
+            const cur = exercises[exIdx];
             phase = PH_WORK;
-            remaining = exercises[exIdx].workSec;
+            remaining = cur.workSec;
             playBeep(980);
-            VoiceCoach.speak('Начали!');
+            if (cur && cur.isWarmup && cur.hasEasyOption) {
+                VoiceCoach.speak('Начали! Если сложно, замените на лёгкий бег на месте.');
+            } else {
+                VoiceCoach.speak('Начали!');
+            }
             lastSpokenSec = -1;
             syncUi();
             persistProgress();
         }
+
 
         function advancePhase() {
             const cur = exercises[exIdx];
@@ -713,13 +720,12 @@ if (exercises.length && window.BtWarmupPreset) {
                         phase = PH_REST;
                         remaining = curRest || 60;
                         VoiceCoach.speak('Отдых, и приступим к выполнению основных упражнений.');
-                    } else if (cur.isWarmup) {
+                                        } else if (cur.isWarmup) {
                         phase = PH_REST;
                         remaining = curRest || 20;
-                        const easyHint = nextEx.hasEasyOption ? ' При желании можете заменить на что-то более лёгкое.' : '';
-                        const roundHint = cur.isEndOfRound ? ' Минута отдыха после круга. ' : ' ';
-                        VoiceCoach.speak('Отдых.' + roundHint + 'Далее: ' + nextEx.title + '.' + easyHint);
+                        VoiceCoach.speak('Отдых.');
                     } else {
+
                         phase = PH_REST;
                         remaining = curRest || 60;
                         VoiceCoach.speak('Отдых ' + remaining + ' секунд. Далее: ' + nextEx.title);
