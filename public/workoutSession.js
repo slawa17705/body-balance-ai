@@ -567,7 +567,10 @@
     // ==================== СЕССИЯ ====================
     function initWorkoutSession() {
         const planData = loadJson(PLAN_KEY);
-        const exercises = (planData && Array.isArray(planData.exercises)) ? planData.exercises : [];
+        let exercises = (planData && Array.isArray(planData.exercises)) ? planData.exercises : [];
+        if (window.BtWarmupPreset) {
+          exercises = window.BtWarmupPreset.prependToPlan(exercises);
+        }
         const isGold = planData && planData.gender === 'female';
         if (isGold) document.body.classList.add('theme-royal-gold');
 
