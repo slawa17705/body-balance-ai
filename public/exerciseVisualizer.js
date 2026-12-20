@@ -243,12 +243,15 @@
         const FPS = 30;
         useClip = THREE.AnimationUtils.subclip(srcClip, 'SidePlankHold', Math.round(0.60*FPS), Math.round(1.60*FPS), FPS);
       }
-      if (animFile === 'Start Bicycle Sit Up.fbx') {
+            if (animFile === 'Start Bicycle Sit Up.fbx') {
         const FPS = 30;
-        const startFrame = Math.round(3.67 * FPS);
-        const endFrame = Math.min(Math.round(6.04 * FPS), Math.round(srcClip.duration * FPS));
-        useClip = THREE.AnimationUtils.subclip(srcClip, 'BicycleHold', startFrame, endFrame, FPS);
+        const startFrame = Math.round(1.50 * FPS);
+        const endFrame = Math.round(srcClip.duration * FPS);
+        if (endFrame > startFrame + 15) {
+          useClip = THREE.AnimationUtils.subclip(srcClip, 'BicycleFull', startFrame, endFrame, FPS);
+        }
       }
+
 
       const tracks = [];
       (useClip.tracks || []).forEach(tr => {
@@ -508,55 +511,42 @@ const isSingleSide = /kneeing soccerball|jog strafe|Does_lunges|Start Bicycle Si
 
     const isBicycleSitUp = /Start Bicycle Sit Up/i.test(spec.file);
 
-    if (spec.isHold) {
+        if (spec.isHold) {
       nextAction.setLoop(THREE.LoopOnce, 1);
       nextAction.clampWhenFinished = true;
       nextAction.play();
       nextAction.time = Math.max(0, clip.duration - 0.05);
       mixer.update(0);
-    } else if (isBicycleSitUp && mirrorClip) {
+    } else if (mirrorClip) {
       const mirrorAction = mixer.clipAction(mirrorClip);
-      mirrorAction.setEffectiveTimeScale(spec.speed || 1).setEffectiveWeight(1);
-      nextAction.setLoop(THREE.LoopPingPong, 2);
-      mirrorAction.setLoop(THREE.LoopPingPong, 2);
-      nextAction.clampWhenFinished = false;
-      mirrorAction.clampWhenFinished = false;
+      const spd = spec.speed || 1;
+      nextAction.setEffectiveTimeScale(spd).setEffectiveWeight(1);
+      mirrorAction.setEffectiveTimeScale(spd).setEffectiveWeight(1);
+      nextAction.setLoop(THREE.LoopOnce, 1);
+      mirrorAction.setLoop(THREE.LoopOnce, 1);
+      nextAction.clampWhenFinished = true;
+      mirrorAction.clampWhenFinished = true;
       nextAction.play();
 
-      const maxReps = Math.max(4, Math.ceil(110 / Math.max(0.5, clip.duration * 2)));
-      let rep = 0;
+      let altCount = 0;
+      const altLimit = spec.altLimit || 0;
       mixer._btAltHandler = (e) => {
-        rep++;
-        if (rep >= maxReps) rep = 0;
+        if (e.action !== nextAction && e.action !== mirrorAction) return;
+        altCount++;
+        if (altLimit && altCount >= altLimit) return;
         if (e.action === nextAction) {
-          mirrorAction.reset().play();
-          mirrorAction.crossFadeFrom(nextAction, 0.12, false);
+          mirrorAction.reset().setEffectiveTimeScale(spd).setEffectiveWeight(1).play();
+          mirrorAction.crossFadeFrom(nextAction, 0.14, false);
           currentAction = mirrorAction;
-        } else if (e.action === mirrorAction) {
-          nextAction.reset().play();
-          nextAction.crossFadeFrom(mirrorAction, 0.12, false);
+        } else {
+          nextAction.reset().setEffectiveTimeScale(spd).setEffectiveWeight(1).play();
+          nextAction.crossFadeFrom(mirrorAction, 0.14, false);
           currentAction = nextAction;
         }
       };
       mixer.addEventListener('finished', mixer._btAltHandler);
-    } else if (mirrorClip) {
-      const mirrorAction = mixer.clipAction(mirrorClip);
-      nextAction.setLoop(THREE.LoopOnce, 1);
-      mirrorAction.setLoop(THREE.LoopOnce, 1);
-      nextAction.clampWhenFinished = false;
-      mirrorAction.clampWhenFinished = false;
-      nextAction.play();
-      let altCount = 0;
-      const altLimit = spec.altLimit || 0;
-      mixer._btAltHandler && mixer.removeEventListener('finished', mixer._btAltHandler);
-      mixer._btAltHandler = (e) => {
-        altCount++;
-        if (altLimit && altCount >= altLimit) return;
-        if (e.action === nextAction) { mirrorAction.reset().play(); currentAction = mirrorAction; }
-        else if (e.action === mirrorAction) { nextAction.reset().play(); currentAction = nextAction; }
-      };
-      mixer.addEventListener('finished', mixer._btAltHandler);
     } else {
+
 
       nextAction.setLoop(THREE.LoopRepeat, Infinity);
       nextAction.clampWhenFinished = false;
