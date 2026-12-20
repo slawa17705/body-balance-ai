@@ -604,20 +604,17 @@
         const stageEl = svgHost.closest('.tv-stage') || document.querySelector('.tv-stage');
         const extra = document.createElement('div');
         extra.className = 'bt-tv-extra';
-        const chipsEl = document.createElement('div');
-        chipsEl.className = 'bt-chips';
-        const nextEl = document.createElement('div');
+                const nextEl = document.createElement('div');
         nextEl.className = 'bt-next hidden';
         const nextLabel = document.createElement('span');
         nextLabel.className = 'bt-next-label';
         nextLabel.textContent = 'Далее';
-        
-                const nextTitle = document.createElement('span');
+        const nextTitle = document.createElement('span');
         nextTitle.className = 'bt-next-title';
         nextEl.appendChild(nextLabel);
         nextEl.appendChild(nextTitle);
-        extra.appendChild(chipsEl);
         extra.appendChild(nextEl);
+
         if (stageEl) stageEl.appendChild(extra);
 
          exercises.forEach(ex => { ex.pose = resolveExerciseSpec(ex); });
@@ -706,15 +703,8 @@
             persistProgress();
         }
 
-        function renderChips(muscles) {
-            chipsEl.innerHTML = '';
-            (muscles || []).forEach((m, i) => {
-                const chip = document.createElement('span');
-                chip.className = 'bt-chip' + (i === 0 ? ' bt-chip--primary' : '');
-                chip.textContent = MUSCLE_LABELS[m] || m;
-                chipsEl.appendChild(chip);
-            });
-        }
+                function renderChips() {}
+
 
                 function updateMainBtn() {
             const pPlay = document.getElementById('tv-icon-play');
