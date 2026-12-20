@@ -2,9 +2,10 @@
 (function (w) {
   'use strict';
 
-  let scene, camera, renderer, mixer, currentModel, currentAction;
-  let camYaw = 0.55, camPitch = 0.22, camDist = 2.6, camTargetY = 0.9;
+    let scene, camera, renderer, mixer, currentModel, currentAction, hostEl = null;
+  let camYaw = 0, camPitch = 0.16, camDist = 2.65, camTargetY = 0.9;
   let dragging = false, lastX = 0, lastY = 0, ready = false;
+
   let lastGender = '', lastAnimFile = '', loadSeq = 0, lastTime = performance.now();
   let leftHandBone = null, rightHandBone = null;
   const gltfCache = new Map();
@@ -35,7 +36,6 @@
     if (!w.THREE.GLTFLoader) await loadScriptOnce('/vendor/GLTFLoader.js');
     if (!w.THREE.FBXLoader) await loadScriptOnce('/vendor/FBXLoader.js');
   }
-
   function bindOrbit(dom) {
     dom.style.cursor = 'grab';
     dom.style.touchAction = 'none';
@@ -43,17 +43,22 @@
       dragging = true;
       lastX = e.clientX;
       lastY = e.clientY;
-      dom.setPointerCapture(e.pointerId);
     });
     dom.addEventListener('pointermove', e => {
       if (!dragging) return;
-      camYaw -= (e.clientX - lastX) * 0.008;
-      camPitch = Math.max(0.05, Math.min(1.2, camPitch + (e.clientY - lastY) * 0.006));
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      if (Math.abs(dx) >= Math.abs(dy) * 0.6) {
+        camYaw -= dx * 0.01;
+      }
       lastX = e.clientX;
       lastY = e.clientY;
     });
     dom.addEventListener('pointerup', () => { dragging = false; });
-    dom.addEventListener('wheel', e => {
+    dom.addEventListener('pointercancel', () => { dragging = false; });
+
+  
+   dom.addEventListener('wheel', e => {
       e.preventDefault();
       camDist = Math.max(1.4, Math.min(4.8, camDist + e.deltaY * 0.0015));
     }, { passive: false });
@@ -362,10 +367,10 @@
 
     if (gearType === 'none' || !leftHandBone || !rightHandBone) return;
 
-    const pL = new THREE.Vector3();
-    const pR = new THREE.Vector3();
-    leftHandBone.getWorldPosition(pL);
-    rightHandBone.getWorldPosition(pR);
+        const pL = new THREE.Vector3(0, 0.068, 0.016);
+    const pR = new THREE.Vector3(0, 0.068, 0.016);
+    leftHandBone.localToWorld(pL);
+    rightHandBone.localToWorld(pR);
 
     if (gearType === 'barbell') {
       p.barbell.position.copy(pL).add(pR).multiplyScalar(0.5);
@@ -377,20 +382,20 @@
     } else if (gearType === 'dumbbells') {
       const qL = new THREE.Quaternion();
       const qR = new THREE.Quaternion();
+      const rotFix = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2);
       leftHandBone.getWorldQuaternion(qL);
       rightHandBone.getWorldQuaternion(qR);
-            const dbScale = lastGender === 'f' ? 0.72 : 1.0;
+      const dbScale = lastGender === 'f' ? 0.72 : 1.0;
       p.dbLeft.scale.setScalar(dbScale);
       p.dbRight.scale.setScalar(dbScale);
       p.dbLeft.position.copy(pL);
       p.dbLeft.quaternion.copy(qL).multiply(rotFix);
       p.dbRight.position.copy(pR);
       p.dbRight.quaternion.copy(qR).multiply(rotFix);
-
-      
-       } else if (gearType === 'kettlebell') {
+    } else if (gearType === 'kettlebell') {
       p.kettlebell.position.copy(pL).add(pR).multiplyScalar(0.5);
     }
+
   }
 
   async function applyPose(isFemale, spec) {
@@ -478,8 +483,15 @@
     hasAnimation(rawText) {
       return analyzeExercise(rawText).hasAnim;
     },
+        resetView() {
+      camYaw = 0;
+      camPitch = 0.16;
+      camDist = 2.65;
+      if (currentAction) currentAction.time = 0;
+    },
     mount(host, isFemale) {
       if (!host) return false;
+      hostEl = host;
       ensureLibs().then(() => {
         initScene(host);
         lastGender = isFemale ? 'f' : 'm';
@@ -492,6 +504,16 @@
     },
     update(title, factor, alpha, ms, isPaused) {
       if (!ready || !renderer || !scene || !camera) return;
+      if (hostEl && hostEl.clientWidth > 0 && hostEl.clientHeight > 0) {
+        const wNow = hostEl.clientWidth;
+        const hNow = hostEl.clientHeight;
+        const curSize = renderer.getSize(new THREE.Vector2());
+        if (Math.abs(curSize.x - wNow) > 2 || Math.abs(curSize.y - hNow) > 2) {
+          camera.aspect = wNow / hNow;
+          camera.updateProjectionMatrix();
+          renderer.setSize(wNow, hNow);
+        }
+      }
       const now = performance.now();
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
@@ -502,8 +524,11 @@
       if (key !== lastAnimFile) {
         lastAnimFile = key;
         lastSpec = spec;
+        camYaw = 0;
+        camPitch = 0.16;
         applyPose(lastGender === 'f', spec);
       }
+
       if (mixer && !isPaused) mixer.update(dt);
       if (currentModel) currentModel.updateMatrixWorld(true);
       updateGymGearTransform(lastSpec.gear);
