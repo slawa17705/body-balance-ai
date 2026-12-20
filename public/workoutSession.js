@@ -648,11 +648,16 @@ if (exercises.length && window.BtWarmupPreset) {
         }
 
 
-        function startPrep(fullAnnounce) {
+                function startPrep(fullAnnounce) {
             finished = false;
+            paused = false;
             phase = PH_PREP;
             remaining = PREP_SEC;
             lastSpokenSec = -1;
+            if (use3D && window.BtMannequin3D && typeof window.BtMannequin3D.resetView === 'function') {
+                window.BtMannequin3D.resetView();
+            }
+
             const cur = exercises[exIdx];
             const ms = ((cur.pose && cur.pose.muscles) || []).map(m => MUSCLE_LABELS[m]).filter(Boolean);
             let text;
@@ -935,13 +940,14 @@ if (exercises.length && window.BtWarmupPreset) {
             
 
 
-if (use3D) {
+            if (use3D) {
                 const curEx = exercises[exIdx] || {};
                 const ms = (phase === PH_REST || finished) ? [] : ((curEx.pose && curEx.pose.muscles) || []);
                 const fullSpec = [curEx.title, curEx.technique, curEx.propRaw].filter(Boolean).join(' ');
-                const activeTitle = (phase === PH_WORK || phase === PH_PREP) ? (curEx.animFile ? curEx : (fullSpec || '')) : '__idle__';
-                window.BtMannequin3D.update(activeTitle, factor, alpha, ms, paused || phase === PH_PREP);
+                const activeTitle = (phase === PH_WORK) ? (curEx.animFile ? curEx : (fullSpec || '')) : '__idle__';
+                window.BtMannequin3D.update(activeTitle, factor, alpha, ms, paused);
             } else {
+
 
 
                 updateTvRig(refs, tplId, factor, isGold ? 'f' : 'm', isGold, alpha);
