@@ -276,16 +276,18 @@
 
   function analyzeExercise(rawText) {
     if (rawText && typeof rawText === 'object' && rawText.animFile) {
+      const defSpeed = rawText.animFile === 'Neck Stretching.fbx' ? 0.6 : 1;
       return {
         file: rawText.animFile,
         isHold: false,
         prop: rawText.propRaw || 'none',
         gear: 'none',
-        speed: rawText.speed || 1,
+        speed: rawText.speed || defSpeed,
         altLimit: 0,
         hasAnim: true
       };
     }
+
     const t = String(rawText || '').toLowerCase();
     const isIdle = !t || t.includes('__idle__') || /^(?:отдых|восстановлен|пауз)/.test(t.trim());
     if (isIdle) return { file: 'Idle.fbx', isHold: false, prop: 'none', gear: 'none', speed: 1, hasAnim: true };
@@ -347,7 +349,7 @@
     else if (/на\s+коленях|колен/.test(t)) file = 'kneeling idle.fbx';
 
     // 5. Кардио, бокс и кикбоксинг
-    else if (/высок\w*\s+подниман\w*\s+бедр/.test(t)) { file = 'Kneeing Soccerball.fbx'; speed = 1.45; }
+    
       else if (/высок\w*\s+колен|подниман\w*\s+бедр|захл[её]ст/.test(t)) { file = 'Jog Forward.fbx'; speed = 1.35; }
 
     else if (/бег.*лестниц/.test(t)) file = 'Running Up Stairs.fbx';
