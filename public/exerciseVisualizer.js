@@ -310,6 +310,8 @@
     else if (/растяжк.*рук|растяжк.*плеч|вращен.*плеч|размин.*рук|размин.*плеч/.test(t)) file = 'Arm Stretching.fbx';
     else if (/размин.*тал|вращен.*таз|поворот.*корпус/.test(t)) file = 'Cross Jumps Rotation.fbx';
     else if (/боевая\s+стойк/.test(t)) file = 'Warrior Idle.fbx';
+    else if (/суставн.*размин|общ.*размин/.test(t)) file = 'Warming Up.fbx';
+    else if (/прыж.*ноги\s+вроз/.test(t)) file = 'Jumping Jacks.fbx';
 
     else if (/потягиван|растяжк|заминк|дыхательн|рук\w*\s+вверх/.test(t)) file = 'Stretches_arms_above_the_head.fbx';
     else if (/мах\w*\s+ног|мея\s+луа/.test(t)) file = 'meia lua de frente.fbx';
