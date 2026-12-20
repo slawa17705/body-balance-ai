@@ -448,7 +448,7 @@ const pR = new THREE.Vector3(0, 0.11, 0.016);
       mixer.removeEventListener('finished', mixer._btAltHandler);
       mixer._btAltHandler = null;
     }
-    const isSingleSide = /Standing_Crunch|kneeing soccerball|jog strafe/i.test(spec.file);
+    const isSingleSide = /Standing_Crunch|kneeing soccerball|jog strafe|Does_lunges/i.test(spec.file);
 
     let mirrorClip = null;
     if (isSingleSide) {
