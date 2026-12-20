@@ -618,9 +618,10 @@ const isSingleSide = /kneeing soccerball|jog strafe|Does_lunges|Start Bicycle Si
 
       if (!forcedTestFile) {
         const spec = analyzeExercise(title);
-        const key = spec.file + '|' + spec.isHold + '|' + spec.prop + '|' + spec.gear + '|' + (spec.speed || 1);
+        const key = spec.file + '|' + spec.isHold + '|' + spec.prop + '|' + spec.gear + '|' + (spec.speed || 1) + '|' + Boolean(spec.isWarmup);
 
         if (key !== lastAnimFile) {
+
           lastAnimFile = key;
           lastSpec = spec;
           camYaw = 0;
