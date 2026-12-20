@@ -84,13 +84,14 @@
       animFile: 'Push Up.fbx', isWarmup: true
     },
 
-    {
-      title: 'Бег с высоким подниманием бедра',
+        {
+      title: 'Поднимание колен',
       sets: 1, meta: 'Разминка · 12 / 17', workSec: 60, restSec: 0,
       technique: 'Поочерёдный высокий подъём колен.',
       propRaw: '', muscleRaw: 'Ноги и пульс',
-      animFile: 'Jog Forward.fbx', speed: 1.35, isWarmup: true
+      animFile: 'Does_high_knees.fbx', isWarmup: true
     },
+
     {
       title: 'Глубокие выпады',
       sets: 1, meta: 'Разминка · 13 / 17', workSec: 60, restSec: 0,
