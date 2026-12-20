@@ -763,11 +763,12 @@ if (exercises.length && window.BtWarmupPreset) {
             } else {
                 nextEl.classList.add('hidden');
             }
-
-            const fullSpec = [cur.title, cur.technique, cur.propRaw].filter(Boolean).join(' ');
-            const has3DAnim = !use3D || (window.BtMannequin3D && window.BtMannequin3D.hasAnimation(fullSpec));
+                        const fullSpec = [cur.title, cur.technique, cur.propRaw].filter(Boolean).join(' ');
+            const has3DAnim = !use3D || (window.BtMannequin3D && window.BtMannequin3D.hasAnimation(cur.animFile ? cur : fullSpec));
 
             let techCard = document.getElementById('tv-tech-fallback');
+
+             let techCard = document.getElementById('tv-tech-fallback');
             if (!techCard && stageEl) {
                 techCard = document.createElement('div');
                 techCard.id = 'tv-tech-fallback';
@@ -931,17 +932,16 @@ if (exercises.length && window.BtWarmupPreset) {
                     if (!paused) phaseEl.textContent = wave > 0.5 ? 'Выдох · Усилие' : 'Вдох · Возврат';
                 }
             }
-            if (use3D) {
+            
+
+
+if (use3D) {
                 const curEx = exercises[exIdx] || {};
                 const ms = (phase === PH_REST || finished) ? [] : ((curEx.pose && curEx.pose.muscles) || []);
                 const fullSpec = [curEx.title, curEx.technique, curEx.propRaw].filter(Boolean).join(' ');
-                const activeTitle = (phase === PH_WORK || phase === PH_PREP) ? (fullSpec || '') : '__idle__';
-                                const fullSpec = [curEx.title, curEx.technique, curEx.propRaw].filter(Boolean).join(' ');
                 const activeTitle = (phase === PH_WORK || phase === PH_PREP) ? (curEx.animFile ? curEx : (fullSpec || '')) : '__idle__';
                 window.BtMannequin3D.update(activeTitle, factor, alpha, ms, paused || phase === PH_PREP);
             } else {
-
-
 
 
                 updateTvRig(refs, tplId, factor, isGold ? 'f' : 'm', isGold, alpha);
