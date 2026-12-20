@@ -235,10 +235,7 @@
       if (!obj || !obj.animations || !obj.animations.length) return null;
       const srcClip = obj.animations[0];
       let useClip = srcClip;
-if (animFile === 'Clean And Jerk.fbx') {
-  const FPS = 30;
-  useClip = THREE.AnimationUtils.subclip(srcClip, 'PressStanding', Math.round(9.04*FPS), Math.round(11.17*FPS), FPS);
-}
+
       const tracks = [];
       (useClip.tracks || []).forEach(tr => {
         const dot = tr.name.lastIndexOf('.');
