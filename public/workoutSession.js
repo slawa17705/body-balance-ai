@@ -644,8 +644,9 @@ if (exercises.length && window.BtWarmupPreset) {
 
         function persistProgress() {
             if (finished) { localStorage.removeItem(STATE_KEY); return; }
-            saveJson(STATE_KEY, { exIdx: exIdx, setNum: setNum, phase: phase, remaining: Math.ceil(remaining), savedAt: Date.now() });
+            saveJson(STATE_KEY, { exIdx: exIdx, setNum: setNum, phase: phase, remaining: Math.ceil(remaining), totalCount: exercises.length, savedAt: Date.now() });
         }
+
 
         function startPrep(fullAnnounce) {
             finished = false;
@@ -655,12 +656,11 @@ if (exercises.length && window.BtWarmupPreset) {
             const cur = exercises[exIdx];
             const ms = ((cur.pose && cur.pose.muscles) || []).map(m => MUSCLE_LABELS[m]).filter(Boolean);
             let text;
-            
-            
                         const fullSpec = [cur.title, cur.technique, cur.propRaw].filter(Boolean).join(' ');
-            const has3DAnim = !use3D || (window.BtMannequin3D && window.BtMannequin3D.hasAnimation(fullSpec));
+            const has3DAnim = !use3D || (window.BtMannequin3D && window.BtMannequin3D.hasAnimation(cur.animFile ? cur : fullSpec));
 
-            if (fullAnnounce || setNum === 1) {
+            
+                          if (fullAnnounce || setNum === 1) {
                 text = 'Упражнение ' + (exIdx + 1) + ': ' + cur.title + '. '
                     + (ms.length ? 'Рабочие мышцы: ' + ms.join(', ') + '. ' : '')
                     + (!has3DAnim && cur.technique ? cur.technique + '. ' : '')
@@ -936,8 +936,11 @@ if (exercises.length && window.BtWarmupPreset) {
                 const ms = (phase === PH_REST || finished) ? [] : ((curEx.pose && curEx.pose.muscles) || []);
                 const fullSpec = [curEx.title, curEx.technique, curEx.propRaw].filter(Boolean).join(' ');
                 const activeTitle = (phase === PH_WORK || phase === PH_PREP) ? (fullSpec || '') : '__idle__';
+                                const fullSpec = [curEx.title, curEx.technique, curEx.propRaw].filter(Boolean).join(' ');
+                const activeTitle = (phase === PH_WORK || phase === PH_PREP) ? (curEx.animFile ? curEx : (fullSpec || '')) : '__idle__';
                 window.BtMannequin3D.update(activeTitle, factor, alpha, ms, paused || phase === PH_PREP);
             } else {
+
 
 
 
