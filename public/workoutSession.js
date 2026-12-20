@@ -688,20 +688,32 @@
             if (phase === PH_PREP) { startWork(); return; }
             if (phase === PH_WORK) {
                 if (setNum < cur.sets) { setNum += 1; startRest(); }
-                else if (exIdx < exercises.length - 1) { exIdx += 1; setNum = 1; startRest(); }
-                else {
+                else if (exIdx < exercises.length - 1) {
+                    const nextEx = exercises[exIdx + 1];
+                    const skipRest = cur.isWarmup && Number(cur.restSec) === 0;
+                    exIdx += 1;
+                    setNum = 1;
+                    if (skipRest && nextEx && nextEx.isWarmup) {
+                        phase = PH_WORK;
+                        remaining = nextEx.workSec;
+                        playBeep(880);
+                        VoiceCoach.speak(nextEx.title);
+                    } else {
+                        startRest();
+                    }
+                } else {
                     phase = PH_DONE;
                     finished = true;
                     VoiceCoach.speak('Тренировка завершена! Отличная работа!');
                 }
-            } else 
-            if (phase === PH_REST) {
+            } else if (phase === PH_REST) {
                 startPrep(false);
             }
             lastSpokenSec = -1;
             syncUi();
             persistProgress();
         }
+
 
                 function renderChips() {}
 
