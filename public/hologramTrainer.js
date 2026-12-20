@@ -134,15 +134,16 @@
     getExercises() {
       return WARMUP_EXERCISES.map((ex) => ({ ...ex }));
     },
-    syncUi(isWarmup) {
+        syncUi(isWarmup) {
       if (!document.getElementById('bt-warmup-hide-css')) {
         const s = document.createElement('style');
         s.id = 'bt-warmup-hide-css';
-        s.textContent = 'body.bt-is-warmup [data-bt-ex-title], body.bt-is-warmup [data-bt-ex-meta], body.bt-is-warmup [data-bt-ex-technique], body.bt-is-warmup .bt-ex-title, body.bt-is-warmup .bt-ex-meta, body.bt-is-warmup .bt-ex-technique, body.bt-is-warmup .trainer-caption { display: none !important; }';
+        s.textContent = 'body.bt-is-warmup #tv-title, body.bt-is-warmup #tv-meta { visibility: hidden !important; }';
         document.head.appendChild(s);
       }
       if (document.body) document.body.classList.toggle('bt-is-warmup', Boolean(isWarmup));
     },
+
     prependToPlan(mainExercises) {
       const list = Array.isArray(mainExercises) ? mainExercises : [];
       if (list.some((it) => it && it.isWarmup)) return list;
