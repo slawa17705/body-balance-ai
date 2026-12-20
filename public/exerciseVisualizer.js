@@ -442,7 +442,12 @@
     const clip = await loadFbxAnim(spec.file, boneMap);
     if (seq !== loadSeq || !clip || !mixer) return;
 
-    const isSingleSide = /Standing_Crunch|kneeing soccerball/i.test(spec.file);
+      if (mixer._btAltHandler) {
+      mixer.removeEventListener('finished', mixer._btAltHandler);
+      mixer._btAltHandler = null;
+    }
+    const isSingleSide = /Standing_Crunch|kneeing soccerball|jog strafe/i.test(spec.file);
+
     let mirrorClip = null;
     if (isSingleSide) {
       const mTracks = clip.tracks.map(tr => {
