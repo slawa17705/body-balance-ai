@@ -85,7 +85,7 @@
       sets: 1, meta: 'Разминка · 12 / 16', workSec: 60, restSec: 0,
       technique: 'Поочерёдный высокий подъём колен.',
       propRaw: '', muscleRaw: 'Ноги и пульс',
-      animFile: 'Does_high_knees.fbx', isWarmup: true
+      animFile: 'Jog Forward.fbx', isWarmup: true
     },
     {
       title: 'Глубокие выпады',
