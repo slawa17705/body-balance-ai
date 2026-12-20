@@ -33,11 +33,12 @@
     },
     {
       title: 'Разминка шеи',
-      sets: 1, meta: 'Разминка · 5 / 16', workSec: 120, restSec: 0,
+      sets: 1, meta: 'Разминка · 5 / 17', workSec: 90, restSec: 0,
       technique: 'Плавные наклоны и вращения головой.',
       propRaw: '', muscleRaw: 'Шея',
-      animFile: 'Neck Stretching.fbx', isWarmup: true
+      animFile: 'Neck Stretching.fbx', speed: 0.6, isWarmup: true
     },
+
     {
       title: 'Разминка рук и плеч',
       sets: 1, meta: 'Разминка · 6 / 16', workSec: 60, restSec: 0,
@@ -68,18 +69,19 @@
     },
     {
       title: 'Планка-паук',
-      sets: 1, meta: 'Разминка · 10 / 16', workSec: 45, restSec: 0,
+      sets: 1, meta: 'Разминка · 10 / 17', workSec: 45, restSec: 0,
       technique: 'Динамическая планка, шаги ногами.',
-      propRaw: '', muscleRaw: 'Кор',
+      propRaw: 'mat', muscleRaw: 'Кор',
       animFile: 'Pike Walk.fbx', isWarmup: true
     },
     {
       title: 'Отжимания',
-      sets: 1, meta: 'Разминка · 11 / 16', workSec: 30, restSec: 0,
+      sets: 1, meta: 'Разминка · 11 / 17', workSec: 30, restSec: 0,
       technique: '10 отжиманий, корпус ровный.',
-      propRaw: '', muscleRaw: 'Грудь и руки',
+      propRaw: 'mat', muscleRaw: 'Грудь и руки',
       animFile: 'Push Up.fbx', isWarmup: true
     },
+
     {
       title: 'Бег с высоким подниманием бедра',
       sets: 1, meta: 'Разминка · 12 / 16', workSec: 60, restSec: 0,
@@ -102,24 +104,41 @@
       animFile: 'goalkeeper sidestep.fbx', isWarmup: true
     },
     {
-      title: 'Пресс лёжа',
-      sets: 1, meta: 'Разминка · 15 / 16', workSec: 60, restSec: 0,
+      title: 'Скручивания локоть к колену',
+      sets: 1, meta: 'Разминка · 15 / 17', workSec: 60, restSec: 0,
       technique: 'Скручивания лёжа, локоть к колену, чередование.',
-      propRaw: '', muscleRaw: 'Пресс',
+      propRaw: 'mat', muscleRaw: 'Пресс',
       animFile: 'Start Bicycle Sit Up.fbx', isWarmup: true
     },
     {
-      title: 'Подъёмы корпуса',
-      sets: 1, meta: 'Разминка · 16 / 16', workSec: 60, restSec: 30,
+      title: 'Пресс лёжа',
+      sets: 1, meta: 'Разминка · 16 / 17', workSec: 60, restSec: 0,
       technique: 'Подъёмы корпуса из положения лёжа.',
-      propRaw: '', muscleRaw: 'Пресс',
+      propRaw: 'mat', muscleRaw: 'Пресс',
       animFile: 'Situps.fbx', isWarmup: true
+    },
+    {
+      title: 'Берпи',
+      sets: 1, meta: 'Разминка · 17 / 17', workSec: 45, restSec: 30,
+      technique: 'Упор лёжа, отжимание и выпрыгивание вверх.',
+      propRaw: '', muscleRaw: 'Всё тело',
+      animFile: 'Burpee.fbx', isWarmup: true
     }
   ];
+
 
   w.BtWarmupPreset = {
     getExercises() {
       return WARMUP_EXERCISES.map((ex) => ({ ...ex }));
+    },
+    syncUi(isWarmup) {
+      if (!document.getElementById('bt-warmup-hide-css')) {
+        const s = document.createElement('style');
+        s.id = 'bt-warmup-hide-css';
+        s.textContent = 'body.bt-is-warmup [data-bt-ex-title], body.bt-is-warmup [data-bt-ex-meta], body.bt-is-warmup [data-bt-ex-technique], body.bt-is-warmup .bt-ex-title, body.bt-is-warmup .bt-ex-meta, body.bt-is-warmup .bt-ex-technique, body.bt-is-warmup .trainer-caption { display: none !important; }';
+        document.head.appendChild(s);
+      }
+      if (document.body) document.body.classList.toggle('bt-is-warmup', Boolean(isWarmup));
     },
     prependToPlan(mainExercises) {
       const list = Array.isArray(mainExercises) ? mainExercises : [];
@@ -132,10 +151,12 @@
 
       const skipByTitle = (warm) => {
         const t = String(warm.title || '').toLowerCase();
-        if (/пресс|скручиван|сит-?ап/.test(t) && /пресс|скручиван|сит-?ап/.test(mainTitles)) return true;
+        if (/локоть.*колен/.test(t) && /локоть.*колен|велосипед/.test(mainTitles)) return true;
+        if (/пресс|подъ[её]м\w*\s+корпус|сит-?ап/.test(t) && /пресс|подъ[её]м\w*\s+корпус|сит-?ап/.test(mainTitles)) return true;
         if (/отжиман/.test(t) && /отжиман/.test(mainTitles)) return true;
         if (/присед/.test(t) && /присед/.test(mainTitles)) return true;
         if (/планк/.test(t) && /планк/.test(mainTitles)) return true;
+        if (/бурпи|берпи/.test(t) && /бурпи|берпи/.test(mainTitles)) return true;
         return false;
       };
 
@@ -149,4 +170,5 @@
       return [...filtered, ...list];
     }
   };
+
 })(window);
