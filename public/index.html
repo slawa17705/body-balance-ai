@@ -846,6 +846,10 @@
             box-sizing: border-box !important;
         }
 
+              #ai-result-modal .modal-footer {
+            display: none !important;
+        }
+
         #ai-result-modal .modal-body,
         #ai-result-modal .modal-body * {
             max-width: 100% !important;
@@ -853,6 +857,7 @@
             overflow-wrap: anywhere !important;
             word-break: break-word !important;
         }
+
 
 
 
@@ -3976,15 +3981,17 @@
                 }
 
 
-                function closeResultModal() {
+                                function closeResultModal() {
                     modal.classList.remove('open');
                     modal.setAttribute('aria-hidden', 'true');
                     const mh = modal.querySelector('.modal-header');
                     const mf = modal.querySelector('.modal-footer');
                     if (mh) mh.style.display = '';
                     if (mf) mf.style.display = '';
+                    modalBody.style.display = '';
                     document.body.style.overflow = '';
                 }
+
 
 
                 document.getElementById('modal-close-btn').addEventListener('click', closeResultModal);
@@ -4704,16 +4711,8 @@
                     const dayMatch = fullText.match(dayRegex);
                     if (!dayMatch) return null;
 
-                                        const warmupMatch = fullText.match(/(?:2|3)[.)]\s*Разминка[\s\S]*?(?=\n\s*(?:3|4)[.)]\s*|$)/i);
-                    const cleanWarmup = warmupMatch ? warmupMatch.at(0).replace(/^\d+[.)]\s*/, '').trim() : '';
-                    const cleanDayBody = dayMatch.at(0).replace(/^[^\n]*\n+/, '').trim();
-
-                    return [
-                        cleanWarmup,
-                        cleanDayBody
-                    ].filter(Boolean).join('\n\n');
-
-                      }
+                    return dayMatch.at(0).replace(/^[^\n]*\n+/, '').trim();
+                }
 
 
 
@@ -4731,8 +4730,8 @@
                     const isGold = document.body.classList.contains('theme-royal-gold');
                     const activeBg = isGold ? '#8f1138' : '#0284c7';
                     const idleBg = isGold ? '#590620' : '#092347';
-                    let selectedTrainStage = getCycleTrainingStageNumber();
-                    const trainerNoteSuffix = `\n\n💡 **Важно:** вся программа носит рекомендательный характер. Если у вас уже есть свои привычные тренировки, подобранные лично под вас — смело занимайтесь по ним.`;
+                                        let selectedTrainStage = getCycleTrainingStageNumber();
+                    const trainerNoteSuffix = '';
 
                     
                      let selectedDietWeek = getCycleWeekNumber();
@@ -4756,16 +4755,19 @@
 
                     const stickyBg = isGold ? '#4a041a' : '#071936';
 
-                    modalTitle.textContent = `📋 План на сегодня • День ${dayNum}`;
+                    modalTitle.textContent = '';
+                    modalBody.style.display = 'flex';
+                    modalBody.style.flexDirection = 'column';
+                    modalBody.style.flex = '1';
+                    modalBody.style.minHeight = '0';
                     modalBody.innerHTML = `
-                    <div style="position:sticky;top:-14px;z-index:15;background:${stickyBg};padding:10px 0 12px;margin:-14px 0 10px;border-bottom:1px solid rgba(255,255,255,0.18);">
-                        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;">
-                            <button type="button" class="today-tab-btn" data-tab="trainer" style="min-width:0;padding:9px 6px;border-radius:9px;border:1px solid rgba(255,255,255,0.45);background:${idleBg};color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">🏋️ Фитнес</button>
-                            <button type="button" class="today-tab-btn" data-tab="diet" style="min-width:0;padding:9px 6px;border-radius:9px;border:1px solid rgba(255,255,255,0.45);background:${idleBg};color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">🥗 Питание и сон</button>
-                        </div>
+                    <div style="display:flex;justify-content:space-around;align-items:center;padding:4px 0 10px;margin-bottom:8px;border-bottom:1px solid rgba(255,255,255,0.18);flex-shrink:0;">
+                        <button type="button" class="today-tab-btn" data-tab="trainer" style="padding:6px 18px;border-radius:8px;border:1px solid rgba(255,255,255,0.45);background:${idleBg};color:#fff;font-size:13px;font-weight:700;cursor:pointer;">Фитнес</button>
+                        <button type="button" class="today-tab-btn" data-tab="diet" style="padding:6px 18px;border-radius:8px;border:1px solid rgba(255,255,255,0.45);background:${idleBg};color:#fff;font-size:13px;font-weight:700;cursor:pointer;">Питание</button>
                     </div>
-                    <div id="today-tab-content" style="width:100%;overflow-x:hidden;"></div>
+                    <div id="today-tab-content" style="width:100%;flex:1;min-height:0;display:flex;flex-direction:column;overflow-x:hidden;"></div>
                 `;
+
 
 
 
