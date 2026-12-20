@@ -306,12 +306,13 @@
     else if (/скручиван|подъ[её]м\w*\s+корпус|пресс|сит-?ап/.test(t)) file = 'Situps.fbx';
 
     // 4. Растяжка, махи и мобильность
-        else if (/ше[яию]|голов|поворот.*голов|наклон.*голов|вращен.*голов/.test(t)) file = 'Neck Stretching.fbx';
+    else if (/ше[яию]|голов|поворот.*голов|наклон.*голов|вращен.*голов/.test(t)) file = 'Neck Stretching.fbx';
     else if (/растяжк.*рук|растяжк.*плеч|вращен.*плеч|размин.*рук|размин.*плеч/.test(t)) file = 'Arm Stretching.fbx';
     else if (/размин.*тал|вращен.*таз|поворот.*корпус/.test(t)) file = 'Cross Jumps Rotation.fbx';
     else if (/боевая\s+стойк/.test(t)) file = 'Warrior Idle.fbx';
     else if (/суставн.*размин|общ.*размин/.test(t)) file = 'Warming Up.fbx';
     else if (/прыж.*ноги\s+вроз/.test(t)) file = 'Jumping Jacks.fbx';
+    else if (/размин.*ног/.test(t)) file = 'Jog Strafe Right.fbx';
 
     else if (/потягиван|растяжк|заминк|дыхательн|рук\w*\s+вверх/.test(t)) file = 'Stretches_arms_above_the_head.fbx';
     else if (/мах\w*\s+ног|мея\s+луа/.test(t)) file = 'meia lua de frente.fbx';
@@ -320,8 +321,8 @@
     else if (/на\s+коленях|колен/.test(t)) file = 'kneeling idle.fbx';
 
     // 5. Кардио, бокс и кикбоксинг
-        // 5. Кардио, бокс и кикбоксинг
     else if (/высок\w*\s+подниман\w*\s+бедр/.test(t)) { file = 'Kneeing Soccerball.fbx'; speed = 1.45; }
+
     else if (/высок\w*\s+колен|подниман\w*\s+бедр|захл[её]ст/.test(t)) file = 'Does_high_knees.fbx';
 
     else if (/бег.*лестниц/.test(t)) file = 'Running Up Stairs.fbx';
