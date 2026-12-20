@@ -567,10 +567,12 @@
     // ==================== СЕССИЯ ====================
     function initWorkoutSession() {
         const planData = loadJson(PLAN_KEY);
-        let exercises = (planData && Array.isArray(planData.exercises)) ? planData.exercises : [];
-        if (window.BtWarmupPreset) {
-          exercises = window.BtWarmupPreset.prependToPlan(exercises);
-        }
+let exercises = (planData && Array.isArray(planData.exercises)) ? planData.exercises : [];
+if (exercises.length && window.BtWarmupPreset) {
+  exercises = window.BtWarmupPreset.prependToPlan(exercises);
+
+        
+           }
         const isGold = planData && planData.gender === 'female';
         if (isGold) document.body.classList.add('theme-royal-gold');
 
@@ -622,9 +624,11 @@
 
          exercises.forEach(ex => { ex.pose = resolveExerciseSpec(ex); });
 
-        const saved = loadJson(STATE_KEY);
-        let exIdx = (saved && Number.isInteger(saved.exIdx) && exercises[saved.exIdx]) ? saved.exIdx : 0;
-        let setNum = (saved && saved.setNum >= 1) ? Math.min(saved.setNum, exercises[exIdx].sets) : 1;
+           const rawSaved = loadJson(STATE_KEY);
+    const saved = (rawSaved && rawSaved.totalCount === exercises.length) ? rawSaved : null;
+    let exIdx = (saved && Number.isInteger(saved.exIdx) && exercises[saved.exIdx]) ? saved.exIdx : 0;
+ 
+         let setNum = (saved && saved.setNum >= 1) ? Math.min(saved.setNum, exercises[exIdx].sets) : 1;
         let phase = PH_PREP;
         if (saved && (saved.phase === PH_PREP || saved.phase === PH_WORK || saved.phase === PH_REST)) {
             phase = saved.phase;
@@ -729,11 +733,14 @@
             if (pPause) pPause.style.display = showPlay ? 'none' : 'block';
         }
 
+    function syncUi() {
+      const cur = exercises[exIdx];
+      if (window.BtWarmupPreset && window.BtWarmupPreset.syncUi) {
+        window.BtWarmupPreset.syncUi(Boolean(cur && cur.isWarmup && phase !== 'done'));
+      }
+      badgeEl.classList.toggle('rest', phase === PH_REST);
 
-        function syncUi() {
-            const cur = exercises[exIdx];
-            badgeEl.classList.toggle('rest', phase === PH_REST);
-            badgeEl.classList.toggle('prep', phase === PH_PREP);
+         badgeEl.classList.toggle('prep', phase === PH_PREP);
             if (phase === PH_DONE) {
                 badgeEl.textContent = '🏆 Готово!';
                 setPillEl.textContent = 'Тренировка завершена';
