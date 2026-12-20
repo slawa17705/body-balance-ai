@@ -4,92 +4,116 @@
 
   const WARMUP_EXERCISES = [
     {
-      title: 'Разминка шеи и круговые движения головой',
-      sets: 1,
-      meta: 'Разминка · 1 / 8',
-      workSec: 120,
-      restSec: 0,
-      technique: 'Плавные наклоны и вращения головой без резких движений.',
-      propRaw: '',
-      muscleRaw: 'Шея',
-      isWarmup: true
+      title: 'Ходьба на месте',
+      sets: 1, meta: 'Разминка · 1 / 16', workSec: 60, restSec: 0,
+      technique: 'Спокойная ходьба, дыхание ровное.',
+      propRaw: '', muscleRaw: 'Кардио',
+      animFile: 'Walking.fbx', isWarmup: true
     },
     {
-      title: 'Разминка талии и скручивания корпуса',
-      sets: 1,
-      meta: 'Разминка · 2 / 8',
-      workSec: 45,
-      restSec: 0,
-      technique: 'Пружинящие повороты корпуса и разминка талии в обе стороны.',
-      propRaw: '',
-      muscleRaw: 'Талия и кор',
-      isWarmup: true
+      title: 'Жонглирование ногами',
+      sets: 1, meta: 'Разминка · 2 / 16', workSec: 60, restSec: 0,
+      technique: 'Поочерёдный подъём колен, как жонглирование мячом.',
+      propRaw: '', muscleRaw: 'Ноги',
+      animFile: 'Kneeing Soccerball.fbx', isWarmup: true
     },
     {
-      title: 'Разминка рук и плечевых суставов',
-      sets: 1,
-      meta: 'Разминка · 3 / 8',
-      workSec: 45,
-      restSec: 0,
-      technique: 'Растяжка и круговой разогрев рук и плеч.',
-      propRaw: '',
-      muscleRaw: 'Руки и плечи',
-      isWarmup: true
+      title: 'Приставные шаги в стороны',
+      sets: 1, meta: 'Разминка · 3 / 16', workSec: 60, restSec: 0,
+      technique: 'Прыжки в стороны приставными шагами.',
+      propRaw: '', muscleRaw: 'Кардио',
+      animFile: 'Quick Steps.fbx', isWarmup: true
     },
     {
-      title: 'Разминка ног и приставные шаги',
-      sets: 1,
-      meta: 'Разминка · 4 / 8',
-      workSec: 45,
-      restSec: 0,
-      technique: 'Разогрев голеностопа, коленей и бёдер в движении.',
-      propRaw: '',
-      muscleRaw: 'Ноги',
-      isWarmup: true
+      title: 'Перекрёстный шаг',
+      sets: 1, meta: 'Разминка · 4 / 16', workSec: 60, restSec: 0,
+      technique: 'Боковые пробежки, одна нога заходит за другую.',
+      propRaw: '', muscleRaw: 'Ноги',
+      animFile: 'jog strafe left.fbx', isWarmup: true
     },
     {
-      title: 'Лёгкий бег на месте',
-      sets: 1,
-      meta: 'Разминка · 5 / 8',
-      workSec: 45,
-      restSec: 0,
-      technique: 'Мягкий бег на месте в спокойном темпе.',
-      propRaw: '',
-      muscleRaw: 'Кардио',
-      isWarmup: true
+      title: 'Разминка шеи',
+      sets: 1, meta: 'Разминка · 5 / 16', workSec: 120, restSec: 0,
+      technique: 'Плавные наклоны и вращения головой.',
+      propRaw: '', muscleRaw: 'Шея',
+      animFile: 'Neck Stretching.fbx', isWarmup: true
     },
     {
-      title: 'Ходьба с подниманием рук над головой',
-      sets: 1,
-      meta: 'Разминка · 6 / 8',
-      workSec: 40,
-      restSec: 0,
-      technique: 'Глубокий вдох с вытяжением рук вверх над головой.',
-      propRaw: '',
-      muscleRaw: 'Дыхание и спина',
-      isWarmup: true
+      title: 'Разминка рук и плеч',
+      sets: 1, meta: 'Разминка · 6 / 16', workSec: 60, restSec: 0,
+      technique: 'Круговой разогрев рук и плеч.',
+      propRaw: '', muscleRaw: 'Руки и плечи',
+      animFile: 'Arm Stretching.fbx', isWarmup: true
+    },
+    {
+      title: 'Повороты корпуса',
+      sets: 1, meta: 'Разминка · 7 / 16', workSec: 60, restSec: 0,
+      technique: 'Пружинящие повороты корпуса.',
+      propRaw: '', muscleRaw: 'Талия и кор',
+      animFile: 'Cross Jumps Rotation.fbx', isWarmup: true
+    },
+    {
+      title: 'Прыжки на носках',
+      sets: 1, meta: 'Разминка · 8 / 16', workSec: 60, restSec: 0,
+      technique: 'Лёгкие прыжки на носках, ноги вместе.',
+      propRaw: '', muscleRaw: 'Кардио',
+      animFile: 'Cross Jumps.fbx', isWarmup: true
+    },
+    {
+      title: 'Прыжки на месте',
+      sets: 1, meta: 'Разминка · 9 / 16', workSec: 60, restSec: 0,
+      technique: 'Прыжки с вытяжением вверх.',
+      propRaw: '', muscleRaw: 'Кардио',
+      animFile: 'Jump.fbx', isWarmup: true
+    },
+    {
+      title: 'Планка-паук',
+      sets: 1, meta: 'Разминка · 10 / 16', workSec: 45, restSec: 0,
+      technique: 'Динамическая планка, шаги ногами.',
+      propRaw: '', muscleRaw: 'Кор',
+      animFile: 'Pike Walk.fbx', isWarmup: true
+    },
+    {
+      title: 'Отжимания',
+      sets: 1, meta: 'Разминка · 11 / 16', workSec: 30, restSec: 0,
+      technique: '10 отжиманий, корпус ровный.',
+      propRaw: '', muscleRaw: 'Грудь и руки',
+      animFile: 'Push Up.fbx', isWarmup: true
     },
     {
       title: 'Бег с высоким подниманием бедра',
-      sets: 1,
-      meta: 'Разминка · 7 / 8',
-      workSec: 45,
-      restSec: 0,
-      technique: 'Поочерёдный высокий подъём правого и левого бедра на месте.',
-      propRaw: '',
-      muscleRaw: 'Ноги и пульс',
-      isWarmup: true
+      sets: 1, meta: 'Разминка · 12 / 16', workSec: 60, restSec: 0,
+      technique: 'Поочерёдный высокий подъём колен.',
+      propRaw: '', muscleRaw: 'Ноги и пульс',
+      animFile: 'Does_high_knees.fbx', isWarmup: true
     },
     {
-      title: 'Спокойная ходьба и восстановление дыхания',
-      sets: 1,
-      meta: 'Разминка · 8 / 8',
-      workSec: 30,
-      restSec: 120,
-      technique: 'Восстанавливаем пульс, затем 2 минуты отдыха перед основной тренировкой.',
-      propRaw: '',
-      muscleRaw: 'Восстановление',
-      isWarmup: true
+      title: 'Глубокие выпады',
+      sets: 1, meta: 'Разминка · 13 / 16', workSec: 60, restSec: 0,
+      technique: 'Глубокий выпад на ногу, чередование.',
+      propRaw: '', muscleRaw: 'Ноги',
+      animFile: 'esquiva 3.fbx', isWarmup: true
+    },
+    {
+      title: 'Боковой бег',
+      sets: 1, meta: 'Разминка · 14 / 16', workSec: 60, restSec: 0,
+      technique: 'Бег приставными шагами в сторону.',
+      propRaw: '', muscleRaw: 'Кардио',
+      animFile: 'goalkeeper sidestep.fbx', isWarmup: true
+    },
+    {
+      title: 'Пресс лёжа',
+      sets: 1, meta: 'Разминка · 15 / 16', workSec: 60, restSec: 0,
+      technique: 'Скручивания лёжа, локоть к колену, чередование.',
+      propRaw: '', muscleRaw: 'Пресс',
+      animFile: 'Start Bicycle Sit Up.fbx', isWarmup: true
+    },
+    {
+      title: 'Подъёмы корпуса',
+      sets: 1, meta: 'Разминка · 16 / 16', workSec: 60, restSec: 30,
+      technique: 'Подъёмы корпуса из положения лёжа.',
+      propRaw: '', muscleRaw: 'Пресс',
+      animFile: 'Situps.fbx', isWarmup: true
     }
   ];
 
