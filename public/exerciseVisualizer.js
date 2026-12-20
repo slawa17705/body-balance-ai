@@ -320,7 +320,10 @@
     else if (/на\s+коленях|колен/.test(t)) file = 'kneeling idle.fbx';
 
     // 5. Кардио, бокс и кикбоксинг
+        // 5. Кардио, бокс и кикбоксинг
+    else if (/высок\w*\s+подниман\w*\s+бедр/.test(t)) { file = 'Kneeing Soccerball.fbx'; speed = 1.45; }
     else if (/высок\w*\s+колен|подниман\w*\s+бедр|захл[её]ст/.test(t)) file = 'Does_high_knees.fbx';
+
     else if (/бег.*лестниц/.test(t)) file = 'Running Up Stairs.fbx';
     else if (/бурпи|берпи/.test(t)) file = 'Burpee.fbx';
     else if (/джампинг/.test(t)) file = 'Start Jumping Jacks.fbx';
@@ -496,7 +499,19 @@
     return 'Тест: ' + forcedTestFile;
   };
 
+   let forcedTestFile = '';
+  w.testAnim = function (fileName, speed) {
+    forcedTestFile = fileName || '';
+    if (!forcedTestFile) { lastAnimFile = ''; return 'Авторежим'; }
+    const spec = { file: forcedTestFile, isHold: false, prop: 'none', gear: 'none', speed: speed || 1 };
+    lastAnimFile = 'TEST|' + forcedTestFile;
+    lastSpec = spec;
+    if (ready) applyPose(lastGender === 'f', spec);
+    return 'Тест: ' + forcedTestFile;
+  };
+
   w.BtMannequin3D = {
+
     hasAnimation(rawText) {
       return analyzeExercise(rawText).hasAnim;
     },
@@ -535,16 +550,19 @@
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
 
-      const spec = analyzeExercise(title);
-      const key = spec.file + '|' + spec.isHold + '|' + spec.prop + '|' + spec.gear + '|' + (spec.speed || 1);
+      if (!forcedTestFile) {
+        const spec = analyzeExercise(title);
+        const key = spec.file + '|' + spec.isHold + '|' + spec.prop + '|' + spec.gear + '|' + (spec.speed || 1);
 
-      if (key !== lastAnimFile) {
-        lastAnimFile = key;
-        lastSpec = spec;
-        camYaw = 0;
-        camPitch = 0.16;
-        applyPose(lastGender === 'f', spec);
+        if (key !== lastAnimFile) {
+          lastAnimFile = key;
+          lastSpec = spec;
+          camYaw = 0;
+          camPitch = 0.16;
+          applyPose(lastGender === 'f', spec);
+        }
       }
+
 
       if (mixer && !isPaused) mixer.update(dt);
       if (currentModel) currentModel.updateMatrixWorld(true);
