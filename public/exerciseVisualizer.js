@@ -403,8 +403,8 @@
 
     if (gearType === 'none' || !leftHandBone || !rightHandBone) return;
 
-    const pL = new THREE.Vector3(0, 0.02, 0.02);
-    const pR = new THREE.Vector3(0, 0.02, 0.02);
+    const pL = new THREE.Vector3(0, 0.10, 0.02);
+    const pR = new THREE.Vector3(0, 0.10, 0.02);
     leftHandBone.localToWorld(pL);
     rightHandBone.localToWorld(pR);
 
@@ -440,8 +440,8 @@
     const { model, boneMap, boneObjs } = await loadGltf(modelUrl, isFemale);
     if (seq !== loadSeq) return;
 
-    leftHandBone = boneObjs.get('LeftHandMiddle1') || boneObjs.get('LeftHandIndex1') || boneObjs.get('LeftHand') || null;
-    rightHandBone = boneObjs.get('RightHandMiddle1') || boneObjs.get('RightHandIndex1') || boneObjs.get('RightHand') || null;
+    leftHandBone = boneObjs.get('LeftHand') || null;
+    rightHandBone = boneObjs.get('RightHand') || null;
 
     if (currentModel !== model) {
       if (currentModel) scene.remove(currentModel);
