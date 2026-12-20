@@ -511,13 +511,51 @@ const isSingleSide = /kneeing soccerball|jog strafe|Does_lunges|Start Bicycle Si
 
     const isBicycleSitUp = /Start Bicycle Sit Up/i.test(spec.file);
 
-        if (spec.isHold) {
+            if (spec.isHold) {
       nextAction.setLoop(THREE.LoopOnce, 1);
       nextAction.clampWhenFinished = true;
       nextAction.play();
       nextAction.time = Math.max(0, clip.duration - 0.05);
       mixer.update(0);
+    } else if (/Start Bicycle Sit Up/i.test(spec.file) && mirrorClip) {
+      const mirrorAction = mixer.clipAction(mirrorClip);
+      const spd = spec.speed || 0.85;
+      nextAction.setLoop(THREE.LoopOnce, 1);
+      mirrorAction.setLoop(THREE.LoopOnce, 1);
+      nextAction.clampWhenFinished = true;
+      mirrorAction.clampWhenFinished = true;
+
+      let step = 0; // 0: право вперёд, 1: право назад, 2: лево вперёд, 3: лево назад
+      nextAction.reset().setEffectiveTimeScale(spd).setEffectiveWeight(1).play();
+
+      mixer._btAltHandler = (e) => {
+        if (e.action !== nextAction && e.action !== mirrorAction) return;
+        step = (step + 1) % 4;
+        if (step === 1) {
+          nextAction.paused = false;
+          nextAction.time = clip.duration;
+          nextAction.setEffectiveTimeScale(-spd).play();
+          currentAction = nextAction;
+        } else if (step === 2) {
+          nextAction.stop();
+          mirrorAction.reset().setEffectiveTimeScale(spd).setEffectiveWeight(1).play();
+          mixer.update(0);
+          currentAction = mirrorAction;
+        } else if (step === 3) {
+          mirrorAction.paused = false;
+          mirrorAction.time = mirrorClip.duration;
+          mirrorAction.setEffectiveTimeScale(-spd).play();
+          currentAction = mirrorAction;
+        } else {
+          mirrorAction.stop();
+          nextAction.reset().setEffectiveTimeScale(spd).setEffectiveWeight(1).play();
+          mixer.update(0);
+          currentAction = nextAction;
+        }
+      };
+      mixer.addEventListener('finished', mixer._btAltHandler);
     } else if (mirrorClip) {
+
       const mirrorAction = mixer.clipAction(mirrorClip);
       const spd = spec.speed || 1;
       nextAction.setEffectiveTimeScale(spd).setEffectiveWeight(1);
