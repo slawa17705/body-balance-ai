@@ -505,16 +505,7 @@
     return 'Тест: ' + forcedTestFile;
   };
 
-   let forcedTestFile = '';
-  w.testAnim = function (fileName, speed) {
-    forcedTestFile = fileName || '';
-    if (!forcedTestFile) { lastAnimFile = ''; return 'Авторежим'; }
-    const spec = { file: forcedTestFile, isHold: false, prop: 'none', gear: 'none', speed: speed || 1 };
-    lastAnimFile = 'TEST|' + forcedTestFile;
-    lastSpec = spec;
-    if (ready) applyPose(lastGender === 'f', spec);
-    return 'Тест: ' + forcedTestFile;
-  };
+
 
   w.BtMannequin3D = {
 
