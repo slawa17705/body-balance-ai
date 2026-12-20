@@ -234,8 +234,13 @@
       }
       if (!obj || !obj.animations || !obj.animations.length) return null;
       const srcClip = obj.animations[0];
+      let useClip = srcClip;
+if (animFile === 'Clean And Jerk.fbx') {
+  const FPS = 30;
+  useClip = THREE.AnimationUtils.subclip(srcClip, 'PressStanding', Math.round(9.04*FPS), Math.round(11.17*FPS), FPS);
+}
       const tracks = [];
-      (srcClip.tracks || []).forEach(tr => {
+      (useClip.tracks || []).forEach(tr => {
         const dot = tr.name.lastIndexOf('.');
         const rawBone = dot >= 0 ? tr.name.slice(0, dot) : tr.name;
         const prop = dot >= 0 ? tr.name.slice(dot) : '';
@@ -255,7 +260,7 @@
       });
 
       console.log('[BtMannequin3D] Loaded:', animFile, 'tracks:', tracks.length);
-      return new THREE.AnimationClip(srcClip.name || animFile, srcClip.duration, tracks);
+      return new THREE.AnimationClip(useClip.name || animFile, useClip.duration, tracks);
     })();
     fbxCache.set(key, p);
     return p;
@@ -289,8 +294,7 @@
     else if (/отжиман.*прыж|хлопк/.test(t)) file = 'Jump Push Up.fbx';
     else if (/отжиман/.test(t)) file = 'Push Up.fbx';
     else if (/бицепс|молотк|сгибан.*рук/.test(t)) file = 'Bicep Curl.fbx';
-    else if (/жим.*стоя|армейск/.test(t)) file = 'Overhead Press.fbx';
-else if (/толчок|трастер/.test(t)) file = 'Clean And Jerk.fbx';
+    else if (/жим.*стоя|армейск|толчок|трастер/.test(t)) file = 'Clean And Jerk.fbx';
     else if (/рывок/.test(t)) file = 'Snatch.fbx';
     else if (/мах.*гир|гир|румынск|наклон.*гантел/.test(t)) file = 'Kettlebell Swing.fbx';
     else if (/тяг.*сумо|сумо|тяг.*штан|тяг.*наклон/.test(t)) file = 'Sumo High Pull.fbx';
