@@ -289,7 +289,8 @@
     else if (/отжиман.*прыж|хлопк/.test(t)) file = 'Jump Push Up.fbx';
     else if (/отжиман/.test(t)) file = 'Push Up.fbx';
     else if (/бицепс|молотк|сгибан.*рук/.test(t)) file = 'Bicep Curl.fbx';
-    else if (/толчок|трастер|жим.*стоя|армейск/.test(t)) file = 'Clean And Jerk.fbx';
+    else if (/жим.*стоя|армейск/.test(t)) file = 'Overhead Press.fbx';
+else if (/толчок|трастер/.test(t)) file = 'Clean And Jerk.fbx';
     else if (/рывок/.test(t)) file = 'Snatch.fbx';
     else if (/мах.*гир|гир|румынск|наклон.*гантел/.test(t)) file = 'Kettlebell Swing.fbx';
     else if (/тяг.*сумо|сумо|тяг.*штан|тяг.*наклон/.test(t)) file = 'Sumo High Pull.fbx';
@@ -378,8 +379,8 @@
 
     if (gearType === 'none' || !leftHandBone || !rightHandBone) return;
 
-        const pL = new THREE.Vector3(0, 0.068, 0.016);
-    const pR = new THREE.Vector3(0, 0.068, 0.016);
+   const pL = new THREE.Vector3(0, 0.11, 0.016);
+const pR = new THREE.Vector3(0, 0.11, 0.016);
     leftHandBone.localToWorld(pL);
     rightHandBone.localToWorld(pR);
 
