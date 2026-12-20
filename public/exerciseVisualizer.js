@@ -362,9 +362,10 @@
     else if (/бурпи|берпи/.test(t)) file = 'Burpee.fbx';
     else if (/джампинг/.test(t)) file = 'Start Jumping Jacks.fbx';
     else if (/разножк.*поворот|скруч.*прыж/.test(t)) file = 'Cross Jumps Rotation.fbx';
-    else if (/прыж.*сторон|крест|разножк/.test(t)) file = 'Cross Jumps.fbx';
+    else if (/прыж\w*\s+на\s+носк|прыж.*сторон|крест|разножк/.test(t)) file = 'Cross Jumps.fbx';
     else if (/тумб|ящик|платформ/.test(t)) file = 'Box Jump.fbx';
     else if (/прыж|подъ[её]м\w*\s+на\s+нос|икронож/.test(t)) file = 'Jump.fbx';
+
     else if (/джинг|капоэйр|челноч/.test(t)) file = 'capoeira.fbx';
     else if (/смен.*стойк|трок/.test(t)) file = 'troca 1.fbx';
     else if (/удар\w*\s+ног.*разворот|армад/.test(t)) file = 'armada.fbx';
@@ -376,9 +377,9 @@
     else if (/стойк.*бокс/.test(t)) file = 'box idle.fbx';
     else if (/бокс|бой\s+с\s+тень|удар/.test(t)) file = 'Combo Punch.fbx';
     else if (/защитн.*стойк|челноч.*вбок/.test(t)) file = 'goalkeeper sidestep.fbx';
+    else if (/приставн\w*\s+шаг\w*\s+в\s+сторон|быстр\w*\s+шаг|част\w*\s+шаг|quick.?steps|баскетбол/i.test(t)) file = 'Quick Steps.fbx';
     else if (/приставн.*шаг.*влев|шаг.*влев|перекр[её]стн\w*\s+шаг|скрестн\w*\s+шаг/i.test(t)) file = 'jog strafe left.fbx';
     else if (/приставн.*шаг|шаг.*вправо|шаг.*вбок|шаг.*сторон/.test(t)) file = 'jog strafe right.fbx';
-    else if (/быстр\w*\s+шаг|част\w*\s+шаг|quick.?steps|баскетбол/i.test(t)) file = 'Quick Steps.fbx';
     else if (/вставан|подъ[её]м\w*\s+с\s+пола/.test(t)) file = 'standing up.fbx';
 
     else if (/ходьб.*назад|бег.*назад/.test(t)) file = 'Jog Backward.fbx';
@@ -389,12 +390,17 @@
     else if (/танц|размин/.test(t)) file = 'Breakdance Uprock Var 2.fbx';
 
     // Подбор 3D-инвентаря в руки
+    // Подбор 3D-инвентаря в руки (в разминке инвентарь строго отключён)
+    const isWarmupActive = document.body && document.body.classList.contains('bt-is-warmup');
     let gear = 'none';
-    if (file === 'Kettlebell Swing.fbx' || /гир/.test(t)) gear = 'kettlebell';
-    else if (file === 'Bicep Curl.fbx' || /гантел|молотк/.test(t)) gear = 'dumbbells';
-    else if (['Back Squat.fbx', 'Overhead Squat.fbx', 'Clean And Jerk.fbx', 'Snatch.fbx', 'Sumo High Pull.fbx'].includes(file) || /штан/.test(t)) {
-      gear = (lastGender === 'f' && !/штан/.test(t)) ? 'dumbbells' : 'barbell';
+    if (!isWarmupActive) {
+      if (file === 'Kettlebell Swing.fbx' || /гир/.test(t)) gear = 'kettlebell';
+      else if (file === 'Bicep Curl.fbx' || /гантел|молотк/.test(t)) gear = 'dumbbells';
+      else if (['Back Squat.fbx', 'Overhead Squat.fbx', 'Clean And Jerk.fbx', 'Snatch.fbx', 'Sumo High Pull.fbx'].includes(file) || /штан/.test(t)) {
+        gear = (lastGender === 'f' && !/штан/.test(t)) ? 'dumbbells' : 'barbell';
+      }
     }
+
 
     return { file: file || 'Idle.fbx', isHold, prop, gear, speed, altLimit, hasAnim: Boolean(file) };
   }
