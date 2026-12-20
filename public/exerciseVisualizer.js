@@ -244,9 +244,12 @@
         useClip = THREE.AnimationUtils.subclip(srcClip, 'SidePlankHold', Math.round(0.60*FPS), Math.round(1.60*FPS), FPS);
       }
       if (animFile === 'Start Bicycle Sit Up.fbx') {
-        const FPS = 8;
-        useClip = THREE.AnimationUtils.subclip(srcClip, 'BicycleHold', Math.round(3.67*FPS), Math.round(6.04*FPS), FPS);
+        const FPS = 30;
+        const startFrame = Math.round(3.67 * FPS);
+        const endFrame = Math.min(Math.round(6.04 * FPS), Math.round(srcClip.duration * FPS));
+        useClip = THREE.AnimationUtils.subclip(srcClip, 'BicycleHold', startFrame, endFrame, FPS);
       }
+
       const tracks = [];
       (useClip.tracks || []).forEach(tr => {
         const dot = tr.name.lastIndexOf('.');
@@ -276,17 +279,19 @@
 
   function analyzeExercise(rawText) {
     if (rawText && typeof rawText === 'object' && rawText.animFile) {
-      const defSpeed = rawText.animFile === 'Neck Stretching.fbx' ? 0.6 : 1;
+      const isFloorFile = /Start Bicycle Sit Up\.fbx|Situps\.fbx|Push Up\.fbx|Pike Walk\.fbx|Start Plank\.fbx|Side_Plank\.fbx|Glute_Bridge\.fbx|Bicycle Crunch\.fbx|Circle Crunch\.fbx/i.test(rawText.animFile);
       return {
         file: rawText.animFile,
         isHold: false,
-        prop: rawText.propRaw || 'none',
+        prop: rawText.propRaw || (isFloorFile ? 'mat' : 'none'),
         gear: 'none',
-        speed: rawText.speed || defSpeed,
+        speed: rawText.speed || (rawText.animFile === 'Neck Stretching.fbx' ? 0.6 : 1),
         altLimit: 0,
+        isWarmup: Boolean(rawText.isWarmup),
         hasAnim: true
       };
     }
+
 
     const t = String(rawText || '').toLowerCase();
     const isIdle = !t || t.includes('__idle__') || /^(?:отдых|восстановлен|пауз)/.test(t.trim());
@@ -328,10 +333,11 @@
     else if (/медвеж|проходк.*четверен|скалолаз/.test(t)) file = 'Running Crawl.fbx';
     else if (/планк|птиц\w*[- ]собак/.test(t)) file = 'Start Plank.fbx';
     else if (/велосипед/.test(t)) file = 'Bicycle Crunch.fbx';
-    else if (/скручиван.*лёжа|скручиван.*лежа|пресс.*лёжа|пресс.*лежа|локоть.*колен/i.test(t)) file = 'Start Bicycle Sit Up.fbx';
+    else if (/локоть.*колен|скручиван.*локт/i.test(t)) file = 'Start Bicycle Sit Up.fbx';
     else if (/косы|кругов.*скруч|русск.*твист/.test(t)) file = 'Circle Crunch.fbx';
     else if (/скручиван.*стоя|колен.*локт.*стоя/.test(t)) file = 'Standing_Crunch.fbx';
-    else if (/скручиван|подъ[её]м\w*\s+корпус|пресс|сит-?ап/.test(t)) file = 'Situps.fbx';
+    else if (/пресс.*л[её]жа|пресс|подъ[её]м\w*\s+корпус|скручиван|сит-?ап/.test(t)) file = 'Situps.fbx';
+
 
     // 4. Растяжка, махи и мобильность
     else if (/ше[яию]|голов|поворот.*голов|наклон.*голов|вращен.*голов/.test(t)) { file = 'Neck Stretching.fbx'; speed = 0.6; }
@@ -346,11 +352,11 @@
     else if (/мах\w*\s+ног|мея\s+луа/.test(t)) file = 'meia lua de frente.fbx';
     else if (/кругов.*мах|кешад/.test(t)) file = 'queshada 1.fbx';
     else if (/подсечк|растейр|низк.*выпад/.test(t)) file = 'rasteira 1.fbx';
-    else if (/на\s+коленях|колен/.test(t)) file = 'kneeling idle.fbx';
+    else if (/на\s+коленях|стойк\w*\s+на\s+коленях/.test(t)) file = 'kneeling idle.fbx';
 
     // 5. Кардио, бокс и кикбоксинг
-    
-      else if (/высок\w*\s+колен|подниман\w*\s+бедр|захл[её]ст/.test(t)) { file = 'Jog Forward.fbx'; speed = 1.35; }
+    else if (/высок\w*\s+подниман\w*\s+бедр|высок\w*\s+колен|подниман\w*\s+бедр|захл[её]ст/.test(t)) { file = 'Jog Forward.fbx'; speed = 1.35; }
+
 
     else if (/бег.*лестниц/.test(t)) file = 'Running Up Stairs.fbx';
     else if (/бурпи|берпи/.test(t)) file = 'Burpee.fbx';
@@ -373,8 +379,8 @@
     else if (/приставн.*шаг.*влев|шаг.*влев|перекр[её]стн\w*\s+шаг|скрестн\w*\s+шаг/i.test(t)) file = 'jog strafe left.fbx';
     else if (/приставн.*шаг|шаг.*вправо|шаг.*вбок|шаг.*сторон/.test(t)) file = 'jog strafe right.fbx';
     else if (/быстр\w*\s+шаг|част\w*\s+шаг|quick.?steps|баскетбол/i.test(t)) file = 'Quick Steps.fbx';
-    else if (/подъ[её]м\w*\s+колен.*стоя|колен.*вверх/.test(t)) file = 'kneeing soccerball.fbx';
     else if (/вставан|подъ[её]м\w*\s+с\s+пола/.test(t)) file = 'standing up.fbx';
+
     else if (/ходьб.*назад|бег.*назад/.test(t)) file = 'Jog Backward.fbx';
     else if (/ходьб|марш/.test(t)) file = 'Walking.fbx';
     else if (/спринт|ускорен|быстр.*бег/.test(t)) file = 'Jog Forward Diagonal.fbx';
@@ -491,12 +497,43 @@ const isSingleSide = /kneeing soccerball|jog strafe|Does_lunges|Start Bicycle Si
     const nextAction = mixer.clipAction(clip);
     nextAction.reset().setEffectiveTimeScale(spec.speed || 1).setEffectiveWeight(1);
 
+    if (w.BtWarmupPreset && typeof w.BtWarmupPreset.syncUi === 'function') {
+      w.BtWarmupPreset.syncUi(Boolean(spec.isWarmup));
+    }
+
+    const isBicycleSitUp = /Start Bicycle Sit Up/i.test(spec.file);
+
     if (spec.isHold) {
       nextAction.setLoop(THREE.LoopOnce, 1);
       nextAction.clampWhenFinished = true;
       nextAction.play();
       nextAction.time = Math.max(0, clip.duration - 0.05);
       mixer.update(0);
+    } else if (isBicycleSitUp && mirrorClip) {
+      const mirrorAction = mixer.clipAction(mirrorClip);
+      mirrorAction.setEffectiveTimeScale(spec.speed || 1).setEffectiveWeight(1);
+      nextAction.setLoop(THREE.LoopPingPong, 2);
+      mirrorAction.setLoop(THREE.LoopPingPong, 2);
+      nextAction.clampWhenFinished = false;
+      mirrorAction.clampWhenFinished = false;
+      nextAction.play();
+
+      const maxReps = Math.max(4, Math.ceil(110 / Math.max(0.5, clip.duration * 2)));
+      let rep = 0;
+      mixer._btAltHandler = (e) => {
+        rep++;
+        if (rep >= maxReps) rep = 0;
+        if (e.action === nextAction) {
+          mirrorAction.reset().play();
+          mirrorAction.crossFadeFrom(nextAction, 0.12, false);
+          currentAction = mirrorAction;
+        } else if (e.action === mirrorAction) {
+          nextAction.reset().play();
+          nextAction.crossFadeFrom(mirrorAction, 0.12, false);
+          currentAction = nextAction;
+        }
+      };
+      mixer.addEventListener('finished', mixer._btAltHandler);
     } else if (mirrorClip) {
       const mirrorAction = mixer.clipAction(mirrorClip);
       nextAction.setLoop(THREE.LoopOnce, 1);
@@ -514,7 +551,8 @@ const isSingleSide = /kneeing soccerball|jog strafe|Does_lunges|Start Bicycle Si
         else if (e.action === mirrorAction) { nextAction.reset().play(); currentAction = nextAction; }
       };
       mixer.addEventListener('finished', mixer._btAltHandler);
-    }else {
+    } else {
+
       nextAction.setLoop(THREE.LoopRepeat, Infinity);
       nextAction.clampWhenFinished = false;
       nextAction.play();
