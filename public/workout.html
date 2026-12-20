@@ -237,6 +237,27 @@
             border-radius: 12px;
         }
 
+                .tv-stage-actions {
+            position: absolute;
+            right: 10px;
+            bottom: 10px;
+            z-index: 8;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .tv-stage-actions .tv-btn {
+            background: rgba(2, 8, 23, .62);
+            border-color: rgba(255, 255, 255, .32);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+        }
+
+        .bt-chips {
+            bottom: 52px !important;
+        }
+
         .tv-app.is-fs-mode {
             position: fixed;
             inset: 0;
@@ -244,6 +265,7 @@
             padding: 0;
         }
 
+        .tv-app.is-fs-mode .tv-top,
         .tv-app.is-fs-mode .tv-bottom {
             display: none !important;
         }
@@ -251,6 +273,7 @@
         .tv-app.is-fs-mode .tv-stage {
             margin: 0;
         }
+
 
 
         body.theme-royal-gold .tv-btn-main {
@@ -279,10 +302,22 @@
 
 <body>
     <div class="tv-app" id="tv-app-root">
-               <div class="tv-top">
-            <div class="tv-badge" id="tv-badge">🔥 Подготовка</div>
+                       <div class="tv-top">
+            <div class="tv-badge" id="tv-badge" style="display:none;"></div>
             <div class="tv-top-actions">
-                <button type="button" class="tv-btn" id="tv-voice-btn" title="Голос тренера">🔊 Голос: Ж</button>
+                <button type="button" class="tv-btn tv-btn-exit" id="tv-exit-btn">💾 Выйти</button>
+            </div>
+        </div>
+
+        <div class="tv-stage">
+            <div class="tv-set-pill" id="tv-set-pill">Упр. 1/1 · Подход 1/1</div>
+            <div id="tv-svg-host"
+                style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;"></div>
+            <div class="tv-hud">
+                <div class="tv-timer" id="tv-timer">00:00</div>
+                <div class="tv-phase" id="tv-phase" style="display:none;"></div>
+            </div>
+            <div class="tv-stage-actions">
                 <button type="button" class="tv-btn" id="tv-cast-btn" aria-label="На ТВ" style="width:36px;height:34px;padding:0;display:inline-flex;align-items:center;justify-content:center;">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square">
                         <path d="M2 8V5h20v14h-7"/>
@@ -299,20 +334,9 @@
                         <path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/>
                     </svg>
                 </button>
-                <button type="button" class="tv-btn tv-btn-exit" id="tv-exit-btn">💾 Выйти</button>
             </div>
         </div>
 
-
-        <div class="tv-stage">
-            <div class="tv-set-pill" id="tv-set-pill">Упр. 1/1 · Подход 1/1</div>
-            <div id="tv-svg-host"
-                style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;"></div>
-            <div class="tv-hud">
-                <div class="tv-timer" id="tv-timer">00:00</div>
-                <div class="tv-phase" id="tv-phase">Готовность</div>
-            </div>
-        </div>
 
         <div class="tv-bottom">
             <div class="tv-info">
@@ -336,7 +360,7 @@
     <script src="/vendor/three.min.js"></script>
     <script src="/exerciseVisualizer.js?v=20"></script>
     <script src="/player-v2.js?v=10"></script>
-    <script src="/workoutSession.js?v=17"></script>
+    <script src="/workoutSession.js?v=18"></script>
      
             
             <script>
