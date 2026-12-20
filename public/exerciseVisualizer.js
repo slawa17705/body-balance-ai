@@ -580,6 +580,62 @@ const isSingleSide = /kneeing soccerball|jog strafe|Does_lunges|Start Bicycle Si
     return 'Тест: ' + forcedTestFile;
   };
 
+  w.scanBicycle = async function () {
+    if (!ready || !currentModel || !mixer) return 'Сначала открой сцену с манекеном';
+    forcedTestFile = 'Start Bicycle Sit Up.fbx';
+    const url = (lastGender === 'f') ? '/models/female.glb' : '/models/male.glb';
+    const { boneMap, boneObjs } = await loadGltf(url, lastGender === 'f');
+    const obj = await tryLoadSingleFbx('/models/anims/Start Bicycle Sit Up.fbx');
+    const rawClip = obj.animations[0];
+
+    const tracks = [];
+    rawClip.tracks.forEach(tr => {
+      const dot = tr.name.lastIndexOf('.');
+      const suffix = cleanBone(dot >= 0 ? tr.name.slice(0, dot) : tr.name);
+      const targetName = boneMap.get(suffix);
+      if (!targetName) return;
+      const prop = dot >= 0 ? tr.name.slice(dot) : '';
+      if (prop === '.position' && suffix !== 'Hips') return;
+      const c = tr.clone();
+      c.name = targetName + prop;
+      tracks.push(c);
+    });
+
+    const fullClip = new THREE.AnimationClip('FullScan', rawClip.duration, tracks);
+    mixer.stopAllAction();
+    const act = mixer.clipAction(fullClip);
+    act.play();
+
+    const lElbow = boneObjs.get('LeftForeArm');
+    const rElbow = boneObjs.get('RightForeArm');
+    const lKnee = boneObjs.get('LeftLeg');
+    const rKnee = boneObjs.get('RightLeg');
+    const head = boneObjs.get('Head');
+
+    const pLE = new THREE.Vector3(), pRE = new THREE.Vector3();
+    const pLK = new THREE.Vector3(), pRK = new THREE.Vector3(), pH = new THREE.Vector3();
+
+    const rows = [];
+    for (let t = 0; t <= fullClip.duration; t += 0.1) {
+      act.time = t;
+      mixer.update(0);
+      currentModel.updateMatrixWorld(true);
+      lElbow.getWorldPosition(pLE);
+      rElbow.getWorldPosition(pRE);
+      lKnee.getWorldPosition(pLK);
+      rKnee.getWorldPosition(pRK);
+      head.getWorldPosition(pH);
+      rows.push({
+        sec: Number(t.toFixed(1)),
+        headY: Number(pH.y.toFixed(3)),
+        L_elbow_to_R_knee: Number(pLE.distanceTo(pRK).toFixed(3)),
+        R_elbow_to_L_knee: Number(pRE.distanceTo(pLK).toFixed(3))
+      });
+    }
+    console.table(rows);
+    return 'Готово! Вся раскладка по кадрам выведена в таблицу выше (всего ' + fullClip.duration.toFixed(2) + ' сек)';
+  };
+
 
 
   w.BtMannequin3D = {
