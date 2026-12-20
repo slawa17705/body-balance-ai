@@ -763,14 +763,14 @@ if (exercises.length && window.BtWarmupPreset) {
             } else {
                 nextEl.classList.add('hidden');
             }
-                        const fullSpec = [cur.title, cur.technique, cur.propRaw].filter(Boolean).join(' ');
+                                 const fullSpec = [cur.title, cur.technique, cur.propRaw].filter(Boolean).join(' ');
             const has3DAnim = !use3D || (window.BtMannequin3D && window.BtMannequin3D.hasAnimation(cur.animFile ? cur : fullSpec));
 
             let techCard = document.getElementById('tv-tech-fallback');
-
-             let techCard = document.getElementById('tv-tech-fallback');
             if (!techCard && stageEl) {
-                techCard = document.createElement('div');
+   
+                          
+                        techCard = document.createElement('div');
                 techCard.id = 'tv-tech-fallback';
                 techCard.style.cssText = 'display:none;max-width:540px;margin:auto;padding:22px 24px;border-radius:18px;background:rgba(15,23,42,0.92);border:1px solid rgba(56,189,248,0.45);text-align:left;line-height:1.6;box-shadow:0 12px 32px rgba(0,0,0,0.5);z-index:3;';
                 stageEl.appendChild(techCard);
