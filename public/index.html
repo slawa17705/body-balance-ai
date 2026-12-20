@@ -846,8 +846,19 @@
             box-sizing: border-box !important;
         }
 
-              #ai-result-modal .modal-footer {
+                    #ai-result-modal .modal-header,
+        #ai-result-modal .modal-footer {
             display: none !important;
+        }
+
+        #ai-result-modal .modal-content {
+            padding: 0 !important;
+        }
+
+        #ai-result-modal .modal-body {
+            border-radius: 0 !important;
+            border: none !important;
+            padding: 12px !important;
         }
 
         #ai-result-modal .modal-body,
@@ -857,6 +868,7 @@
             overflow-wrap: anywhere !important;
             word-break: break-word !important;
         }
+
 
 
 
@@ -4760,13 +4772,17 @@
                     modalBody.style.flexDirection = 'column';
                     modalBody.style.flex = '1';
                     modalBody.style.minHeight = '0';
-                    modalBody.innerHTML = `
-                    <div style="display:flex;justify-content:space-around;align-items:center;padding:4px 0 10px;margin-bottom:8px;border-bottom:1px solid rgba(255,255,255,0.18);flex-shrink:0;">
-                        <button type="button" class="today-tab-btn" data-tab="trainer" style="padding:6px 18px;border-radius:8px;border:1px solid rgba(255,255,255,0.45);background:${idleBg};color:#fff;font-size:13px;font-weight:700;cursor:pointer;">Фитнес</button>
-                        <button type="button" class="today-tab-btn" data-tab="diet" style="padding:6px 18px;border-radius:8px;border:1px solid rgba(255,255,255,0.45);background:${idleBg};color:#fff;font-size:13px;font-weight:700;cursor:pointer;">Питание</button>
+                                        modalBody.innerHTML = `
+                    <div style="display:flex;align-items:center;gap:8px;padding:4px 0 10px;margin-bottom:8px;border-bottom:1px solid rgba(255,255,255,0.18);flex-shrink:0;">
+                        <div style="flex:1;display:flex;justify-content:space-around;align-items:center;">
+                            <button type="button" class="today-tab-btn" data-tab="trainer" style="padding:6px 18px;border-radius:8px;border:1px solid rgba(255,255,255,0.45);background:${idleBg};color:#fff;font-size:13px;font-weight:700;cursor:pointer;">Фитнес</button>
+                            <button type="button" class="today-tab-btn" data-tab="diet" style="padding:6px 18px;border-radius:8px;border:1px solid rgba(255,255,255,0.45);background:${idleBg};color:#fff;font-size:13px;font-weight:700;cursor:pointer;">Питание</button>
+                        </div>
+                        <button type="button" onclick="document.getElementById('modal-close-btn')?.click()" aria-label="Закрыть" style="width:32px;height:32px;border-radius:8px;border:1px solid rgba(255,255,255,0.45);background:${idleBg};color:#fff;font-size:20px;line-height:1;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;">&times;</button>
                     </div>
                     <div id="today-tab-content" style="width:100%;flex:1;min-height:0;display:flex;flex-direction:column;overflow-x:hidden;"></div>
                 `;
+
 
 
 
