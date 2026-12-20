@@ -235,7 +235,18 @@
       if (!obj || !obj.animations || !obj.animations.length) return null;
       const srcClip = obj.animations[0];
       let useClip = srcClip;
-
+      if (animFile === 'Glute_Bridge.fbx') {
+        const FPS = 30;
+        useClip = THREE.AnimationUtils.subclip(srcClip, 'BridgeUp', Math.round(4.50*FPS), Math.round(6.90*FPS), FPS);
+      }
+      if (animFile === 'Side_Plank.fbx') {
+        const FPS = 30;
+        useClip = THREE.AnimationUtils.subclip(srcClip, 'SidePlankHold', Math.round(0.60*FPS), Math.round(1.60*FPS), FPS);
+      }
+      if (animFile === 'Start Bicycle Sit Up.fbx') {
+        const FPS = 8;
+        useClip = THREE.AnimationUtils.subclip(srcClip, 'BicycleHold', Math.round(3.67*FPS), Math.round(6.04*FPS), FPS);
+      }
       const tracks = [];
       (useClip.tracks || []).forEach(tr => {
         const dot = tr.name.lastIndexOf('.');
@@ -274,11 +285,12 @@
     const isFloor = /коврик|планк|пресс|скручиван|велосипед|отжиман|птиц\w*[- ]собак|мостик|подъ[её]м\w*\s+таз|подъ[её]м\w*\s+корпус|подъ[её]м\w*\s+ног|растейр|подсечк/.test(t) && !isWall;
     const prop = isWall ? 'wall' : (isFloor ? 'mat' : 'none');
 
-    let file = null, speed = 1;
+    let file = null, speed = 1, altLimit = 0;
 
     // 1. Ноги, ягодицы и выпады
     if (/ягодичн\w*\s+мостик|мостик|подъ[её]м\w*\s+таз/.test(t)) file = 'Glute_Bridge.fbx';
     else if (/боков\w*\s+выпад|казак|эскив|уклон.*присед/.test(t)) file = 'esquiva 1.fbx';
+      else if (/глубок\w*\s+выпад/i.test(t)) file = 'esquiva 3.fbx';
     else if (/выпад.*назад|обратн\w*\s+выпад/.test(t)) file = 'ginga backward.fbx';
     else if (/выпад/.test(t)) file = 'Does_lunges.fbx';
     else if (/пистолет|зашагиван/.test(t)) file = 'Pistol Start.fbx';
@@ -308,7 +320,7 @@
     else if (/скручиван|подъ[её]м\w*\s+корпус|пресс|сит-?ап/.test(t)) file = 'Situps.fbx';
 
     // 4. Растяжка, махи и мобильность
-    else if (/ше[яию]|голов|поворот.*голов|наклон.*голов|вращен.*голов/.test(t)) file = 'Neck Stretching.fbx';
+    else if (/ше[яию]|голов|поворот.*голов|наклон.*голов|вращен.*голов/.test(t)) { file = 'Neck Stretching.fbx'; speed = 0.6; }
     else if (/растяжк.*рук|растяжк.*плеч|вращен.*плеч|размин.*рук|размин.*плеч/.test(t)) file = 'Arm Stretching.fbx';
     else if (/размин.*тал|вращен.*таз|поворот.*корпус/.test(t)) file = 'Cross Jumps Rotation.fbx';
     else if (/боевая\s+стойк/.test(t)) file = 'Warrior Idle.fbx';
@@ -345,7 +357,7 @@
     else if (/стойк.*бокс/.test(t)) file = 'box idle.fbx';
     else if (/бокс|бой\s+с\s+тень|удар/.test(t)) file = 'Combo Punch.fbx';
     else if (/защитн.*стойк|челноч.*вбок/.test(t)) file = 'goalkeeper sidestep.fbx';
-    else if (/приставн.*шаг.*влев|шаг.*влев/.test(t)) file = 'jog strafe left.fbx';
+    else if (/приставн.*шаг.*влев|шаг.*влев|перекр[её]стн\w*\s+шаг|скрестн\w*\s+шаг/i.test(t)) file = 'jog strafe left.fbx';
     else if (/приставн.*шаг|шаг.*вправо|шаг.*вбок|шаг.*сторон/.test(t)) file = 'jog strafe right.fbx';
     else if (/подъ[её]м\w*\s+колен.*стоя|колен.*вверх/.test(t)) file = 'kneeing soccerball.fbx';
     else if (/вставан|подъ[её]м\w*\s+с\s+пола/.test(t)) file = 'standing up.fbx';
@@ -365,7 +377,7 @@
     }
 
 
-    return { file: file || 'Idle.fbx', isHold, prop, gear, speed, hasAnim: Boolean(file) };
+    return { file: file || 'Idle.fbx', isHold, prop, gear, speed, altLimit, hasAnim: Boolean(file) };
   }
 
   let lastSpec = { file: 'Idle.fbx', isHold: false, prop: 'none', gear: 'none', speed: 1 };
@@ -380,8 +392,8 @@
 
     if (gearType === 'none' || !leftHandBone || !rightHandBone) return;
 
-   const pL = new THREE.Vector3(0, 0.11, 0.016);
-const pR = new THREE.Vector3(0, 0.11, 0.016);
+    const pL = new THREE.Vector3(0, 0.02, 0.02);
+    const pR = new THREE.Vector3(0, 0.02, 0.02);
     leftHandBone.localToWorld(pL);
     rightHandBone.localToWorld(pR);
 
@@ -417,8 +429,8 @@ const pR = new THREE.Vector3(0, 0.11, 0.016);
     const { model, boneMap, boneObjs } = await loadGltf(modelUrl, isFemale);
     if (seq !== loadSeq) return;
 
-    leftHandBone = boneObjs.get('LeftHand') || null;
-    rightHandBone = boneObjs.get('RightHand') || null;
+    leftHandBone = boneObjs.get('LeftHandMiddle1') || boneObjs.get('LeftHandIndex1') || boneObjs.get('LeftHand') || null;
+    rightHandBone = boneObjs.get('RightHandMiddle1') || boneObjs.get('RightHandIndex1') || boneObjs.get('RightHand') || null;
 
     if (currentModel !== model) {
       if (currentModel) scene.remove(currentModel);
@@ -448,7 +460,7 @@ const pR = new THREE.Vector3(0, 0.11, 0.016);
       mixer.removeEventListener('finished', mixer._btAltHandler);
       mixer._btAltHandler = null;
     }
-    const isSingleSide = /Standing_Crunch|kneeing soccerball|jog strafe|Does_lunges/i.test(spec.file);
+const isSingleSide = /kneeing soccerball|jog strafe|Does_lunges|Start Bicycle Sit Up|esquiva 3|goalkeeper sidestep/i.test(spec.file);
 
     let mirrorClip = null;
     if (isSingleSide) {
@@ -479,13 +491,17 @@ const pR = new THREE.Vector3(0, 0.11, 0.016);
       nextAction.clampWhenFinished = false;
       mirrorAction.clampWhenFinished = false;
       nextAction.play();
+      let altCount = 0;
+      const altLimit = spec.altLimit || 0;
       mixer._btAltHandler && mixer.removeEventListener('finished', mixer._btAltHandler);
       mixer._btAltHandler = (e) => {
+        altCount++;
+        if (altLimit && altCount >= altLimit) return;
         if (e.action === nextAction) { mirrorAction.reset().play(); currentAction = mirrorAction; }
         else if (e.action === mirrorAction) { nextAction.reset().play(); currentAction = nextAction; }
       };
       mixer.addEventListener('finished', mixer._btAltHandler);
-    } else {
+    }else {
       nextAction.setLoop(THREE.LoopRepeat, Infinity);
       nextAction.clampWhenFinished = false;
       nextAction.play();
