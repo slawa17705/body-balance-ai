@@ -275,6 +275,17 @@
   }
 
   function analyzeExercise(rawText) {
+    if (rawText && typeof rawText === 'object' && rawText.animFile) {
+      return {
+        file: rawText.animFile,
+        isHold: false,
+        prop: rawText.propRaw || 'none',
+        gear: 'none',
+        speed: rawText.speed || 1,
+        altLimit: 0,
+        hasAnim: true
+      };
+    }
     const t = String(rawText || '').toLowerCase();
     const isIdle = !t || t.includes('__idle__') || /^(?:отдых|восстановлен|пауз)/.test(t.trim());
     if (isIdle) return { file: 'Idle.fbx', isHold: false, prop: 'none', gear: 'none', speed: 1, hasAnim: true };
@@ -290,7 +301,7 @@
     // 1. Ноги, ягодицы и выпады
     if (/ягодичн\w*\s+мостик|мостик|подъ[её]м\w*\s+таз/.test(t)) file = 'Glute_Bridge.fbx';
     else if (/боков\w*\s+выпад|казак|эскив|уклон.*присед/.test(t)) file = 'esquiva 1.fbx';
-      else if (/глубок\w*\s+выпад/i.test(t)) file = 'esquiva 3.fbx';
+    else if (/глубок\w*\s+выпад/i.test(t)) file = 'esquiva 3.fbx';
     else if (/выпад.*назад|обратн\w*\s+выпад/.test(t)) file = 'ginga backward.fbx';
     else if (/выпад/.test(t)) file = 'Does_lunges.fbx';
     else if (/пистолет|зашагиван/.test(t)) file = 'Pistol Start.fbx';
@@ -315,6 +326,7 @@
     else if (/медвеж|проходк.*четверен|скалолаз/.test(t)) file = 'Running Crawl.fbx';
     else if (/планк|птиц\w*[- ]собак/.test(t)) file = 'Start Plank.fbx';
     else if (/велосипед/.test(t)) file = 'Bicycle Crunch.fbx';
+    else if (/скручиван.*лёжа|скручиван.*лежа|пресс.*лёжа|пресс.*лежа|локоть.*колен/i.test(t)) file = 'Start Bicycle Sit Up.fbx';
     else if (/косы|кругов.*скруч|русск.*твист/.test(t)) file = 'Circle Crunch.fbx';
     else if (/скручиван.*стоя|колен.*локт.*стоя/.test(t)) file = 'Standing_Crunch.fbx';
     else if (/скручиван|подъ[её]м\w*\s+корпус|пресс|сит-?ап/.test(t)) file = 'Situps.fbx';
@@ -336,7 +348,6 @@
 
     // 5. Кардио, бокс и кикбоксинг
     else if (/высок\w*\s+подниман\w*\s+бедр/.test(t)) { file = 'Kneeing Soccerball.fbx'; speed = 1.45; }
-
     else if (/высок\w*\s+колен|подниман\w*\s+бедр|захл[её]ст/.test(t)) { file = 'Does_high_knees.fbx'; speed = 1.35; }
 
     else if (/бег.*лестниц/.test(t)) file = 'Running Up Stairs.fbx';
@@ -359,6 +370,7 @@
     else if (/защитн.*стойк|челноч.*вбок/.test(t)) file = 'goalkeeper sidestep.fbx';
     else if (/приставн.*шаг.*влев|шаг.*влев|перекр[её]стн\w*\s+шаг|скрестн\w*\s+шаг/i.test(t)) file = 'jog strafe left.fbx';
     else if (/приставн.*шаг|шаг.*вправо|шаг.*вбок|шаг.*сторон/.test(t)) file = 'jog strafe right.fbx';
+    else if (/быстр\w*\s+шаг|част\w*\s+шаг|quick.?steps|баскетбол/i.test(t)) file = 'Quick Steps.fbx';
     else if (/подъ[её]м\w*\s+колен.*стоя|колен.*вверх/.test(t)) file = 'kneeing soccerball.fbx';
     else if (/вставан|подъ[её]м\w*\s+с\s+пола/.test(t)) file = 'standing up.fbx';
     else if (/ходьб.*назад|бег.*назад/.test(t)) file = 'Jog Backward.fbx';
@@ -368,14 +380,13 @@
     else if (/бег/.test(t)) file = 'Jog Forward.fbx';
     else if (/танц|размин/.test(t)) file = 'Breakdance Uprock Var 2.fbx';
 
-        // Подбор 3D-инвентаря в руки
+    // Подбор 3D-инвентаря в руки
     let gear = 'none';
     if (file === 'Kettlebell Swing.fbx' || /гир/.test(t)) gear = 'kettlebell';
     else if (file === 'Bicep Curl.fbx' || /гантел|молотк/.test(t)) gear = 'dumbbells';
     else if (['Back Squat.fbx', 'Overhead Squat.fbx', 'Clean And Jerk.fbx', 'Snatch.fbx', 'Sumo High Pull.fbx'].includes(file) || /штан/.test(t)) {
       gear = (lastGender === 'f' && !/штан/.test(t)) ? 'dumbbells' : 'barbell';
     }
-
 
     return { file: file || 'Idle.fbx', isHold, prop, gear, speed, altLimit, hasAnim: Boolean(file) };
   }
