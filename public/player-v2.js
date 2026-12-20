@@ -13,8 +13,9 @@
         const st = document.createElement('style');
         st.id = STYLE_ID;
         st.textContent = `
-.bt-player-wrap{margin:10px 0 14px 0;border-radius:16px;overflow:hidden;background:radial-gradient(circle at 50% 35%,rgba(14,165,233,.24) 0%,rgba(2,8,23,.98) 85%);border:1px solid rgba(56,189,248,.5);box-shadow:inset 0 0 32px rgba(14,165,233,.2),0 8px 24px rgba(0,0,0,.55);color:#fff}
+.bt-player-wrap{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-between;margin:0;border-radius:16px;overflow:hidden;background:radial-gradient(circle at 50% 35%,rgba(14,165,233,.24) 0%,rgba(2,8,23,.98) 85%);border:1px solid rgba(56,189,248,.5);box-shadow:inset 0 0 32px rgba(14,165,233,.2),0 8px 24px rgba(0,0,0,.55);color:#fff}
 body.theme-royal-gold .bt-player-wrap{background:radial-gradient(circle at 50% 35%,rgba(245,158,11,.25) 0%,rgba(28,10,4,.98) 85%);border:1px solid rgba(253,230,138,.55);box-shadow:inset 0 0 32px rgba(245,158,11,.22),0 8px 24px rgba(0,0,0,.55)}
+
 .bt-player-header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;background:rgba(0,0,0,.35);border-bottom:1px solid rgba(255,255,255,.1)}
 .bt-player-badge{background:rgba(239,68,68,.28);border:1px solid rgba(248,113,113,.6);color:#fecaca;border-radius:8px;padding:4px 9px;font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:70%}
 .bt-player-step{font-size:12px;font-weight:800;color:#38bdf8;white-space:nowrap}
@@ -32,11 +33,12 @@ body.theme-royal-gold .bt-player-timer{text-shadow:0 0 14px rgba(251,191,36,.75)
 .bt-p-btn{border:1px solid rgba(255,255,255,.28)!important;background:rgba(255,255,255,.12)!important;color:#fff!important;border-radius:10px;padding:8px 13px;font-size:12.5px;font-weight:700;cursor:pointer}
 .bt-p-btn-main{background:linear-gradient(135deg,#0284c7,#0ea5e9)!important;border-color:#7dd3fc!important;min-width:118px}
 body.theme-royal-gold .bt-p-btn-main{background:linear-gradient(135deg,#b45309,#f59e0b)!important;border-color:#fde68a!important}
-.bt-player-queue{display:flex;flex-direction:column;gap:5px;padding:8px 10px 10px;border-top:1px solid rgba(255,255,255,.1);max-height:155px;overflow-y:auto}
-.bt-q-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:8px;background:rgba(255,255,255,.05);font-size:12px;cursor:pointer;border:1px solid transparent}
+.bt-player-queue{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-evenly;gap:8px;padding:12px 12px 6px;overflow-y:auto}
+.bt-q-item{flex:1;max-height:84px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:10px;background:rgba(255,255,255,.07);font-size:15.5px;font-weight:600;line-height:1.25;border:1px solid rgba(255,255,255,.1)}
 .bt-q-item.active{background:rgba(56,189,248,.18);border-color:rgba(56,189,248,.55);font-weight:700}
 body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-color:rgba(253,230,138,.6)}
-.bt-q-item .bt-q-sub{opacity:.65;font-size:11px}
+.bt-q-item .bt-q-sub{opacity:.8;font-size:13px;font-weight:500;white-space:nowrap;flex-shrink:0}
+
 `;
         document.head.appendChild(st);
     }
@@ -754,16 +756,13 @@ body.theme-royal-gold .bt-q-item.active{background:rgba(245,158,11,.2);border-co
 
 
 
-        wrap.innerHTML =
-            '<div class="bt-player-header">' +
-            '<div class="bt-player-badge">🔥 Тренировка на сегодня</div>' +
-            '<div class="bt-player-step">' + items.length + ' упр.</div></div>' +
-            '<div class="bt-player-queue" style="max-height:none">' + listHtml + '</div>';
+                wrap.innerHTML =
+            '<div class="bt-player-queue">' + listHtml + '</div>';
 
         const tvBtn = document.createElement('a');
         tvBtn.href = '/workout.html';
         tvBtn.className = 'bt-p-btn bt-p-btn-main';
-        tvBtn.style.cssText = 'display:block;text-align:center;text-decoration:none;width:calc(100% - 20px);margin:10px;padding:13px 16px;font-size:15px;box-sizing:border-box;';
+        tvBtn.style.cssText = 'display:block;text-align:center;text-decoration:none;width:calc(100% - 24px);margin:8px 12px 12px;padding:11px 16px;font-size:14.5px;flex-shrink:0;box-sizing:border-box;';
         tvBtn.textContent = '▶ Начать тренировку';
 
         const savePlanForTv = (e) => {
