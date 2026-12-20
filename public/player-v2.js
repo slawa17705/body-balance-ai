@@ -31,9 +31,18 @@ body.theme-royal-gold .bt-player-timer{text-shadow:0 0 14px rgba(251,191,36,.75)
 .bt-p-btn{border:1px solid rgba(255,255,255,.28)!important;background:rgba(255,255,255,.12)!important;color:#fff!important;border-radius:10px;padding:8px 13px;font-size:12.5px;font-weight:700;cursor:pointer}
 .bt-p-btn-main{background:linear-gradient(135deg,#0284c7,#0ea5e9)!important;border-color:#7dd3fc!important;min-width:118px}
 body.theme-royal-gold .bt-p-btn-main{background:linear-gradient(135deg,#b45309,#f59e0b)!important;border-color:#fde68a!important}
-.bt-player-queue{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-evenly;gap:10px;padding:8px 4px;overflow-y:auto}
-.bt-q-item{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:6px 0;background:transparent;border:none;font-size:16px;font-weight:600;line-height:1.3}
-.bt-q-item .bt-q-sub{opacity:.78;font-size:13.5px;font-weight:400;white-space:nowrap;flex-shrink:0}
+.bt-player-queue{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:8px 4px;overflow-y:auto}
+.bt-player-queue.q-few{gap:18px}
+.bt-player-queue.q-few .bt-q-item{font-size:20px}
+.bt-player-queue.q-few .bt-q-sub{font-size:15.5px}
+.bt-player-queue.q-mid{gap:14px}
+.bt-player-queue.q-mid .bt-q-item{font-size:17.5px}
+.bt-player-queue.q-mid .bt-q-sub{font-size:14px}
+.bt-player-queue.q-many{gap:10px}
+.bt-player-queue.q-many .bt-q-item{font-size:15.5px}
+.bt-player-queue.q-many .bt-q-sub{font-size:13px}
+.bt-q-item{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:4px 0;background:transparent;border:none;font-weight:700;line-height:1.25}
+.bt-q-item .bt-q-sub{opacity:.82;font-weight:500;white-space:nowrap;flex-shrink:0}
 
 `;
         document.head.appendChild(st);
@@ -750,12 +759,12 @@ body.theme-royal-gold .bt-p-btn-main{background:linear-gradient(135deg,#b45309,#
                 '<span class="bt-q-sub">' + mSub + '</span></div>';
         }).join('');
 
+        const qSizeClass = items.length <= 3 ? 'q-few' : (items.length <= 5 ? 'q-mid' : 'q-many');
+        wrap.innerHTML =
+            '<div class="bt-player-queue ' + qSizeClass + '">' + listHtml + '</div>';
 
 
-                wrap.innerHTML =
-            '<div class="bt-player-queue">' + listHtml + '</div>';
-
-                const tvBtn = document.createElement('a');
+                 const tvBtn = document.createElement('a');
         tvBtn.href = '/workout.html';
         tvBtn.className = 'drawer-btn';
         tvBtn.style.cssText = 'display:flex;align-items:center;justify-content:center;text-decoration:none;width:100%;height:50px;margin:8px 0 0 0;font-size:16px;font-weight:700;flex-shrink:0;box-sizing:border-box;';
