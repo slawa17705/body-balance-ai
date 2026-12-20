@@ -133,23 +133,22 @@
     getExercises() {
       return WARMUP_EXERCISES.map((ex) => ({ ...ex }));
     },
-        syncUi(isWarmup) {
+            syncUi(isWarmup) {
       if (!document.getElementById('bt-warmup-hide-css')) {
         const s = document.createElement('style');
         s.id = 'bt-warmup-hide-css';
         s.textContent = [
-          'body.bt-is-warmup #tv-title, body.bt-is-warmup #tv-meta, body.bt-is-warmup #tv-set-pill, body.bt-is-warmup .bt-next { visibility: hidden !important; }',
-          'body.bt-is-warmup:not(.bt-admin-controls) #tv-prev-btn, body.bt-is-warmup:not(.bt-admin-controls) #tv-next-btn { display: none !important; }'
+          'body.bt-is-warmup #tv-title, body.bt-is-warmup #tv-meta, body.bt-is-warmup #tv-set-pill, body.bt-is-warmup .bt-next, body.bt-is-warmup #tv-prev-btn, body.bt-is-warmup #tv-next-btn { display: none !important; }',
+          'body.bt-is-warmup .tv-info { min-height: 0 !important; padding: 0 !important; }',
+          'body.bt-is-warmup .tv-bottom { gap: 0 !important; }'
         ].join('\n');
         document.head.appendChild(s);
       }
-
       if (document.body) {
-        const isAdmin = Boolean(localStorage.getItem('bt_papa_key'));
-        document.body.classList.toggle('bt-admin-controls', isAdmin);
         document.body.classList.toggle('bt-is-warmup', Boolean(isWarmup));
       }
     },
+
 
     prependToPlan(mainExercises) {
       const list = Array.isArray(mainExercises) ? mainExercises : [];
