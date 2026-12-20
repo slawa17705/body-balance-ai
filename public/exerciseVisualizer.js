@@ -348,7 +348,7 @@
 
     // 5. Кардио, бокс и кикбоксинг
     else if (/высок\w*\s+подниман\w*\s+бедр/.test(t)) { file = 'Kneeing Soccerball.fbx'; speed = 1.45; }
-    else if (/высок\w*\s+колен|подниман\w*\s+бедр|захл[её]ст/.test(t)) { file = 'Does_high_knees.fbx'; speed = 1.35; }
+      else if (/высок\w*\s+колен|подниман\w*\s+бедр|захл[её]ст/.test(t)) { file = 'Jog Forward.fbx'; speed = 1.35; }
 
     else if (/бег.*лестниц/.test(t)) file = 'Running Up Stairs.fbx';
     else if (/бурпи|берпи/.test(t)) file = 'Burpee.fbx';
