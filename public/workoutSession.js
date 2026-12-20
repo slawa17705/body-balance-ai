@@ -695,7 +695,7 @@ if (exercises.length && window.BtWarmupPreset) {
             persistProgress();
         }
 
-        function advancePhase() {
+                function advancePhase() {
             const cur = exercises[exIdx];
             if (phase === PH_PREP) { startWork(); return; }
             if (phase === PH_WORK) {
@@ -711,7 +711,9 @@ if (exercises.length && window.BtWarmupPreset) {
                         playBeep(880);
                         VoiceCoach.speak(nextEx.title);
                     } else {
-                        startRest();
+                        phase = PH_REST;
+                        remaining = Number(cur.restSec) || 60;
+                        VoiceCoach.speak('Отдых ' + remaining + ' секунд. Далее: ' + nextEx.title);
                     }
                 } else {
                     phase = PH_DONE;
@@ -719,12 +721,13 @@ if (exercises.length && window.BtWarmupPreset) {
                     VoiceCoach.speak('Тренировка завершена! Отличная работа!');
                 }
             } else if (phase === PH_REST) {
-                startPrep(false);
+                startPrep(true);
             }
             lastSpokenSec = -1;
             syncUi();
             persistProgress();
         }
+
 
 
                 function renderChips() {}
