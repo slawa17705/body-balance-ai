@@ -6,9 +6,10 @@
 (function () {
     'use strict';
 
-    const PLAN_KEY = 'bb_workout_plan';
-    const STATE_KEY = 'bb_workout_state';
-    const NS = 'http://www.w3.org/2000/svg';
+        const PLAN_KEY = 'bb_workout_plan';
+    const STATE_KEY = 'bb_workout_state_v2';
+
+     const NS = 'http://www.w3.org/2000/svg';
     const STYLE_ID = 'bt-session-extra-styles';
     const PREP_SEC = 9;
 
@@ -648,9 +649,13 @@ if (exercises.length && window.BtWarmupPreset) {
         }
 
 
-                        const firstMainIdx = exercises.findIndex(e => !e.isWarmup);
+                                function getFirstMainIdx() {
+            const idx = exercises.findIndex(e => !e.isWarmup);
+            return idx >= 0 ? idx : 0;
+        }
 
         function startPrep(fullAnnounce) {
+
             finished = false;
             paused = false;
             phase = PH_PREP;
@@ -668,11 +673,10 @@ if (exercises.length && window.BtWarmupPreset) {
 
             if (cur.isWarmup) {
                 text = cur.hasEasyOption ? 'Если сложно, замените на лёгкий бег на месте.' : '';
-            } else if (fullAnnounce || setNum === 1) {
-
-
-  const mainNum = firstMainIdx >= 0 ? (exIdx - firstMainIdx + 1) : (exIdx + 1);
+                        } else if (fullAnnounce || setNum === 1) {
+                const mainNum = Math.max(1, exIdx - getFirstMainIdx() + 1);
                 text = 'Упражнение ' + mainNum + ': ' + cur.title + '. '
+
                     + (ms.length ? 'Рабочие мышцы: ' + ms.join(', ') + '. ' : '')
                     + (!has3DAnim && cur.technique ? cur.technique + '. ' : '')
                     + 'Подход ' + setNum + ' из ' + cur.sets + '. Приготовьтесь.';
@@ -779,13 +783,15 @@ if (exercises.length && window.BtWarmupPreset) {
                 return;
             }
             
-                        const mainTotal = firstMainIdx >= 0 ? (exercises.length - firstMainIdx) : exercises.length;
-            const mainNum = firstMainIdx >= 0 ? (exIdx - firstMainIdx + 1) : (exIdx + 1);
+                                    const fIdx = getFirstMainIdx();
+            const mainTotal = Math.max(1, exercises.length - fIdx);
+            const mainNum = Math.max(1, exIdx - fIdx + 1);
             badgeEl.textContent = phase === PH_PREP ? '⚡ Подготовка' : phase === PH_REST ? '😮‍💨 Отдых' : ('🔥 ' + cur.title);
             setPillEl.textContent = cur.isWarmup
                 ? (cur.meta || 'Разминка')
                 : ('Упр. ' + mainNum + '/' + mainTotal + ' · Подход ' + setNum + '/' + cur.sets);
-            titleEl.textContent = mainNum + '. ' + cur.title;
+            titleEl.textContent = cur.isWarmup ? '' : (mainNum + '. ' + cur.title);
+
 
               metaEl.textContent = phase === PH_REST ? ('Отдых · далее: ' + cur.title) : (cur.meta || '');
 
