@@ -648,7 +648,9 @@ if (exercises.length && window.BtWarmupPreset) {
         }
 
 
-                function startPrep(fullAnnounce) {
+                        const firstMainIdx = exercises.findIndex(e => !e.isWarmup);
+
+        function startPrep(fullAnnounce) {
             finished = false;
             paused = false;
             phase = PH_PREP;
@@ -661,17 +663,19 @@ if (exercises.length && window.BtWarmupPreset) {
             const cur = exercises[exIdx];
             const ms = ((cur.pose && cur.pose.muscles) || []).map(m => MUSCLE_LABELS[m]).filter(Boolean);
             let text;
-                        const fullSpec = [cur.title, cur.technique, cur.propRaw].filter(Boolean).join(' ');
+            const fullSpec = [cur.title, cur.technique, cur.propRaw].filter(Boolean).join(' ');
             const has3DAnim = !use3D || (window.BtMannequin3D && window.BtMannequin3D.hasAnimation(cur.animFile ? cur : fullSpec));
 
-            
-                          if (fullAnnounce || setNum === 1) {
-                text = 'Упражнение ' + (exIdx + 1) + ': ' + cur.title + '. '
+            if (cur.isWarmup) {
+                const easyHint = cur.hasEasyOption ? ' При необходимости можете заменить на более лёгкий вариант.' : '';
+                text = cur.title + '.' + easyHint + ' Приготовьтесь.';
+            } else if (fullAnnounce || setNum === 1) {
+                const mainNum = firstMainIdx >= 0 ? (exIdx - firstMainIdx + 1) : (exIdx + 1);
+                text = 'Упражнение ' + mainNum + ': ' + cur.title + '. '
                     + (ms.length ? 'Рабочие мышцы: ' + ms.join(', ') + '. ' : '')
                     + (!has3DAnim && cur.technique ? cur.technique + '. ' : '')
                     + 'Подход ' + setNum + ' из ' + cur.sets + '. Приготовьтесь.';
             } else {
-
                 text = 'Подход ' + setNum + ' из ' + cur.sets + '. Приготовьтесь.';
             }
             VoiceCoach.speak(text);
@@ -695,24 +699,29 @@ if (exercises.length && window.BtWarmupPreset) {
             persistProgress();
         }
 
-                function advancePhase() {
+        function advancePhase() {
             const cur = exercises[exIdx];
             if (phase === PH_PREP) { startWork(); return; }
             if (phase === PH_WORK) {
                 if (setNum < cur.sets) { setNum += 1; startRest(); }
                 else if (exIdx < exercises.length - 1) {
                     const nextEx = exercises[exIdx + 1];
-                    const skipRest = cur.isWarmup && Number(cur.restSec) === 0;
+                    const curRest = Number(cur.restSec) || 0;
                     exIdx += 1;
                     setNum = 1;
-                    if (skipRest && nextEx && nextEx.isWarmup) {
-                        phase = PH_WORK;
-                        remaining = nextEx.workSec;
-                        playBeep(880);
-                        VoiceCoach.speak(nextEx.title);
+                    if (cur.isWarmup && !nextEx.isWarmup) {
+                        phase = PH_REST;
+                        remaining = curRest || 60;
+                        VoiceCoach.speak('Отдых, и приступим к выполнению основных упражнений.');
+                    } else if (cur.isWarmup) {
+                        phase = PH_REST;
+                        remaining = curRest || 20;
+                        const easyHint = nextEx.hasEasyOption ? ' При желании можете заменить на что-то более лёгкое.' : '';
+                        const roundHint = cur.isEndOfRound ? ' Минута отдыха после круга. ' : ' ';
+                        VoiceCoach.speak('Отдых.' + roundHint + 'Далее: ' + nextEx.title + '.' + easyHint);
                     } else {
                         phase = PH_REST;
-                        remaining = Number(cur.restSec) || 60;
+                        remaining = curRest || 60;
                         VoiceCoach.speak('Отдых ' + remaining + ' секунд. Далее: ' + nextEx.title);
                     }
                 } else {
@@ -721,12 +730,17 @@ if (exercises.length && window.BtWarmupPreset) {
                     VoiceCoach.speak('Тренировка завершена! Отличная работа!');
                 }
             } else if (phase === PH_REST) {
-                startPrep(true);
+                if (exercises[exIdx] && exercises[exIdx].isWarmup) {
+                    startWork();
+                } else {
+                    startPrep(true);
+                }
             }
             lastSpokenSec = -1;
             syncUi();
             persistProgress();
         }
+
 
 
 
@@ -758,10 +772,16 @@ if (exercises.length && window.BtWarmupPreset) {
                 updateMainBtn();
                 return;
             }
+            
+                        const mainTotal = firstMainIdx >= 0 ? (exercises.length - firstMainIdx) : exercises.length;
+            const mainNum = firstMainIdx >= 0 ? (exIdx - firstMainIdx + 1) : (exIdx + 1);
             badgeEl.textContent = phase === PH_PREP ? '⚡ Подготовка' : phase === PH_REST ? '😮‍💨 Отдых' : ('🔥 ' + cur.title);
-            setPillEl.textContent = 'Упр. ' + (exIdx + 1) + '/' + exercises.length + ' · Подход ' + setNum + '/' + cur.sets;
-            titleEl.textContent = (exIdx + 1) + '. ' + cur.title;
-            metaEl.textContent = phase === PH_REST ? ('Отдых · далее: ' + cur.title) : (cur.meta || '');
+            setPillEl.textContent = cur.isWarmup
+                ? (cur.meta || 'Разминка')
+                : ('Упр. ' + mainNum + '/' + mainTotal + ' · Подход ' + setNum + '/' + cur.sets);
+            titleEl.textContent = mainNum + '. ' + cur.title;
+
+              metaEl.textContent = phase === PH_REST ? ('Отдых · далее: ' + cur.title) : (cur.meta || '');
 
                         renderChips((cur.pose && cur.pose.muscles) || []);
             if (phase === PH_REST) {
