@@ -456,10 +456,12 @@
     const { model, boneMap, boneObjs } = await loadGltf(modelUrl, isFemale);
     if (seq !== loadSeq) return;
 
-    leftHandBone = boneObjs.get('LeftHand') || null;
+        leftHandBone = boneObjs.get('LeftHand') || null;
     rightHandBone = boneObjs.get('RightHand') || null;
+    w._btNeckBone = boneObjs.get('Neck') || null;
+    w._btHeadBone = boneObjs.get('Head') || null;
 
-    if (currentModel !== model) {
+     if (currentModel !== model) {
       if (currentModel) scene.remove(currentModel);
       currentModel = model;
       scene.add(currentModel);
@@ -718,11 +720,28 @@ const isSingleSide = /kneeing soccerball|jog strafe|Does_lunges|Start Bicycle Si
           applyPose(lastGender === 'f', spec);
         }
       }
-
-
       if (mixer && !isPaused) mixer.update(dt);
+      if (lastSpec.file === 'Neck Stretching.fbx' && (w._btNeckBone || w._btHeadBone)) {
+        const t = performance.now() * 0.0014;
+        // Плавные повороты влево-вправо (Y) + наклоны (Z) + кивки (X)
+        const yaw = Math.sin(t) * 0.55;
+        const roll = Math.sin(t * 0.5) * 0.35;
+        const pitch = Math.cos(t) * 0.25;
+        if (w._btNeckBone) {
+          w._btNeckBone.rotation.y += yaw * 0.5;
+          w._btNeckBone.rotation.z += roll * 0.5;
+          w._btNeckBone.rotation.x += pitch * 0.4;
+        }
+        if (w._btHeadBone) {
+          w._btHeadBone.rotation.y += yaw * 0.6;
+          w._btHeadBone.rotation.z += roll * 0.5;
+          w._btHeadBone.rotation.x += pitch * 0.5;
+        }
+      }
       if (currentModel) currentModel.updateMatrixWorld(true);
-      updateGymGearTransform(lastSpec.gear);
+
+
+       updateGymGearTransform(lastSpec.gear);
 
       camera.position.set(
         Math.sin(camYaw) * Math.cos(camPitch) * camDist,
