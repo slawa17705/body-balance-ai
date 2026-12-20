@@ -124,7 +124,29 @@
     prependToPlan(mainExercises) {
       const list = Array.isArray(mainExercises) ? mainExercises : [];
       if (list.some((it) => it && it.isWarmup)) return list;
-      return [...this.getExercises(), ...list];
+
+      const mainFiles = new Set(
+        list.map((it) => (it && it.animFile ? String(it.animFile).toLowerCase() : '')).filter(Boolean)
+      );
+      const mainTitles = list.map((it) => String((it && it.title) || '').toLowerCase()).join(' ');
+
+      const skipByTitle = (warm) => {
+        const t = String(warm.title || '').toLowerCase();
+        if (/пресс|скручиван|сит-?ап/.test(t) && /пресс|скручиван|сит-?ап/.test(mainTitles)) return true;
+        if (/отжиман/.test(t) && /отжиман/.test(mainTitles)) return true;
+        if (/присед/.test(t) && /присед/.test(mainTitles)) return true;
+        if (/планк/.test(t) && /планк/.test(mainTitles)) return true;
+        return false;
+      };
+
+      const filtered = this.getExercises().filter((warm) => {
+        const f = String(warm.animFile || '').toLowerCase();
+        if (f && mainFiles.has(f)) return false;
+        if (skipByTitle(warm)) return false;
+        return true;
+      });
+
+      return [...filtered, ...list];
     }
   };
 })(window);
