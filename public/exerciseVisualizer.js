@@ -306,6 +306,11 @@
     else if (/скручиван|подъ[её]м\w*\s+корпус|пресс|сит-?ап/.test(t)) file = 'Situps.fbx';
 
     // 4. Растяжка, махи и мобильность
+        else if (/ше[яию]|голов|поворот.*голов|наклон.*голов|вращен.*голов/.test(t)) file = 'Neck Stretching.fbx';
+    else if (/растяжк.*рук|растяжк.*плеч|вращен.*плеч|размин.*рук|размин.*плеч/.test(t)) file = 'Arm Stretching.fbx';
+    else if (/размин.*тал|вращен.*таз|поворот.*корпус/.test(t)) file = 'Cross Jumps Rotation.fbx';
+    else if (/боевая\s+стойк/.test(t)) file = 'Warrior Idle.fbx';
+
     else if (/потягиван|растяжк|заминк|дыхательн|рук\w*\s+вверх/.test(t)) file = 'Stretches_arms_above_the_head.fbx';
     else if (/мах\w*\s+ног|мея\s+луа/.test(t)) file = 'meia lua de frente.fbx';
     else if (/кругов.*мах|кешад/.test(t)) file = 'queshada 1.fbx';
@@ -478,6 +483,16 @@
     }
     currentAction = nextAction;
   }
+  let forcedTestFile = '';
+  w.testAnim = function (fileName, speed) {
+    forcedTestFile = fileName || '';
+    if (!forcedTestFile) { lastAnimFile = ''; return 'Авторежим'; }
+    const spec = { file: forcedTestFile, isHold: false, prop: 'none', gear: 'none', speed: speed || 1 };
+    lastAnimFile = 'TEST|' + forcedTestFile;
+    lastSpec = spec;
+    if (ready) applyPose(lastGender === 'f', spec);
+    return 'Тест: ' + forcedTestFile;
+  };
 
   w.BtMannequin3D = {
     hasAnimation(rawText) {
