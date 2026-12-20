@@ -593,11 +593,8 @@
 
         injectExtraStyles();
 
-        VoiceCoach.init(isGold ? 'female' : 'male');
-        const updateVoiceBtn = () => {
-            voiceBtn.textContent = VoiceCoach.muted ? '🔇 Без звука' : ('🔊 Голос: ' + (VoiceCoach.gender === 'female' ? 'Ж' : 'М'));
-        };
-        updateVoiceBtn();
+                VoiceCoach.init(isGold ? 'female' : 'male');
+
 
         const use3D = Boolean(window.BtMannequin3D && window.BtMannequin3D.mount(svgHost, isGold));
         const refs = use3D ? null : buildTvSvgShell();
@@ -783,13 +780,13 @@
         }
 
 
-        voiceBtn.onclick = () => {
-            if (VoiceCoach.muted) { VoiceCoach.muted = false; VoiceCoach.gender = 'female'; }
-            else if (VoiceCoach.gender === 'female') { VoiceCoach.gender = 'male'; }
-            else { VoiceCoach.muted = true; VoiceCoach.stop(); }
-            updateVoiceBtn();
-            if (!VoiceCoach.muted) VoiceCoach.speak('Голос тренера включён');
-        };
+                if (voiceBtn) {
+            voiceBtn.onclick = () => {
+                VoiceCoach.muted = !VoiceCoach.muted;
+                if (VoiceCoach.muted) VoiceCoach.stop();
+            };
+        }
+
                         let pseudoFs = false;
         function syncFsIcon() {
             const root = document.getElementById('tv-app-root');
@@ -836,11 +833,34 @@
             setNum = 1;
             startPrep(true);
         };
-        document.getElementById('tv-next-btn').onclick = () => {
+                document.getElementById('tv-next-btn').onclick = () => {
             exIdx = (exIdx + 1) % exercises.length;
             setNum = 1;
             startPrep(true);
         };
+
+        let touchStartX = 0, touchStartY = 0, touchStartTime = 0;
+        svgHost.addEventListener('pointerdown', (e) => {
+            touchStartX = e.clientX;
+            touchStartY = e.clientY;
+            touchStartTime = Date.now();
+        });
+        svgHost.addEventListener('pointerup', (e) => {
+            const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement || pseudoFs);
+            if (!isFs) return;
+            const dx = e.clientX - touchStartX;
+            const dy = e.clientY - touchStartY;
+            const dist = Math.hypot(dx, dy);
+            if (dist < 12 && (Date.now() - touchStartTime) < 350) {
+                toggleBtn.onclick();
+                return;
+            }
+            if (Math.abs(dy) > 55 && Math.abs(dy) > Math.abs(dx) * 1.4) {
+                if (dy < 0) document.getElementById('tv-next-btn').onclick();
+                else document.getElementById('tv-prev-btn').onclick();
+            }
+        });
+
 
         function unlockSpeech() {
             if ('speechSynthesis' in window) {
@@ -878,16 +898,10 @@
                     }
                 }
             }
-                        if (phase === PH_PREP) {
-                if (!paused) phaseEl.textContent = '';
-            } else if (phase === PH_REST && !paused) {
-
-                phaseEl.textContent = 'Вдох и выдох · Отдых';
-            }
-            if (paused) phaseEl.textContent = '⏸ Пауза';
-            if (finished) phaseEl.textContent = '🏆 Завершено';
-
-            let tplId = 'standing', factor = 0, alpha = 0;
+                        
+                           phaseEl.textContent = '';
+             
+                 let tplId = 'standing', factor = 0, alpha = 0;
             if (phase === PH_REST || finished) {
                 tplId = 'rest';
                 factor = 0.5 - 0.5 * Math.cos(animClock * 1.4);
