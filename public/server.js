@@ -1162,12 +1162,14 @@ app.post('/api/full-program', validateProgramRequest, async (req, res) => {
                             delete profiles[k];
                         }
                     }
-                    if (!profiles[reqClientId]) {
-                        profiles[reqClientId] = { clientId: reqClientId, firstSeenAt: now, status: 'active' };
-                    }
+                    profiles[reqClientId] = Object.assign({}, profiles[reqClientId] || {}, {
+                        clientId: reqClientId,
+                        firstSeenAt: profiles[reqClientId]?.firstSeenAt || now,
+                        isDeleted: false,
+                        hasProgram: true
+                    });
                     const target = profiles[reqClientId];
-                    target.isDeleted = false;
-                    target.hasProgram = true;
+
 
                     target.planTier = requestedTier;
                     target.status = 'active';
