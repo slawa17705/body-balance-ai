@@ -4060,14 +4060,24 @@
                         forceFormMode = false;
                         refreshMainScreenMode();
                         subscribeUserToWebPush();
-                        openResultModal(title, data.plans[key], now);
+                                                openResultModal(title, data.plans[key], now);
 
                     } catch (e) {
-                        showToast(e.message, true);
+                        if (loaderText) loaderText.textContent = 'Завершаем расчёт программы на сервере...';
+                        await new Promise((r) => setTimeout(r, 9000));
+                        await tryRestorePlanFromHardware();
+                        const restoredPlans = getSavedPlansMap();
+                        if (Object.keys(restoredPlans).length > 0) {
+                            subscribeUserToWebPush();
+                            openResultModal(title, restoredPlans[key]?.text || '', Number(restoredPlans[key]?.time) || Date.now());
+                        } else {
+                            showToast('Программа ещё формируется на сервере. Подождите 10 секунд и нажмите «Отправить» ещё раз.', true);
+                        }
                     } finally {
                         aiButtons.forEach((b) => { if (b) b.disabled = false; });
                         loader.classList.remove('active');
                     }
+
                 }
 
 
