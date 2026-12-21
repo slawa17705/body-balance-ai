@@ -4446,7 +4446,7 @@
                     refreshMainScreenMode();
                 });
 
-                async function promptAndSwitchAdmin() {
+                                async function promptAndSwitchAdmin() {
                     if (isVerifiedAdmin) {
                         adminUserTestMode = false;
                         localStorage.removeItem('bt_admin_test_mode');
@@ -4455,9 +4455,12 @@
                     }
                     const pass = prompt('Введите пароль администратора:');
                     if (!pass || !pass.trim()) return;
+                    localStorage.removeItem('bt_admin_test_mode');
+                    adminUserTestMode = false;
                     localStorage.setItem('bt_papa_key', pass.trim());
                     localStorage.setItem('bt_mentor_pass', pass.trim());
                     await syncClientMetaAndReset();
+
                     if (isVerifiedAdmin) {
                         adminUserTestMode = false;
                         localStorage.removeItem('bt_admin_test_mode');
