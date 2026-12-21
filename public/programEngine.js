@@ -223,7 +223,7 @@ function extractAndParseJson(rawText) {
 }
 
 async function runJsonStage({ askJsonAI, sysPrompt, baseUserPrompt, maxTokens, validateFn, preProcessFn }) {
-    const MAX_JSON_ATTEMPTS = 2;
+    const MAX_JSON_ATTEMPTS = 1;
     let retryInstruction = '';
 
     for (let attempt = 1; attempt <= MAX_JSON_ATTEMPTS; attempt += 1) {
