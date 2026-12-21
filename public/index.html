@@ -4062,18 +4062,45 @@
                         subscribeUserToWebPush();
                                                 openResultModal(title, data.plans[key], now);
 
-                    } catch (e) {
-                        if (loaderText) loaderText.textContent = 'Завершаем расчёт программы на сервере...';
-                        await new Promise((r) => setTimeout(r, 9000));
-                        await tryRestorePlanFromHardware();
-                        const restoredPlans = getSavedPlansMap();
-                        if (Object.keys(restoredPlans).length > 0) {
-                            subscribeUserToWebPush();
-                            openResultModal(title, restoredPlans[key]?.text || '', Number(restoredPlans[key]?.time) || Date.now());
-                        } else {
-                            showToast('Программа ещё формируется на сервере. Подождите 10 секунд и нажмите «Отправить» ещё раз.', true);
+                                        } catch (e) {
+                        for (let attempt = 1; attempt <= 4; attempt++) {
+                            if (loaderText) loaderText.textContent = `ИИ завершает расчёт программы (${attempt}/4)...`;
+                            await new Promise((r) => setTimeout(r, 10000));
+                            try {
+                                const retryRes = await fetch('/api/' + 'full-program', {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({ userData })
+                                });
+                                const retryData = await retryRes.json();
+                                if (retryRes.ok && retryData?.success && retryData?.plans) {
+                                    const nowTs = Date.now();
+                                    const rTier = retryData.tier === 'vip' ? 'vip' : 'trial';
+                                    localStorage.setItem('bt_plan_tier', rTier);
+                                    ['trainer', 'diet', 'energy'].forEach((k) => {
+                                        if (retryData.plans[k]) {
+                                            localStorage.setItem('bt_res_' + k, JSON.stringify({
+                                                text: retryData.plans[k],
+                                                time: nowTs,
+                                                tier: rTier,
+                                                version: Number(CLIENT_PLAN_VERSION),
+                                                profileKey: profileKey
+                                            }));
+                                        }
+                                    });
+                                    if (!localStorage.getItem('bt_checkin_start')) localStorage.setItem('bt_checkin_start', String(nowTs));
+                                    renderArchive();
+                                    renderCheckinGrid();
+                                    forceFormMode = false;
+                                    refreshMainScreenMode();
+                                    openResultModal(title, retryData.plans[key], nowTs);
+                                    return;
+                                }
+                            } catch (retryErr) { }
                         }
+                        showToast('Почти готово! Нажмите «Отправить» ещё раз, чтобы открыть сформированный план.', true);
                     } finally {
+
                         aiButtons.forEach((b) => { if (b) b.disabled = false; });
                         loader.classList.remove('active');
                     }
