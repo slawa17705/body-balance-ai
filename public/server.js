@@ -1240,7 +1240,7 @@ app.post('/api/full-program', validateProgramRequest, async (req, res) => {
         }
 
                 if (!global._inFlightPrograms) global._inFlightPrograms = new Map();
-        const flightKey = `${requestedTier}|${planKey}`;
+        const flightKey = globalPhysCacheKey; 
         let genPromise = global._inFlightPrograms.get(flightKey);
         if (!genPromise) {
             genPromise = generateValidatedProgram({
