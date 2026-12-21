@@ -1748,14 +1748,26 @@
                             style="font-size: 12px; font-weight: 700; background: rgba(15,23,42,0.75); color: #10b981; padding: 3px 10px; border-radius: 20px; border: 1px solid rgba(16,185,129,0.35);">День
                             1 из 60</span>
                     </div>
-                    <p id="daily-quote-text"
+                                      <p id="daily-quote-text"
                         style="margin: 0; font-size: 14px; line-height: 1.5; color: #f8fafc; font-style: italic;">
                         Доброе утро! Пусть сегодняшний день принесёт лёгкость, уверенность и отличное настроение.
                     </p>
                 </div>
 
+                <div id="iptv-expiry-banner"
+                    style="display: none; margin-bottom: 14px; padding: 12px 14px; border-radius: 12px; background: rgba(245, 158, 11, 0.18); border: 1.5px solid #fbbf24; text-align: center;">
+                    <div id="iptv-expiry-text" style="font-size: 13px; font-weight: 700; color: #fde68a; margin-bottom: 8px;">
+                        📺 Доступ к 4 000+ каналам IPTV скоро завершится
+                    </div>
+                    <button type="button" class="drawer-btn" onclick="openTariffModal()"
+                        style="width: 100%; height: 42px; margin: 0; justify-content: center; font-size: 14px; font-weight: 700;">
+                        Продлить 4 000+ каналов IPTV (320 ₽)
+                    </button>
+                </div>
+
                 <!-- 2. Главная кнопка дня сразу под цитатой -->
-                <button type="button" id="open-today-plan-btn" class="drawer-btn"
+ 
+                     <button type="button" id="open-today-plan-btn" class="drawer-btn"
                     style="width: 100%; margin: 0 0 1cm 0; justify-content: center; font-weight: 700;">
                     <span>План на сегодня</span>
                 </button>
@@ -6053,9 +6065,12 @@
                     setTimeout(() => openVipChatModal(false), 150);
                 } else if (openParam === 'today' && Object.keys(getSavedPlansMap()).length > 0) {
                     openUnifiedTodayPlan('trainer');
+                                } else if (openParam === 'tariff') {
+                    setTimeout(() => openTariffModal(), 200);
+                } else if (openParam === 'today' && Object.keys(getSavedPlansMap()).length > 0) {
+                    openUnifiedTodayPlan('trainer');
                 } else if (openParam === 'drawer') {
-                    toggleDrawer(true);
-                }
+
 
                 if ('serviceWorker' in navigator) {
                     navigator.serviceWorker.addEventListener('message', (ev) => {
@@ -6352,21 +6367,40 @@
                                 const isPlanActive = activeViewEl && activeViewEl.style.display !== 'none';
                                 pill.style.display = isPlanActive ? 'inline-flex' : 'none';
 
+                                                                const iptvBanner = document.getElementById('iptv-expiry-banner');
+                                const iptvBannerText = document.getElementById('iptv-expiry-text');
                                 if (data.vipStatus.mode === 'vip') {
+                                    const dLeft = Number(data.vipStatus.iptvDaysLeft || 0);
                                     if (data.vipStatus.iptvActive) {
                                         pill.style.borderColor = 'rgba(16, 185, 129, 0.65)';
                                         pill.style.color = '#a7f3d0';
                                         dot.style.background = '#10b981';
                                         dot.style.boxShadow = '0 0 8px #10b981';
                                         lbl.textContent = 'VIP • 60 дн. курс + IPTV';
+                                        if (iptvBanner && iptvBannerText) {
+                                            if (dLeft >= 1 && dLeft <= 3) {
+                                                const dWord = dLeft === 1 ? '1 день' : `${dLeft} дня`;
+                                                iptvBannerText.textContent = `📺 Через ${dWord} отключится доступ к 4 000+ каналам IPTV`;
+                                                iptvBanner.style.display = 'block';
+                                            } else {
+                                                iptvBanner.style.display = 'none';
+                                            }
+                                        }
                                     } else {
                                         pill.style.borderColor = 'rgba(245, 158, 11, 0.65)';
                                         pill.style.color = '#fde68a';
                                         dot.style.background = '#f59e0b';
                                         dot.style.boxShadow = '0 0 8px #f59e0b';
                                         lbl.textContent = 'Курс 60 дн. • IPTV истёк (продлить)';
+                                        if (iptvBanner && iptvBannerText) {
+                                            iptvBannerText.textContent = '📺 30-дневный доступ к 4 000+ каналам IPTV завершён';
+                                            iptvBanner.style.display = 'block';
+                                        }
                                     }
-                                } else {
+                                } else if (iptvBanner) {
+                                    iptvBanner.style.display = 'none';
+                                }
+else {
                                     pill.style.borderColor = 'rgba(239, 68, 68, 0.55)';
                                     pill.style.color = '#fecaca';
                                     dot.style.background = '#ef4444';
