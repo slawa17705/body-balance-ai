@@ -1128,10 +1128,11 @@ app.post('/api/full-program', validateProgramRequest, async (req, res) => {
         const p = entry.plans;
         const tierOk = requestedTier !== 'vip' || (entry.tier || 'trial') === 'vip';
         return tierOk &&
-            p.trainer?.version === PLAN_VERSION && (now - p.trainer.timestamp) < TWO_MONTHS_MS &&
-            p.diet?.version === PLAN_VERSION && (now - p.diet.timestamp) < TWO_MONTHS_MS &&
-            p.energy?.version === PLAN_VERSION && (now - p.energy.timestamp) < TWO_MONTHS_MS;
+            Number(p.trainer?.version) >= 14 && (now - p.trainer.timestamp) < TWO_MONTHS_MS &&
+            Number(p.diet?.version) >= 14 && (now - p.diet.timestamp) < TWO_MONTHS_MS &&
+            Number(p.energy?.version) >= 14 && (now - p.energy.timestamp) < TWO_MONTHS_MS;
     };
+
 
     const matchedCacheEntry = isFreshPlanSet(initialCache[planKey])
         ? initialCache[planKey]
@@ -1311,16 +1312,12 @@ app.post('/api/full-program', validateProgramRequest, async (req, res) => {
         if (reqClientId) {
             try {
                 userProfilesStore.updateCache((profiles) => {
-                    const isBlockedDeleted = Boolean(profiles[reqClientId]?.isDeleted) ||
-                        Boolean(reqHwHash && Object.values(profiles).some((p) => p && p.isDeleted && p.hwHash === reqHwHash));
-                    if (isBlockedDeleted) {
-                        profiles[reqClientId] = {
-                            clientId: reqClientId,
-                            firstSeenAt: Date.now(),
-                            status: 'active',
-                            isDeleted: false
-                        };
+                    for (const [k, p] of Object.entries(profiles)) {
+                        if (p && p.isDeleted && (k === reqClientId || (reqHwHash && p.hwHash === reqHwHash))) {
+                            delete profiles[k];
+                        }
                     }
+
 
 
                     if (!profiles[reqClientId]) {
