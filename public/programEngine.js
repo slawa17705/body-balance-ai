@@ -262,6 +262,7 @@ async function runJsonStage({ askJsonAI, sysPrompt, baseUserPrompt, maxTokens, v
     }
     throw new Error('Не удалось сформировать программу после повторных попыток.');
 }
+
 // ==================== ЧАСТЬ 4: ФОРМАТИРОВАНИЕ ОТВЕТА ДЛЯ ЭКРАНА ====================
 function buildProgramHeaderBanner(userData, calculations) {
     if (!userData || typeof userData !== 'object') return '';
