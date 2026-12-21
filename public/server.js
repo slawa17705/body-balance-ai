@@ -2386,7 +2386,7 @@ function saveVipChats(chats) {
     } catch (e) { }
 }
 
-const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000;
+const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000; const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000; 
 const VIP_CODES_FILE = path.join(CACHE_DIR, 'vip-codes.json');
 const VIP_TRIALS_FILE = path.join(CACHE_DIR, 'vip-trials.json');
 
@@ -2407,8 +2407,17 @@ function getVipAccessStatus(clientId) {
     const now = Date.now();
     const codes = loadVipCodes();
     const activeCode = Object.values(codes).find(c => c.clientId === clientId && c.expiresAt > now);
-    if (activeCode) return { allowed: true, mode: 'vip', planTitle: activeCode.planTitle || 'VIP Максимум', expiresAt: activeCode.expiresAt };
-
+    if (activeCode) {
+        const iptvExp = activeCode.iptvExpiresAt || ((activeCode.activatedAt || now) + THIRTY_DAYS_MS);
+        return {
+            allowed: true,
+            mode: 'vip',
+            planTitle: activeCode.planTitle || 'VIP Максимум',
+            expiresAt: activeCode.expiresAt,
+            iptvActive: iptvExp > now,
+            iptvExpiresAt: iptvExp
+        };
+    }
 
     const trials = loadVipTrials();
     if (!trials[clientId]) {
@@ -2514,10 +2523,6 @@ app.post('/api/vip-message', (req, res) => {
     }
 
     const clientId = req.coreClientKey;
-    const access = getVipAccessStatus(clientId);
-    if (!access.allowed) {
-        return res.status(403).json({ success: false, needVip: true, error: 'Бесплатный 3-дневный тестовый период завершён. Введите VIP-код на 60 дней.' });
-    }
 
     const chats = loadVipChats();
     let programContext = { dayNumber: safeDayNumber, weekNumber: programWeekNumber, dayInWeek: programDayInWeek, trainingDayLabel, checkin: checkinState, plans: {} };
@@ -3069,19 +3074,20 @@ app.post('/api/vip-read', (req, res) => {
 });
 
 app.get('/api/vip-messages', (req, res) => {
-
-
     const clientId = req.coreClientKey;
     const chats = loadVipChats();
     const access = getVipAccessStatus(clientId);
     res.json({
         success: true,
-        isVip: access.allowed,
+        isVip: true,
         accessMode: access.mode,
         expiresAt: access.expiresAt,
+        iptvActive: Boolean(access.iptvActive),
+        iptvExpiresAt: access.iptvExpiresAt || 0,
         messages: chats[clientId]?.messages || []
     });
 });
+
 
 
 app.post('/api/mentor/chats', (req, res) => {
@@ -3219,7 +3225,7 @@ app.post('/api/mentor/grant-vip', (req, res) => {
     for (const [k, v] of Object.entries(codes)) {
         if (v && v.clientId === targetId) delete codes[k];
     }
-    if (!revoke) {
+        if (!revoke) {
         const directCode = 'VIP-DIRECT-' + crypto.randomBytes(4).toString('hex').toUpperCase();
         codes[directCode] = {
             code: directCode,
@@ -3227,21 +3233,38 @@ app.post('/api/mentor/grant-vip', (req, res) => {
             createdAt: now,
             activatedAt: now,
             clientId: targetId,
-            expiresAt: now + TWO_MONTHS_MS
+            expiresAt: now + TWO_MONTHS_MS,
+            iptvExpiresAt: now + THIRTY_DAYS_MS
         };
     }
     saveVipCodes(codes);
     if (!revoke) {
         try {
+            let targetProfile = null;
             userProfilesStore.updateCache((profiles) => {
                 if (profiles[targetId]) {
+                    targetProfile = Object.assign({}, profiles[targetId]);
                     profiles[targetId].planTier = 'vip';
+                    profiles[targetId].hasProgram = false;
+                    profiles[targetId].savedPlans = {};
                     profiles[targetId].cycleStart = now;
+                    profiles[targetId].vipResetAt = now;
                 }
+            });
+            updateCache((cache) => {
+                delete cache[getQuotaKey('__full_program_session_', targetId)];
+                delete cache[getQuotaKey('__full_program_saved_', targetId)];
+                if (targetProfile?.lastIp) {
+                    delete cache[getQuotaKey('__full_program_ip_', targetProfile.lastIp)];
+                    delete cache[getQuotaKey('__full_program_ip_saved_', targetProfile.lastIp)];
+                }
+                if (targetProfile?.lastPlanKey) delete cache[targetProfile.lastPlanKey];
+                delete cache[targetId];
             });
             broadcastChatEvent({ type: 'vip_activated', clientId: targetId });
         } catch (e) { }
     }
+
     res.json({ success: true, isVip: !revoke, planTitle: revoke ? '' : planTitle, expiresAt: revoke ? 0 : (now + TWO_MONTHS_MS) });
 });
 
