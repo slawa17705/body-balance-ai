@@ -34,7 +34,7 @@ app.use((req, res, next) => {
     if (req.secure) res.setHeader('Strict-Transport-Security', 'max-age=31536000');
     next();
 });
-app.use(express.json({ limit: '50kb' }));
+app.use(express.json({ limit: '250kb' })); 
 app.use(express.static(path.join(__dirname, 'public'), {
     dotfiles: 'deny',
     maxAge: '7d',
@@ -1239,18 +1239,26 @@ app.post('/api/full-program', validateProgramRequest, async (req, res) => {
             }
         }
 
-        const result = await generateValidatedProgram({
-            askJsonAI: async (systemPrompt, userPrompt, requestedMaxTokens = 4200) => {
-                const raw = await askAI(systemPrompt, userPrompt, Math.min(requestedMaxTokens, 7000), AI_MODEL);
-                if (typeof raw !== 'string' || !raw.trim()) throw new Error('Модель вернула пустой ответ.');
-                return raw;
-            },
-            userData,
-            userContext: formatUserContext(userData, bmiData),
-            langInstruction: getLangInstruction(lang),
-            disclaimer: getDisclaimer(lang),
-            tier: requestedTier
-        });
+                if (!global._inFlightPrograms) global._inFlightPrograms = new Map();
+        const flightKey = `${requestedTier}|${planKey}`;
+        let genPromise = global._inFlightPrograms.get(flightKey);
+        if (!genPromise) {
+            genPromise = generateValidatedProgram({
+                askJsonAI: async (systemPrompt, userPrompt, requestedMaxTokens = 4200) => {
+                    const raw = await askAI(systemPrompt, userPrompt, Math.min(requestedMaxTokens, 7000), AI_MODEL);
+                    if (typeof raw !== 'string' || !raw.trim()) throw new Error('Модель вернула пустой ответ.');
+                    return raw;
+                },
+                userData,
+                userContext: formatUserContext(userData, bmiData),
+                langInstruction: getLangInstruction(lang),
+                disclaimer: getDisclaimer(lang),
+                tier: requestedTier
+            }).finally(() => global._inFlightPrograms.delete(flightKey));
+            global._inFlightPrograms.set(flightKey, genPromise);
+        }
+        const result = await genPromise;
+
 
         const plans = result.plans;
         if (!plans || ['trainer', 'diet', 'energy'].some((key) => typeof plans[key] !== 'string' || !plans[key].trim())) {
