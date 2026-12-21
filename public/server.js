@@ -2914,11 +2914,10 @@ function pruneAnonymousVisits() {
                     delete profiles[cid];
                     continue;
                 }
-                const cleanName = String(p.name || '').trim().toLowerCase();
-                const isAnon = !cleanName || anonNames.has(cleanName);
-                if ((!p.hasProgram || isAnon) && !p.isBanned) {
+                if (!p.hasProgram && !p.isBanned) {
                     delete profiles[cid];
                 }
+
             }
         });
     } catch (e) { }
