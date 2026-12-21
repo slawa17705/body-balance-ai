@@ -96,10 +96,117 @@ function evaluateHealthAndTargets(userData) {
     };
 }
 // ==================== ЧАСТЬ 2: ВАЛИДАЦИЯ JSON ОТ НЕЙРОСЕТИ ====================
-function validateTrainerJson(tr, safety = {}) {
-    if (!tr || !Array.isArray(tr.workoutDays) || tr.workoutDays.length !== 5) {
-        return 'В разделе тренировок должно быть ровно 5 тренировочных дней.';
+async function generateValidatedProgram({ askJsonAI, userData, userContext, langInstruction, disclaimer, tier = 'trial' }) {
+    const evalRes = evaluateHealthAndTargets(userData);
+    if (!evalRes.ok) {
+        throw new Error(evalRes.error);
     }
+
+    const isVipTier = tier === 'vip';
+    const tierCode = isVipTier ? 'vip' : 'trial';
+    const { safety, calculations } = evalRes;
+    const targetWorkoutCount = isVipTier ? 5 : 3;
+
+    const workoutDaysSchema = isVipTier
+        ? '[{"dayTitle":"Тренировочный день 1","exercises":[{"name":"string","setsAndReps":"string","rest":"string","equipment":"string","targetMuscle":"string","technique":"1–2 предложения: техника и дыхание"}]},{"dayTitle":"Тренировочный день 2","exercises":[]},{"dayTitle":"Тренировочный день 3","exercises":[]},{"dayTitle":"Тренировочный день 4","exercises":[]},{"dayTitle":"Тренировочный день 5","exercises":[]}]'
+        : '[{"dayTitle":"Тренировочный день 1","exercises":[{"name":"string","setsAndReps":"string","rest":"string","equipment":"string","targetMuscle":"string","technique":"1–2 предложения: техника и дыхание"}]},{"dayTitle":"Тренировочный день 2","exercises":[]},{"dayTitle":"Тренировочный день 3","exercises":[]}]';
+
+    const trainerSchemaHint = '{"profileAnalysis":"2 предложения",' +
+        '"strategyExplanation":"2 предложения: принципы Джо Вейдера",' +
+        '"weeklySchedule":"1–2 предложения",' +
+        '"warmup":"1–2 предложения",' +
+        '"workoutDays":' + workoutDaysSchema + ',' +
+        '"periodization60Days":[{"period":"...","focus":"...","trainingLoad":"..."}],' +
+        '"cardioProtocol":"1–2 предложения","progressTracking":"1–2 предложения","linkToDietAndSleep":"1–2 предложения"}';
+
+    const allowed3DCatalog =
+        'КАТАЛОГ 3D-УПРАЖНЕНИЙ (выбирай строго из списка): ' +
+        'Ноги/ягодицы: Воздушные приседания, Приседания с руками вперёд, Приседания со штангой, Приседания со штангой над головой, Выпады на месте, Ягодичный мостик лёжа, Приседания пистолетик, Стульчик у стены, Подъём на носки, Запрыгивания на тумбу. ' +
+        'Грудь/руки: Классические отжимания, Отжимания от стены, Отжимания с хлопком, Сгибания рук на бицепс, Жим штанги стоя (толчок), Рывок / жим вверх. ' +
+        'Спина/кор: Планка на прямых руках, Выход в планку (гусеница), Медвежья проходка на четвереньках, Птица-собака на четвереньках, Классические скручивания на пресс, Скручивания велосипед, Русский твист (косые скручивания), Тяга сумо к подбородку, Махи гирей / румынский наклон. ' +
+        'Кардио/ЛФК: Ходьба вперёд, Ходьба назад, Семенящий бег на месте, Бег с высоким подниманием колен, Бег по лестнице, Прыжки джампинг-джек, Прыжки разножка, Берпи, Бой с тенью (удары руками), Боковые удары (хук), Удары локтями, Потягивания и растяжка рук вверх.';
+
+    const medicalSafetyRule =
+        'МЕДИЦИНСКИЙ ФИЛЬТР БЕЗОПАСНОСТИ: ' +
+        '1) При аневризме/проблемах с сосудами или давлением ЗАПРЕЩЕНЫ отягощения, планки, наклоны головой вниз («гусеница», махи гирей), берпи, прыжки и натуживание — только лёгкие движения с собственным весом (Ходьба вперёд, Семенящий бег на месте, Отжимания от стены, Ягодичный мостик лёжа, Воздушные приседания, Классические скручивания, Потягивания вверх, Бой с тенью). ' +
+        '2) При ИМТ >= 30, варикозе или болях в коленях/спине ЗАПРЕЩЕНЫ прыжки, берпи, пистолетик, приседания со штангой, выпады и высокий бег; заменяй на Ягодичный мостик лёжа, Ходьбу вперёд, Семенящий бег на месте и Потягивания вверх. ' +
+        '3) При наличии диагнозов добавь в конце strategyExplanation 1 предложение о согласовании нагрузки с врачом.';
+
+    const trainerSys = [
+        'Ты — тренер-методист по системе Джо Вейдера.',
+        medicalSafetyRule,
+        allowed3DCatalog,
+        'targetMuscle заполняй кратко (до 80 символов): «Основные: [мышца, поверхность]; стабилизаторы: ...».',
+        langInstruction,
+        'Ориентиры: ИМТ ' + calculations.bmi + ', калорийность ' + calculations.targetKcal + ' ккал/сутки.',
+        'Пиши максимально лаконично без воды (technique — 1 короткое предложение до 110 символов, по 3–4 упражнения в день). Верни СТРОГО валидный JSON без markdown. В workoutDays ровно ' + targetWorkoutCount + ' дней.',
+        'Схема JSON: ' + trainerSchemaHint + '. ' +
+        (isVipTier
+            ? 'periodization60Days — ровно 8 периодов («Дни 1–7», «Дни 8–14», «Дни 15–21», «Дни 22–28», «Дни 29–35», «Дни 36–42», «Дни 43–49», «Дни 50–60»).'
+            : 'periodization60Days — ровно 3 элемента («День 1», «День 2», «День 3»).')
+    ].join('\n');
+
+    const dietSchemaHint = '{"diet":{"nutritionAssessment":"2 предложения",' +
+        '"dailyCaloriesAndMacros":"1–2 предложения: targetKcal ккал и режим по Вейдеру",' +
+        '"hydrationProtocol":"1 предложение","cookingGuidelines":"1 предложение","week5Protocol":"1 предложение","linkToTraining":"1 предложение"},' +
+        '"shoppingList":[{"product":"string","amount":"string","note":"string"}],' +
+        '"mealPlan":[{"day":"string","breakfast":"string","lunch":"string","dinner":"string","snack":"string"}]}';
+
+    const regionHint = detectUserRegion(userData);
+    const dietEnergySys = [
+        'Составь рацион питания по системе Джо Вейдера. Пиши кратко и по делу.',
+        langInstruction,
+        'ЦЕЛЕВАЯ КАЛОРИЙНОСТЬ: строго ' + calculations.targetKcal + ' ккал в сутки (формат «X ккал»).',
+        regionHint,
+        'Укажи вес продуктов в г/мл/шт. в mealPlan и суммарный список в shoppingList. Верни СТРОГО валидный JSON без markdown.',
+        'Схема JSON: ' + dietSchemaHint + '. ' +
+        (isVipTier
+            ? 'В mealPlan ровно 7 дней: Понедельник, Вторник, Среда, Четверг, Пятница, Суббота, Воскресенье.'
+            : 'В mealPlan ровно 3 дня: «День 1», «День 2», «День 3».')
+    ].join('\n');
+
+    const userPrompt = isVipTier
+        ? ('Индивидуальный VIP-курс на 60 дней по системе Вейдера (JSON). Профиль:\n\n' + userContext)
+        : ('Стартовый план на 3 дня теста по системе Вейдера (JSON). Профиль:\n\n' + userContext);
+
+    const [trainerJson, dietEnergyJson] = await Promise.all([
+        runJsonStage({
+            askJsonAI,
+            sysPrompt: trainerSys,
+            baseUserPrompt: userPrompt,
+            maxTokens: isVipTier ? 4200 : 2500,
+            preProcessFn: (parsed) => {
+                parsed._tier = tierCode;
+                if (Array.isArray(parsed.workoutDays) && parsed.workoutDays.length > targetWorkoutCount) {
+                    parsed.workoutDays = parsed.workoutDays.slice(0, targetWorkoutCount);
+                }
+            },
+            validateFn: (parsed) => validateTrainerJson(parsed, safety)
+        }),
+        runJsonStage({
+            askJsonAI,
+            sysPrompt: dietEnergySys,
+            baseUserPrompt: userPrompt,
+            maxTokens: isVipTier ? 3000 : 1800,
+            preProcessFn: (parsed) => {
+                parsed._tier = tierCode;
+                parsed._underweight = safety.underweight;
+                if (!isVipTier && Array.isArray(parsed.mealPlan) && parsed.mealPlan.length > 3) {
+                    parsed.mealPlan = parsed.mealPlan.slice(0, 3);
+                }
+            },
+            validateFn: (parsed) => validateDietAndEnergyJson(parsed, calculations)
+        })
+    ]);
+
+    return {
+        tier: tierCode,
+        plans: formatValidatedProgram(trainerJson, dietEnergyJson, disclaimer, userData, calculations, tierCode),
+        calculations,
+        safety
+    };
+}
+
     const reqFields = [
         'profileAnalysis', 'strategyExplanation', 'weeklySchedule',
         'warmup', 'cardioProtocol', 'progressTracking', 'linkToDietAndSleep'
