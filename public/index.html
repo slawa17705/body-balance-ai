@@ -2574,7 +2574,7 @@
 
                 <div id="club-feed" class="club-feed" style="display: none;"></div>
 
-                <div id="club-composer" class="club-composer" style="display: none;">
+                              <div id="club-composer" class="club-composer" style="display: none;">
                     <input type="text" id="club-msg-input" maxlength="450"
                         placeholder="Поделитесь рецептом, успехом или поддержкой..."
                         style="flex: 1; padding: 10px 12px; border-radius: 10px; font-size: 14px;">
@@ -2586,8 +2586,28 @@
             </div>
         </div>
 
+        <!-- Модальное окно входа администратора по 5 тапам -->
+        <div class="modal" id="admin-login-modal" aria-hidden="true" style="z-index: 10075;">
+            <div class="modal-content" style="max-width: 380px;">
+                <div class="modal-header">
+                    <h3>👑 Вход администратора</h3>
+                    <button type="button" class="modal-close" id="admin-login-close" aria-label="Закрыть">&times;</button>
+                </div>
+                <div class="modal-body" style="display: flex; flex-direction: column; gap: 12px;">
+                    <input type="password" id="admin-login-input" placeholder="Введите пароль администратора"
+                        autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="current-password"
+                        style="width: 100%; height: 48px; padding: 0 12px; border-radius: 10px; font-size: 16px;">
+                    <button type="button" id="admin-login-submit" class="drawer-btn"
+                        style="width: 100%; height: 48px; margin: 0; justify-content: center; font-size: 15px; font-weight: 700;">
+                        Войти в кабинет
+                    </button>
+                </div>
+            </div>
+        </div>
+
         <script>
             const CLIENT_PLAN_VERSION = '14';
+
 
             const urlPapa = new URLSearchParams(window.location.search).get('papa');
             if (urlPapa) {
@@ -4338,12 +4358,10 @@
                         if (formView) formView.style.display = 'none';
                         return;
                     }
-
-                                       const isAdminSession = isVerifiedAdmin || Boolean(localStorage.getItem('bt_papa_key'));
-                    const isTrialExpired = !isAdminSession && ((window.btUserVipStatus?.mode === 'expired') ||
+                    const isTrialExpired = !isVerifiedAdmin && ((window.btUserVipStatus?.mode === 'expired') ||
                         (hasPlans && dayNum > 3 && window.btUserVipStatus?.mode !== 'vip' && localStorage.getItem('bt_plan_tier') !== 'vip'));
 
-                    if (isTrialExpired) {
+                         if (isTrialExpired) {
 
                         if (topHeaderEl) topHeaderEl.style.display = 'none';
                         if (accessPillEl) accessPillEl.style.display = 'none';
@@ -4446,31 +4464,74 @@
                     refreshMainScreenMode();
                 });
 
-                                async function promptAndSwitchAdmin() {
+                                                const adminLoginModal = document.getElementById('admin-login-modal');
+                const adminLoginInput = document.getElementById('admin-login-input');
+                const adminLoginSubmit = document.getElementById('admin-login-submit');
+
+                function closeAdminLoginModal() {
+                    if (!adminLoginModal) return;
+                    adminLoginModal.classList.remove('open');
+                    adminLoginModal.setAttribute('aria-hidden', 'true');
+                    if (adminLoginInput) adminLoginInput.value = '';
+                }
+
+                async function submitAdminLogin() {
+                    const pass = (adminLoginInput?.value || '').trim();
+                    if (!pass) return;
+                    if (adminLoginSubmit) adminLoginSubmit.disabled = true;
+                    try {
+                        const res = await fetch('/api/mentor/chats', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ password: pass })
+                        });
+                        const data = await res.json().catch(() => ({}));
+                        if (res.ok && data?.success) {
+                            localStorage.removeItem('bt_admin_test_mode');
+                            adminUserTestMode = false;
+                            localStorage.setItem('bt_papa_key', pass);
+                            localStorage.setItem('bt_mentor_pass', pass);
+                            isVerifiedAdmin = true;
+                            closeAdminLoginModal();
+                            refreshMainScreenMode();
+                            showToast('👑 Кабинет администратора активирован');
+                        } else {
+                            localStorage.removeItem('bt_papa_key');
+                            localStorage.removeItem('bt_mentor_pass');
+                            isVerifiedAdmin = false;
+                            refreshMainScreenMode();
+                            showToast(data?.error || 'Неверный пароль администратора', true);
+                        }
+                    } catch (e) {
+                        showToast('Ошибка сети при проверке пароля', true);
+                    } finally {
+                        if (adminLoginSubmit) adminLoginSubmit.disabled = false;
+                    }
+                }
+
+                document.getElementById('admin-login-close')?.addEventListener('click', closeAdminLoginModal);
+                adminLoginModal?.addEventListener('click', (e) => { if (e.target === adminLoginModal) closeAdminLoginModal(); });
+                adminLoginSubmit?.addEventListener('click', submitAdminLogin);
+                adminLoginInput?.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        submitAdminLogin();
+                    }
+                });
+
+                function promptAndSwitchAdmin() {
                     if (isVerifiedAdmin) {
                         adminUserTestMode = false;
                         localStorage.removeItem('bt_admin_test_mode');
                         refreshMainScreenMode();
                         return;
                     }
-                    const pass = prompt('Введите пароль администратора:');
-                    if (!pass || !pass.trim()) return;
-                    localStorage.removeItem('bt_admin_test_mode');
-                    adminUserTestMode = false;
-                    localStorage.setItem('bt_papa_key', pass.trim());
-                    localStorage.setItem('bt_mentor_pass', pass.trim());
-                    await syncClientMetaAndReset();
-
-                    if (isVerifiedAdmin) {
-                        adminUserTestMode = false;
-                        localStorage.removeItem('bt_admin_test_mode');
-                        refreshMainScreenMode();
-                        showToast('👑 Кабинет администратора активирован');
-                    } else {
-                        localStorage.removeItem('bt_papa_key');
-                        showToast('Неверный пароль администратора', true);
-                    }
+                    if (!adminLoginModal) return;
+                    adminLoginModal.classList.add('open');
+                    adminLoginModal.setAttribute('aria-hidden', 'false');
+                    setTimeout(() => adminLoginInput?.focus(), 60);
                 }
+
 
                 let logoTapCount = 0;
                 let logoTapTimer = null;
@@ -6234,6 +6295,7 @@
                             }
                             const startTs = Number(data.cycleStart) || Date.now();
                             localStorage.setItem('bt_checkin_start', String(startTs));
+                                                        if (data.tier) localStorage.setItem('bt_plan_tier', data.tier);
                             const pKey = getPlanProfileKey(getFormData());
                             localStorage.setItem('bt_active_profile_key', pKey);
                             if (data.plans && typeof data.plans === 'object') {
@@ -6242,6 +6304,7 @@
                                         localStorage.setItem('bt_res_' + k, JSON.stringify({
                                             text: data.plans[k],
                                             time: startTs,
+                                            tier: data.tier || 'trial',
                                             version: Number(CLIENT_PLAN_VERSION),
                                             profileKey: pKey,
                                             serverRestored: true
@@ -6249,6 +6312,7 @@
                                     }
                                 });
                             }
+
                             forceFormMode = false;
                             renderArchive();
                             renderCheckinGrid();
