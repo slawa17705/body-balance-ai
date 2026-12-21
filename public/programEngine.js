@@ -461,7 +461,7 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
                 ? '\nБЕЗОПАСНОСТЬ: при ожирении не назначай любые выпады, даже без прыжка; выбирай устойчивые упражнения с низкой ударной нагрузкой.'
                 : ''),
             baseUserPrompt: userPrompt,
-            maxTokens: isVipTier ? 7500 : 2500,
+            maxTokens: isVipTier ? 7500 : 1500,
             preProcessFn: (parsed) => {
                 parsed._tier = tierCode;
                 const maxDays = isVipTier ? 6 : 3;
@@ -475,7 +475,7 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
             askJsonAI,
             sysPrompt: dietEnergySys,
             baseUserPrompt: userPrompt,
-            maxTokens: isVipTier ? 5500 : 2500,
+            maxTokens: isVipTier ? 5500 : 1500,
             preProcessFn: (parsed) => {
                 parsed._tier = tierCode;
                 parsed._underweight = safety.underweight;
