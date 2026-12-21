@@ -1715,10 +1715,24 @@
             </div>
 
 
+                        <!-- ЭКРАН 4-ГО ДНЯ (когда 3 тестовых дня истекли и VIP не активен) -->
+            <div id="trial-expired-view" style="display: none; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 20px 12px; text-align: center;">
+                <img src="/icon-512.png" alt="Баланс Тела" style="width: 168px; height: 168px; object-fit: contain; display: block;">
+                <div style="width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: 14px;">
+                    <button type="button" class="drawer-btn" onclick="document.getElementById('open-vip-chat-btn')?.click()"
+                        style="width: 100%; height: 52px; margin: 0; justify-content: center; font-size: 16px; font-weight: 700;">
+                        <span>💬 Чат с наставником</span>
+                    </button>
+                    <button type="button" class="drawer-btn" onclick="openTariffModal()"
+                        style="width: 100%; height: 52px; margin: 0; justify-content: center; font-size: 16px; font-weight: 700;">
+                        <span>👑 Оформить подписку (320 ₽)</span>
+                    </button>
+                </div>
+            </div>
+
             <!-- ЭКРАН АКТИВНОГО ДНЯ (открывается автоматически, когда программа уже создана) -->
             <div id="active-day-view" style="display: none; margin-top: 14px;">
-
-                <button type="button" id="admin-full-reset-btn"
+   <button type="button" id="admin-full-reset-btn"
                     style="display: none !important; margin: 0 !important;"></button>
 
 
@@ -2438,54 +2452,24 @@
                         Текущий статус: 🔴 Тестовый режим (3 дня)
                     </div>
 
-                    <div id="tariff-upgrade-note"
-                        style="display: none; margin-bottom: 10px; padding: 8px 10px; border-radius: 8px; border: 1px dashed #fbbf24; font-size: 12.5px;">
-                        💡 Переход на «VIP Максимум» с доплатой разницы (<strong>160 ₽</strong>). Новый тариф
-                        запускается со дня оплаты на полный срок, остаток дней старого тарифа обнуляется.
-                    </div>
-
-                    <div style="display: flex; flex-direction: column; gap: 10px;">
-                        <div style="padding: 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.35);">
-                            <div onclick="const d = document.getElementById('tariff-desc-mentor'); d.style.display = d.style.display === 'none' ? 'block' : 'none';"
-                                style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; user-select: none; margin-bottom: 6px;">
-                                <strong>⭐ Тариф «Наставник» <span style="font-size: 11px; opacity: 0.8;">(подробнее
-                                        ▼)</span></strong>
-                                <span style="font-weight: 800;">160 ₽ / 30 дн.</span>
-                            </div>
-                            <div id="tariff-desc-mentor"
-                                style="display: none; font-size: 12.5px; line-height: 1.5; opacity: 0.95; padding: 8px 10px; margin-bottom: 8px; border-radius: 8px; background: rgba(0,0,0,0.25);">
-                                • <strong>Полный цикл на 60 дней:</strong> открываются все 9 недель индивидуального
-                                рациона с корзинами продуктов и все 3 этапа тренировок.<br>
-                                • <strong>Личный чат с наставником:</strong> разбор самочувствия, корректировка нагрузок
-                                и ответы на вопросы.
-                            </div>
-                            <button type="button" class="drawer-btn" id="pay-tariff-mentor-btn"
-                                style="width: 100%; justify-content: center; font-weight: 700;">
-                                Оплатить 160 ₽ и уведомить наставника
-                            </button>
-                        </div>
-
+                                       <div style="display: flex; flex-direction: column; gap: 10px;">
                         <div style="padding: 12px; border-radius: 12px; border: 1.5px solid #fbbf24;">
-                            <div onclick="const d = document.getElementById('tariff-desc-max'); d.style.display = d.style.display === 'none' ? 'block' : 'none';"
-                                style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; user-select: none; margin-bottom: 6px;">
-                                <strong>👑 «VIP Максимум + Бонусы» <span
-                                        style="font-size: 11px; opacity: 0.8;">(подробнее ▼)</span></strong>
-                                <span id="tariff-max-price-lbl" style="font-weight: 800;">320 ₽ / 30 дн.</span>
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                                <strong>👑 Подписка «VIP Максимум»</strong>
+                                <span id="tariff-max-price-lbl" style="font-weight: 800;">320 ₽</span>
                             </div>
                             <div id="tariff-desc-max"
-                                style="display: none; font-size: 12.5px; line-height: 1.5; opacity: 0.95; padding: 8px 10px; margin-bottom: 8px; border-radius: 8px; background: rgba(0,0,0,0.25);">
-                                • <strong>Всё из тарифа «Наставник»:</strong> все 60 дней программы, 9 недель питания, 3
-                                этапа тренировок и личный чат с наставником.<br>
-                                • <strong>Закрытый Медиа-портал клуба:</strong> 4 000+ спортивных, кино- и эфирных
-                                каналов для Smart TV и смартфона + каталог фильмов без рекламы.<br>
-                                • <strong>Защищённое соединение:</strong> персональный ключ доступа в подарок.
+                                style="font-size: 12.5px; line-height: 1.5; opacity: 0.95; padding: 8px 10px; margin-bottom: 10px; border-radius: 8px; background: rgba(0,0,0,0.25);">
+                                • <strong>Полный курс на 60 дней:</strong> новая персональная генерация, все 9 недель рациона с корзинами продуктов, 3 этапа тренировок и личный чат с наставником на 60 дней.<br>
+                                • <strong>Закрытый Медиа-портал клуба (30 дней):</strong> 4 000+ спортивных, кино- и эфирных каналов для Smart TV и смартфона + защищённый ключ в подарок.
                             </div>
                             <button type="button" class="drawer-btn" id="pay-tariff-max-btn"
-                                style="width: 100%; justify-content: center; font-weight: 700;">
+                                style="width: 100%; height: 48px; justify-content: center; font-size: 15px; font-weight: 700;">
                                 Оплатить 320 ₽ и уведомить наставника
                             </button>
                         </div>
                     </div>
+
 
                 </div>
             </div>
@@ -2518,54 +2502,8 @@
                         </div>
                     </div>
 
-                    <div id="vip-paywall-box"
-                        style="display:none;background:#1e293b;border:1px solid #38bdf8;border-radius:12px;padding:14px;margin-bottom:10px;font-size:13px;line-height:1.5;">
-                        <div style="font-weight:800;color:#38bdf8;font-size:15px;margin-bottom:6px;">🏅 Клубное
-                            сопровождение «Баланс тела» (60 дней)</div>
-                        <div style="color:#cbd5e1;margin-bottom:10px;">Откройте полный 60-дневный цикл (все 9 недель
-                            меню, 3 этапа тренировок и безлимитный чат с наставником):</div>
+                                       <div id="vip-paywall-box" style="display:none;"></div>
 
-                        <div style="display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:10px;">
-                            <div
-                                style="background:#0f172a;border:1px solid #334155;border-radius:10px;padding:10px 12px;">
-                                <div
-                                    style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-                                    <strong style="color:#f8fafc;font-size:14px;">⭐ Тариф «Наставник»</strong>
-                                    <span
-                                        style="background:#0284c7;color:#fff;font-weight:800;padding:2px 8px;border-radius:6px;font-size:12.5px;">160
-                                        ₽ / 30 дн.</span>
-                                </div>
-                                <div style="font-size:12px;color:#94a3b8;">Полный цикл на 60 дней + личный чат и разбор
-                                    прогресса с наставником.</div>
-                            </div>
-
-                            <div
-                                style="background:#0f172a;border:1.5px solid #f59e0b;border-radius:10px;padding:10px 12px;">
-                                <div
-                                    style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-                                    <strong style="color:#fbbf24;font-size:14px;">👑 «VIP Максимум + Бонусы»</strong>
-                                    <span
-                                        style="background:#d97706;color:#fff;font-weight:800;padding:2px 8px;border-radius:6px;font-size:12.5px;">320
-                                        ₽ / 30 дн.</span>
-                                </div>
-                                <div style="font-size:12px;color:#e2e8f0;">Всё из тарифа «Наставник» + закрытый доступ к
-                                    Медиа-порталу клуба (4 000+ спортивных и кино-каналов для Smart TV и телефона) +
-                                    ключ защищённого соединения.</div>
-                            </div>
-                        </div>
-
-                        <div
-                            style="background:#0f172a;padding:8px 10px;border-radius:8px;color:#fbbf24;font-size:12px;margin-bottom:10px;">
-                            💡 Вы можете активировать доступ через наставника в 1 клик или ввести персональный VIP-код
-                            ниже:
-                        </div>
-                        <div style="display:flex;gap:8px;">
-                            <input type="text" id="vip-code-input" placeholder="Введите VIP-код (VIP-XXXXXX)..."
-                                style="flex:1;padding:8px 10px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#fff;text-transform:uppercase;">
-                            <button type="button" id="vip-activate-btn" class="modal-btn"
-                                style="background:#10b981;padding:8px 14px;white-space:nowrap;">Активировать</button>
-                        </div>
-                    </div>
 
 
                     <div id="vip-chat-history"
@@ -4363,8 +4301,10 @@
 
                     const hasPlans = Object.keys(plans).length > 0;
                     const dayNum = getCycleDayNumber();
-                    const adminView = document.getElementById('admin-cabinet-view');
+                    
+                                            const adminView = document.getElementById('admin-cabinet-view');
                     const adminTestBanner = document.getElementById('admin-test-banner');
+                    const expiredView = document.getElementById('trial-expired-view');
                     const activeView = document.getElementById('active-day-view');
                     const formView = document.getElementById('questionnaire-view');
                     const titleEl = document.getElementById('main-card-title');
@@ -4379,6 +4319,7 @@
                         if (topHeaderEl) topHeaderEl.style.display = 'none';
                         if (accessPillEl) accessPillEl.style.display = 'none';
                         if (adminView) adminView.style.display = 'block';
+                        if (expiredView) expiredView.style.display = 'none';
 
                         if (adminTestBanner) adminTestBanner.style.display = 'none';
                         if (activeView) activeView.style.display = 'none';
@@ -4386,6 +4327,20 @@
                         return;
                     }
 
+                    const isTrialExpired = (window.btUserVipStatus?.mode === 'expired') ||
+                        (hasPlans && dayNum > 3 && window.btUserVipStatus?.mode !== 'vip' && localStorage.getItem('bt_plan_tier') !== 'vip');
+
+                    if (isTrialExpired) {
+                        if (topHeaderEl) topHeaderEl.style.display = 'none';
+                        if (accessPillEl) accessPillEl.style.display = 'none';
+                        if (adminView) adminView.style.display = 'none';
+                        if (activeView) activeView.style.display = 'none';
+                        if (formView) formView.style.display = 'none';
+                        if (expiredView) expiredView.style.display = 'flex';
+                        return;
+                    }
+
+                    if (expiredView) expiredView.style.display = 'none';
                     if (topHeaderEl) topHeaderEl.style.display = 'flex';
                     if (burgerEl) burgerEl.style.display = 'flex';
                     if (idBadgeEl && safeServerId) idBadgeEl.style.display = 'inline-block';
@@ -4400,7 +4355,8 @@
 
                     const activeHeaderLogo = document.getElementById('active-header-logo');
                     if (!hasPlans || forceFormMode) {
-                        if (activeView) activeView.style.display = 'none';
+
+                                if (activeView) activeView.style.display = 'none';
                         if (formView) formView.style.setProperty('display', 'flex', 'important');
 
                         if (activeHeaderLogo) activeHeaderLogo.style.display = 'none';
@@ -5838,36 +5794,32 @@
 
 
                 const tariffModal = document.getElementById('tariff-select-modal');
-                window.openTariffModal = function () {
+                                window.openTariffModal = function () {
                     if (!tariffModal) return;
                     const st = window.btUserVipStatus || { mode: 'trial' };
                     const statusBox = document.getElementById('tariff-current-status');
-                    const upgNote = document.getElementById('tariff-upgrade-note');
-                    const maxPriceLbl = document.getElementById('tariff-max-price-lbl');
                     const maxPayBtn = document.getElementById('pay-tariff-max-btn');
-                    const mentorPayBtn = document.getElementById('pay-tariff-mentor-btn');
-
-                    const isMentorActive = st.mode === 'vip' && /наставник/i.test(st.planTitle || '');
-                    const isMaxActive = st.mode === 'vip' && !isMentorActive;
 
                     if (statusBox) {
-                        statusBox.textContent = st.mode === 'vip'
-                            ? `Текущий статус: 🟢 VIP • ${st.planTitle || 'VIP Максимум'}`
-                            : 'Текущий статус: 🔴 Тестовый режим (3 дня)';
+                        if (st.mode === 'vip') {
+                            statusBox.textContent = st.iptvActive
+                                ? 'Текущий статус: 🟢 VIP Максимум (60 дн. курс + 30 дн. IPTV)'
+                                : 'Текущий статус: 🟡 Курс 60 дн. активен (30 дн. IPTV завершены)';
+                        } else {
+                            statusBox.textContent = st.mode === 'expired'
+                                ? 'Текущий статус: 🔴 Тестовый период (3 дня) завершён'
+                                : 'Текущий статус: 🔴 Тестовый режим (3 дня)';
+                        }
                     }
-                    if (upgNote) upgNote.style.display = isMentorActive ? 'block' : 'none';
-                    if (maxPriceLbl) maxPriceLbl.textContent = isMentorActive ? 'Доплата 160 ₽ / 30 дн.' : '320 ₽ / 30 дн.';
                     if (maxPayBtn) {
-                        maxPayBtn.textContent = isMaxActive
-                            ? 'Продлить «VIP Максимум» (320 ₽)'
-                            : (isMentorActive ? 'Перейти с доплатой 160 ₽ (старый срок обнуляется)' : 'Оплатить 320 ₽ и уведомить наставника');
-                    }
-                    if (mentorPayBtn) {
-                        mentorPayBtn.textContent = isMentorActive ? 'Продлить «Наставник» (160 ₽)' : 'Оплатить 160 ₽ и уведомить наставника';
+                        maxPayBtn.textContent = st.mode === 'vip'
+                            ? 'Продлить VIP Максимум (320 ₽)'
+                            : 'Оплатить 320 ₽ и уведомить наставника';
                     }
 
                     tariffModal.classList.add('open');
                 };
+
 
                 document.getElementById('tariff-modal-close')?.addEventListener('click', () => tariffModal?.classList.remove('open'));
                 tariffModal?.addEventListener('click', (e) => { if (e.target === tariffModal) tariffModal.classList.remove('open'); });
@@ -6377,46 +6329,22 @@
 
 
                         if (data.clientId) updateTopIdBadge(data.clientId);
-                        if (data.vipStatus) {
+                                                if (data.vipStatus) {
                             window.btUserVipStatus = data.vipStatus;
                             const curStoredTier = localStorage.getItem('bt_plan_tier') || 'trial';
-                            const hasSaved = Object.keys(getSavedPlansMap()).length > 0;
-                            if (data.vipStatus.mode === 'vip' && hasSaved && curStoredTier !== 'vip' && !window._btUpgradingToVip) {
-                                window._btUpgradingToVip = true;
-                                showToast('👑 VIP активирован! Пересчитываем полный курс на 60 дней...');
-                                fetch('/api/' + 'full-program', {
-                                    method: 'POST',
-                                    headers: { 'Content-Type': 'application/json' },
-                                    body: JSON.stringify({ userData: getFormData() })
-                                })
-                                    .then((r) => r.json())
-                                    .then((upData) => {
-                                        if (upData && upData.success && upData.plans) {
-                                            const upNow = Date.now();
-                                            const pKey = getPlanProfileKey(getFormData());
-                                            localStorage.setItem('bt_plan_tier', 'vip');
-                                            localStorage.setItem('bt_checkin_start', String(upNow));
-                                            ['trainer', 'diet', 'energy'].forEach((k) => {
-                                                if (upData.plans[k]) {
-                                                    localStorage.setItem('bt_res_' + k, JSON.stringify({
-                                                        text: upData.plans[k],
-                                                        time: upNow,
-                                                        tier: 'vip',
-                                                        version: Number(CLIENT_PLAN_VERSION),
-                                                        profileKey: pKey
-                                                    }));
-                                                }
-                                            });
-                                            renderArchive();
-                                            refreshMainScreenMode();
-                                            showToast('✅ Полный VIP-курс на 60 дней готов!');
-                                        }
-                                    })
-                                    .catch(() => { })
-                                    .finally(() => { window._btUpgradingToVip = false; });
+                            if (data.vipStatus.mode === 'vip' && curStoredTier !== 'vip') {
+                                localStorage.setItem('bt_plan_tier', 'vip');
+                                ['bt_res_trainer', 'bt_res_diet', 'bt_res_energy', 'bt_checkin_5d', 'bt_checkin_start', 'bt_daily_prompted', 'bt_active_profile_key']
+                                    .forEach((k) => localStorage.removeItem(k));
+                                for (let s = 2; s <= 3; s++) localStorage.removeItem('bt_train_stage_' + s);
+                                for (let w = 2; w <= 9; w++) localStorage.removeItem('bt_diet_week_' + w);
+                                forceFormMode = true;
+                                renderArchive();
+                                showToast('👑 VIP активирован! Заполните актуальную анкету для генерации курса на 60 дней.');
                             }
-                            const pill = document.getElementById('access-mode-pill');
+                            refreshMainScreenMode();
 
+                            const pill = document.getElementById('access-mode-pill');
                             const dot = document.getElementById('access-mode-dot');
                             const lbl = document.getElementById('access-mode-label');
                             if (pill && dot && lbl) {
@@ -6425,11 +6353,19 @@
                                 pill.style.display = isPlanActive ? 'inline-flex' : 'none';
 
                                 if (data.vipStatus.mode === 'vip') {
-                                    pill.style.borderColor = 'rgba(16, 185, 129, 0.65)';
-                                    pill.style.color = '#a7f3d0';
-                                    dot.style.background = '#10b981';
-                                    dot.style.boxShadow = '0 0 8px #10b981';
-                                    lbl.textContent = `VIP • ${data.vipStatus.planTitle || 'VIP Максимум'}`;
+                                    if (data.vipStatus.iptvActive) {
+                                        pill.style.borderColor = 'rgba(16, 185, 129, 0.65)';
+                                        pill.style.color = '#a7f3d0';
+                                        dot.style.background = '#10b981';
+                                        dot.style.boxShadow = '0 0 8px #10b981';
+                                        lbl.textContent = 'VIP • 60 дн. курс + IPTV';
+                                    } else {
+                                        pill.style.borderColor = 'rgba(245, 158, 11, 0.65)';
+                                        pill.style.color = '#fde68a';
+                                        dot.style.background = '#f59e0b';
+                                        dot.style.boxShadow = '0 0 8px #f59e0b';
+                                        lbl.textContent = 'Курс 60 дн. • IPTV истёк (продлить)';
+                                    }
                                 } else {
                                     pill.style.borderColor = 'rgba(239, 68, 68, 0.55)';
                                     pill.style.color = '#fecaca';
@@ -6439,6 +6375,7 @@
                                 }
                             }
                         }
+
 
 
 
