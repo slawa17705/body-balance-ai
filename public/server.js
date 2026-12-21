@@ -1299,13 +1299,12 @@ app.post('/api/full-program', validateProgramRequest, async (req, res) => {
                     if (isBlockedDeleted) {
                         profiles[reqClientId] = {
                             clientId: reqClientId,
-                            hwHash: reqHwHash || profiles[reqClientId]?.hwHash || '',
-                            isDeleted: true,
-                            deletedAt: profiles[reqClientId]?.deletedAt || Date.now(),
-                            resetAt: profiles[reqClientId]?.resetAt || Date.now()
+                            firstSeenAt: Date.now(),
+                            status: 'active',
+                            isDeleted: false
                         };
-                        return;
                     }
+
 
                     if (!profiles[reqClientId]) {
                         profiles[reqClientId] = {
