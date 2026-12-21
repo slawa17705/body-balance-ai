@@ -1128,10 +1128,11 @@ app.post('/api/full-program', validateProgramRequest, async (req, res) => {
         const p = entry.plans;
         const tierOk = requestedTier !== 'vip' || (entry.tier || 'trial') === 'vip';
         return tierOk &&
-            Number(p.trainer?.version) >= 14 && (now - p.trainer.timestamp) < TWO_MONTHS_MS &&
-            Number(p.diet?.version) >= 14 && (now - p.diet.timestamp) < TWO_MONTHS_MS &&
-            Number(p.energy?.version) >= 14 && (now - p.energy.timestamp) < TWO_MONTHS_MS;
+            Boolean(p.trainer?.advice) && (now - (p.trainer.timestamp || 0)) < TWO_MONTHS_MS &&
+            Boolean(p.diet?.advice) && (now - (p.diet.timestamp || 0)) < TWO_MONTHS_MS &&
+            Boolean(p.energy?.advice) && (now - (p.energy.timestamp || 0)) < TWO_MONTHS_MS;
     };
+
 
 
     const matchedCacheEntry = isFreshPlanSet(initialCache[planKey])
@@ -1156,11 +1157,18 @@ app.post('/api/full-program', validateProgramRequest, async (req, res) => {
         if (reqClientId) {
             try {
                 userProfilesStore.updateCache((profiles) => {
+                    for (const [k, p] of Object.entries(profiles)) {
+                        if (p && p.isDeleted && (k === reqClientId || (reqHwHash && p.hwHash === reqHwHash))) {
+                            delete profiles[k];
+                        }
+                    }
                     if (!profiles[reqClientId]) {
                         profiles[reqClientId] = { clientId: reqClientId, firstSeenAt: now, status: 'active' };
                     }
                     const target = profiles[reqClientId];
+                    target.isDeleted = false;
                     target.hasProgram = true;
+
                     target.planTier = requestedTier;
                     target.status = 'active';
                     target.cycleStart = target.cycleStart || now;
@@ -3109,16 +3117,17 @@ app.post('/api/mentor/' + 'delete-user', (req, res) => {
             const oldName = String(oldProf.name || '').trim().toLowerCase();
             const isRealName = oldName && !['без имени', 'участник', 'участник (чат)', 'получил программу'].includes(oldName);
 
-            profiles[targetId] = { clientId: targetId, hwHash: oldHw, lastIp: oldIp, isDeleted: true, deletedAt: delTs, resetAt: delTs };
+            profiles[targetId] = { clientId: targetId, hwHash: oldHw, lastIp: oldIp, hasProgram: false, savedPlans: {}, isDeleted: true, deletedAt: delTs, resetAt: delTs };
 
             for (const [otherId, otherProf] of Object.entries(profiles)) {
                 if (otherId === targetId || !otherProf) continue;
                 const sameHw = Boolean(oldHw && otherProf.hwHash === oldHw);
                 const sameNameAndIp = Boolean(isRealName && oldIp && otherProf.lastIp === oldIp && String(otherProf.name || '').trim().toLowerCase() === oldName);
                 if (sameHw || sameNameAndIp) {
-                    profiles[otherId] = { clientId: otherId, hwHash: otherProf.hwHash || oldHw, lastIp: otherProf.lastIp || oldIp, isDeleted: true, deletedAt: delTs, resetAt: delTs };
+                    profiles[otherId] = { clientId: otherId, hwHash: otherProf.hwHash || oldHw, lastIp: otherProf.lastIp || oldIp, hasProgram: false, savedPlans: {}, isDeleted: true, deletedAt: delTs, resetAt: delTs };
                 }
             }
+
         });
     } catch (e) { }
 
