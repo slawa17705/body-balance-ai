@@ -199,7 +199,7 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
         })
     ]);
 
-    return {
+        return {
         tier: tierCode,
         plans: formatValidatedProgram(trainerJson, dietEnergyJson, disclaimer, userData, calculations, tierCode),
         calculations,
@@ -207,8 +207,13 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
     };
 }
 
+function validateTrainerJson(tr, safety) {
+    if (!tr || typeof tr !== 'object' || !Array.isArray(tr.workoutDays) || tr.workoutDays.length < 3) {
+        return 'В разделе тренировок некорректный список тренировочных дней.';
+    }
     const reqFields = [
         'profileAnalysis', 'strategyExplanation', 'weeklySchedule',
+
         'warmup', 'cardioProtocol', 'progressTracking', 'linkToDietAndSleep'
     ];
     for (const field of reqFields) {
