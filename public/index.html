@@ -4074,7 +4074,17 @@
                                                 openResultModal(title, data.plans[key], now);
 
                     
-                    } catch (e) {
+                                        } catch (e) {
+                        if (loaderText) loaderText.textContent = 'Почти готово, получаем ваш план...';
+                        for (let attempt = 0; attempt < 4; attempt++) {
+                            await new Promise((r) => setTimeout(r, 4000));
+                            await tryRestorePlanFromHardware();
+                            const restoredMap = getSavedPlansMap();
+                            if (restoredMap && restoredMap[key]?.text) {
+                                openResultModal(title, restoredMap[key].text, restoredMap[key].time || Date.now());
+                                return;
+                            }
+                        }
                         const btnSpan = trainerBtn?.querySelector('span');
                         if (btnSpan) {
                             btnSpan.textContent = '✨ Получите свою рекомендацию';
@@ -4084,6 +4094,7 @@
                             trainerBtn.style.setProperty('box-shadow', '0 0 18px rgba(251, 191, 36, 0.55)', 'important');
                         }
                     } finally {
+
 
 
                         aiButtons.forEach((b) => { if (b) b.disabled = false; });
