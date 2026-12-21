@@ -765,11 +765,20 @@ if (exercises.length && window.BtWarmupPreset) {
             if (pPause) pPause.style.display = showPlay ? 'none' : 'block';
         }
 
+    function isAdminWorkoutMode() {
+      return Boolean(localStorage.getItem('bt_papa_key')) && localStorage.getItem('bt_admin_test_mode') !== '1';
+    }
+
     function syncUi() {
       const cur = exercises[exIdx];
-      if (window.BtWarmupPreset && window.BtWarmupPreset.syncUi) {
-        window.BtWarmupPreset.syncUi(Boolean(cur && cur.isWarmup && phase !== 'done'));
+      const isWarmupPhase = Boolean(cur && (cur.isWarmup || (phase === PH_REST && exIdx > 0 && exercises[exIdx - 1]?.isWarmup)) && phase !== 'done');
+      if (document.body) {
+        document.body.classList.toggle('bt-is-admin', isAdminWorkoutMode());
       }
+      if (window.BtWarmupPreset && window.BtWarmupPreset.syncUi) {
+        window.BtWarmupPreset.syncUi(isWarmupPhase);
+      }
+
       badgeEl.classList.toggle('rest', phase === PH_REST);
 
          badgeEl.classList.toggle('prep', phase === PH_PREP);
@@ -908,9 +917,12 @@ if (exercises.length && window.BtWarmupPreset) {
                 return;
             }
             if (Math.abs(dy) > 55 && Math.abs(dy) > Math.abs(dx) * 1.4) {
+                const curEx = exercises[exIdx];
+                if (curEx && curEx.isWarmup && !isAdminWorkoutMode()) return;
                 if (dy < 0) document.getElementById('tv-next-btn').onclick();
                 else document.getElementById('tv-prev-btn').onclick();
             }
+
         });
 
 
