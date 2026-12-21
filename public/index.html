@@ -4027,11 +4027,16 @@
 
                     
                                         try {
-                                                const res = await fetch('/api/' + 'full-program', {
+                        const res = await fetch('/api/' + 'full-program', {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ userData })
+                            body: JSON.stringify({
+                                userData,
+                                hwHash: window.btHardwareHash || '',
+                                clientId: fullServerClientId || ''
+                            })
                         });
+
                         const data = await res.json();
 
                       if (!res.ok || !data.success || !data.plans) throw new Error(data.error || 'Server error');
