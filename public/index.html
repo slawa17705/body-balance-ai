@@ -4027,24 +4027,12 @@
 
                     
                                         try {
-                        let res, data;
-                        try {
-                            res = await fetch('/api/' + 'full-program', {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({ userData })
-                            });
-                            data = await res.json();
-                            if (!res.ok || !data?.success) throw new Error('retry');
-                        } catch (firstErr) {
-                            await new Promise((r) => setTimeout(r, 4500));
-                            res = await fetch('/api/' + 'full-program', {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({ userData })
-                            });
-                            data = await res.json();
-                        }
+                                                const res = await fetch('/api/' + 'full-program', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ userData })
+                        });
+                        const data = await res.json();
 
                       if (!res.ok || !data.success || !data.plans) throw new Error(data.error || 'Server error');
 
