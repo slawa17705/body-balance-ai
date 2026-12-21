@@ -1328,7 +1328,16 @@
     };
 
 
-    if ('serviceWorker' in navigator) {
+                    } else if (openParam === 'tariff') {
+                    setTimeout(() => openTariffModal(), 200);
+                } else if (openParam === 'today' && Object.keys(getSavedPlansMap()).length > 0) {
+                    openUnifiedTodayPlan('trainer');
+                } else if (openParam === 'drawer') {
+                    toggleDrawer(true);
+                }
+
+                if ('serviceWorker' in navigator) {
+
         navigator.serviceWorker.addEventListener('message', (ev) => {
             if (ev.data?.type === 'OPEN_PUSH_URL' && ev.data?.url) {
                 const u = new URL(ev.data.url, window.location.origin);
