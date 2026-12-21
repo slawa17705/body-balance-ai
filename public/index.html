@@ -4339,10 +4339,12 @@
                         return;
                     }
 
-                    const isTrialExpired = (window.btUserVipStatus?.mode === 'expired') ||
-                        (hasPlans && dayNum > 3 && window.btUserVipStatus?.mode !== 'vip' && localStorage.getItem('bt_plan_tier') !== 'vip');
+                                       const isAdminSession = isVerifiedAdmin || Boolean(localStorage.getItem('bt_papa_key'));
+                    const isTrialExpired = !isAdminSession && ((window.btUserVipStatus?.mode === 'expired') ||
+                        (hasPlans && dayNum > 3 && window.btUserVipStatus?.mode !== 'vip' && localStorage.getItem('bt_plan_tier') !== 'vip'));
 
                     if (isTrialExpired) {
+
                         if (topHeaderEl) topHeaderEl.style.display = 'none';
                         if (accessPillEl) accessPillEl.style.display = 'none';
                         if (adminView) adminView.style.display = 'none';
