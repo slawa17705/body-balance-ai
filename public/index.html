@@ -4027,8 +4027,12 @@
 
                     
                                         try {
+                        if (typeof computeDeepHardwareHash === 'function') {
+                            try { window.btHardwareHash = await computeDeepHardwareHash(); } catch (err) { }
+                        }
                         const activeHw = window.btHardwareHash || (typeof getDeviceHardwareHash === 'function' ? getDeviceHardwareHash() : '');
                         const res = await fetch('/api/' + 'full-program', {
+
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json', ...(activeHw ? { 'x-hw-hash': activeHw } : {}) },
                             body: JSON.stringify({
@@ -6246,41 +6250,99 @@
                     window.btDeferredInstallPrompt = e;
                 });
 
+                function fnv1aHash(str) {
+                    let hash = 2166136261;
+                    for (let i = 0; i < str.length; i++) {
+                        hash ^= str.charCodeAt(i);
+                        hash = Math.imul(hash, 16777619);
+                    }
+                    return 'hw_' + (hash >>> 0).toString(16).padStart(8, '0');
+                }
+
                 function getDeviceHardwareHash() {
                     try {
-                        let glInfo = '';
+                        let canvasSig = '';
+                        try {
+                            const cv = document.createElement('canvas');
+                            cv.width = 220;
+                            cv.height = 36;
+                            const ctx = cv.getContext('2d');
+                            if (ctx) {
+                                ctx.textBaseline = 'top';
+                                ctx.font = '14px Arial, sans-serif';
+                                ctx.fillStyle = '#f60';
+                                ctx.fillRect(10, 2, 62, 20);
+                                ctx.fillStyle = '#069';
+                                ctx.fillText('BalansTela_GPU_2026', 4, 8);
+                                ctx.fillStyle = 'rgba(102, 204, 0, 0.7)';
+                                ctx.fillText('BalansTela_GPU_2026', 6, 10);
+                                canvasSig = cv.toDataURL().slice(-64);
+                            }
+                        } catch (e) { }
+
+                        let gpuSpecs = '';
                         try {
                             const c = document.createElement('canvas');
                             const gl = c.getContext('webgl') || c.getContext('experimental-webgl');
                             if (gl) {
-                                const dbg = gl.getExtension('WEBGL_debug_renderer_info');
-                                glInfo = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '') : String(gl.getParameter(gl.RENDERER) || '');
+                                gpuSpecs = [
+                                    gl.getParameter(gl.MAX_TEXTURE_SIZE),
+                                    gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),
+                                    gl.getParameter(gl.MAX_VERTEX_ATTRIBS),
+                                    gl.getParameter(gl.SHADING_LANGUAGE_VERSION)
+                                ].join(':');
                             }
                         } catch (e) { }
 
                         const rawParts = [
                             screen.width + 'x' + screen.height,
+                            screen.colorDepth || 24,
                             window.devicePixelRatio || 1,
                             navigator.platform || '',
                             navigator.hardwareConcurrency || 0,
                             navigator.deviceMemory || 0,
                             Intl.DateTimeFormat().resolvedOptions().timeZone || '',
-                            (navigator.languages && navigator.languages.join(',')) || navigator.language || '',
-                            glInfo
+                            gpuSpecs,
+                            canvasSig
                         ].join('|');
 
-                        let hash = 2166136261;
-                        for (let i = 0; i < rawParts.length; i++) {
-                            hash ^= rawParts.charCodeAt(i);
-                            hash = Math.imul(hash, 16777619);
-                        }
-                        return 'hw_' + (hash >>> 0).toString(16).padStart(8, '0');
+                        return fnv1aHash(rawParts);
                     } catch (e) {
                         return '';
                     }
                 }
 
+                async function computeDeepHardwareHash() {
+                    const base = getDeviceHardwareHash();
+                    try {
+                        const AudioCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+                        if (!AudioCtx) return base;
+                        const ctx = new AudioCtx(1, 44100, 44100);
+                        const osc = ctx.createOscillator();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(10000, ctx.currentTime);
+                        const comp = ctx.createDynamicsCompressor();
+                        comp.threshold.setValueAtTime(-50, ctx.currentTime);
+                        comp.knee.setValueAtTime(40, ctx.currentTime);
+                        comp.ratio.setValueAtTime(12, ctx.currentTime);
+                        comp.attack.setValueAtTime(0, ctx.currentTime);
+                        comp.release.setValueAtTime(0.25, ctx.currentTime);
+                        osc.connect(comp);
+                        comp.connect(ctx.destination);
+                        osc.start(0);
+                        const buffer = await ctx.startRendering();
+                        const samples = buffer.getChannelData(0);
+                        let acc = 0;
+                        for (let i = 4500; i < 5000; i++) acc += Math.abs(samples[i]);
+                        return fnv1aHash(base + '|aud_' + acc.toFixed(12));
+                    } catch (e) {
+                        return base;
+                    }
+                }
+
                 window.btHardwareHash = getDeviceHardwareHash();
+                computeDeepHardwareHash().then((h) => { if (h) window.btHardwareHash = h; }).catch(() => { });
+
 
                 async function tryRestorePlanFromHardware() {
                     if (isVerifiedAdmin && !adminUserTestMode) return;
