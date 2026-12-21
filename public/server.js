@@ -1180,10 +1180,12 @@ app.post('/api/full-program', validateProgramRequest, async (req, res) => {
         return res.json({
             success: true,
             cached: true,
+            tier: requestedTier,
             daysLeft,
             bmiData,
             plans: personalizedPlans
         });
+
     }
     try {
         const reqHwHash = String(req.headers['x-hw-hash'] || req.body?.hwHash || '').trim().slice(0, 32);
@@ -1204,7 +1206,22 @@ app.post('/api/full-program', validateProgramRequest, async (req, res) => {
                 const maxDays = existingActive.planTier === 'vip' ? 60 : 3;
                 const daysLeft = Math.max(1, maxDays - Math.floor((Date.now() - (Number(existingActive.cycleStart) || 0)) / (24 * 60 * 60 * 1000)));
                 const personalizedSaved = personalizeCachedPlans(existingActive.savedPlans, existingActive.name, userData.name);
+                if (reqClientId) {
+                    userProfilesStore.updateCache((profiles) => {
+                        const prevId = existingActive.clientId;
+                        profiles[reqClientId] = Object.assign({}, existingActive, {
+                            clientId: reqClientId,
+                            hwHash: reqHwHash || existingActive.hwHash || '',
+                            lastSeenAt: Date.now(),
+                            savedPlans: personalizedSaved,
+                            isDeleted: false
+                        });
+                        if (prevId && prevId !== reqClientId) delete profiles[prevId];
+                    });
+                    broadcastChatEvent({ type: 'users_update' });
+                }
                 return res.json({
+
                     success: true,
                     cached: true,
                     tier: existingActive.planTier || 'trial',
