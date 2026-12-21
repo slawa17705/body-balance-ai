@@ -2333,7 +2333,7 @@ setInterval(async () => {
                 current.sentLog?.[logKey]) continue;
             if (slot === 'afternoon' && current.lastSeenDate === localDateStr) continue;
 
-            try {
+                        try {
                 await webpush.sendNotification(current.subscription, JSON.stringify(pushPayload));
                 updatePushSubs((latestSubs) => {
                     const latest = latestSubs[id];
@@ -2342,7 +2342,28 @@ setInterval(async () => {
                         latest.sentLog[logKey] = Date.now();
                     }
                 });
+
+                if (slot === 'afternoon' && current.clientId) {
+                    const vipInfo = getVipAccessStatus(current.clientId);
+                    const iptvLogKey = `iptv_warn_${localDateStr}`;
+                    if (vipInfo.mode === 'vip' && vipInfo.iptvActive && vipInfo.iptvDaysLeft >= 1 && vipInfo.iptvDaysLeft <= 3 && !current.sentLog?.[iptvLogKey]) {
+                        const dWord = vipInfo.iptvDaysLeft === 1 ? '1 день' : `${vipInfo.iptvDaysLeft} дня`;
+                        await webpush.sendNotification(current.subscription, JSON.stringify({
+                            title: `📺 4 000+ каналов IPTV • Осталось ${dWord}`,
+                            body: 'Напоминаем: через ' + dWord + ' завершится 30-дневный доступ к ТВ-каналам. Нажмите, чтобы продлить подписку за 320 ₽.',
+                            url: '/?open=tariff'
+                        }));
+                        updatePushSubs((latestSubs) => {
+                            const latest = latestSubs[id];
+                            if (latest?.subscription?.endpoint === item.subscription.endpoint) {
+                                latest.sentLog = latest.sentLog || {};
+                                latest.sentLog[iptvLogKey] = Date.now();
+                            }
+                        });
+                    }
+                }
             } catch (err) {
+
                 if (err.statusCode === 404 || err.statusCode === 410) {
                     try {
                         updatePushSubs((latestSubs) => {
@@ -2407,17 +2428,20 @@ function getVipAccessStatus(clientId) {
     const now = Date.now();
     const codes = loadVipCodes();
     const activeCode = Object.values(codes).find(c => c.clientId === clientId && c.expiresAt > now);
-    if (activeCode) {
+        if (activeCode) {
         const iptvExp = activeCode.iptvExpiresAt || ((activeCode.activatedAt || now) + THIRTY_DAYS_MS);
+        const iptvDaysLeft = iptvExp > now ? Math.ceil((iptvExp - now) / (24 * 60 * 60 * 1000)) : 0;
         return {
             allowed: true,
             mode: 'vip',
             planTitle: activeCode.planTitle || 'VIP Максимум',
             expiresAt: activeCode.expiresAt,
             iptvActive: iptvExp > now,
-            iptvExpiresAt: iptvExp
+            iptvExpiresAt: iptvExp,
+            iptvDaysLeft
         };
     }
+
 
     const trials = loadVipTrials();
     if (!trials[clientId]) {
