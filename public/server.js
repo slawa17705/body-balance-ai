@@ -628,13 +628,16 @@ function reserveFullProgramGeneration(req) {
     const sessionQuotaKey = getQuotaKey('__full_program_session_', req.coreClientKey);
     const rawIp = String(req.ip || req.socket?.remoteAddress || 'unknown');
     const ipQuotaKey = getQuotaKey('__full_program_ip_', rawIp);
+    const rawHw = String(req.headers['x-hw-hash'] || req.body?.hwHash || '').trim().slice(0, 32);
+    const hwQuotaKey = rawHw ? getQuotaKey('__full_program_hw_', rawHw) : '';
     const sessionPlanKey = getQuotaKey('__full_program_saved_', req.coreClientKey);
     const ipPlanKey = getQuotaKey('__full_program_ip_saved_', rawIp);
+    const hwPlanKey = rawHw ? getQuotaKey('__full_program_hw_saved_', rawHw) : '';
     let result;
     updateCache((cache) => {
-        const saved = cache[sessionPlanKey] || cache[ipPlanKey];
+        const saved = (hwPlanKey && cache[hwPlanKey]) || cache[sessionPlanKey] || cache[ipPlanKey];
         const readActive = (key) => {
-            const record = cache[key];
+            const record = key ? cache[key] : null;
             if (!record || now - record.windowStartedAt >= FULL_PROGRAM_WINDOW_MS) {
                 return { windowStartedAt: now, count: 0 };
             }
@@ -642,11 +645,12 @@ function reserveFullProgramGeneration(req) {
         };
         const sessionRecord = readActive(sessionQuotaKey);
         const ipRecord = readActive(ipQuotaKey);
-        if (sessionRecord.count >= FULL_PROGRAM_QUOTA) {
+        const hwRecord = readActive(hwQuotaKey);
+        if (sessionRecord.count >= FULL_PROGRAM_QUOTA || ipRecord.count >= FULL_PROGRAM_QUOTA || (hwQuotaKey && hwRecord.count >= FULL_PROGRAM_QUOTA)) {
             result = {
                 allowed: false,
                 savedPlan: saved?.expiresAt > now ? saved.plan : null,
-                daysLeft: Math.max(1, Math.ceil((FULL_PROGRAM_WINDOW_MS - (now - Math.min(sessionRecord.windowStartedAt, ipRecord.windowStartedAt))) / 86400000))
+                daysLeft: Math.max(1, Math.ceil((FULL_PROGRAM_WINDOW_MS - (now - Math.min(sessionRecord.windowStartedAt, ipRecord.windowStartedAt, hwRecord.windowStartedAt))) / 86400000))
             };
             return;
         }
@@ -654,18 +658,24 @@ function reserveFullProgramGeneration(req) {
         ipRecord.count += 1;
         cache[sessionQuotaKey] = sessionRecord;
         cache[ipQuotaKey] = ipRecord;
-        result = { allowed: true, sessionPlanKey, ipPlanKey, expiresAt: now + FULL_PROGRAM_WINDOW_MS };
+        if (hwQuotaKey) {
+            hwRecord.count += 1;
+            cache[hwQuotaKey] = hwRecord;
+        }
+        result = { allowed: true, sessionPlanKey, ipPlanKey, hwPlanKey, expiresAt: now + FULL_PROGRAM_WINDOW_MS };
     });
     return result;
 }
 
-function saveFullProgramForSession(sessionPlanKey, plan, expiresAt, ipPlanKey) {
+function saveFullProgramForSession(sessionPlanKey, plan, expiresAt, ipPlanKey, hwPlanKey) {
     updateCache((cache) => {
         const entry = { plan, createdAt: Date.now(), expiresAt };
         if (sessionPlanKey) cache[sessionPlanKey] = entry;
         if (ipPlanKey) cache[ipPlanKey] = entry;
+        if (hwPlanKey) cache[hwPlanKey] = entry;
     });
 }
+
 
 
 
@@ -1256,8 +1266,39 @@ app.post('/api/full-program', validateProgramRequest, async (req, res) => {
             }
             if (!quotaReservation.allowed) {
                 if (quotaReservation.savedPlan) {
-                    return res.json({ ...quotaReservation.savedPlan, success: true, cached: true, tier: requestedTier, quotaLimited: true, daysLeft: quotaReservation.daysLeft });
+                    const savedCopy = Object.assign({}, quotaReservation.savedPlan);
+                    if (savedCopy.plans) {
+                        const oldMatch = String(savedCopy.plans.trainer || '').match(/для:\s*([^\n•]+)/);
+                        const oldName = oldMatch ? oldMatch[1].trim() : '';
+                        savedCopy.plans = personalizeCachedPlans(savedCopy.plans, oldName, userData.name);
+                    }
+                    if (reqClientId) {
+                        try {
+                            userProfilesStore.updateCache((profiles) => {
+                                profiles[reqClientId] = Object.assign({}, profiles[reqClientId] || {}, {
+                                    clientId: reqClientId,
+                                    firstSeenAt: profiles[reqClientId]?.firstSeenAt || now,
+                                    isDeleted: false,
+                                    hasProgram: true,
+                                    planTier: requestedTier,
+                                    status: 'active',
+                                    cycleStart: profiles[reqClientId]?.cycleStart || now,
+                                    lastSeenAt: now,
+                                    hwHash: reqHwHash || profiles[reqClientId]?.hwHash || '',
+                                    name: String(userData?.name || '').trim().slice(0, 40) || 'Участник',
+                                    age: Number(userData?.age) || 0,
+                                    gender: userData?.gender === 'female' ? 'female' : 'male',
+                                    goal: String(userData?.goal || 'health'),
+                                    userProfile: userData,
+                                    savedPlans: savedCopy.plans
+                                });
+                            });
+                            broadcastChatEvent({ type: 'users_update' });
+                        } catch (e) { }
+                    }
+                    return res.json({ ...savedCopy, success: true, cached: true, tier: requestedTier, quotaLimited: true, daysLeft: quotaReservation.daysLeft });
                 }
+
 
                 return res.status(429).json({
                     success: false,
@@ -1316,8 +1357,9 @@ app.post('/api/full-program', validateProgramRequest, async (req, res) => {
                 plans,
                 calculations: result.calculations,
                 safety: result.safety
-            }, quotaReservation.expiresAt, quotaReservation.ipPlanKey);
+            }, quotaReservation.expiresAt, quotaReservation.ipPlanKey, quotaReservation.hwPlanKey);
         }
+
 
         if (reqClientId) {
             try {
