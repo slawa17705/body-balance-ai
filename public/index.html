@@ -4027,15 +4027,17 @@
 
                     
                                         try {
+                        const activeHw = window.btHardwareHash || (typeof getDeviceHardwareHash === 'function' ? getDeviceHardwareHash() : '');
                         const res = await fetch('/api/' + 'full-program', {
                             method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
+                            headers: { 'Content-Type': 'application/json', ...(activeHw ? { 'x-hw-hash': activeHw } : {}) },
                             body: JSON.stringify({
                                 userData,
-                                hwHash: window.btHardwareHash || '',
+                                hwHash: activeHw,
                                 clientId: fullServerClientId || ''
                             })
                         });
+
 
                         const data = await res.json();
 
