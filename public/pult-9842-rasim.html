@@ -626,10 +626,10 @@
                     </div>
                     <div class="acc-actions">
                         ${u.hasProgram ? `<button type="button" class="btn btn-green" onclick="startDirectChat('${safeFullId}')">💬 Написать лично</button>` : ''}
-                        <button type="button" class="btn btn-warn" onclick="resetUserById('${safeFullId}')">🔄 Сбросить</button>
                         ${banBtnHtml}
                         <button type="button" class="btn" style="background:#dc2626;" onclick="deleteUserById('${safeFullId}')">🗑️ Удалить</button>
                     </div>
+
 
 
                 </div>
@@ -1143,11 +1143,11 @@
 
             <div id="uc-plan-viewer" style="display:none;background:#1e293b;border:1px solid #38bdf8;border-radius:14px;padding:14px;font-size:13.5px;line-height:1.55;white-space:pre-wrap;color:#f1f5f9;"></div>
 
-            <div style="display:grid;grid-template-columns:repeat(3, 1fr);gap:8px;margin-top:auto;padding-top:10px;border-top:1px solid #334155;">
-                <button type="button" class="btn btn-warn" onclick="resetUserById('${esc(cleanId)}'); closeUserCardModal();">🔄 Сбросить</button>
+            <div style="display:grid;grid-template-columns:repeat(2, 1fr);gap:8px;margin-top:auto;padding-top:10px;border-top:1px solid #334155;">
                 ${banBtnHtml}
                 <button type="button" class="btn" style="background:#dc2626;" onclick="deleteUserById('${esc(cleanId)}'); closeUserCardModal();">🗑️ Удалить</button>
             </div>
+
         `;
 
         screen.style.display = 'flex';
