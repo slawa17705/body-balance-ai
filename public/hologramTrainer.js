@@ -139,8 +139,9 @@
         s.id = 'bt-warmup-hide-css';
         s.textContent = [
           'body.bt-is-warmup #tv-title, body.bt-is-warmup #tv-meta, body.bt-is-warmup #tv-set-pill, body.bt-is-warmup .bt-next, body.bt-is-warmup #tv-prev-btn, body.bt-is-warmup #tv-next-btn { display: none !important; }',
-          'body.bt-is-warmup .tv-info { min-height: 0 !important; padding: 0 !important; }',
-          'body.bt-is-warmup .tv-bottom { gap: 0 !important; }'
+                    'body.bt-is-warmup .tv-info { display: none !important; }',
+          'body.bt-is-warmup .tv-bottom { gap: 0 !important; justify-content: center !important; }'
+
         ].join('\n');
         document.head.appendChild(s);
       }
