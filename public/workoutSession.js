@@ -671,9 +671,11 @@ if (exercises.length && window.BtWarmupPreset) {
             const fullSpec = [cur.title, cur.technique, cur.propRaw].filter(Boolean).join(' ');
             const has3DAnim = !use3D || (window.BtMannequin3D && window.BtMannequin3D.hasAnimation(cur.animFile ? cur : fullSpec));
 
-            if (cur.isWarmup) {
-                text = cur.hasEasyOption ? 'Если сложно, замените на лёгкий бег на месте.' : '';
-                        } else if (fullAnnounce || setNum === 1) {
+                      if (cur.isWarmup) {
+                text = '';
+            } else if (fullAnnounce || setNum === 1) {
+
+
                 const mainNum = Math.max(1, exIdx - getFirstMainIdx() + 1);
                 text = 'Упражнение ' + mainNum + ': ' + cur.title + '. '
 
@@ -699,11 +701,9 @@ if (exercises.length && window.BtWarmupPreset) {
             phase = PH_WORK;
             remaining = cur.workSec;
             playBeep(980);
-            if (cur && cur.isWarmup && cur.hasEasyOption) {
-                VoiceCoach.speak('Начали! Если сложно, замените на лёгкий бег на месте.');
-            } else {
-                VoiceCoach.speak('Начали!');
-            }
+                        VoiceCoach.speak('Начали!');
+
+
             lastSpokenSec = -1;
             syncUi();
             persistProgress();
@@ -790,13 +790,12 @@ if (exercises.length && window.BtWarmupPreset) {
             setPillEl.textContent = cur.isWarmup
                 ? (cur.meta || 'Разминка')
                 : ('Упр. ' + mainNum + '/' + mainTotal + ' · Подход ' + setNum + '/' + cur.sets);
-            titleEl.textContent = cur.isWarmup ? '' : (mainNum + '. ' + cur.title);
+                        titleEl.textContent = cur.isWarmup ? '' : (mainNum + '. ' + cur.title);
+            metaEl.textContent = cur.isWarmup ? '' : (phase === PH_REST ? ('Отдых · далее: ' + cur.title) : (cur.meta || ''));
 
+            renderChips((cur.pose && cur.pose.muscles) || []);
+            if (phase === PH_REST && !cur.isWarmup) {
 
-              metaEl.textContent = phase === PH_REST ? ('Отдых · далее: ' + cur.title) : (cur.meta || '');
-
-                        renderChips((cur.pose && cur.pose.muscles) || []);
-            if (phase === PH_REST) {
 
                 nextTitle.textContent = cur.title;
                 nextEl.classList.remove('hidden');
