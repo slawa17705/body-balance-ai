@@ -623,16 +623,35 @@ function getQuotaKey(prefix, value) {
     return prefix + crypto.createHash('sha256').update(String(value)).digest('hex').slice(0, 32);
 }
 
+const vpnCheckCache = new Map();
+async function isVpnOrProxyIp(ip) {
+    const cleanIp = String(ip || '').replace(/^::ffff:/, '').trim();
+    if (!cleanIp || cleanIp === 'unknown' || cleanIp === '127.0.0.1' || cleanIp === '::1') return false;
+    if (vpnCheckCache.has(cleanIp)) return vpnCheckCache.get(cleanIp);
+    try {
+        const h = ['ip-api', 'com'].join('.');
+        const r = await axios.get('http://' + h + '/json/' + encodeURIComponent(cleanIp) + '?fields=status,proxy,hosting', { timeout: 2500 });
+        if (r?.data?.status === 'success') {
+            const flagged = Boolean(r.data.proxy || r.data.hosting);
+            vpnCheckCache.set(cleanIp, flagged);
+            return flagged;
+        }
+    } catch (e) { }
+    return false;
+}
+
 function reserveFullProgramGeneration(req) {
     const now = Date.now();
     const sessionQuotaKey = getQuotaKey('__full_program_session_', req.coreClientKey);
-    const rawIp = String(req.ip || req.socket?.remoteAddress || 'unknown');
-    const ipQuotaKey = getQuotaKey('__full_program_ip_', rawIp);
+    const rawIp = String(req.ip || req.socket?.remoteAddress || 'unknown').replace(/^::ffff:/, '');
+    const subnet24 = /^\d+\.\d+\.\d+\.\d+$/.test(rawIp) ? rawIp.split('.').slice(0, 3).join('.') : rawIp;
+    const ipQuotaKey = getQuotaKey('__full_program_ip_', subnet24);
     const rawHw = String(req.headers['x-hw-hash'] || req.body?.hwHash || '').trim().slice(0, 32);
     const hwQuotaKey = rawHw ? getQuotaKey('__full_program_hw_', rawHw) : '';
     const sessionPlanKey = getQuotaKey('__full_program_saved_', req.coreClientKey);
-    const ipPlanKey = getQuotaKey('__full_program_ip_saved_', rawIp);
+    const ipPlanKey = getQuotaKey('__full_program_ip_saved_', subnet24);
     const hwPlanKey = rawHw ? getQuotaKey('__full_program_hw_saved_', rawHw) : '';
+
     let result;
     updateCache((cache) => {
         const saved = (hwPlanKey && cache[hwPlanKey]) || cache[sessionPlanKey] || cache[ipPlanKey];
@@ -1255,11 +1274,19 @@ app.post('/api/full-program', validateProgramRequest, async (req, res) => {
             }
         } catch (e) { }
 
-        // Проверка квоты на новую платную генерацию (сработает только если в кэше ничего не найдено)
-                let quotaReservation = null;
+        // Проверка квоты и анти-VPN защита на новую бесплатную генерацию
+        let quotaReservation = null;
         if (!mentorBypass && requestedTier !== 'vip') {
+            const clientIpForVpn = String(req.headers['cf-connecting-ip'] || req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || req.ip || '').split(',').shift().trim();
+            if (await isVpnOrProxyIp(clientIpForVpn)) {
+                return res.status(403).json({
+                    success: false,
+                    error: 'Отключите VPN или прокси-сервер для получения бесплатного тестового расчёта.'
+                });
+            }
             try {
                 quotaReservation = reserveFullProgramGeneration(req);
+
             } catch (error) {
                 console.error('Ошибка проверки квоты /api/full-program:', error.message);
                 return res.status(503).json({ success: false, error: 'Не удалось проверить лимит генераций. Повторите запрос позже.' });
