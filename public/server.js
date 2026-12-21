@@ -1084,16 +1084,23 @@ function personalizeCachedPlans(plansObj, oldName, newName) {
     if (!cleanNew || !cleanOld || cleanNew === cleanOld) return plansObj;
 
     const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const nameRegex = new RegExp(`(^|[^А-Яа-яЁёA-Za-z0-9_])${escapeRegExp(cleanOld)}(?=[^А-Яа-яЁёA-Za-z0-9_]|$)`, 'g');
+    const escOld = escapeRegExp(cleanOld);
+    const headerRegex = new RegExp(`(для:\\s*)${escOld}(?=[^А-Яа-яЁёA-Za-z0-9_]|$)`, 'g');
+    const startLineRegex = new RegExp(`(^|\\n)${escOld}(?=\\s*,)`, 'g');
+    const vocativeRegex = new RegExp(`(,\\s*)${escOld}(?=[,!\\s])`, 'g');
 
     const updated = {};
     for (const key of ['trainer', 'diet', 'energy']) {
         updated[key] = typeof plansObj[key] === 'string'
-            ? plansObj[key].replace(nameRegex, `$1${cleanNew}`)
+            ? plansObj[key]
+                .replace(headerRegex, `$1${cleanNew}`)
+                .replace(startLineRegex, `$1${cleanNew}`)
+                .replace(vocativeRegex, `$1${cleanNew}`)
             : plansObj[key];
     }
     return updated;
 }
+
 
 app.post('/api/full-program', validateProgramRequest, async (req, res) => {
     const mentorBypass = hasValidMentorSession(req);
@@ -2205,12 +2212,14 @@ app.post('/api/restore-plan', (req, res) => {
 
 
 
-        return res.json({
+                return res.json({
             success: true,
             restored: true,
+            tier: matched.planTier || 'trial',
             clientId: matched.clientId,
 
             cycleStart,
+
             profile: matched.userProfile || {
                 name: matched.name || '',
                 age: matched.age || '',
@@ -2502,17 +2511,34 @@ function getVipAccessStatus(clientId) {
     }
 
 
+        let prof = null;
+    try {
+        prof = userProfilesStore.loadCache()[clientId] || null;
+    } catch (e) { }
+
     const trials = loadVipTrials();
+    const hasStartedProgram = Boolean(prof?.hasProgram || (prof?.cycleStart && Number(prof.cycleStart) > 0));
+
+    if (!hasStartedProgram && !trials[clientId]) {
+        return { allowed: true, mode: 'trial', expiresAt: now + THREE_DAYS_MS };
+    }
+
+    const baseStart = (prof?.cycleStart && Number(prof.cycleStart) > 0) ? Number(prof.cycleStart) : now;
     if (!trials[clientId]) {
-        trials[clientId] = { startedAt: now };
+        trials[clientId] = { startedAt: baseStart };
+        saveVipTrials(trials);
+    } else if (prof?.cycleStart && Number(prof.cycleStart) > 0 && trials[clientId].startedAt !== Number(prof.cycleStart)) {
+        trials[clientId].startedAt = Number(prof.cycleStart);
         saveVipTrials(trials);
     }
+
     const trialExpiresAt = trials[clientId].startedAt + THREE_DAYS_MS;
     if (trialExpiresAt > now) {
         return { allowed: true, mode: 'trial', expiresAt: trialExpiresAt };
     }
     return { allowed: false, mode: 'expired', expiresAt: trialExpiresAt };
 }
+
 
 
 const onlineClientConnections = new Map();
@@ -3049,7 +3075,7 @@ app.post('/api/mentor/' + 'delete-user', (req, res) => {
             saveVipChats(chats);
         }
     } catch (e) { }
-    try {
+        try {
         updatePushSubs((subs) => {
             for (const [k, v] of Object.entries(subs)) {
                 if (k === 'mentor_admin' || v?.isAdmin) continue;
@@ -3059,6 +3085,14 @@ app.post('/api/mentor/' + 'delete-user', (req, res) => {
             }
         });
     } catch (e) { }
+    try {
+        const trials = loadVipTrials();
+        if (trials[targetId]) {
+            delete trials[targetId];
+            saveVipTrials(trials);
+        }
+    } catch (e) { }
+
 
 
     try {
