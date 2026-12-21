@@ -1218,8 +1218,8 @@ app.post('/api/full-program', validateProgramRequest, async (req, res) => {
         } catch (e) { }
 
         // Проверка квоты на новую платную генерацию (сработает только если в кэше ничего не найдено)
-        let quotaReservation = null;
-        if (!mentorBypass) {
+                let quotaReservation = null;
+        if (!mentorBypass && requestedTier !== 'vip') {
             try {
                 quotaReservation = reserveFullProgramGeneration(req);
             } catch (error) {
@@ -1227,28 +1227,10 @@ app.post('/api/full-program', validateProgramRequest, async (req, res) => {
                 return res.status(503).json({ success: false, error: 'Не удалось проверить лимит генераций. Повторите запрос позже.' });
             }
             if (!quotaReservation.allowed) {
-                let fallbackPlan = quotaReservation.savedPlan;
-                if (!fallbackPlan) {
-                    try {
-                        const allCache = loadCache();
-                        const latestEntry = Object.values(allCache)
-                            .filter((e) => e?.plans?.trainer?.advice && e?.plans?.diet?.advice && e?.plans?.energy?.advice)
-                            .sort((a, b) => (b.plans.trainer.timestamp || 0) - (a.plans.trainer.timestamp || 0))[0];
-                        if (latestEntry) {
-                            fallbackPlan = {
-                                bmiData: calculateBMIAndObesity(req.body.userData.weight, req.body.userData.height),
-                                plans: {
-                                    trainer: latestEntry.plans.trainer.advice,
-                                    diet: latestEntry.plans.diet.advice,
-                                    energy: latestEntry.plans.energy.advice
-                                }
-                            };
-                        }
-                    } catch (e) { }
+                if (quotaReservation.savedPlan) {
+                    return res.json({ ...quotaReservation.savedPlan, success: true, cached: true, tier: requestedTier, quotaLimited: true, daysLeft: quotaReservation.daysLeft });
                 }
-                if (fallbackPlan) {
-                    return res.json({ ...fallbackPlan, success: true, cached: true, quotaLimited: true, daysLeft: quotaReservation.daysLeft });
-                }
+
                 return res.status(429).json({
                     success: false,
                     error: 'Цикл на 60 дней уже активен. Повторная генерация будет доступна после завершения текущего периода.',
@@ -1345,10 +1327,12 @@ app.post('/api/full-program', validateProgramRequest, async (req, res) => {
             } catch (e) { }
         }
 
-        return res.json({
+                return res.json({
             success: true,
             cached: false,
-            daysLeft: 60,
+            tier: requestedTier,
+            daysLeft: requestedTier === 'vip' ? 60 : 3,
+
             bmiData,
             plans,
             calculations: result.calculations,
@@ -3419,17 +3403,10 @@ app.post('/api/mentor/user-plan', (req, res) => {
     const cycleTs = Number(profile.cycleStart || profile.firstSeenAt || 0);
     const cacheEntries = Object.entries(cache).filter(([k, entry]) => entry && !k.startsWith('__full_program_') && entry.plans);
 
-    let matchedEntry = cacheEntries.find(([k, entry]) =>
-        (profile.lastPlanKey && k === profile.lastPlanKey) ||
-        (cycleTs > 0 && entry.createdAt && Math.abs(Number(entry.createdAt) - cycleTs) < 600000)
-    );
+        const matchedEntry = profile.lastPlanKey
+        ? cacheEntries.find(([k]) => k === profile.lastPlanKey)
+        : null;
 
-    if (!matchedEntry && cycleTs > 0 && cacheEntries.length > 0) {
-        matchedEntry = cacheEntries
-            .map(([k, entry]) => ({ pair: [k, entry], diff: Math.abs(Number(entry.createdAt || entry.plans?.trainer?.timestamp || 0) - cycleTs) }))
-            .filter((item) => item.diff < 86400000)
-            .sort((a, b) => a.diff - b.diff)[0]?.pair;
-    }
 
     if (matchedEntry) {
         const [, entry] = matchedEntry;
