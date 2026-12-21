@@ -1078,48 +1078,25 @@ async function prebuildRemainingProgram({ planKey, userData, bmiData, lang, init
     } catch (e) { }
 }
 
-app.post('/api/full-program', validateProgramRequest, async (req, res) => {
+function personalizeCachedPlans(plansObj, oldName, newName) {
+    const cleanNew = String(newName || '').trim().slice(0, 40);
+    const cleanOld = String(oldName || '').trim().slice(0, 40);
+    if (!cleanNew || !cleanOld || cleanNew === cleanOld) return plansObj;
 
-    const mentorBypass = hasValidMentorSession(req);
-    let quotaReservation = null;
-    if (!mentorBypass) {
-        try {
-            quotaReservation = reserveFullProgramGeneration(req);
-        } catch (error) {
-            console.error('Ошибка проверки квоты /api/full-program:', error.message);
-            return res.status(503).json({ success: false, error: 'Не удалось проверить лимит генераций. Повторите запрос позже.' });
-        }
-        if (!quotaReservation.allowed) {
-            let fallbackPlan = quotaReservation.savedPlan;
-            if (!fallbackPlan) {
-                try {
-                    const allCache = loadCache();
-                    const latestEntry = Object.values(allCache)
-                        .filter((e) => e?.plans?.trainer?.advice && e?.plans?.diet?.advice && e?.plans?.energy?.advice)
-                        .sort((a, b) => (b.plans.trainer.timestamp || 0) - (a.plans.trainer.timestamp || 0))[0];
-                    if (latestEntry) {
-                        fallbackPlan = {
-                            bmiData: calculateBMIAndObesity(req.body.userData.weight, req.body.userData.height),
-                            plans: {
-                                trainer: latestEntry.plans.trainer.advice,
-                                diet: latestEntry.plans.diet.advice,
-                                energy: latestEntry.plans.energy.advice
-                            }
-                        };
-                    }
-                } catch (e) { }
-            }
-            if (fallbackPlan) {
-                return res.json({ ...fallbackPlan, success: true, cached: true, quotaLimited: true, daysLeft: quotaReservation.daysLeft });
-            }
-            return res.status(429).json({
+    const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const nameRegex = new RegExp(`(^|[^А-Яа-яЁёA-Za-z0-9_])${escapeRegExp(cleanOld)}(?=[^А-Яа-яЁёA-Za-z0-9_]|$)`, 'g');
 
-                success: false,
-                error: 'Цикл на 60 дней уже активен. Повторная генерация будет доступна после завершения текущего периода.',
-                daysLeft: quotaReservation.daysLeft
-            });
-        }
+    const updated = {};
+    for (const key of ['trainer', 'diet', 'energy']) {
+        updated[key] = typeof plansObj[key] === 'string'
+            ? plansObj[key].replace(nameRegex, `$1${cleanNew}`)
+            : plansObj[key];
     }
+    return updated;
+}
+
+app.post('/api/full-program', validateProgramRequest, async (req, res) => {
+    const mentorBypass = hasValidMentorSession(req);
     const userData = req.body.userData;
     const lang = String(userData.lang || 'ru').toLowerCase();
     const bmiData = calculateBMIAndObesity(userData.weight, userData.height);
@@ -1133,64 +1110,144 @@ app.post('/api/full-program', validateProgramRequest, async (req, res) => {
         console.error('Ошибка чтения кэша /api/full-program:', error.message);
         return res.status(503).json({ success: false, error: 'Не удалось прочитать сохранённые программы. Повторите запрос позже.' });
     }
+
     const planKey = getUserPlanKey(req);
+    const physKey = getPlanPhysKey(req);
+    const globalPhysCacheKey = ['phys', requestedTier, physKey].join('_');
     const now = Date.now();
 
-    const cachedPlans = initialCache[planKey]?.plans || {};
-    const cachedTier = initialCache[planKey]?.tier || 'trial';
-    if (
-        (requestedTier !== 'vip' || cachedTier === 'vip') &&
-        cachedPlans.trainer?.version === PLAN_VERSION && (now - cachedPlans.trainer.timestamp) < TWO_MONTHS_MS &&
-        cachedPlans.diet?.version === PLAN_VERSION && (now - cachedPlans.diet.timestamp) < TWO_MONTHS_MS &&
-        cachedPlans.energy?.version === PLAN_VERSION && (now - cachedPlans.energy.timestamp) < TWO_MONTHS_MS
-    ) {
+    const isFreshPlanSet = (entry) => {
+        if (!entry?.plans) return false;
+        const p = entry.plans;
+        const tierOk = requestedTier !== 'vip' || (entry.tier || 'trial') === 'vip';
+        return tierOk &&
+            p.trainer?.version === PLAN_VERSION && (now - p.trainer.timestamp) < TWO_MONTHS_MS &&
+            p.diet?.version === PLAN_VERSION && (now - p.diet.timestamp) < TWO_MONTHS_MS &&
+            p.energy?.version === PLAN_VERSION && (now - p.energy.timestamp) < TWO_MONTHS_MS;
+    };
 
+    const matchedCacheEntry = isFreshPlanSet(initialCache[planKey])
+        ? initialCache[planKey]
+        : (isFreshPlanSet(initialCache[globalPhysCacheKey]) ? initialCache[globalPhysCacheKey] : null);
+
+    if (matchedCacheEntry) {
+        const cachedPlans = matchedCacheEntry.plans;
         const daysLeft = Math.ceil((TWO_MONTHS_MS - (now - cachedPlans.trainer.timestamp)) / (24 * 60 * 60 * 1000));
+        const personalizedPlans = personalizeCachedPlans(
+            {
+                trainer: cachedPlans.trainer.advice,
+                diet: cachedPlans.diet.advice,
+                energy: cachedPlans.energy.advice
+            },
+            matchedCacheEntry.sourceName,
+            userData.name
+        );
+
+        const reqClientId = String(req.coreClientKey || '').trim();
+        const reqHwHash = String(req.headers['x-hw-hash'] || req.body?.hwHash || '').trim().slice(0, 32);
+        if (reqClientId) {
+            try {
+                userProfilesStore.updateCache((profiles) => {
+                    if (!profiles[reqClientId]) {
+                        profiles[reqClientId] = { clientId: reqClientId, firstSeenAt: now, status: 'active' };
+                    }
+                    const target = profiles[reqClientId];
+                    target.hasProgram = true;
+                    target.planTier = requestedTier;
+                    target.status = 'active';
+                    target.cycleStart = target.cycleStart || now;
+                    target.lastSeenAt = now;
+                    target.lastPlanKey = planKey;
+                    if (reqHwHash) target.hwHash = reqHwHash;
+                    if (userData?.name) target.name = String(userData.name).trim().slice(0, 40);
+                    if (userData?.age) target.age = Number(userData.age) || 0;
+                    if (userData?.gender) target.gender = userData.gender === 'female' ? 'female' : 'male';
+                    if (userData?.goal) target.goal = String(userData.goal);
+                    target.userProfile = userData;
+                    target.savedPlans = personalizedPlans;
+                });
+                broadcastChatEvent({ type: 'users_update' });
+            } catch (e) { }
+        }
+
         return res.json({
             success: true,
             cached: true,
             daysLeft,
             bmiData,
-            plans: {
-                trainer: cachedPlans.trainer.advice,
-                diet: cachedPlans.diet.advice,
-                energy: cachedPlans.energy.advice
-            }
+            plans: personalizedPlans
         });
     }
-
     try {
         const reqHwHash = String(req.headers['x-hw-hash'] || req.body?.hwHash || '').trim().slice(0, 32);
         const reqClientId = String(req.coreClientKey || '').trim();
 
+        // Проверяем сохранённую программу по hwHash или clientId (теперь работает и при активной сессии админа!)
+        try {
+            const allProfiles = userProfilesStore.loadCache();
+            const existingActive = Object.values(allProfiles).find((p) => {
+                if (!p || p.isDeleted || !p.hasProgram || !p.savedPlans || Object.keys(p.savedPlans).length === 0) return false;
+                const maxDays = p.planTier === 'vip' ? 60 : 3;
+                const daysUsed = Math.floor((Date.now() - (Number(p.cycleStart) || 0)) / (24 * 60 * 60 * 1000));
+                if (daysUsed >= maxDays) return false;
+                if (requestedTier === 'vip' && p.planTier !== 'vip') return false;
+                return (reqClientId && p.clientId === reqClientId) || (reqHwHash && p.hwHash === reqHwHash);
+            });
+            if (existingActive) {
+                const maxDays = existingActive.planTier === 'vip' ? 60 : 3;
+                const daysLeft = Math.max(1, maxDays - Math.floor((Date.now() - (Number(existingActive.cycleStart) || 0)) / (24 * 60 * 60 * 1000)));
+                const personalizedSaved = personalizeCachedPlans(existingActive.savedPlans, existingActive.name, userData.name);
+                return res.json({
+                    success: true,
+                    cached: true,
+                    tier: existingActive.planTier || 'trial',
+                    daysLeft,
+                    bmiData,
+                    plans: personalizedSaved,
+                    calculations: existingActive.calculations || null,
+                    safety: existingActive.safety || null
+                });
+            }
+        } catch (e) { }
 
-        // Проверяем сохранённую программу (если юзер перешёл на VIP, а старый план был trial — пересчитываем на 60 дней!)
+        // Проверка квоты на новую платную генерацию (сработает только если в кэше ничего не найдено)
+        let quotaReservation = null;
         if (!mentorBypass) {
             try {
-                const allProfiles = userProfilesStore.loadCache();
-                const existingActive = Object.values(allProfiles).find((p) => {
-                    if (!p || p.isDeleted || !p.hasProgram || !p.savedPlans || Object.keys(p.savedPlans).length === 0) return false;
-                    const maxDays = p.planTier === 'vip' ? 60 : 3;
-                    const daysUsed = Math.floor((Date.now() - (Number(p.cycleStart) || 0)) / (24 * 60 * 60 * 1000));
-                    if (daysUsed >= maxDays) return false;
-                    if (requestedTier === 'vip' && p.planTier !== 'vip') return false;
-                    return (reqClientId && p.clientId === reqClientId) || (reqHwHash && p.hwHash === reqHwHash);
-                });
-                if (existingActive) {
-                    const maxDays = existingActive.planTier === 'vip' ? 60 : 3;
-                    const daysLeft = Math.max(1, maxDays - Math.floor((Date.now() - (Number(existingActive.cycleStart) || 0)) / (24 * 60 * 60 * 1000)));
-                    return res.json({
-                        success: true,
-                        cached: true,
-                        tier: existingActive.planTier || 'trial',
-                        daysLeft,
-                        bmiData,
-                        plans: existingActive.savedPlans,
-                        calculations: existingActive.calculations || null,
-                        safety: existingActive.safety || null
-                    });
+                quotaReservation = reserveFullProgramGeneration(req);
+            } catch (error) {
+                console.error('Ошибка проверки квоты /api/full-program:', error.message);
+                return res.status(503).json({ success: false, error: 'Не удалось проверить лимит генераций. Повторите запрос позже.' });
+            }
+            if (!quotaReservation.allowed) {
+                let fallbackPlan = quotaReservation.savedPlan;
+                if (!fallbackPlan) {
+                    try {
+                        const allCache = loadCache();
+                        const latestEntry = Object.values(allCache)
+                            .filter((e) => e?.plans?.trainer?.advice && e?.plans?.diet?.advice && e?.plans?.energy?.advice)
+                            .sort((a, b) => (b.plans.trainer.timestamp || 0) - (a.plans.trainer.timestamp || 0))[0];
+                        if (latestEntry) {
+                            fallbackPlan = {
+                                bmiData: calculateBMIAndObesity(req.body.userData.weight, req.body.userData.height),
+                                plans: {
+                                    trainer: latestEntry.plans.trainer.advice,
+                                    diet: latestEntry.plans.diet.advice,
+                                    energy: latestEntry.plans.energy.advice
+                                }
+                            };
+                        }
+                    } catch (e) { }
                 }
-            } catch (e) { }
+                if (fallbackPlan) {
+                    return res.json({ ...fallbackPlan, success: true, cached: true, quotaLimited: true, daysLeft: quotaReservation.daysLeft });
+                }
+                return res.status(429).json({
+                    success: false,
+                    error: 'Цикл на 60 дней уже активен. Повторная генерация будет доступна после завершения текущего периода.',
+                    daysLeft: quotaReservation.daysLeft
+                });
+            }
         }
 
         const result = await generateValidatedProgram({
@@ -1206,21 +1263,26 @@ app.post('/api/full-program', validateProgramRequest, async (req, res) => {
             tier: requestedTier
         });
 
-
         const plans = result.plans;
         if (!plans || ['trainer', 'diet', 'energy'].some((key) => typeof plans[key] !== 'string' || !plans[key].trim())) {
             throw new Error('Модуль проверки вернул неполный набор разделов.');
         }
 
-        // Persist profile cache and a session-wide snapshot independent of questionnaire values.
+        // Сохраняем одновременно и в личный кэш (planKey), и в глобальный кэш по физиологии (globalPhysCacheKey)!
         updateCache((latestCache) => {
-            if (!latestCache[planKey]) latestCache[planKey] = { createdAt: now, plans: {} };
-            if (!latestCache[planKey].plans || typeof latestCache[planKey].plans !== 'object') latestCache[planKey].plans = {};
             const savedAt = Date.now();
-            latestCache[planKey].tier = requestedTier;
-            latestCache[planKey].plans.trainer = { advice: plans.trainer, timestamp: savedAt, version: PLAN_VERSION };
-            latestCache[planKey].plans.diet = { advice: plans.diet, timestamp: savedAt, version: PLAN_VERSION };
-            latestCache[planKey].plans.energy = { advice: plans.energy, timestamp: savedAt, version: PLAN_VERSION };
+            const cacheRecord = {
+                createdAt: now,
+                tier: requestedTier,
+                sourceName: String(userData?.name || '').trim().slice(0, 40),
+                plans: {
+                    trainer: { advice: plans.trainer, timestamp: savedAt, version: PLAN_VERSION },
+                    diet: { advice: plans.diet, timestamp: savedAt, version: PLAN_VERSION },
+                    energy: { advice: plans.energy, timestamp: savedAt, version: PLAN_VERSION }
+                }
+            };
+            latestCache[planKey] = cacheRecord;
+            latestCache[globalPhysCacheKey] = cacheRecord;
         });
 
         if (!mentorBypass && quotaReservation?.sessionPlanKey) {
@@ -1232,7 +1294,6 @@ app.post('/api/full-program', validateProgramRequest, async (req, res) => {
             }, quotaReservation.expiresAt, quotaReservation.ipPlanKey);
         }
 
-        // Сохраняем аппаратный слепок гаджета, профиль и готовый план на диск для мгновенного автовосстановления
         if (reqClientId) {
             try {
                 userProfilesStore.updateCache((profiles) => {
@@ -1258,12 +1319,11 @@ app.post('/api/full-program', validateProgramRequest, async (req, res) => {
                     }
                     const target = profiles[reqClientId];
                     target.hasProgram = true;
-
                     target.planTier = requestedTier;
                     target.status = 'active';
-
                     target.cycleStart = target.cycleStart || Date.now();
                     target.lastSeenAt = Date.now();
+                    target.lastPlanKey = planKey;
                     if (reqHwHash) target.hwHash = reqHwHash;
                     if (userData?.name) target.name = String(userData.name).trim().slice(0, 40);
                     if (userData?.age) target.age = Number(userData.age) || 0;
@@ -1277,9 +1337,6 @@ app.post('/api/full-program', validateProgramRequest, async (req, res) => {
                 broadcastChatEvent({ type: 'users_update' });
             } catch (e) { }
         }
-
-
-
 
         return res.json({
             success: true,
@@ -1303,6 +1360,8 @@ app.post('/api/full-program', validateProgramRequest, async (req, res) => {
         });
     }
 });
+
+
 
 function extractDishesFromDietText(dietText) {
     const dishes = [];
