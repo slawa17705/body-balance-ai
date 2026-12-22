@@ -1108,7 +1108,7 @@ app.post('/api/full-program', validateProgramRequest, async (req, res) => {
     const userData = req.body.userData;
     const lang = String(userData.lang || 'ru').toLowerCase();
     const bmiData = calculateBMIAndObesity(userData.weight, userData.height);
-    const vipState = getVipAccessStatus(req.coreClientKey);
+    const vipState = getVipAccessStatus(req.coreClientKey, req);
     const requestedTier = vipState.mode === 'vip' ? 'vip' : 'trial';
 
     let initialCache;
@@ -1296,7 +1296,7 @@ function extractDishesFromDietText(dietText) {
 
 app.post('/api/' + 'diet-week', validateProgramRequest, async (req, res) => {
     if (!hasValidMentorSession(req)) {
-        const vipCheck = getVipAccessStatus(req.coreClientKey);
+        const vipCheck = getVipAccessStatus(req.coreClientKey, req);
         if (vipCheck.mode !== 'vip') {
             return res.status(403).json({
                 success: false,
@@ -1403,7 +1403,7 @@ function extractExercisesFromTrainerText(trainerText) {
 
 app.post('/api/' + 'training-stage', validateProgramRequest, async (req, res) => {
     if (!hasValidMentorSession(req)) {
-        const vipCheck = getVipAccessStatus(req.coreClientKey);
+        const vipCheck = getVipAccessStatus(req.coreClientKey, req);
         if (vipCheck.mode !== 'vip') {
             return res.status(403).json({
                 success: false,
@@ -2377,25 +2377,105 @@ function loadVipTrials() {
 function saveVipTrials(trials) {
     try { const tmp = VIP_TRIALS_FILE + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(trials, null, 2), 'utf8'); fs.renameSync(tmp, VIP_TRIALS_FILE); } catch (e) { }
 }
+function findIdentityMatch(profiles, { clientId, hwHash, rawIp, userData }) {
+    const u = userData || {};
+    const gender = String(u.gender || '');
+    const age = Number(u.age) || 0;
+    const height = Number(u.height) || 0;
+    const weight = Number(u.weight) || 0;
+    const name = String(u.name || '').trim().toLowerCase();
+    const info = String(u.additionalInfo || '').trim().toLowerCase();
+    const now = Date.now();
 
-function getVipAccessStatus(clientId) {
+    let bestMatch = null;
+    let bestScore = 0;
+
+    for (const [id, p] of Object.entries(profiles)) {
+        if (!p || p.isDeleted) continue;
+        if (id === clientId) return p;
+
+        let score = 0;
+
+        const knownHws = new Set([...(p.hwHashes || []), p.hwHash].filter(Boolean));
+        if (hwHash && knownHws.has(hwHash)) {
+            score += 100;
+        }
+
+        const sameIp = rawIp && rawIp !== 'unknown' && rawIp !== '127.0.0.1' && p.lastIp === rawIp;
+        if (sameIp) {
+            score += 25;
+            if (now - Number(p.lastSeenAt || 0) < 2 * 60 * 60 * 1000) {
+                score += 35;
+            }
+        }
+
+        const sameBody = gender && p.gender === gender &&
+                         height > 0 && Number(p.height) === height &&
+                         age > 0 && Number(p.age) === age &&
+                         weight > 0 && Math.abs(Number(p.weight) - weight) <= 1;
+        if (sameBody) {
+            score += 45;
+        }
+
+        if (name && name.length >= 2 && p.name && String(p.name).trim().toLowerCase() === name) {
+            score += 40;
+        }
+
+        const savedInfo = String(p.userProfile?.additionalInfo || '').trim().toLowerCase();
+        if (info.length >= 10 && savedInfo === info) {
+            score += 60;
+        }
+
+        if (score >= 100 && score > bestScore) {
+            bestScore = score;
+            bestMatch = p;
+        }
+    }
+
+    return bestMatch;
+}
+
+function getVipAccessStatus(clientId, req = null) {
     const now = Date.now();
     const codes = loadVipCodes();
-    const activeCode = Object.values(codes).find(c => c.clientId === clientId && c.expiresAt > now);
-    if (activeCode) return { allowed: true, mode: 'vip', planTitle: activeCode.planTitle || 'VIP Максимум', expiresAt: activeCode.expiresAt };
+    const profiles = userProfilesStore.loadCache();
+    const hwHash = req ? String(req.headers['x-hw-hash'] || req.body?.hwHash || '').trim().slice(0, 32) : '';
+    const rawIp = req ? String(req.ip || req.socket?.remoteAddress || '').replace(/^::ffff:/, '').trim() : '';
 
+    const matchedProfile = findIdentityMatch(profiles, {
+        clientId,
+        hwHash,
+        rawIp,
+        userData: req?.body?.userData
+    });
+    const canonicalId = matchedProfile?.clientId || clientId;
+
+    const activeCode = Object.values(codes).find(
+        c => (c.clientId === clientId || c.clientId === canonicalId) && c.expiresAt > now
+    );
+    if (activeCode) {
+        return { allowed: true, mode: 'vip', planTitle: activeCode.planTitle || 'VIP', expiresAt: activeCode.expiresAt };
+    }
 
     const trials = loadVipTrials();
-    if (!trials[clientId]) {
-        trials[clientId] = { startedAt: now };
+    const earliestStart = Math.min(
+        trials[clientId]?.startedAt || now,
+        trials[canonicalId]?.startedAt || now,
+        Number(matchedProfile?.cycleStart) || now
+    );
+
+    if (!trials[canonicalId] || trials[canonicalId].startedAt > earliestStart) {
+        trials[canonicalId] = { startedAt: earliestStart };
         saveVipTrials(trials);
     }
-    const trialExpiresAt = trials[clientId].startedAt + THREE_DAYS_MS;
+
+    const trialExpiresAt = earliestStart + THREE_DAYS_MS;
     if (trialExpiresAt > now) {
         return { allowed: true, mode: 'trial', expiresAt: trialExpiresAt };
     }
     return { allowed: false, mode: 'expired', expiresAt: trialExpiresAt };
 }
+
 
 
 const onlineClientConnections = new Map();
@@ -2489,7 +2569,7 @@ app.post('/api/vip-message', (req, res) => {
     }
 
     const clientId = req.coreClientKey;
-    const access = getVipAccessStatus(clientId);
+    const access = getVipAccessStatus(clientId, req); 
 if (!access.allowed) {
     return res.status(403).json({ success: false, needVip: true, error: 'Бесплатный 3-дневный тестовый период завершён. Введите VIP-код на 60 дней.' });
 }
@@ -2746,7 +2826,7 @@ app.post('/api/' + 'client-ping', (req, res) => {
         resetAt = Math.max(directReset, cidReset);
 
     } catch (e) {}
-    const vipStatus = getVipAccessStatus(req.coreClientKey);
+    const vipStatus = getVipAccessStatus(req.coreClientKey, req);
     res.json({ success: true, isAdmin, clientId: req.coreClientKey, resetAt, vipStatus });
 });
 
@@ -3048,7 +3128,7 @@ app.get('/api/vip-messages', (req, res) => {
 
     const clientId = req.coreClientKey;
     const chats = loadVipChats();
-    const access = getVipAccessStatus(clientId);
+    const access = getVipAccessStatus(clientId, req); 
     res.json({
         success: true,
         isVip: access.allowed,
