@@ -27,8 +27,8 @@
     { title: 'Берпи', sets: 1, workSec: 60, restSec: 40, technique: 'Упор лёжа, отжимание и выпрыгивание вверх, 1 минута.', propRaw: '', muscleRaw: 'Всё тело', animFile: 'Burpee.fbx', isWarmup: true, hasEasyOption: true, voiceHint: 'Прыжки можно заменить на лёгкий шаг или бег.' },
     { title: 'Отжимания (10–30 по возможности)', sets: 1, workSec: 45, restSec: 40, technique: 'Отжимания, 10–30 повторений по возможности.', propRaw: 'mat', muscleRaw: 'Грудь и руки', animFile: 'Push Up.fbx', isWarmup: true, voiceHint: 'Можно выполнять отжимания с колен, или стойку на руках, или стойку на локтях.' },
     { title: 'Берпи', sets: 1, workSec: 60, restSec: 20, technique: 'Упор лёжа, отжимание и выпрыгивание вверх, 1 минута.', propRaw: '', muscleRaw: 'Всё тело', animFile: 'Burpee.fbx', isWarmup: true, hasEasyOption: true, voiceHint: 'Прыжки можно заменить на лёгкий шаг или бег.' },
-    { title: 'Скручивания локоть к колену (10 раз)', sets: 1, workSec: 31, restSec: 0, technique: 'Скручивания лёжа, локоть к колену, 10 повторений.', propRaw: 'mat', muscleRaw: 'Пресс', animFile: 'Start Bicycle Sit Up.fbx', isWarmup: true },
-    { title: 'Пресс лёжа (10–30 раз)', sets: 1, workSec: 45, restSec: WARMUP_FINAL_REST_SEC, technique: 'Подъёмы корпуса из положения лёжа, 10–30 повторений.', propRaw: 'mat', muscleRaw: 'Пресс', animFile: 'Situps.fbx', isWarmup: true }
+        { title: 'Скручивания локоть к колену (10 раз)', sets: 1, workSec: 31, restSec: 0, technique: 'Скручивания лёжа, локоть к колену, 10 повторений.', propRaw: 'mat', muscleRaw: 'Пресс', animFile: 'Start Bicycle Sit Up.fbx', isWarmup: true },
+     { title: 'Пресс лёжа (10–30 раз)', sets: 1, workSec: 45, restSec: WARMUP_FINAL_REST_SEC, technique: 'Подъёмы корпуса из положения лёжа, 10–30 повторений.', propRaw: 'mat', muscleRaw: 'Пресс', animFile: 'Situps.fbx', isWarmup: true }
   ];
 
   w.BtWarmupPreset = {
