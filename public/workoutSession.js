@@ -696,18 +696,23 @@ if (exercises.length && window.BtWarmupPreset) {
             VoiceCoach.speak('Отдых ' + remaining + ' секунд. Восстановите дыхание.');
         }
 
-                function startWork() {
+        function startWork() {
             const cur = exercises[exIdx];
             phase = PH_WORK;
             remaining = cur.workSec;
             playBeep(980);
-                        VoiceCoach.speak('Начали!');
-
-
+            if (cur.isWarmup) {
+                const voiceParts = [cur.title + '. Начали!'];
+                if (cur.voiceHint) voiceParts.push(cur.voiceHint);
+                VoiceCoach.speak(voiceParts.join(' '));
+            } else {
+                VoiceCoach.speak('Начали!');
+            }
             lastSpokenSec = -1;
             syncUi();
             persistProgress();
         }
+
 
 
         function advancePhase() {
@@ -722,13 +727,19 @@ if (exercises.length && window.BtWarmupPreset) {
                     setNum = 1;
                     if (cur.isWarmup && !nextEx.isWarmup) {
                         phase = PH_REST;
-                        remaining = curRest || 60;
+                        remaining = curRest || 120;
                         VoiceCoach.speak('Отдых, и приступим к выполнению основных упражнений.');
-                                        } else if (cur.isWarmup) {
-                        phase = PH_REST;
-                        remaining = curRest || 20;
-                        VoiceCoach.speak('Отдых.');
+                    } else if (cur.isWarmup) {
+                        if (curRest > 0) {
+                            phase = PH_REST;
+                            remaining = curRest;
+                            VoiceCoach.speak('Отдых.');
+                        } else {
+                            startWork();
+                            return;
+                        }
                     } else {
+
 
                         phase = PH_REST;
                         remaining = curRest || 60;
@@ -892,13 +903,14 @@ if (exercises.length && window.BtWarmupPreset) {
         document.getElementById('tv-prev-btn').onclick = () => {
             exIdx = (exIdx - 1 + exercises.length) % exercises.length;
             setNum = 1;
-            startPrep(true);
+            if (exercises[exIdx] && exercises[exIdx].isWarmup) { startWork(); } else { startPrep(true); }
         };
-                document.getElementById('tv-next-btn').onclick = () => {
+        document.getElementById('tv-next-btn').onclick = () => {
             exIdx = (exIdx + 1) % exercises.length;
             setNum = 1;
-            startPrep(true);
+            if (exercises[exIdx] && exercises[exIdx].isWarmup) { startWork(); } else { startPrep(true); }
         };
+
 
         let touchStartX = 0, touchStartY = 0, touchStartTime = 0;
         svgHost.addEventListener('pointerdown', (e) => {
