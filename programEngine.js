@@ -101,6 +101,7 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
     if (!evalRes.ok) {
         throw new Error(evalRes.error);
     }
+    
 
     const isVipTier = tier === 'vip';
     const tierCode = isVipTier ? 'vip' : 'trial';
