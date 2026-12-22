@@ -1256,10 +1256,13 @@ try {
                     if (reqHwHash) target.hwHash = reqHwHash;
                     if (userData?.name) target.name = String(userData.name).trim().slice(0, 40);
                     if (userData?.age) target.age = Number(userData.age) || 0;
+                    if (userData?.weight) target.weight = Number(userData.weight) || 0;
+                    if (userData?.height) target.height = Number(userData.height) || 0;
                     if (userData?.gender) target.gender = userData.gender === 'female' ? 'female' : 'male';
                     if (userData?.goal) target.goal = String(userData.goal);
                     target.userProfile = userData;
-                    target.savedPlans = plans;
+
+                     target.savedPlans = plans;
                     target.calculations = result.calculations;
                     target.safety = result.safety;
                 });
