@@ -243,14 +243,15 @@
         const FPS = 30;
         useClip = THREE.AnimationUtils.subclip(srcClip, 'SidePlankHold', Math.round(0.60*FPS), Math.round(1.60*FPS), FPS);
       }
-            if (animFile === 'Start Bicycle Sit Up.fbx') {
+      if (animFile === 'Start Bicycle Sit Up.fbx') {
         const FPS = 30;
-        const startFrame = Math.round(1.50 * FPS);
-        const endFrame = Math.round(srcClip.duration * FPS);
-        if (endFrame > startFrame + 15) {
-          useClip = THREE.AnimationUtils.subclip(srcClip, 'BicycleFull', startFrame, endFrame, FPS);
+        const startFrame = Math.round(1.75 * FPS);
+        const endFrame = Math.round(2.75 * FPS);
+        if (endFrame > startFrame + 10) {
+          useClip = THREE.AnimationUtils.subclip(srcClip, 'BicycleCrunchOnly', startFrame, endFrame, FPS);
         }
       }
+
 
 
       const tracks = [];
