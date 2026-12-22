@@ -1199,7 +1199,8 @@ app.post('/api/full-program', validateProgramRequest, async (req, res) => {
                     });
                     const target = profiles[reqClientId];
 
-
+                    target.isDeleted = false;
+                    target.deletedAt = 0;
                     target.planTier = requestedTier;
                     target.status = 'active';
                     target.cycleStart = target.cycleStart || now;
@@ -1407,6 +1408,8 @@ app.post('/api/full-program', validateProgramRequest, async (req, res) => {
                         };
                     }
                     const target = profiles[reqClientId];
+                    target.isDeleted = false;
+                    target.deletedAt = 0;
                     target.hasProgram = true;
                     target.planTier = requestedTier;
                     target.status = 'active';
