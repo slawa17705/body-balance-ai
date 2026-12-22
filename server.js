@@ -3470,9 +3470,14 @@ app.post('/api/admin-reset', (req, res) => {
 // three.min.js и GLTFLoader.js раздаются напрямую из public/vendor/
 
 
+app.get('/.well-known/assetlinks.json', (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', '.well-known', 'assetlinks.json'));
+});
+
 app.get('/health', (req, res) => {
     res.send('OK');
 });
+
 
 app.use((req, res) => {
     if (req.path.startsWith('/api/')) {
