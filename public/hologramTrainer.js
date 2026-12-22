@@ -239,18 +239,11 @@
         const FPS = 30;
         useClip = THREE.AnimationUtils.subclip(srcClip, 'BridgeUp', Math.round(4.50*FPS), Math.round(6.90*FPS), FPS);
       }
-      if (animFile === 'Side_Plank.fbx') {
+            if (animFile === 'Side_Plank.fbx') {
         const FPS = 30;
         useClip = THREE.AnimationUtils.subclip(srcClip, 'SidePlankHold', Math.round(0.60*FPS), Math.round(1.60*FPS), FPS);
       }
-      if (animFile === 'Start Bicycle Sit Up.fbx') {
-        const FPS = 30;
-        const startFrame = Math.round(1.75 * FPS);
-        const endFrame = Math.round(2.75 * FPS);
-        if (endFrame > startFrame + 10) {
-          useClip = THREE.AnimationUtils.subclip(srcClip, 'BicycleCrunchOnly', startFrame, endFrame, FPS);
-        }
-      }
+
 
 
 
@@ -337,7 +330,7 @@
     else if (/медвеж|проходк.*четверен|скалолаз/.test(t)) file = 'Running Crawl.fbx';
     else if (/планк|птиц\w*[- ]собак/.test(t)) file = 'Start Plank.fbx';
     else if (/велосипед/.test(t)) file = 'Bicycle Crunch.fbx';
-    else if (/локоть.*колен|скручиван.*локт/i.test(t)) file = 'Start Bicycle Sit Up.fbx';
+        else if (/локоть.*колен|скручиван.*локт/i.test(t)) file = 'Start Bicycle Sit Up.fbx';
     else if (/косы|кругов.*скруч|русск.*твист/.test(t)) file = 'Circle Crunch.fbx';
     else if (/скручиван.*стоя|колен.*локт.*стоя/.test(t)) file = 'Standing_Crunch.fbx';
     else if (/пресс.*л[её]жа|пресс|подъ[её]м\w*\s+корпус|скручиван|сит-?ап/.test(t)) file = 'Situps.fbx';
@@ -520,43 +513,54 @@ const isSingleSide = /kneeing soccerball|jog strafe|Does_lunges|Start Bicycle Si
       nextAction.play();
       nextAction.time = Math.max(0, clip.duration - 0.05);
       mixer.update(0);
-    } else if (/Start Bicycle Sit Up/i.test(spec.file) && mirrorClip) {
-      const mirrorAction = mixer.clipAction(mirrorClip);
-      const spd = spec.speed || 0.85;
-      nextAction.setLoop(THREE.LoopOnce, 1);
-      mirrorAction.setLoop(THREE.LoopOnce, 1);
-      nextAction.clampWhenFinished = true;
-      mirrorAction.clampWhenFinished = true;
+       } else if (/Start Bicycle Sit Up/i.test(spec.file) && mirrorClip) {
+      const FPS = 30;
+      const spd = spec.speed || 0.9;
+      // В Mixamo Start Bicycle Sit Up: 0.0-1.6с ложится, 1.6-2.4с скручивание лёжа, 2.4с-конец встаёт
+      const lieClip = THREE.AnimationUtils.subclip(clip, 'BicyLie', 0, Math.round(1.60 * FPS), FPS);
+      const crunchR = THREE.AnimationUtils.subclip(clip, 'BicyCrunchR', Math.round(1.60 * FPS), Math.round(2.40 * FPS), FPS);
+      const crunchL = THREE.AnimationUtils.subclip(mirrorClip, 'BicyCrunchL', Math.round(1.60 * FPS), Math.round(2.40 * FPS), FPS);
 
-      let step = 0; // 0: право вперёд, 1: право назад, 2: лево вперёд, 3: лево назад
-      nextAction.reset().setEffectiveTimeScale(spd).setEffectiveWeight(1).play();
+      const actLie = mixer.clipAction(lieClip);
+      const actR = mixer.clipAction(crunchR);
+      const actL = mixer.clipAction(crunchL);
+      [actLie, actR, actL].forEach((a) => {
+        a.setLoop(THREE.LoopOnce, 1);
+        a.clampWhenFinished = true;
+      });
+
+      let step = -1; // -1: ложится, 0: право вперёд, 1: право назад, 2: лево вперёд, 3: лево назад
+      actLie.reset().setEffectiveTimeScale(1.1).setEffectiveWeight(1).play();
+      currentAction = actLie;
 
       mixer._btAltHandler = (e) => {
-        if (e.action !== nextAction && e.action !== mirrorAction) return;
+        if (e.action !== actLie && e.action !== actR && e.action !== actL) return;
         step = (step + 1) % 4;
-        if (step === 1) {
-          nextAction.paused = false;
-          nextAction.time = clip.duration;
-          nextAction.setEffectiveTimeScale(-spd).play();
-          currentAction = nextAction;
+        if (step === 0) {
+          actLie.stop();
+          actL.stop();
+          actR.reset().setEffectiveTimeScale(spd).setEffectiveWeight(1).play();
+          mixer.update(0);
+          currentAction = actR;
+        } else if (step === 1) {
+          actR.paused = false;
+          actR.time = crunchR.duration;
+          actR.setEffectiveTimeScale(-spd).play();
+          currentAction = actR;
         } else if (step === 2) {
-          nextAction.stop();
-          mirrorAction.reset().setEffectiveTimeScale(spd).setEffectiveWeight(1).play();
+          actR.stop();
+          actL.reset().setEffectiveTimeScale(spd).setEffectiveWeight(1).play();
           mixer.update(0);
-          currentAction = mirrorAction;
-        } else if (step === 3) {
-          mirrorAction.paused = false;
-          mirrorAction.time = mirrorClip.duration;
-          mirrorAction.setEffectiveTimeScale(-spd).play();
-          currentAction = mirrorAction;
+          currentAction = actL;
         } else {
-          mirrorAction.stop();
-          nextAction.reset().setEffectiveTimeScale(spd).setEffectiveWeight(1).play();
-          mixer.update(0);
-          currentAction = nextAction;
+          actL.paused = false;
+          actL.time = crunchL.duration;
+          actL.setEffectiveTimeScale(-spd).play();
+          currentAction = actL;
         }
       };
       mixer.addEventListener('finished', mixer._btAltHandler);
+
     } else if (mirrorClip) {
 
       const mirrorAction = mixer.clipAction(mirrorClip);
