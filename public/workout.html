@@ -302,12 +302,18 @@
 
 <body>
     <div class="tv-app" id="tv-app-root">
-                       <div class="tv-top">
+        <div class="tv-top">
             <div class="tv-badge" id="tv-badge" style="display:none;"></div>
+            <div style="display:flex;align-items:center;gap:5px;">
+                <button type="button" class="tv-btn" id="tv-music-prev" title="Предыдущий трек">⏮</button>
+                <button type="button" class="tv-btn" id="tv-music-toggle" title="Музыка вкл/выкл">🎵 Музыка</button>
+                <button type="button" class="tv-btn" id="tv-music-next" title="Следующий трек">⏭</button>
+            </div>
             <div class="tv-top-actions">
                 <button type="button" class="tv-btn tv-btn-exit" id="tv-exit-btn">💾 Выйти</button>
             </div>
         </div>
+
 
         <div class="tv-stage">
             <div class="tv-set-pill" id="tv-set-pill">Упр. 1/1 · Подход 1/1</div>
@@ -358,10 +364,10 @@
         </div>
     </div>
     <script src="/vendor/three.min.js"></script>
-    <script src="/exerciseVisualizer.js?v=26"></script>
+    <script src="/exerciseVisualizer.js?v=27"></script>
     <script src="/player-v2.js?v=14"></script>
     <script src="/hologramTrainer.js?v=11"></script>
-    <script src="/workoutSession.js?v=32"></script>
+    <script src="/workoutSession.js?v=33"></script>
      
             
             <script>
