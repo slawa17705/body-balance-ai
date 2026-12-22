@@ -126,7 +126,7 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
         'Спина/кор: Планка на прямых руках, Выход в планку (гусеница), Медвежья проходка на четвереньках, Птица-собака на четвереньках, Классические скручивания на пресс, Скручивания велосипед, Русский твист (косые скручивания), Тяга сумо к подбородку, Махи гирей / румынский наклон. ' +
         'Кардио/ЛФК: Ходьба вперёд, Ходьба назад, Семенящий бег на месте, Бег с высоким подниманием колен, Бег по лестнице, Прыжки джампинг-джек, Прыжки разножка, Берпи, Бой с тенью (удары руками), Боковые удары (хук), Удары локтями, Потягивания и растяжка рук вверх.';
 
-        const medicalSafetyRule =
+    const medicalSafetyRule =
         'МЕДИЦИНСКИЙ ФИЛЬТР БЕЗОПАСНОСТИ: ' +
         '1) Упоминай ТОЛЬКО те диагнозы и боли, которые реально написаны в анкете пользователя (не приписывай боли в спине, если указаны только колени). ' +
         '2) При аневризме, варикозе, болях в коленях/спине или ИМТ >= 30 ЗАПРЕЩЕНЫ любые прыжки, бег (включая семенящий бег на месте), выпады, глубокие приседания, отягощения, планки, наклоны головой вниз («гусеница», махи гирей) и задержки дыхания. Назначай только Ходьбу вперёд в спокойном темпе, Отжимания от стены, Ягодичный мостик лёжа, Птица-собака на четвереньках, Потягивания и растяжку рук вверх, Бой с тенью в лёгком темпе. ' +
@@ -146,7 +146,7 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
             : 'periodization60Days — ровно 3 элемента («День 1», «День 2», «День 3»).')
     ].join('\n');
 
-        const dietSchemaHint = '{"diet":{"nutritionAssessment":"2 предложения: оценка профиля и целей питания",' +
+    const dietSchemaHint = '{"diet":{"nutritionAssessment":"2 предложения: оценка профиля и целей питания",' +
         '"dailyCaloriesAndMacros":"1–2 предложения: целевая калорийность targetKcal ккал в сутки и баланс БЖУ",' +
         '"hydrationProtocol":"1 предложение","cookingGuidelines":"1 предложение","week5Protocol":"1 предложение","linkToTraining":"1 предложение"},' +
         '"shoppingList":[{"product":"string","amount":"string","note":"string"}],' +
@@ -199,7 +199,7 @@ async function generateValidatedProgram({ askJsonAI, userData, userContext, lang
         })
     ]);
 
-        return {
+    return {
         tier: tierCode,
         plans: formatValidatedProgram(trainerJson, dietEnergyJson, disclaimer, userData, calculations, tierCode),
         calculations,
@@ -213,7 +213,6 @@ function validateTrainerJson(tr, safety) {
     }
     const reqFields = [
         'profileAnalysis', 'strategyExplanation', 'weeklySchedule',
-
         'warmup', 'cardioProtocol', 'progressTracking', 'linkToDietAndSleep'
     ];
     for (const field of reqFields) {
@@ -346,7 +345,6 @@ async function runJsonStage({ askJsonAI, sysPrompt, baseUserPrompt, maxTokens, v
     const MAX_JSON_ATTEMPTS = 1;
     let retryInstruction = '';
 
-
     for (let attempt = 1; attempt <= MAX_JSON_ATTEMPTS; attempt += 1) {
         const raw = await askJsonAI(sysPrompt, baseUserPrompt + retryInstruction, maxTokens);
         let parsed;
@@ -419,7 +417,7 @@ function formatValidatedProgram(tr, de, disclaimer, userData, calculations, tier
     const rawBanner = buildProgramHeaderBanner(userData, calculations);
     const headerBanner = rawBanner ? (tierTag + '\n' + rawBanner) : tierTag;
 
-        const tLines = [];
+    const tLines = [];
     if (headerBanner) tLines.push(headerBanner);
     tLines.push('1) Стратегия тренировок и адаптации:\n' + tr.profileAnalysis + '\n' + tr.strategyExplanation);
     tLines.push('2) Тренировочный график (' + tr.workoutDays.length + ' тренировочных дня):\n' + tr.weeklySchedule);
@@ -457,7 +455,7 @@ function formatValidatedProgram(tr, de, disclaimer, userData, calculations, tier
     if (headerBanner) dLines.push(headerBanner);
     dLines.push('1) 🎯 Питание и целевая калорийность:\n' + dt.nutritionAssessment + '\n' + dt.dailyCaloriesAndMacros);
 
-     dLines.push('2) 💧 Питьевой режим:\n' + dt.hydrationProtocol);
+    dLines.push('2) 💧 Питьевой режим:\n' + dt.hydrationProtocol);
     dLines.push(isVipTier ? '3) 🛒 Продуктовая корзина на 7 дней:' : '3) 🛒 Продуктовая корзина на 3 стартовых дня:');
 
     de.shoppingList.forEach((item) => {
@@ -551,8 +549,7 @@ async function generateWeeklyDietPlan({ askJsonAI, userData, userContext, langIn
         '"mealPlan": [ { "day": "Понедельник ... Воскресенье", "breakfast": "string", "lunch": "string", "dinner": "string", "snack": "string" } ] }';
     const sysPrompt = [
         'Ты — клинический диетолог. Составь сбалансированное меню на Неделю ' + weekNum + ' из 9 (7 дней) и продуктовую корзину по современным принципам нутрициологии (без упоминания Джо Вейдера).',
-
-      langInstruction,
+        langInstruction,
         'Целевая калорийность: ' + calculations.targetKcal + ' ккал в сутки.',
         regionHint,
         cleanPrev.length > 0 ? ('Разнообразь блюда относительно прошлых недель:\n- ' + cleanPrev.join('\n- ')) : '',
