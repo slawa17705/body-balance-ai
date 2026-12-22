@@ -896,13 +896,20 @@
             text-shadow: 0 1px 0 rgba(255, 250, 220, 0.75) !important;
         }
 
-        body.theme-royal-gold .modal-content .modal-body,
+                body.theme-royal-gold #ai-result-modal .modal-body {
+            background: transparent !important;
+            background-image: none !important;
+            border: none !important;
+            color: #ffffff !important;
+            -webkit-text-fill-color: #ffffff !important;
+        }
+
+        body.theme-royal-gold .modal-content:not(#ai-result-modal .modal-content) .modal-body,
         body.theme-royal-gold #daily-feedback-reply,
         body.theme-royal-gold #ai-content,
         body.theme-royal-gold #recommendations-content,
         body.theme-royal-gold #chat-history,
-        body.theme-royal-gold .modal-content .card-inner,
-        body.theme-royal-gold .modal-content [style*="background"] {
+        body.theme-royal-gold .modal-content .card-inner {
             background: #4a041a !important;
             background-image: none !important;
             border: 1px solid rgba(255, 215, 225, 0.5) !important;
@@ -911,6 +918,7 @@
             color: #ffffff !important;
             -webkit-text-fill-color: #ffffff !important;
         }
+
 
         body.theme-royal-gold .modal-content .modal-body *,
         body.theme-royal-gold #daily-feedback-reply *,
@@ -1769,7 +1777,7 @@
                 <!-- 2. Главная кнопка дня сразу под цитатой -->
  
                      <button type="button" id="open-today-plan-btn" class="drawer-btn"
-                    style="width: 100%; margin: 0 0 1cm 0; justify-content: center; font-weight: 700;">
+                    style="width: 100%; margin: 0 0 12px 0; justify-content: center; font-weight: 700;">
                     <span>План на сегодня</span>
                 </button>
 
@@ -6940,7 +6948,7 @@ else {
         <!-- === КОНЕЦ БЛОКА АВТОПЕРЕВОДА === -->
 
         <script src="player-v2.js?v=14"></script>
-        <script src="/tabataTimer.js?v=14"></script>
+       
 </body>
 
 
