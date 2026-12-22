@@ -65,13 +65,20 @@ function findIdentityMatch(profiles, { clientId, hwHash, rawIp, userData, req = 
         }
 
         // 3. Совпадение антропометрии (пол + рост + возраст + вес +-1 кг) -> 45 баллов
-        const sameBody = gender && p.gender === gender &&
-            height > 0 && Number(p.height) === height &&
-            age > 0 && Number(p.age) === age &&
-            weight > 0 && Math.abs(Number(p.weight) - weight) <= 1;
+        // 3. Совпадение антропометрии (пол + рост + возраст + вес +-1 кг) -> 45 баллов
+        const pGender = p.gender || p.userProfile?.gender || '';
+        const pHeight = Number(p.height || p.userProfile?.height || 0);
+        const pAge = Number(p.age || p.userProfile?.age || 0);
+        const pWeight = Number(p.weight || p.userProfile?.weight || 0);
+
+        const sameBody = gender && pGender === gender &&
+            height > 0 && pHeight === height &&
+            age > 0 && pAge === age &&
+            weight > 0 && Math.abs(pWeight - weight) <= 1;
         if (sameBody) {
             score += 45;
         }
+
 
         // 4. Совпадение имени -> 40 баллов
         if (name && name.length >= 2 && p.name && String(p.name).trim().toLowerCase() === name) {
