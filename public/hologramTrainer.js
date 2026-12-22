@@ -239,10 +239,19 @@
         const FPS = 30;
         useClip = THREE.AnimationUtils.subclip(srcClip, 'BridgeUp', Math.round(4.50*FPS), Math.round(6.90*FPS), FPS);
       }
-            if (animFile === 'Side_Plank.fbx') {
+                  if (animFile === 'Side_Plank.fbx') {
         const FPS = 30;
         useClip = THREE.AnimationUtils.subclip(srcClip, 'SidePlankHold', Math.round(0.60*FPS), Math.round(1.60*FPS), FPS);
       }
+      if (animFile === 'Start Bicycle Sit Up.fbx') {
+        const FPS = 30;
+        const startFrame = Math.round(1.50 * FPS);
+        const endFrame = Math.round(srcClip.duration * FPS);
+        if (endFrame > startFrame + 15) {
+          useClip = THREE.AnimationUtils.subclip(srcClip, 'BicycleFull', startFrame, endFrame, FPS);
+        }
+      }
+
 
 
 
@@ -513,50 +522,40 @@ const isSingleSide = /kneeing soccerball|jog strafe|Does_lunges|Start Bicycle Si
       nextAction.play();
       nextAction.time = Math.max(0, clip.duration - 0.05);
       mixer.update(0);
-       } else if (/Start Bicycle Sit Up/i.test(spec.file) && mirrorClip) {
-      const FPS = 30;
-      const spd = spec.speed || 0.9;
-      // В Mixamo Start Bicycle Sit Up: 0.0-1.6с ложится, 1.6-2.4с скручивание лёжа, 2.4с-конец встаёт
-      const lieClip = THREE.AnimationUtils.subclip(clip, 'BicyLie', 0, Math.round(1.60 * FPS), FPS);
-      const crunchR = THREE.AnimationUtils.subclip(clip, 'BicyCrunchR', Math.round(1.60 * FPS), Math.round(2.40 * FPS), FPS);
-      const crunchL = THREE.AnimationUtils.subclip(mirrorClip, 'BicyCrunchL', Math.round(1.60 * FPS), Math.round(2.40 * FPS), FPS);
+         } else if (/Start Bicycle Sit Up/i.test(spec.file) && mirrorClip) {
+      const mirrorAction = mixer.clipAction(mirrorClip);
+      const spd = spec.speed || 0.85;
+      nextAction.setLoop(THREE.LoopOnce, 1);
+      mirrorAction.setLoop(THREE.LoopOnce, 1);
+      nextAction.clampWhenFinished = true;
+      mirrorAction.clampWhenFinished = true;
 
-      const actLie = mixer.clipAction(lieClip);
-      const actR = mixer.clipAction(crunchR);
-      const actL = mixer.clipAction(crunchL);
-      [actLie, actR, actL].forEach((a) => {
-        a.setLoop(THREE.LoopOnce, 1);
-        a.clampWhenFinished = true;
-      });
-
-      let step = -1; // -1: ложится, 0: право вперёд, 1: право назад, 2: лево вперёд, 3: лево назад
-      actLie.reset().setEffectiveTimeScale(1.1).setEffectiveWeight(1).play();
-      currentAction = actLie;
+      let step = 0; // 0: право вперёд, 1: право назад, 2: лево вперёд, 3: лево назад
+      nextAction.reset().setEffectiveTimeScale(spd).setEffectiveWeight(1).play();
 
       mixer._btAltHandler = (e) => {
-        if (e.action !== actLie && e.action !== actR && e.action !== actL) return;
+        if (e.action !== nextAction && e.action !== mirrorAction) return;
         step = (step + 1) % 4;
-        if (step === 0) {
-          actLie.stop();
-          actL.stop();
-          actR.reset().setEffectiveTimeScale(spd).setEffectiveWeight(1).play();
-          mixer.update(0);
-          currentAction = actR;
-        } else if (step === 1) {
-          actR.paused = false;
-          actR.time = crunchR.duration;
-          actR.setEffectiveTimeScale(-spd).play();
-          currentAction = actR;
+        if (step === 1) {
+          nextAction.paused = false;
+          nextAction.time = clip.duration;
+          nextAction.setEffectiveTimeScale(-spd).play();
+          currentAction = nextAction;
         } else if (step === 2) {
-          actR.stop();
-          actL.reset().setEffectiveTimeScale(spd).setEffectiveWeight(1).play();
+          nextAction.stop();
+          mirrorAction.reset().setEffectiveTimeScale(spd).setEffectiveWeight(1).play();
           mixer.update(0);
-          currentAction = actL;
+          currentAction = mirrorAction;
+        } else if (step === 3) {
+          mirrorAction.paused = false;
+          mirrorAction.time = mirrorClip.duration;
+          mirrorAction.setEffectiveTimeScale(-spd).play();
+          currentAction = mirrorAction;
         } else {
-          actL.paused = false;
-          actL.time = crunchL.duration;
-          actL.setEffectiveTimeScale(-spd).play();
-          currentAction = actL;
+          mirrorAction.stop();
+          nextAction.reset().setEffectiveTimeScale(spd).setEffectiveWeight(1).play();
+          mixer.update(0);
+          currentAction = nextAction;
         }
       };
       mixer.addEventListener('finished', mixer._btAltHandler);
