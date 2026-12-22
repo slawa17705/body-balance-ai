@@ -51,9 +51,13 @@
                 if (v) u.voice = v;
                 u.pitch = this.gender === 'female' ? 1.12 : 0.86;
                 u.rate = 1.0;
+                u.onstart = () => { if (window._btTvMusicDuck) window._btTvMusicDuck(true); };
+                u.onend = () => { if (window._btTvMusicDuck) window._btTvMusicDuck(false); };
+                u.onerror = () => { if (window._btTvMusicDuck) window._btTvMusicDuck(false); };
                 window.speechSynthesis.speak(u);
             } catch (e) { }
         },
+
         stop() {
             if ('speechSynthesis' in window) {
                 try { window.speechSynthesis.cancel(); } catch (e) { }
@@ -891,7 +895,55 @@ if (exercises.length && window.BtWarmupPreset) {
         };
 
 
+                (function initTvBgMusic() {
+            const mPrev = document.getElementById('tv-music-prev');
+            const mToggle = document.getElementById('tv-music-toggle');
+            const mNext = document.getElementById('tv-music-next');
+            if (!mToggle) return;
+
+            const tracks = Array.from({ length: 14 }, (_, i) => `/audio/track-${i + 1}.mp3`);
+            let tIdx = Math.max(0, Math.min(tracks.length - 1, Number(localStorage.getItem('bt_wp_idx') || 0)));
+            const bgAudio = new Audio();
+            bgAudio.preload = 'none';
+            bgAudio.playsInline = true;
+            let baseVol = 0.75;
+            bgAudio.volume = baseVol;
+
+            window._btTvMusicDuck = (duck) => {
+                bgAudio.volume = duck ? 0.18 : baseVol;
+            };
+
+            function syncMusicBtn() {
+                const playing = !bgAudio.paused && Boolean(bgAudio.getAttribute('src'));
+                mToggle.textContent = playing ? `⏸ Трек ${tIdx + 1}` : `🎵 Трек ${tIdx + 1}`;
+                mToggle.style.borderColor = playing ? '#38bdf8' : '';
+            }
+
+            function playTrack(idx) {
+                tIdx = (idx + tracks.length) % tracks.length;
+                localStorage.setItem('bt_wp_idx', String(tIdx));
+                bgAudio.src = tracks[tIdx];
+                bgAudio.currentTime = 0;
+                bgAudio.play().then(syncMusicBtn).catch(syncMusicBtn);
+            }
+
+            bgAudio.addEventListener('ended', () => playTrack(tIdx + 1));
+            bgAudio.addEventListener('error', () => playTrack(tIdx + 1));
+            bgAudio.addEventListener('play', syncMusicBtn);
+            bgAudio.addEventListener('pause', syncMusicBtn);
+
+            mToggle.onclick = () => {
+                if (!bgAudio.getAttribute('src')) playTrack(tIdx);
+                else if (bgAudio.paused) bgAudio.play().catch(() => playTrack(tIdx));
+                else bgAudio.pause();
+            };
+            mPrev.onclick = () => playTrack(bgAudio.currentTime > 4 ? tIdx : tIdx - 1);
+            mNext.onclick = () => playTrack(tIdx + 1);
+            syncMusicBtn();
+        })();
+
         exitBtn.onclick = () => { VoiceCoach.stop(); persistProgress(); window.location.href = '/'; };
+
         toggleBtn.onclick = () => {
             if (finished) return;
             if (phase === PH_PREP) { startWork(); return; }
