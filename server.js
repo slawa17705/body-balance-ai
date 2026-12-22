@@ -8,6 +8,7 @@ const webpush = require('web-push');
 const { generateValidatedProgram, generateWeeklyDietPlan, generateTrainingStagePlan, evaluateHealthAndTargets, calculatePulseZone } = require('./programEngine');
 const { createCacheStore } = require('./cacheStore');
 const { resolveAIConfig } = require('./aiConfig');
+const { createAntifraudModule } = require('./antifraudGuard');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
@@ -2308,6 +2309,7 @@ setInterval(async () => {
                 current.sentLog?.[logKey]) continue;
             if (slot === 'afternoon' && current.lastSeenDate === localDateStr) continue;
 
+    
             try {
                 await webpush.sendNotification(current.subscription, JSON.stringify(pushPayload));
                 updatePushSubs((latestSubs) => {
@@ -2317,7 +2319,29 @@ setInterval(async () => {
                         latest.sentLog[logKey] = Date.now();
                     }
                 });
+
+                // Напоминание про продление ТВ на 28, 29 и 30-й дни (в дневной слот)
+                if (slot === 'afternoon' && item.clientId) {
+                    const allProfs = userProfilesStore.loadCache();
+                    const uProf = allProfs[item.clientId];
+                    const tvAlert = checkIptvExpiryReminder(uProf, nowUtc);
+                    const tvLogKey = `iptv_${tvAlert?.subDay}_${localDateStr}`;
+                    if (tvAlert && !current.sentLog?.[tvLogKey]) {
+                        await webpush.sendNotification(current.subscription, JSON.stringify({
+                            title: tvAlert.title,
+                            body: tvAlert.body,
+                            url: '/?open=tariffs'
+                        }));
+                        updatePushSubs((latestSubs) => {
+                            if (latestSubs[id]) {
+                                latestSubs[id].sentLog = latestSubs[id].sentLog || {};
+                                latestSubs[id].sentLog[tvLogKey] = Date.now();
+                            }
+                        });
+                    }
+                }
             } catch (err) {
+
                 if (err.statusCode === 404 || err.statusCode === 410) {
                     try {
                         updatePushSubs((latestSubs) => {
@@ -2377,104 +2401,17 @@ function loadVipTrials() {
 function saveVipTrials(trials) {
     try { const tmp = VIP_TRIALS_FILE + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(trials, null, 2), 'utf8'); fs.renameSync(tmp, VIP_TRIALS_FILE); } catch (e) { }
 }
-function findIdentityMatch(profiles, { clientId, hwHash, rawIp, userData }) {
-    const u = userData || {};
-    const gender = String(u.gender || '');
-    const age = Number(u.age) || 0;
-    const height = Number(u.height) || 0;
-    const weight = Number(u.weight) || 0;
-    const name = String(u.name || '').trim().toLowerCase();
-    const info = String(u.additionalInfo || '').trim().toLowerCase();
-    const now = Date.now();
-
-    let bestMatch = null;
-    let bestScore = 0;
-
-    for (const [id, p] of Object.entries(profiles)) {
-        if (!p || p.isDeleted) continue;
-        if (id === clientId) return p;
-
-        let score = 0;
-
-        const knownHws = new Set([...(p.hwHashes || []), p.hwHash].filter(Boolean));
-        if (hwHash && knownHws.has(hwHash)) {
-            score += 100;
-        }
-
-        const sameIp = rawIp && rawIp !== 'unknown' && rawIp !== '127.0.0.1' && p.lastIp === rawIp;
-        if (sameIp) {
-            score += 25;
-            if (now - Number(p.lastSeenAt || 0) < 2 * 60 * 60 * 1000) {
-                score += 35;
-            }
-        }
-
-        const sameBody = gender && p.gender === gender &&
-                         height > 0 && Number(p.height) === height &&
-                         age > 0 && Number(p.age) === age &&
-                         weight > 0 && Math.abs(Number(p.weight) - weight) <= 1;
-        if (sameBody) {
-            score += 45;
-        }
-
-        if (name && name.length >= 2 && p.name && String(p.name).trim().toLowerCase() === name) {
-            score += 40;
-        }
-
-        const savedInfo = String(p.userProfile?.additionalInfo || '').trim().toLowerCase();
-        if (info.length >= 10 && savedInfo === info) {
-            score += 60;
-        }
-
-        if (score >= 100 && score > bestScore) {
-            bestScore = score;
-            bestMatch = p;
-        }
-    }
-
-    return bestMatch;
-}
-
-function getVipAccessStatus(clientId, req = null) {
-    const now = Date.now();
-    const codes = loadVipCodes();
-    const profiles = userProfilesStore.loadCache();
-    const hwHash = req ? String(req.headers['x-hw-hash'] || req.body?.hwHash || '').trim().slice(0, 32) : '';
-    const rawIp = req ? String(req.ip || req.socket?.remoteAddress || '').replace(/^::ffff:/, '').trim() : '';
-
-    const matchedProfile = findIdentityMatch(profiles, {
-        clientId,
-        hwHash,
-        rawIp,
-        userData: req?.body?.userData
-    });
-    const canonicalId = matchedProfile?.clientId || clientId;
-
-    const activeCode = Object.values(codes).find(
-        c => (c.clientId === clientId || c.clientId === canonicalId) && c.expiresAt > now
-    );
-    if (activeCode) {
-        return { allowed: true, mode: 'vip', planTitle: activeCode.planTitle || 'VIP', expiresAt: activeCode.expiresAt };
-    }
-
-    const trials = loadVipTrials();
-    const earliestStart = Math.min(
-        trials[clientId]?.startedAt || now,
-        trials[canonicalId]?.startedAt || now,
-        Number(matchedProfile?.cycleStart) || now
-    );
-
-    if (!trials[canonicalId] || trials[canonicalId].startedAt > earliestStart) {
-        trials[canonicalId] = { startedAt: earliestStart };
-        saveVipTrials(trials);
-    }
-
-    const trialExpiresAt = earliestStart + THREE_DAYS_MS;
-    if (trialExpiresAt > now) {
-        return { allowed: true, mode: 'trial', expiresAt: trialExpiresAt };
-    }
-    return { allowed: false, mode: 'expired', expiresAt: trialExpiresAt };
-}
+const {
+    findIdentityMatch,
+    getVipAccessStatus,
+    checkIptvExpiryReminder,
+    THIRTY_DAYS_MS
+} = createAntifraudModule({
+    userProfilesStore,
+    loadVipCodes,
+    loadVipTrials,
+    saveVipTrials
+});
 
 
 
@@ -3274,7 +3211,7 @@ app.post('/api/mentor/grant-vip', (req, res) => {
     for (const [k, v] of Object.entries(codes)) {
         if (v && v.clientId === targetId) delete codes[k];
     }
-    if (!revoke) {
+       if (!revoke) {
         const directCode = 'VIP-DIRECT-' + crypto.randomBytes(4).toString('hex').toUpperCase();
         codes[directCode] = {
             code: directCode,
@@ -3282,7 +3219,8 @@ app.post('/api/mentor/grant-vip', (req, res) => {
             createdAt: now,
             activatedAt: now,
             clientId: targetId,
-            expiresAt: now + TWO_MONTHS_MS
+            expiresAt: now + TWO_MONTHS_MS,
+            iptvExpiresAt: now + THIRTY_DAYS_MS
         };
     }
     saveVipCodes(codes);
@@ -3292,11 +3230,13 @@ app.post('/api/mentor/grant-vip', (req, res) => {
                 if (profiles[targetId]) {
                     profiles[targetId].planTier = 'vip';
                     profiles[targetId].cycleStart = now;
+                    profiles[targetId].iptvExpiresAt = now + THIRTY_DAYS_MS;
                 }
             });
             broadcastChatEvent({ type: 'vip_activated', clientId: targetId });
         } catch (e) {}
     }
+
     res.json({ success: true, isVip: !revoke, planTitle: revoke ? '' : planTitle, expiresAt: revoke ? 0 : (now + TWO_MONTHS_MS) });
 });
 
