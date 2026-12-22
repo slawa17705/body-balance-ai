@@ -571,7 +571,7 @@ async function askAI(systemPrompt, userPrompt, maxTokens = 2500, modelName = AI_
     return content;
 }
 const PLAN_VERSION = 18;
-const FULL_PROGRAM_QUOTA = 5;
+const FULL_PROGRAM_QUOTA = 500;
 const FULL_PROGRAM_WINDOW_MS = TWO_MONTHS_MS;
 const MENTOR_SESSION_COOKIE = 'bt_mentor_session';
 const MENTOR_SESSION_TTL_MS = 12 * 60 * 60 * 1000;
@@ -2476,7 +2476,7 @@ app.get('/api/chat-stream', (req, res) => {
 
     const keepAlive = setInterval(() => {
         try { res.write(': ping\n\n'); } catch (e) {}
-    }, 25000);
+    }, 15000);
 
     req.on('close', () => {
         clearInterval(keepAlive);
