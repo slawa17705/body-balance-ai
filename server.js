@@ -1151,19 +1151,31 @@ try {
 
 
         // Проверяем сохранённую программу (если юзер перешёл на VIP, а старый план был trial — пересчитываем на 60 дней!)
+        // Проверяем сохранённую программу через скоринг (ловит Инкогнито, смену гаджета рядом и VPN)
         if (!mentorBypass) {
             try {
                 const allProfiles = userProfilesStore.loadCache();
-                const existingActive = Object.values(allProfiles).find((p) => {
+                const rawReqIp = String(req.headers['cf-connecting-ip'] || req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || req.ip || '').split(',')[0].replace(/^::ffff:/, '').trim();
+                const scoredMatch = findIdentityMatch(allProfiles, {
+                    clientId: reqClientId,
+                    hwHash: reqHwHash,
+                    rawIp: rawReqIp,
+                    userData,
+                    req
+                });
+
+                const candidates = [scoredMatch, ...Object.values(allProfiles)].filter(Boolean);
+                const existingActive = candidates.find((p) => {
                     if (!p || p.isDeleted || !p.hasProgram || p.planVersion !== PLAN_VERSION || !p.savedPlans || Object.keys(p.savedPlans).length === 0) return false;
 
                     const maxDays = p.planTier === 'vip' ? 60 : 3;
                     const daysUsed = Math.floor((Date.now() - (Number(p.cycleStart) || 0)) / (24 * 60 * 60 * 1000));
                     if (daysUsed >= maxDays) return false;
                     if (requestedTier === 'vip' && p.planTier !== 'vip') return false;
-                    return (reqClientId && p.clientId === reqClientId) || (reqHwHash && p.hwHash === reqHwHash);
+                    return p === scoredMatch || (reqClientId && p.clientId === reqClientId) || (reqHwHash && p.hwHash === reqHwHash);
                 });
                 if (existingActive) {
+
                     const maxDays = existingActive.planTier === 'vip' ? 60 : 3;
                     const daysLeft = Math.max(1, maxDays - Math.floor((Date.now() - (Number(existingActive.cycleStart) || 0)) / (24 * 60 * 60 * 1000)));
                     return res.json({
