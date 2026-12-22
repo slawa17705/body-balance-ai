@@ -780,9 +780,10 @@ if (exercises.length && window.BtWarmupPreset) {
             if (pPause) pPause.style.display = showPlay ? 'none' : 'block';
         }
 
-    function isAdminWorkoutMode() {
-      return Boolean(localStorage.getItem('bt_papa_key')) && localStorage.getItem('bt_admin_test_mode') !== '1';
-    }
+            function isAdminWorkoutMode() {
+            return Boolean(localStorage.getItem('bt_papa_key') || localStorage.getItem('bt_mentor_pass'));
+        }
+
 
     function syncUi() {
       const cur = exercises[exIdx];
@@ -913,10 +914,16 @@ if (exercises.length && window.BtWarmupPreset) {
                 bgAudio.volume = duck ? 0.18 : baseVol;
             };
 
+                        const fsPrev = document.getElementById('tv-fs-m-prev');
+            const fsToggle = document.getElementById('tv-fs-m-toggle');
+            const fsNext = document.getElementById('tv-fs-m-next');
+            const fsStop = document.getElementById('tv-fs-m-stop');
+
             function syncMusicBtn() {
                 const playing = !bgAudio.paused && Boolean(bgAudio.getAttribute('src'));
                 mToggle.textContent = playing ? `⏸ Трек ${tIdx + 1}` : `🎵 Трек ${tIdx + 1}`;
                 mToggle.style.borderColor = playing ? '#38bdf8' : '';
+                if (fsToggle) fsToggle.textContent = playing ? '⏸' : '▶';
             }
 
             function playTrack(idx) {
@@ -925,6 +932,13 @@ if (exercises.length && window.BtWarmupPreset) {
                 bgAudio.src = tracks[tIdx];
                 bgAudio.currentTime = 0;
                 bgAudio.play().then(syncMusicBtn).catch(syncMusicBtn);
+            }
+
+            function stopMusic() {
+                bgAudio.pause();
+                bgAudio.currentTime = 0;
+                bgAudio.removeAttribute('src');
+                syncMusicBtn();
             }
 
             bgAudio.addEventListener('ended', () => playTrack(tIdx + 1));
@@ -939,8 +953,15 @@ if (exercises.length && window.BtWarmupPreset) {
             };
             mPrev.onclick = () => playTrack(bgAudio.currentTime > 4 ? tIdx : tIdx - 1);
             mNext.onclick = () => playTrack(tIdx + 1);
+
+            if (fsToggle) fsToggle.onclick = mToggle.onclick;
+            if (fsPrev) fsPrev.onclick = mPrev.onclick;
+            if (fsNext) fsNext.onclick = mNext.onclick;
+            if (fsStop) fsStop.onclick = stopMusic;
+
             syncMusicBtn();
         })();
+
 
         exitBtn.onclick = () => { VoiceCoach.stop(); persistProgress(); window.location.href = '/'; };
 
