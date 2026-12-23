@@ -111,35 +111,98 @@ function rotateWorld(name, rx, ry, rz, slerp = 0.45) {
   const target = rest.clone().multiply(qLocal);
   bone.quaternion.slerp(target, slerp);
 }
-    function applyKalidokitToMixamo(rig) {
-      if (!rig || !model) return;
+    if (!window.__rigDbg) {
+  window.__rigDbg = true;
+  console.log('rig:', JSON.stringify(rig, (k,v) => typeof v === 'number' ? +v.toFixed(2) : v));
+}
+function applyKalidokitToMixamo(rig) {
+  if (!rig || !model) return;
 
-      // 1. Таз и позвоночник (меняем только знак Z, чтобы наклон был вправо, как на видео)
-      rotateWorld('Hips', rig.Hips.rotation.x * 0.7, -rig.Hips.rotation.y * 0.6, rig.Hips.rotation.z * 0.7);
-      rotateWorld('Spine', rig.Spine.x * 0.4, -rig.Spine.y * 0.35, rig.Spine.z * 0.4);
-      rotateWorld('Spine1', rig.Spine.x * 0.4, -rig.Spine.y * 0.35, rig.Spine.z * 0.4);
-      rotateWorld('Spine2', rig.Spine.x * 0.4, -rig.Spine.y * 0.35, rig.Spine.z * 0.4);
+  // 1. Таз — сильно ослабляем, чтобы не заваливать всё тело
+  if (rig.Hips && rig.Hips.rotation) {
+    rotateWorld('Hips',
+      rig.Hips.rotation.x * 0.25,
+      rig.Hips.rotation.y * 0.15,
+      rig.Hips.rotation.z * 0.25
+    );
+  }
 
-      // 2. Руки (тот же рабочий код из удачного скрина, но с инверсией Z для совпадения сторон)
-      rotateWorld('RightArm', -rig.LeftUpperArm.x, -rig.LeftUpperArm.y, rig.LeftUpperArm.z - 1.25);
-      rotateWorld('RightForeArm', -rig.LeftLowerArm.x, -rig.LeftLowerArm.y, rig.LeftLowerArm.z);
-      rotateWorld('LeftArm', -rig.RightUpperArm.x, -rig.RightUpperArm.y, rig.RightUpperArm.z + 1.25);
-      rotateWorld('LeftForeArm', -rig.RightLowerArm.x, -rig.RightLowerArm.y, rig.RightLowerArm.z);
+  // 2. Позвоночник — распределяем, а не дублируем
+  if (rig.Spine) {
+    rotateWorld('Spine',  rig.Spine.x * 0.25, rig.Spine.y * 0.2, rig.Spine.z * 0.25);
+    rotateWorld('Spine1', rig.Spine.x * 0.2,  rig.Spine.y * 0.15, rig.Spine.z * 0.2);
+    rotateWorld('Spine2', rig.Spine.x * 0.15, rig.Spine.y * 0.1, rig.Spine.z * 0.15);
+  }
 
-      // 3. Ноги (широкая стойка)
-      rotateWorld('RightUpLeg', -rig.LeftUpperLeg.x, -rig.LeftUpperLeg.y, rig.LeftUpperLeg.z * 1.5);
-      rotateWorld('RightLeg', -rig.LeftLowerLeg.x, -rig.LeftLowerLeg.y, rig.LeftLowerLeg.z);
-      rotateWorld('LeftUpLeg', -rig.RightUpperLeg.x, -rig.RightUpperLeg.y, rig.RightUpperLeg.z * 1.5);
-      rotateWorld('LeftLeg', -rig.RightLowerLeg.x, -rig.RightLowerLeg.y, rig.RightLowerLeg.z);
+  // 3. Руки — зеркалим стороны, БЕЗ магических ±1.25
+  //    (если rest pose T-pose, добавим коррекцию позже, по скриншоту)
+  if (rig.LeftUpperArm) {
+    rotateWorld('RightArm',
+      -rig.LeftUpperArm.x,
+      -rig.LeftUpperArm.y,
+      -rig.LeftUpperArm.z
+    );
+  }
+  if (rig.LeftLowerArm) {
+    rotateWorld('RightForeArm',
+      -rig.LeftLowerArm.x,
+      -rig.LeftLowerArm.y,
+      -rig.LeftLowerArm.z
+    );
+  }
+  if (rig.RightUpperArm) {
+    rotateWorld('LeftArm',
+      -rig.RightUpperArm.x,
+      -rig.RightUpperArm.y,
+      -rig.RightUpperArm.z
+    );
+  }
+  if (rig.RightLowerArm) {
+    rotateWorld('LeftForeArm',
+      -rig.RightLowerArm.x,
+      -rig.RightLowerArm.y,
+      -rig.RightLowerArm.z
+    );
+  }
 
-      // 4. Стопы на пол Y = 0
-      model.updateMatrixWorld(true);
-      if (bones['LeftFoot'] && bones['RightFoot']) {
-        const lY = new THREE.Vector3().setFromMatrixPosition(bones['LeftFoot'].matrixWorld).y;
-        const rY = new THREE.Vector3().setFromMatrixPosition(bones['RightFoot'].matrixWorld).y;
-        model.position.y += (0.05 - Math.min(lY, rY));
-      }
-    }
+  // 4. Ноги — без множителя 1.5, он разносит ноги шире, чем надо
+  if (rig.LeftUpperLeg) {
+    rotateWorld('RightUpLeg',
+      -rig.LeftUpperLeg.x,
+      -rig.LeftUpperLeg.y,
+      -rig.LeftUpperLeg.z
+    );
+  }
+  if (rig.LeftLowerLeg) {
+    rotateWorld('RightLeg',
+      -rig.LeftLowerLeg.x,
+      -rig.LeftLowerLeg.y,
+      -rig.LeftLowerLeg.z
+    );
+  }
+  if (rig.RightUpperLeg) {
+    rotateWorld('LeftUpLeg',
+      -rig.RightUpperLeg.x,
+      -rig.RightUpperLeg.y,
+      -rig.RightUpperLeg.z
+    );
+  }
+  if (rig.RightLowerLeg) {
+    rotateWorld('LeftLeg',
+      -rig.RightLowerLeg.x,
+      -rig.RightLowerLeg.y,
+      -rig.RightLowerLeg.z
+    );
+  }
+
+  // 5. Стопы — АБСОЛЮТНО, без +=
+  model.updateMatrixWorld(true);
+  if (bones['LeftFoot'] && bones['RightFoot'] && typeof window.__baseY === 'number') {
+    const lY = new THREE.Vector3().setFromMatrixPosition(bones['LeftFoot'].matrixWorld).y;
+    const rY = new THREE.Vector3().setFromMatrixPosition(bones['RightFoot'].matrixWorld).y;
+    model.position.y = window.__baseY - Math.min(lY, rY) + 0.05;
+  }
+}
 
     let poseLandmarker = null, lastVideoTime = -1, recording = false, recordedFrames = [], lastRecTime = -1;
 
