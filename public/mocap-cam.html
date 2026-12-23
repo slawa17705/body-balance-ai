@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>3D Мокап с веб-камеры (VRM + Kalidokit)</title>
+  <style>
+    body { margin: 0; background: #0b1220; color: #fff; font-family: sans-serif; display: flex; flex-direction: column; height: 100vh; }
+    header { padding: 12px 20px; background: #111827; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .btns { display: flex; gap: 10px; flex-wrap: wrap; }
+    button, .file-btn { background: #0ea5e9; color: #fff; border: none; padding: 10px 16px; border-radius: 8px; font-size: 14px; cursor: pointer; font-weight: bold; }
+    .file-btn { background: #10b981; }
+    button:disabled { background: #334155; cursor: not-allowed; }
+    .stage { display: flex; flex: 1; gap: 10px; padding: 10px; overflow: hidden; min-height: 0; }
+    .box { flex: 1; background: #0f172a; border-radius: 12px; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; min-width: 0; }
+    video { width: 100%; height: 100%; object-fit: contain; background: #000; transform: scaleX(-1); }
+    #status { color: #38bdf8; font-size: 14px; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://jsdelivr.net",
+        "three/addons/": "https://jsdelivr.net",
+        "@pixiv/three-vrm": "https://jsdelivr.net"
+      }
+    }
+  </script>
+</head>
+<body>
+  <header>
+    <div>
+      <strong>3D Мокап с камеры (Баланс тела)</strong> — <span id="status">Нажмите «Включить камеру»</span>
+    </div>
+    <div class="btns">
+      <button id="camBtn" style="background:#10b981;">Включить камеру</button>
+      <label class="file-btn" style="background:#6366f1;">
+        Загрузить .vrm
+        <input type="file" id="vrmInput" accept=".vrm" hidden />
+      </label>
+      <button id="recBtn" disabled>Запись JSON</button>
+    </div>
+  </header>
+
+  <div class="stage">
+    <div class="box"><video id="vid" playsinline muted></video></div>
+    <div class="box" id="canvasHost"></div>
+  </div>
+
+  <script src="/vendor/kalidokit.umd.js"></script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
+    import { PoseLandmarker, FilesetResolver } from '/vendor/vision_bundle.mjs';
+
+    const statusEl = document.getElementById('status');
+    const camBtn = document.getElementById('camBtn');
+    const vrmInput = document.getElementById('vrmInput');
+    const recBtn = document.getElementById('recBtn');
+    const video = document.getElementById('vid');
+    const host = document.getElementById('canvasHost');
+
+    // Сцена Three.js
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b1220);
+
+    const camera = new THREE.PerspectiveCamera(35, host.clientWidth / host.clientHeight, 0.1, 50);
+    camera.position.set(0, 1.05, 3.0);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(host.clientWidth, host.clientHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    host.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(0, 0.95, 0);
+    controls.update();
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
+    dirLight.position.set(2, 4, 3);
+    scene.add(dirLight, new THREE.GridHelper(6, 24, 0x334155, 0x1e293b));
+
+    // Загрузка VRM
+    let currentVrm = null;
+    const loader = new GLTFLoader();
+    loader.register((parser) => new VRMLoaderPlugin(parser));
+
+    function loadVRM(url) {
+      statusEl.textContent = 'Загрузка 3D-аватара...';
+      loader.load(url, (gltf) => {
+        const vrm = gltf.userData.vrm;
+        if (currentVrm) {
+          scene.remove(currentVrm.scene);
+          VRMUtils.deepDispose(currentVrm.scene);
+        }
+        VRMUtils.rotateVRM0(vrm);
+        currentVrm = vrm;
+        scene.add(vrm.scene);
+        statusEl.textContent = 'Аватар готов. Включите камеру!';
+      }, undefined, () => {
+        statusEl.textContent = 'Положите avatar.vrm в /models/ или выберите через кнопку «Загрузить .vrm»';
+      });
+    }
+
+    // Пробуем загрузить модель по умолчанию
+    loadVRM('/models/avatar.vrm');
+
+    vrmInput.onchange = (e) => {
+      const file = e.target.files[0];
+      if (file) loadVRM(URL.createObjectURL(file));
+    };
+
+    // Сглаживание и вращение костей VRM
+    const smooth = {};
+    function ema(key, val, alpha = 0.4) {
+      if (typeof val !== 'number' || Number.isNaN(val)) return 0;
+      smooth[key] = smooth[key] === undefined ? val : smooth[key] + alpha * (val - smooth[key]);
+      return smooth[key];
+    }
+
+    function rigRotation(vrmBoneName, rotation, dampener = 1, lerpAmount = 0.5) {
+      if (!currentVrm || !rotation) return;
+      const bone = currentVrm.humanoid.getNormalizedBoneNode(vrmBoneName);
+      if (!bone) return;
+
+      const euler = new THREE.Euler(
+        ema(`${vrmBoneName}.x`, rotation.x * dampener),
+        ema(`${vrmBoneName}.y`, rotation.y * dampener),
+        ema(`${vrmBoneName}.z`, rotation.z * dampener),
+        rotation.rotationOrder || 'XYZ'
+      );
+      const q = new THREE.Quaternion().setFromEuler(euler);
+      bone.quaternion.slerp(q, lerpAmount);
+    }
+
+    function animateVRM(rig) {
+      if (!currentVrm || !rig) return;
+
+      if (rig.Hips) {
+        rigRotation('hips', rig.Hips.rotation, 0.85, 0.5);
+      }
+      if (rig.Spine) {
+        rigRotation('spine', rig.Spine, 0.5, 0.5);
+        rigRotation('chest', rig.Spine, 0.5, 0.5);
+      }
+      if (rig.RightUpperArm) rigRotation('rightUpperArm', rig.RightUpperArm, 1, 0.5);
+      if (rig.RightLowerArm) rigRotation('rightLowerArm', rig.RightLowerArm, 1, 0.5);
+      if (rig.LeftUpperArm)  rigRotation('leftUpperArm',  rig.LeftUpperArm,  1, 0.5);
+      if (rig.LeftLowerArm)  rigRotation('leftLowerArm',  rig.LeftLowerArm,  1, 0.5);
+
+      if (rig.RightUpperLeg) rigRotation('rightUpperLeg', rig.RightUpperLeg, 1, 0.5);
+      if (rig.RightLowerLeg) rigRotation('rightLowerLeg', rig.RightLowerLeg, 1, 0.5);
+      if (rig.LeftUpperLeg)  rigRotation('leftUpperLeg',  rig.LeftUpperLeg,  1, 0.5);
+      if (rig.LeftLowerLeg)  rigRotation('leftLowerLeg',  rig.LeftLowerLeg,  1, 0.5);
+
+      // Удержание стоп на полу
+      const lFoot = currentVrm.humanoid.getNormalizedBoneNode('leftFoot');
+      const rFoot = currentVrm.humanoid.getNormalizedBoneNode('rightFoot');
+      if (lFoot && rFoot) {
+        currentVrm.scene.updateMatrixWorld(true);
+        const lY = new THREE.Vector3().setFromMatrixPosition(lFoot.matrixWorld).y;
+        const rY = new THREE.Vector3().setFromMatrixPosition(rFoot.matrixWorld).y;
+        const offset = Math.min(lY, rY) - 0.04;
+        currentVrm.scene.position.y = ema('rootY', currentVrm.scene.position.y - offset, 0.25);
+      }
+    }
+
+    // Веб-камера и MediaPipe
+    let poseLandmarker = null;
+    let lastVideoTime = -1;
+    let recording = false;
+    let recordedFrames = [];
+    let recStartTime = 0;
+
+    // Соответствие VRM-костей именам Mixamo для совместимости JSON с вашим плеером
+    const BONE_MAP = [
+      ['hips', 'Hips'],
+      ['spine', 'Spine'],
+      ['chest', 'Spine1'],
+      ['leftUpperArm', 'LeftArm'],
+      ['leftLowerArm', 'LeftForeArm'],
+      ['rightUpperArm', 'RightArm'],
+      ['rightLowerArm', 'RightForeArm'],
+      ['leftUpperLeg', 'LeftUpLeg'],
+      ['leftLowerLeg', 'LeftLeg'],
+      ['rightUpperLeg', 'RightUpLeg'],
+      ['rightLowerLeg', 'RightLeg']
+    ];
+
+    camBtn.onclick = async () => {
+      try {
+        statusEl.textContent = 'Загружаем нейросеть и камеру...';
+        if (!poseLandmarker) {
+          const vision = await FilesetResolver.forVisionTasks('/vendor');
+          poseLandmarker = await PoseLandmarker.createFromOptions(vision, {
+            baseOptions: { modelAssetPath: '/vendor/pose_landmarker_lite.task', delegate: 'CPU' },
+            runningMode: 'VIDEO',
+            numPoses: 1
+          });
+        }
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720 } });
+        video.srcObject = stream;
+        await video.play();
+        camBtn.disabled = true;
+        recBtn.disabled = false;
+        statusEl.textContent = 'Камера работает — встаньте в полный рост!';
+      } catch (err) {
+        statusEl.textContent = 'Ошибка доступа к камере: ' + err.message;
+      }
+    };
+
+    recBtn.onclick = () => {
+      if (!recording) {
+        recording = true;
+        recordedFrames = [];
+        recStartTime = performance.now();
+        recBtn.textContent = 'Стоп и скачать JSON';
+        recBtn.style.background = '#ef4444';
+      } else {
+        recording = false;
+        recBtn.textContent = 'Запись JSON';
+        recBtn.style.background = '#0ea5e9';
+        const payload = {
+          fps: 30,
+          bones: BONE_MAP.map(x => x[1]),
+          frames: recordedFrames
+        };
+        const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'workout_mocap.json';
+        a.click();
+      }
+    };
+
+       const clock = new THREE.Clock();
+    function loop() {
+      const delta = clock.getDelta();
+      if (poseLandmarker && video.readyState >= 2 && video.currentTime !== lastVideoTime) {
+        lastVideoTime = video.currentTime;
+        const result = poseLandmarker.detectForVideo(video, performance.now());
+        if (result.worldLandmarks?.length && result.landmarks?.length) {
+          const rig = Kalidokit.Pose.solve(result.worldLandmarks[0], result.landmarks[0], {
+            runtime: 'mediapipe',
+            video
+          });
+          animateVRM(rig);
+
+          if (recording && currentVrm) {
+            const frame = { t: +((performance.now() - recStartTime) / 1000).toFixed(3), rot: {} };
+            for (const [vrmName, mixamoName] of BONE_MAP) {
+              const node = currentVrm.humanoid.getNormalizedBoneNode(vrmName);
+              if (node) {
+                frame.rot[mixamoName] = node.quaternion.toArray().map(n => +n.toFixed(4));
+              }
+            }
+            recordedFrames.push(frame);
+          }
+        }
+      }
+      if (currentVrm) currentVrm.update(delta);
+      renderer.render(scene, camera);
+      requestAnimationFrame(loop);
+    }
+    loop();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = host.clientWidth / host.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(host.clientWidth, host.clientHeight);
+    });
+  </script>
+</body>
+</html>
+
