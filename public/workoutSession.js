@@ -41,27 +41,37 @@
             const targetRe = this.gender === 'female' ? femRe : maleRe;
             return ru.find(v => targetRe.test(v.name)) || ru[0];
         },
+                _ttsAudio: null,
         speak(text) {
-            if (this.muted || !('speechSynthesis' in window) || !text) return;
+            if (this.muted || !text) return;
+            const clean = String(text).trim();
+            if (!clean) return;
             try {
-                window.speechSynthesis.cancel();
-                const u = new SpeechSynthesisUtterance(String(text));
-                u.lang = 'ru-RU';
-                const v = this.pickVoice();
-                if (v) u.voice = v;
-                u.pitch = this.gender === 'female' ? 1.12 : 0.86;
-                u.rate = 1.0;
-                u.onstart = () => { if (window._btTvMusicDuck) window._btTvMusicDuck(true); };
-                u.onend = () => { if (window._btTvMusicDuck) window._btTvMusicDuck(false); };
-                u.onerror = () => { if (window._btTvMusicDuck) window._btTvMusicDuck(false); };
-                window.speechSynthesis.speak(u);
+                if (this._ttsAudio) {
+                    this._ttsAudio.pause();
+                    this._ttsAudio.removeAttribute('src');
+                }
+                const a = new Audio(`/api/tts?gender=${encodeURIComponent(this.gender)}&text=${encodeURIComponent(clean)}`);
+                a.playsInline = true;
+                this._ttsAudio = a;
+                a.onplay = () => { if (window._btTvMusicDuck) window._btTvMusicDuck(true); };
+                const restore = () => { if (window._btTvMusicDuck) window._btTvMusicDuck(false); };
+                a.onended = restore;
+                a.onerror = restore;
+                a.play().catch(restore);
             } catch (e) { }
         },
 
         stop() {
-            if ('speechSynthesis' in window) {
-                try { window.speechSynthesis.cancel(); } catch (e) { }
-            }
+            try {
+                if (this._ttsAudio) {
+                    this._ttsAudio.pause();
+                    this._ttsAudio.removeAttribute('src');
+                }
+                if (window._btTvMusicDuck) window._btTvMusicDuck(false);
+            } catch (e) { }
+        }
+
         }
     };
 
