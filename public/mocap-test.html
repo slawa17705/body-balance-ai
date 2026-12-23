@@ -152,14 +152,14 @@
         rotateWorld('Spine2', ema('Sp2.x', rig.Spine.x * 0.15), ema('Sp2.y', rig.Spine.y * 0.1),  ema('Sp2.z', rig.Spine.z * 0.15));
       }
       if (rig.LeftUpperArm) {
-        rotateWorld('RightArm',  ema('LA.x', -rig.LeftUpperArm.x),  ema('LA.y', -rig.LeftUpperArm.y),  ema('LA.z', -rig.LeftUpperArm.z));
+        rotateWorld('RightArm',  ema('LA.x', -rig.LeftUpperArm.x),  ema('LA.y', -rig.LeftUpperArm.y),  ema('LA.z', -rig.LeftUpperArm.z - Math.PI / 2));
         currentAngles.RightArm = { x: smooth['LA.x'], y: smooth['LA.y'], z: smooth['LA.z'] };
       }
       if (rig.LeftLowerArm) {
         rotateWorld('RightForeArm', ema('LFA.x', -rig.LeftLowerArm.x), ema('LFA.y', -rig.LeftLowerArm.y), ema('LFA.z', -rig.LeftLowerArm.z));
       }
       if (rig.RightUpperArm) {
-        rotateWorld('LeftArm',  ema('RA.x', -rig.RightUpperArm.x),  ema('RA.y', -rig.RightUpperArm.y),  ema('RA.z', -rig.RightUpperArm.z));
+        rotateWorld('LeftArm',  ema('RA.x', -rig.RightUpperArm.x),  ema('RA.y', -rig.RightUpperArm.y),  ema('RA.z', -rig.RightUpperArm.z + Math.PI / 2));
         currentAngles.LeftArm = { x: smooth['RA.x'], y: smooth['RA.y'], z: smooth['RA.z'] };
       }
       if (rig.RightLowerArm) {
@@ -174,8 +174,10 @@
       if (bones['LeftFoot'] && bones['RightFoot']) {
         const lY = new THREE.Vector3().setFromMatrixPosition(bones['LeftFoot'].matrixWorld).y;
         const rY = new THREE.Vector3().setFromMatrixPosition(bones['RightFoot'].matrixWorld).y;
-        model.position.y = baseModelY - Math.min(lY, rY) + 0.05;
+        const targetY = baseModelY - Math.min(lY, rY) + 0.04;
+        model.position.y = ema('model.y', targetY, 0.25);
       }
+
     }
 
     // ---------- СБОР СТАТИСТИКИ ----------
@@ -418,7 +420,16 @@
             const dt = lastFrameTime ? (now - lastFrameTime) / 1000 : 0;
             lastFrameTime = now;
             recordFrame(rig, dt);
+            if (recording && (video.currentTime - lastRecTime >= 1 / 15 || lastRecTime < 0)) {
+              lastRecTime = video.currentTime;
+              const qFrame = {};
+              trackedBones.forEach((bName) => {
+                if (bones[bName]) qFrame[bName] = bones[bName].quaternion.toArray().map(r3);
+              });
+              recordedFrames.push({ t: r3(video.currentTime), y: r3(model.position.y), q: qFrame });
+            }
           }
+
         }
       }
       renderer.render(scene, camera);
