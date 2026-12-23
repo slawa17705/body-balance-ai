@@ -81,7 +81,11 @@
           restQuats[n] = o.quaternion.clone();
         }
       });
-      scene.add(model);
+           scene.add(model);
+      window.__model = model;
+      window.__bones = bones;
+    });
+      
     });
 
     function rigBone(name, rx, ry, rz, slerp = 0.45) {
