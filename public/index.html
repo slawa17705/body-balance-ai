@@ -896,7 +896,14 @@
             text-shadow: 0 1px 0 rgba(255, 250, 220, 0.75) !important;
         }
 
-                        body.theme-royal-gold #ai-result-modal .modal-body,
+        body.theme-royal-gold #ai-result-modal .modal-body {
+            background: transparent !important;
+            background-image: none !important;
+            border: none !important;
+            justify-content: flex-start !important;
+            padding-top: 12px !important;
+        }
+
         body.theme-royal-gold #ai-result-modal .modal-body *:not(button):not(button *) {
             background: transparent !important;
             background-image: none !important;
@@ -905,6 +912,25 @@
             -webkit-text-fill-color: #4a041a !important;
             text-shadow: 0 2px 5px rgba(43, 18, 0, 0.42), 0 1px 0 rgba(255, 252, 235, 0.85) !important;
         }
+
+        #ai-result-modal .modal-body {
+            justify-content: flex-start !important;
+            font-size: 18px !important;
+        }
+
+        #ai-result-modal .modal-body span,
+        #ai-result-modal .modal-body small,
+        #ai-result-modal .modal-body div {
+            font-size: 16.5px !important;
+        }
+
+        body.theme-royal-gold #ai-result-modal button,
+        body.theme-royal-gold #ai-result-modal button * {
+            color: #ffffff !important;
+            -webkit-text-fill-color: #ffffff !important;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85) !important;
+        }
+
 
 
         body.theme-royal-gold .modal-content:not(#ai-result-modal .modal-content) .modal-body,
