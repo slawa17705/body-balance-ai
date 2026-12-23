@@ -5,8 +5,8 @@
   <title>3D Мокап из Видео — Баланс тела</title>
   <style>
     body { margin: 0; background: #0b1220; color: #fff; font-family: sans-serif; display: flex; flex-direction: column; height: 100vh; }
-    header { padding: 12px 20px; background: #111827; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .btns { display: flex; gap: 10px; align-items: center; }
+    header { padding: 12px 20px; background: #111827; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .btns { display: flex; gap: 10px; }
     button, .file-btn { background: #0ea5e9; color: #fff; border: none; padding: 10px 16px; border-radius: 8px; font-size: 14px; cursor: pointer; font-weight: bold; }
     .file-btn { background: #10b981; }
     button:disabled { background: #334155; cursor: not-allowed; }
@@ -19,14 +19,13 @@
 <body>
   <header>
     <div>
-      <strong>3D Мокап</strong> — <span id="status">Выберите видеофайл с упражнением</span>
+      <strong>3D Мокап</strong> — <span id="status">Загрузите видео с упражнением</span>
     </div>
     <div class="btns">
       <label class="file-btn">
         Загрузить видео
         <input type="file" id="videoInput" accept="video/*" hidden />
       </label>
-      <button id="spdBtn" disabled>Скорость: 1x</button>
       <button id="recBtn" disabled>Запись JSON</button>
     </div>
   </header>
@@ -38,14 +37,12 @@
 
   <script src="/vendor/three.min.js"></script>
   <script src="/vendor/GLTFLoader.js"></script>
-  <script src="/vendor/kalidokit.umd.js"></script>
 
   <script type="module">
     import { PoseLandmarker, FilesetResolver } from '/vendor/vision_bundle.mjs';
 
     const statusEl = document.getElementById('status');
     const videoInput = document.getElementById('videoInput');
-    const spdBtn = document.getElementById('spdBtn');
     const recBtn = document.getElementById('recBtn');
     const video = document.getElementById('vid');
     const host = document.getElementById('canvasHost');
@@ -66,55 +63,126 @@
     dirLight.position.set(2, 4, 3);
     scene.add(dirLight, new THREE.GridHelper(6, 24, 0x334155, 0x1e293b));
 
+    let model = null;
     const bones = {};
-    const restQuats = {};
+    const bindData = {};
     const cleanBone = name => String(name || '').replace(/^.*mixamorig\d*[:_]?/i, '');
 
+    // Цепочки костей: родитель -> ребёнок (чтобы автоматически вычислить родную ось каждой кости в male.glb)
+    const chains = [
+      ['Spine', 'Spine1'],
+      ['Spine1', 'Spine2'],
+      ['Spine2', 'Neck'],
+      ['LeftArm', 'LeftForeArm'],
+      ['LeftForeArm', 'LeftHand'],
+      ['RightArm', 'RightForeArm'],
+      ['RightForeArm', 'RightHand'],
+      ['LeftUpLeg', 'LeftLeg'],
+      ['LeftLeg', 'LeftFoot'],
+      ['RightUpLeg', 'RightLeg'],
+      ['RightLeg', 'RightFoot']
+    ];
+
     new THREE.GLTFLoader().load('/models/male.glb', gltf => {
-      const model = gltf.scene;
+      model = gltf.scene;
       const box = new THREE.Box3().setFromObject(model);
-      const sc = 1.72 / (box.max.y - box.min.y || 1);
-      model.scale.setScalar(sc);
+      model.scale.setScalar(1.72 / (box.max.y - box.min.y || 1));
       const box2 = new THREE.Box3().setFromObject(model);
       model.position.y = -box2.min.y;
+
       model.traverse(o => {
-        if (o.isBone) {
-          const n = cleanBone(o.name);
-          bones[n] = o;
-          restQuats[n] = o.quaternion.clone();
-        }
+        if (o.isBone) bones[cleanBone(o.name)] = o;
       });
       scene.add(model);
+      model.updateMatrixWorld(true);
+
+      // Запоминаем исходные мировые направления и кватернионы каждой кости из самого файла male.glb
+      chains.forEach(([parentName, childName]) => {
+        const p = bones[parentName];
+        const c = bones[childName];
+        if (!p || !c) return;
+        const pPos = new THREE.Vector3().setFromMatrixPosition(p.matrixWorld);
+        const cPos = new THREE.Vector3().setFromMatrixPosition(c.matrixWorld);
+        const worldDir = cPos.sub(pPos).normalize();
+        const worldQuat = new THREE.Quaternion();
+        p.getWorldQuaternion(worldQuat);
+        bindData[parentName] = { worldDir, worldQuat };
+      });
+      if (bones['Hips']) {
+        const q = new THREE.Quaternion();
+        bones['Hips'].getWorldQuaternion(q);
+        bindData['Hips'] = { worldQuat: q };
+      }
     });
 
-    // Правильный пересчёт углов VRM -> Mixamo от исходной позы скелета
-    function rigMixamo(boneName, rx, ry, rz, lerpAmount = 0.45) {
+    // Перевод 3D-точки MediaPipe в систему координат Three.js (Y вверх, Z на камеру)
+    const mpVec = (lm, idx) => new THREE.Vector3(lm[idx].x, -lm[idx].y, -lm[idx].z);
+
+    // Поворот любой кости строго по вектору между двумя точками тела
+    function aimBone(boneName, fromPt, toPt, lerp = 0.5) {
       const bone = bones[boneName];
-      const rest = restQuats[boneName];
-      if (!bone || !rest) return;
-      const delta = new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'XYZ'));
-      const target = rest.clone().multiply(delta);
-      bone.quaternion.slerp(target, lerpAmount);
+      const bind = bindData[boneName];
+      if (!bone || !bind) return;
+
+      const targetDir = new THREE.Vector3().subVectors(toPt, fromPt);
+      if (targetDir.lengthSq() < 0.0001) return;
+      targetDir.normalize();
+
+      const rotDelta = new THREE.Quaternion().setFromUnitVectors(bind.worldDir, targetDir);
+      const targetWorldQuat = rotDelta.multiply(bind.worldQuat);
+
+      const parentWorldQuat = new THREE.Quaternion();
+      bone.parent.getWorldQuaternion(parentWorldQuat);
+      const localQuat = parentWorldQuat.invert().multiply(targetWorldQuat);
+
+      bone.quaternion.slerp(localQuat, lerp);
+      bone.updateMatrixWorld(true);
     }
 
-    function applyRig(rig) {
-      if (!rig) return;
-      // Таз и спина
-      rigMixamo('Hips', -rig.Hips.rotation.x * 0.6, rig.Hips.rotation.y * 0.6, -rig.Hips.rotation.z * 0.6);
-      rigMixamo('Spine', -rig.Spine.x * 0.5, rig.Spine.y * 0.5, -rig.Spine.z * 0.5);
-      rigMixamo('Spine1', -rig.Spine.x * 0.5, rig.Spine.y * 0.5, -rig.Spine.z * 0.5);
+    function solveFullBody(wlm) {
+      if (!model || !bones['Hips']) return;
+      model.updateMatrixWorld(true);
 
-      // Руки (учитываем, что в Т-позе Mixamo руки разведены в стороны)
-      rigMixamo('RightArm', -rig.RightUpperArm.z, rig.RightUpperArm.y, rig.RightUpperArm.x + 1.25);
-      rigMixamo('RightForeArm', -rig.RightLowerArm.z, rig.RightLowerArm.y, rig.RightLowerArm.x);
-      rigMixamo('LeftArm', rig.LeftUpperArm.z, rig.LeftUpperArm.y, -rig.LeftUpperArm.x - 1.25);
-      rigMixamo('LeftForeArm', rig.LeftLowerArm.z, rig.LeftLowerArm.y, -rig.LeftLowerArm.x);
+      // Точки тела из MediaPipe World Landmarks (в метрах)
+      const lShoulder = mpVec(wlm, 11), rShoulder = mpVec(wlm, 12);
+      const lElbow = mpVec(wlm, 13),    rElbow = mpVec(wlm, 14);
+      const lWrist = mpVec(wlm, 15),    rWrist = mpVec(wlm, 16);
+      const lHip = mpVec(wlm, 23),      rHip = mpVec(wlm, 24);
+      const lKnee = mpVec(wlm, 25),     rKnee = mpVec(wlm, 26);
+      const lAnkle = mpVec(wlm, 27),    rAnkle = mpVec(wlm, 28);
+
+      const hipCenter = new THREE.Vector3().addVectors(lHip, rHip).multiplyScalar(0.5);
+      const shoulderCenter = new THREE.Vector3().addVectors(lShoulder, rShoulder).multiplyScalar(0.5);
+
+      // Ориентация таза (Hips) по линии бёдер и позвоночнику
+      const hipRight = new THREE.Vector3().subVectors(lHip, rHip).normalize();
+      const spineUp = new THREE.Vector3().subVectors(shoulderCenter, hipCenter).normalize();
+      const hipForward = new THREE.Vector3().crossVectors(spineUp, hipRight).normalize();
+      const orthoRight = new THREE.Vector3().crossVectors(hipForward, spineUp).normalize();
+
+      const basis = new THREE.Matrix4().makeBasis(orthoRight, spineUp, hipForward);
+      const hipsTargetWorld = new THREE.Quaternion().setFromRotationMatrix(basis).multiply(bindData['Hips'].worldQuat);
+      const hipsParentQuat = new THREE.Quaternion();
+      bones['Hips'].parent.getWorldQuaternion(hipsParentQuat);
+      bones['Hips'].quaternion.slerp(hipsParentQuat.invert().multiply(hipsTargetWorld), 0.5);
+      bones['Hips'].updateMatrixWorld(true);
+
+      // Позвоночник и шея
+      aimBone('Spine', hipCenter, shoulderCenter, 0.5);
+      aimBone('Spine1', hipCenter, shoulderCenter, 0.5);
+      aimBone('Spine2', hipCenter, shoulderCenter, 0.5);
+
+      // Руки
+      aimBone('LeftArm', lShoulder, lElbow, 0.6);
+      aimBone('LeftForeArm', lElbow, lWrist, 0.6);
+      aimBone('RightArm', rShoulder, rElbow, 0.6);
+      aimBone('RightForeArm', rElbow, rWrist, 0.6);
 
       // Ноги
-      rigMixamo('RightUpLeg', -rig.RightUpperLeg.x, rig.RightUpperLeg.y, -rig.RightUpperLeg.z);
-      rigMixamo('RightLeg', -rig.RightLowerLeg.x, rig.RightLowerLeg.y, -rig.RightLowerLeg.z);
-      rigMixamo('LeftUpLeg', -rig.LeftUpperLeg.x, rig.LeftUpperLeg.y, -rig.LeftUpperLeg.z);
-      rigMixamo('LeftLeg', -rig.LeftLowerLeg.x, rig.LeftLowerLeg.y, -rig.LeftLowerLeg.z);
+      aimBone('LeftUpLeg', lHip, lKnee, 0.6);
+      aimBone('LeftLeg', lKnee, lAnkle, 0.6);
+      aimBone('RightUpLeg', rHip, rKnee, 0.6);
+      aimBone('RightLeg', rKnee, rAnkle, 0.6);
     }
 
     let poseLandmarker = null;
@@ -141,20 +209,11 @@
       video.src = URL.createObjectURL(file);
       await video.play();
       recBtn.disabled = false;
-      spdBtn.disabled = false;
-      statusEl.textContent = 'Видео запущено! Проверяйте позу.';
+      statusEl.textContent = 'Работает! Манекен повторяет вектор костей.';
     };
 
-    const speeds =;
-    let spdIdx = 0;
-    spdBtn.onclick = () => {
-      spdIdx = (spdIdx + 1) % speeds.length;
-      video.playbackRate = speeds[spdIdx];
-      spdBtn.textContent = 'Скорость: ' + speeds[spdIdx] + 'x';
-    };
-
-    const r2 = v => Math.round(v * 100) / 100;
-    const packVec = v => [r2(v.x), r2(v.y), r2(v.z)];
+    const r3 = v => Math.round(v * 1000) / 1000;
+    const trackedBones = ['Hips', 'Spine', 'Spine1', 'Spine2', 'LeftArm', 'LeftForeArm', 'RightArm', 'RightForeArm', 'LeftUpLeg', 'LeftLeg', 'RightUpLeg', 'RightLeg'];
 
     recBtn.onclick = () => {
       if (!recording) {
@@ -167,7 +226,7 @@
         recording = false;
         recBtn.textContent = 'Запись JSON';
         recBtn.style.background = '#0ea5e9';
-        const blob = new Blob([JSON.stringify({ fps: 15, frames: recordedFrames })], { type: 'application/json' });
+        const blob = new Blob([JSON.stringify({ fps: 15, bones: trackedBones, frames: recordedFrames })], { type: 'application/json' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
         a.download = 'workout_mocap.json';
@@ -178,33 +237,19 @@
     function loop() {
       if (poseLandmarker && !video.paused && video.readyState >= 2 && video.currentTime !== lastVideoTime) {
         lastVideoTime = video.currentTime;
-        const result = poseLandmarker.detectForVideo(video, performance.now());
+                const result = poseLandmarker.detectForVideo(video, performance.now());
 
-        if (result.landmarks?.length && result.worldLandmarks?.length) {
-          const rig = Kalidokit.Pose.solve(result.worldLandmarks[0], result.landmarks[0], {
-            runtime: 'mediapipe',
-            video: video
-          });
+        if (result.worldLandmarks?.length) {
+          solveFullBody(result.worldLandmarks[0]);
 
-          if (rig) {
-            applyRig(rig);
-            // Сжатая запись ~15 кадров/сек по реальному времени видео (работает и на скорости x4)
-            if (recording && (lastRecTime < 0 || video.currentTime - lastRecTime >= 0.066)) {
-              lastRecTime = video.currentTime;
-              recordedFrames.push([
-                r2(video.currentTime),
-                packVec(rig.Hips.rotation),
-                packVec(rig.Spine),
-                packVec(rig.RightUpperArm),
-                packVec(rig.RightLowerArm),
-                packVec(rig.LeftUpperArm),
-                packVec(rig.LeftLowerArm),
-                packVec(rig.RightUpperLeg),
-                packVec(rig.RightLowerLeg),
-                packVec(rig.LeftUpperLeg),
-                packVec(rig.LeftLowerLeg)
-              ]);
-            }
+          if (recording && (lastRecTime < 0 || video.currentTime - lastRecTime >= 0.066)) {
+            lastRecTime = video.currentTime;
+            const frame = [r3(video.currentTime)];
+            trackedBones.forEach(bName => {
+              const q = bones[bName]?.quaternion;
+              frame.push(q ? [r3(q.x), r3(q.y), r3(q.z), r3(q.w)] : [0, 0, 0, 1]);
+            });
+            recordedFrames.push(frame);
           }
         }
       }
