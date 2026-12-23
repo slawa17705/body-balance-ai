@@ -410,7 +410,7 @@
         lastVideoTime = video.currentTime;
         const result = poseLandmarker.detectForVideo(video, Math.round(video.currentTime * 1000));
         if (result.landmarks?.length && result.worldLandmarks?.length) {
-          const rig = Kalidokit.Pose.solve(result.landmarks[0], result.worldLandmarks[0], { runtime: 'mediapipe', video });
+          const rig = Kalidokit.Pose.solve(result.worldLandmarks[0], result.landmarks[0], { runtime: 'mediapipe', video });
           window.__lastRig = rig;
           if (rig) {
             applyKalidokitToMixamo(rig);
