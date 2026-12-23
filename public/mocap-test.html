@@ -118,58 +118,72 @@
     }
 
     // ---------- РЕТАРГЕТ ----------
-    function rotateWorld(name, rx, ry, rz, slerp = 0.7) {
-      const bone = bones[name];
-      const rest = restQuats[name];
-      if (!bone || !rest) return;
+    // ---------- ПРЯМОЙ ВЕКТОРНЫЙ РЕТАРГЕТ ИЗ 3D-ТОЧЕК MEDIAPIPE ----------
+    const restBoneDirs = {};
+    function cacheRestBoneDirs() {
+      if (!model) return;
+      model.updateMatrixWorld(true);
+      const pairs = [
+        ['LeftArm', 'LeftForeArm'], ['LeftForeArm', 'LeftHand'],
+        ['RightArm', 'RightForeArm'], ['RightForeArm', 'RightHand'],
+        ['LeftUpLeg', 'LeftLeg'], ['LeftLeg', 'LeftFoot'],
+        ['RightUpLeg', 'RightLeg'], ['RightLeg', 'RightFoot'],
+        ['Spine', 'Spine2']
+      ];
+      pairs.forEach(([parentName, childName]) => {
+        const pBone = bones[parentName], cBone = bones[childName];
+        if (!pBone || !cBone) return;
+        const pPos = new THREE.Vector3().setFromMatrixPosition(pBone.matrixWorld);
+        const cPos = new THREE.Vector3().setFromMatrixPosition(cBone.matrixWorld);
+        restBoneDirs[parentName] = cPos.sub(pPos).normalize();
+      });
+    }
+
+    function aimBoneToVector(boneName, targetWorldDir, slerp = 0.45) {
+      const bone = bones[boneName];
+      const restQ = restQuats[boneName];
+      const restDir = restBoneDirs[boneName];
+      if (!bone || !restQ || !restDir || targetWorldDir.lengthSq() < 1e-6) return;
 
       bone.parent.updateMatrixWorld(true);
       const parentQ = new THREE.Quaternion();
       bone.parent.getWorldQuaternion(parentQ);
       const parentQInv = parentQ.clone().invert();
 
-      const qWorld = new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'XYZ'));
-      const qLocal = parentQInv.clone().multiply(qWorld).multiply(parentQ);
-
-      const target = rest.clone().multiply(qLocal);
-      bone.quaternion.slerp(target, slerp);
+      const worldDelta = new THREE.Quaternion().setFromUnitVectors(restDir, targetWorldDir.clone().normalize());
+      const localDelta = parentQInv.clone().multiply(worldDelta).multiply(parentQ);
+      const targetQ = localDelta.multiply(restQ);
+      bone.quaternion.slerp(targetQ, slerp);
     }
 
     const currentAngles = {};
-    function applyKalidokitToMixamo(rig) {
-      if (!rig || !model) return;
+    function applyWorldLandmarksToMixamo(wl) {
+      if (!wl || !model) return;
+      if (!Object.keys(restBoneDirs).length) cacheRestBoneDirs();
 
-      if (rig.Hips && rig.Hips.rotation) {
-        rotateWorld('Hips',
-          ema('Hips.x', rig.Hips.rotation.x * 0.25),
-          ema('Hips.y', rig.Hips.rotation.y * 0.15),
-          ema('Hips.z', rig.Hips.rotation.z * 0.25)
-        );
-      }
-      if (rig.Spine) {
-        rotateWorld('Spine',  ema('Sp.x', rig.Spine.x * 0.25), ema('Sp.y', rig.Spine.y * 0.2),  ema('Sp.z', rig.Spine.z * 0.25));
-        rotateWorld('Spine1', ema('Sp1.x', rig.Spine.x * 0.2), ema('Sp1.y', rig.Spine.y * 0.15), ema('Sp1.z', rig.Spine.z * 0.2));
-        rotateWorld('Spine2', ema('Sp2.x', rig.Spine.x * 0.15), ema('Sp2.y', rig.Spine.y * 0.1),  ema('Sp2.z', rig.Spine.z * 0.15));
-      }
-      if (rig.LeftUpperArm) {
-        rotateWorld('RightArm',  ema('LA.x', -rig.LeftUpperArm.x),  ema('LA.y', -rig.LeftUpperArm.y),  ema('LA.z', -rig.LeftUpperArm.z));
-        currentAngles.RightArm = { x: smooth['LA.x'], y: smooth['LA.y'], z: smooth['LA.z'] };
-      }
-      if (rig.LeftLowerArm) {
-        rotateWorld('RightForeArm', ema('LFA.x', -rig.LeftLowerArm.x), ema('LFA.y', -rig.LeftLowerArm.y), ema('LFA.z', -rig.LeftLowerArm.z));
-      }
-      if (rig.RightUpperArm) {
-        rotateWorld('LeftArm',  ema('RA.x', -rig.RightUpperArm.x),  ema('RA.y', -rig.RightUpperArm.y),  ema('RA.z', -rig.RightUpperArm.z));
-        currentAngles.LeftArm = { x: smooth['RA.x'], y: smooth['RA.y'], z: smooth['RA.z'] };
-      }
+      const pt = (idx) => new THREE.Vector3(
+        ema(`p${idx}.x`, -wl[idx].x, 0.25),
+        ema(`p${idx}.y`, -wl[idx].y, 0.25),
+        ema(`p${idx}.z`, -wl[idx].z, 0.25)
+      );
 
-      if (rig.RightLowerArm) {
-        rotateWorld('LeftForeArm', ema('RFA.x', -rig.RightLowerArm.x), ema('RFA.y', -rig.RightLowerArm.y), ema('RFA.z', -rig.RightLowerArm.z));
-      }
-      if (rig.LeftUpperLeg)  rotateWorld('RightUpLeg', ema('LL.x', -rig.LeftUpperLeg.x),  ema('LL.y', -rig.LeftUpperLeg.y),  ema('LL.z', -rig.LeftUpperLeg.z));
-      if (rig.LeftLowerLeg)  rotateWorld('RightLeg',   ema('LLL.x', -rig.LeftLowerLeg.x), ema('LLL.y', -rig.LeftLowerLeg.y), ema('LLL.z', -rig.LeftLowerLeg.z));
-      if (rig.RightUpperLeg) rotateWorld('LeftUpLeg',  ema('RL.x', -rig.RightUpperLeg.x), ema('RL.y', -rig.RightUpperLeg.y), ema('RL.z', -rig.RightUpperLeg.z));
-      if (rig.RightLowerLeg) rotateWorld('LeftLeg',    ema('RLL.x', -rig.RightLowerLeg.x),ema('RLL.y', -rig.RightLowerLeg.y),ema('RLL.z', -rig.RightLowerLeg.z));
+      // В MediaPipe: 11-L_Sh, 12-R_Sh, 13-L_El, 14-R_El, 15-L_Wr, 16-R_Wr, 23-L_Hip, 24-R_Hip, 25-L_Kn, 26-R_Kn, 27-L_An, 28-R_An
+      const lSh = pt(11), rSh = pt(12), lEl = pt(13), rEl = pt(14), lWr = pt(15), rWr = pt(16);
+      const lHip = pt(23), rHip = pt(24), lKn = pt(25), rKn = pt(26), lAn = pt(27), rAn = pt(28);
+
+      const midHip = lHip.clone().add(rHip).multiplyScalar(0.5);
+      const midSh = lSh.clone().add(rSh).multiplyScalar(0.5);
+
+      aimBoneToVector('Spine', midSh.clone().sub(midHip), 0.3);
+      aimBoneToVector('LeftArm', lEl.clone().sub(lSh), 0.45);
+      aimBoneToVector('LeftForeArm', lWr.clone().sub(lEl), 0.45);
+      aimBoneToVector('RightArm', rEl.clone().sub(rSh), 0.45);
+      aimBoneToVector('RightForeArm', rWr.clone().sub(rEl), 0.45);
+
+      aimBoneToVector('LeftUpLeg', lKn.clone().sub(lHip), 0.4);
+      aimBoneToVector('LeftLeg', lAn.clone().sub(lKn), 0.4);
+      aimBoneToVector('RightUpLeg', rKn.clone().sub(rHip), 0.4);
+      aimBoneToVector('RightLeg', rAn.clone().sub(rKn), 0.4);
 
       model.updateMatrixWorld(true);
       if (bones['LeftFoot'] && bones['RightFoot']) {
@@ -178,7 +192,6 @@
         const targetY = baseModelY - Math.min(lY, rY) + 0.04;
         model.position.y = ema('model.y', targetY, 0.25);
       }
-
     }
 
     // ---------- СБОР СТАТИСТИКИ ----------
@@ -412,11 +425,11 @@
       if (poseLandmarker && !video.paused && video.readyState >= 2 && video.currentTime !== lastVideoTime) {
         lastVideoTime = video.currentTime;
         const result = poseLandmarker.detectForVideo(video, Math.round(video.currentTime * 1000));
-        if (result.landmarks?.length && result.worldLandmarks?.length) {
-          const rig = Kalidokit.Pose.solve(result.landmarks[0], result.worldLandmarks[0], { runtime: 'mediapipe', video });
-          window.__lastRig = rig;
-          if (rig) {
-            applyKalidokitToMixamo(rig);
+        if (result.worldLandmarks?.length) {
+          const rig = null;
+          applyWorldLandmarksToMixamo(result.worldLandmarks[0]);
+          if (true) {
+
             const now = performance.now();
             const dt = lastFrameTime ? (now - lastFrameTime) / 1000 : 0;
             lastFrameTime = now;
