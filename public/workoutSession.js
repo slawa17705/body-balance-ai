@@ -914,16 +914,27 @@ if (exercises.length && window.BtWarmupPreset) {
                 bgAudio.volume = duck ? 0.18 : baseVol;
             };
 
-                        const fsPrev = document.getElementById('tv-fs-m-prev');
+                                    const fsPrev = document.getElementById('tv-fs-m-prev');
             const fsToggle = document.getElementById('tv-fs-m-toggle');
             const fsNext = document.getElementById('tv-fs-m-next');
+            const fsRepeat = document.getElementById('tv-fs-m-repeat');
             const fsStop = document.getElementById('tv-fs-m-stop');
+            let repeatOne = localStorage.getItem('bt_wp_repeat_one') === '1';
 
             function syncMusicBtn() {
                 const playing = !bgAudio.paused && Boolean(bgAudio.getAttribute('src'));
                 mToggle.textContent = playing ? `⏸ Трек ${tIdx + 1}` : `🎵 Трек ${tIdx + 1}`;
                 mToggle.style.borderColor = playing ? '#38bdf8' : '';
-                if (fsToggle) fsToggle.textContent = playing ? '⏸' : '▶';
+                const fsPlayIc = document.getElementById('tv-fs-m-icon-play');
+                const fsPauseIc = document.getElementById('tv-fs-m-icon-pause');
+                if (fsPlayIc) fsPlayIc.style.display = playing ? 'none' : 'block';
+                if (fsPauseIc) fsPauseIc.style.display = playing ? 'block' : 'none';
+                if (fsRepeat) {
+                    fsRepeat.style.color = repeatOne ? '#38bdf8' : 'rgba(255,255,255,0.45)';
+                    fsRepeat.style.filter = repeatOne
+                        ? 'drop-shadow(0 0 6px #38bdf8)'
+                        : 'drop-shadow(0 1px 3px rgba(0,0,0,0.9))';
+                }
             }
 
             function playTrack(idx) {
@@ -941,7 +952,14 @@ if (exercises.length && window.BtWarmupPreset) {
                 syncMusicBtn();
             }
 
-            bgAudio.addEventListener('ended', () => playTrack(tIdx + 1));
+            bgAudio.addEventListener('ended', () => {
+                if (repeatOne) {
+                    bgAudio.currentTime = 0;
+                    bgAudio.play().catch(() => {});
+                } else {
+                    playTrack(tIdx + 1);
+                }
+            });
             bgAudio.addEventListener('error', () => playTrack(tIdx + 1));
             bgAudio.addEventListener('play', syncMusicBtn);
             bgAudio.addEventListener('pause', syncMusicBtn);
@@ -957,9 +975,17 @@ if (exercises.length && window.BtWarmupPreset) {
             if (fsToggle) fsToggle.onclick = mToggle.onclick;
             if (fsPrev) fsPrev.onclick = mPrev.onclick;
             if (fsNext) fsNext.onclick = mNext.onclick;
+            if (fsRepeat) {
+                fsRepeat.onclick = () => {
+                    repeatOne = !repeatOne;
+                    localStorage.setItem('bt_wp_repeat_one', repeatOne ? '1' : '0');
+                    syncMusicBtn();
+                };
+            }
             if (fsStop) fsStop.onclick = stopMusic;
 
             syncMusicBtn();
+
         })();
 
 
