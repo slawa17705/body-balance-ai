@@ -109,7 +109,7 @@
 
     // ---------- СГЛАЖИВАНИЕ ----------
     const smooth = {};
-    function ema(key, value, alpha = 0.35) {
+    function ema(key, value, alpha = 0.18) {
       if (typeof value !== 'number' || Number.isNaN(value)) return 0;
       const prev = smooth[key];
       const next = (prev === undefined) ? value : prev + alpha * (value - prev);
@@ -152,16 +152,17 @@
         rotateWorld('Spine2', ema('Sp2.x', rig.Spine.x * 0.15), ema('Sp2.y', rig.Spine.y * 0.1),  ema('Sp2.z', rig.Spine.z * 0.15));
       }
       if (rig.LeftUpperArm) {
-        rotateWorld('RightArm',  ema('LA.x', -rig.LeftUpperArm.x),  ema('LA.y', -rig.LeftUpperArm.y),  ema('LA.z', -rig.LeftUpperArm.z - Math.PI / 2));
+        rotateWorld('RightArm',  ema('LA.x', -rig.LeftUpperArm.x),  ema('LA.y', -rig.LeftUpperArm.y),  ema('LA.z', -rig.LeftUpperArm.z));
         currentAngles.RightArm = { x: smooth['LA.x'], y: smooth['LA.y'], z: smooth['LA.z'] };
       }
       if (rig.LeftLowerArm) {
         rotateWorld('RightForeArm', ema('LFA.x', -rig.LeftLowerArm.x), ema('LFA.y', -rig.LeftLowerArm.y), ema('LFA.z', -rig.LeftLowerArm.z));
       }
       if (rig.RightUpperArm) {
-        rotateWorld('LeftArm',  ema('RA.x', -rig.RightUpperArm.x),  ema('RA.y', -rig.RightUpperArm.y),  ema('RA.z', -rig.RightUpperArm.z + Math.PI / 2));
+        rotateWorld('LeftArm',  ema('RA.x', -rig.RightUpperArm.x),  ema('RA.y', -rig.RightUpperArm.y),  ema('RA.z', -rig.RightUpperArm.z));
         currentAngles.LeftArm = { x: smooth['RA.x'], y: smooth['RA.y'], z: smooth['RA.z'] };
       }
+
       if (rig.RightLowerArm) {
         rotateWorld('LeftForeArm', ema('RFA.x', -rig.RightLowerArm.x), ema('RFA.y', -rig.RightLowerArm.y), ema('RFA.z', -rig.RightLowerArm.z));
       }
