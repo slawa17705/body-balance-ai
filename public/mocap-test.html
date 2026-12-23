@@ -447,7 +447,7 @@
       requestAnimationFrame(loop);
     }
     loop();
-
+window.__lastRig = rig;
     // Автоматически строить отчёт каждые 2 секунды, пока идёт видео
     setInterval(() => {
       if (stats.frames > 10) buildReport();
