@@ -95,7 +95,22 @@
       const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'XYZ'));
       bone.quaternion.slerp(rest.clone().multiply(q), slerp);
     }
+function rotateWorld(name, rx, ry, rz, slerp = 0.45) {
+  const bone = bones[name];
+  const rest = restQuats[name];
+  if (!bone || !rest) return;
 
+  bone.parent.updateMatrixWorld(true);
+  const parentQ = new THREE.Quaternion();
+  bone.parent.getWorldQuaternion(parentQ);
+  const parentQInv = parentQ.clone().invert();
+
+  const qWorld = new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'XYZ'));
+  const qLocal = parentQInv.clone().multiply(qWorld).multiply(parentQ);
+
+  const target = rest.clone().multiply(qLocal);
+  bone.quaternion.slerp(target, slerp);
+}
     function applyKalidokitToMixamo(rig) {
       if (!rig || !model) return;
 
