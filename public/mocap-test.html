@@ -95,25 +95,25 @@
     function applyKalidokitToMixamo(rig) {
       if (!rig || !model) return;
 
-      // Таз и позвоночник (без скручивания талии на 180°)
-      rigBone('Hips', -rig.Hips.rotation.x * 0.5, -rig.Hips.rotation.y * 0.4, rig.Hips.rotation.z * 0.5);
-      rigBone('Spine', -rig.Spine.x * 0.35, -rig.Spine.y * 0.35, rig.Spine.z * 0.35);
-      rigBone('Spine1', -rig.Spine.x * 0.35, -rig.Spine.y * 0.35, rig.Spine.z * 0.35);
-      rigBone('Spine2', -rig.Spine.x * 0.35, -rig.Spine.y * 0.35, rig.Spine.z * 0.35);
+      // 1. Таз и позвоночник (меняем только знак Z, чтобы наклон был вправо, как на видео)
+      rotateWorld('Hips', rig.Hips.rotation.x * 0.7, -rig.Hips.rotation.y * 0.6, rig.Hips.rotation.z * 0.7);
+      rotateWorld('Spine', rig.Spine.x * 0.4, -rig.Spine.y * 0.35, rig.Spine.z * 0.4);
+      rotateWorld('Spine1', rig.Spine.x * 0.4, -rig.Spine.y * 0.35, rig.Spine.z * 0.4);
+      rotateWorld('Spine2', rig.Spine.x * 0.4, -rig.Spine.y * 0.35, rig.Spine.z * 0.4);
 
-      // Руки: компенсация Т-позы Mixamo + естественный сгиб локтей
-      rigBone('RightArm', rig.RightUpperArm.z, -rig.RightUpperArm.y, -(rig.RightUpperArm.x + 1.25));
-      rigBone('RightForeArm', rig.RightLowerArm.z, -rig.RightLowerArm.y, -rig.RightLowerArm.x);
-      rigBone('LeftArm', -rig.LeftUpperArm.z, -rig.LeftUpperArm.y, rig.LeftUpperArm.x + 1.25);
-      rigBone('LeftForeArm', -rig.LeftLowerArm.z, -rig.LeftLowerArm.y, rig.LeftLowerArm.x);
+      // 2. Руки (тот же рабочий код из удачного скрина, но с инверсией Z для совпадения сторон)
+      rotateWorld('RightArm', -rig.LeftUpperArm.x, -rig.LeftUpperArm.y, rig.LeftUpperArm.z - 1.25);
+      rotateWorld('RightForeArm', -rig.LeftLowerArm.x, -rig.LeftLowerArm.y, rig.LeftLowerArm.z);
+      rotateWorld('LeftArm', -rig.RightUpperArm.x, -rig.RightUpperArm.y, rig.RightUpperArm.z + 1.25);
+      rotateWorld('LeftForeArm', -rig.RightLowerArm.x, -rig.RightLowerArm.y, rig.RightLowerArm.z);
 
-      // Ноги: без скрещивания
-      rigBone('RightUpLeg', -rig.RightUpperLeg.x, -rig.RightUpperLeg.y, rig.RightUpperLeg.z);
-      rigBone('RightLeg', -rig.RightLowerLeg.x, -rig.RightLowerLeg.y, rig.RightLowerLeg.z);
-      rigBone('LeftUpLeg', -rig.LeftUpperLeg.x, -rig.LeftUpperLeg.y, rig.LeftUpperLeg.z);
-      rigBone('LeftLeg', -rig.LeftLowerLeg.x, -rig.LeftLowerLeg.y, rig.LeftLowerLeg.z);
+      // 3. Ноги (широкая стойка)
+      rotateWorld('RightUpLeg', -rig.LeftUpperLeg.x, -rig.LeftUpperLeg.y, rig.LeftUpperLeg.z * 1.5);
+      rotateWorld('RightLeg', -rig.LeftLowerLeg.x, -rig.LeftLowerLeg.y, rig.LeftLowerLeg.z);
+      rotateWorld('LeftUpLeg', -rig.RightUpperLeg.x, -rig.RightUpperLeg.y, rig.RightUpperLeg.z * 1.5);
+      rotateWorld('LeftLeg', -rig.RightLowerLeg.x, -rig.RightLowerLeg.y, rig.RightLowerLeg.z);
 
-      // Привязка нижней стопы к уровню пола
+      // 4. Стопы на пол Y = 0
       model.updateMatrixWorld(true);
       if (bones['LeftFoot'] && bones['RightFoot']) {
         const lY = new THREE.Vector3().setFromMatrixPosition(bones['LeftFoot'].matrixWorld).y;
