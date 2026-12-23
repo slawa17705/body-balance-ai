@@ -31,7 +31,7 @@
   </header>
 
   <div class="stage">
-    <div class="box"><video id="vid" playsinline muted loop controls></video></div>
+    <div class="box"><video id="vid" playsinline muted controls></video></div>
     <div class="box" id="canvasHost"></div>
   </div>
 
@@ -63,9 +63,12 @@
     const dirLight = new THREE.DirectionalLight(0xffffff, 1.15);
     dirLight.position.set(2, 4, 3);
     scene.add(dirLight, new THREE.GridHelper(6, 24, 0x334155, 0x1e293b));
+
     let model = null;
     const bones = {};
     const restQuats = {};
+    let baseModelY = 0;
+
     const cleanBone = name => String(name || '').replace(/^.*mixamorig\d*[:_]?/i, '');
 
     new THREE.GLTFLoader().load('/models/male.glb', gltf => {
@@ -74,6 +77,7 @@
       model.scale.setScalar(1.72 / (box.max.y - box.min.y || 1));
       const box2 = new THREE.Box3().setFromObject(model);
       model.position.y = -box2.min.y;
+      baseModelY = model.position.y;
       model.traverse(o => {
         if (o.isBone) {
           const n = cleanBone(o.name);
@@ -81,128 +85,84 @@
           restQuats[n] = o.quaternion.clone();
         }
       });
-           scene.add(model);
+      scene.add(model);
       window.__model = model;
       window.__bones = bones;
+      window.__baseY = baseModelY;
     });
-      
-  
 
-    function rigBone(name, rx, ry, rz, slerp = 0.45) {
+    function rotateWorld(name, rx, ry, rz, slerp = 0.45) {
       const bone = bones[name];
       const rest = restQuats[name];
       if (!bone || !rest) return;
-      const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'XYZ'));
-      bone.quaternion.slerp(rest.clone().multiply(q), slerp);
+
+      bone.parent.updateMatrixWorld(true);
+      const parentQ = new THREE.Quaternion();
+      bone.parent.getWorldQuaternion(parentQ);
+      const parentQInv = parentQ.clone().invert();
+
+      const qWorld = new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'XYZ'));
+      const qLocal = parentQInv.clone().multiply(qWorld).multiply(parentQ);
+
+      const target = rest.clone().multiply(qLocal);
+      bone.quaternion.slerp(target, slerp);
     }
-function rotateWorld(name, rx, ry, rz, slerp = 0.45) {
-  const bone = bones[name];
-  const rest = restQuats[name];
-  if (!bone || !rest) return;
 
-  bone.parent.updateMatrixWorld(true);
-  const parentQ = new THREE.Quaternion();
-  bone.parent.getWorldQuaternion(parentQ);
-  const parentQInv = parentQ.clone().invert();
+    function applyKalidokitToMixamo(rig) {
+      if (!rig || !model) return;
 
-  const qWorld = new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'XYZ'));
-  const qLocal = parentQInv.clone().multiply(qWorld).multiply(parentQ);
+      // 1. Таз — ослаблено, чтобы не заваливать всё тело
+      if (rig.Hips && rig.Hips.rotation) {
+        rotateWorld('Hips',
+          rig.Hips.rotation.x * 0.25,
+          rig.Hips.rotation.y * 0.15,
+          rig.Hips.rotation.z * 0.25
+        );
+      }
 
-  const target = rest.clone().multiply(qLocal);
-  bone.quaternion.slerp(target, slerp);
-}
-    if (!window.__rigDbg) {
-  window.__rigDbg = true;
-  console.log('rig:', JSON.stringify(rig, (k,v) => typeof v === 'number' ? +v.toFixed(2) : v));
-}
-function applyKalidokitToMixamo(rig) {
-  if (!rig || !model) return;
+      // 2. Позвоночник — распределяем, а не дублируем
+      if (rig.Spine) {
+        rotateWorld('Spine',  rig.Spine.x * 0.25, rig.Spine.y * 0.2,  rig.Spine.z * 0.25);
+        rotateWorld('Spine1', rig.Spine.x * 0.2,  rig.Spine.y * 0.15, rig.Spine.z * 0.2);
+        rotateWorld('Spine2', rig.Spine.x * 0.15, rig.Spine.y * 0.1,  rig.Spine.z * 0.15);
+      }
 
-  // 1. Таз — сильно ослабляем, чтобы не заваливать всё тело
-  if (rig.Hips && rig.Hips.rotation) {
-    rotateWorld('Hips',
-      rig.Hips.rotation.x * 0.25,
-      rig.Hips.rotation.y * 0.15,
-      rig.Hips.rotation.z * 0.25
-    );
-  }
+      // 3. Руки — зеркалим стороны, без магических ±1.25
+      if (rig.LeftUpperArm) {
+        rotateWorld('RightArm', -rig.LeftUpperArm.x, -rig.LeftUpperArm.y, -rig.LeftUpperArm.z);
+      }
+      if (rig.LeftLowerArm) {
+        rotateWorld('RightForeArm', -rig.LeftLowerArm.x, -rig.LeftLowerArm.y, -rig.LeftLowerArm.z);
+      }
+      if (rig.RightUpperArm) {
+        rotateWorld('LeftArm', -rig.RightUpperArm.x, -rig.RightUpperArm.y, -rig.RightUpperArm.z);
+      }
+      if (rig.RightLowerArm) {
+        rotateWorld('LeftForeArm', -rig.RightLowerArm.x, -rig.RightLowerArm.y, -rig.RightLowerArm.z);
+      }
 
-  // 2. Позвоночник — распределяем, а не дублируем
-  if (rig.Spine) {
-    rotateWorld('Spine',  rig.Spine.x * 0.25, rig.Spine.y * 0.2, rig.Spine.z * 0.25);
-    rotateWorld('Spine1', rig.Spine.x * 0.2,  rig.Spine.y * 0.15, rig.Spine.z * 0.2);
-    rotateWorld('Spine2', rig.Spine.x * 0.15, rig.Spine.y * 0.1, rig.Spine.z * 0.15);
-  }
+      // 4. Ноги
+      if (rig.LeftUpperLeg) {
+        rotateWorld('RightUpLeg', -rig.LeftUpperLeg.x, -rig.LeftUpperLeg.y, -rig.LeftUpperLeg.z);
+      }
+      if (rig.LeftLowerLeg) {
+        rotateWorld('RightLeg', -rig.LeftLowerLeg.x, -rig.LeftLowerLeg.y, -rig.LeftLowerLeg.z);
+      }
+      if (rig.RightUpperLeg) {
+        rotateWorld('LeftUpLeg', -rig.RightUpperLeg.x, -rig.RightUpperLeg.y, -rig.RightUpperLeg.z);
+      }
+      if (rig.RightLowerLeg) {
+        rotateWorld('LeftLeg', -rig.RightLowerLeg.x, -rig.RightLowerLeg.y, -rig.RightLowerLeg.z);
+      }
 
-  // 3. Руки — зеркалим стороны, БЕЗ магических ±1.25
-  //    (если rest pose T-pose, добавим коррекцию позже, по скриншоту)
-  if (rig.LeftUpperArm) {
-    rotateWorld('RightArm',
-      -rig.LeftUpperArm.x,
-      -rig.LeftUpperArm.y,
-      -rig.LeftUpperArm.z
-    );
-  }
-  if (rig.LeftLowerArm) {
-    rotateWorld('RightForeArm',
-      -rig.LeftLowerArm.x,
-      -rig.LeftLowerArm.y,
-      -rig.LeftLowerArm.z
-    );
-  }
-  if (rig.RightUpperArm) {
-    rotateWorld('LeftArm',
-      -rig.RightUpperArm.x,
-      -rig.RightUpperArm.y,
-      -rig.RightUpperArm.z
-    );
-  }
-  if (rig.RightLowerArm) {
-    rotateWorld('LeftForeArm',
-      -rig.RightLowerArm.x,
-      -rig.RightLowerArm.y,
-      -rig.RightLowerArm.z
-    );
-  }
-
-  // 4. Ноги — без множителя 1.5, он разносит ноги шире, чем надо
-  if (rig.LeftUpperLeg) {
-    rotateWorld('RightUpLeg',
-      -rig.LeftUpperLeg.x,
-      -rig.LeftUpperLeg.y,
-      -rig.LeftUpperLeg.z
-    );
-  }
-  if (rig.LeftLowerLeg) {
-    rotateWorld('RightLeg',
-      -rig.LeftLowerLeg.x,
-      -rig.LeftLowerLeg.y,
-      -rig.LeftLowerLeg.z
-    );
-  }
-  if (rig.RightUpperLeg) {
-    rotateWorld('LeftUpLeg',
-      -rig.RightUpperLeg.x,
-      -rig.RightUpperLeg.y,
-      -rig.RightUpperLeg.z
-    );
-  }
-  if (rig.RightLowerLeg) {
-    rotateWorld('LeftLeg',
-      -rig.RightLowerLeg.x,
-      -rig.RightLowerLeg.y,
-      -rig.RightLowerLeg.z
-    );
-  }
-
-  // 5. Стопы — АБСОЛЮТНО, без +=
-  model.updateMatrixWorld(true);
-  if (bones['LeftFoot'] && bones['RightFoot'] && typeof window.__baseY === 'number') {
-    const lY = new THREE.Vector3().setFromMatrixPosition(bones['LeftFoot'].matrixWorld).y;
-    const rY = new THREE.Vector3().setFromMatrixPosition(bones['RightFoot'].matrixWorld).y;
-    model.position.y = window.__baseY - Math.min(lY, rY) + 0.05;
-  }
-}
+      // 5. Стопы — абсолютно, без +=
+      model.updateMatrixWorld(true);
+      if (bones['LeftFoot'] && bones['RightFoot']) {
+        const lY = new THREE.Vector3().setFromMatrixPosition(bones['LeftFoot'].matrixWorld).y;
+        const rY = new THREE.Vector3().setFromMatrixPosition(bones['RightFoot'].matrixWorld).y;
+        model.position.y = baseModelY - Math.min(lY, rY) + 0.05;
+      }
+    }
 
     let poseLandmarker = null, lastVideoTime = -1, recording = false, recordedFrames = [], lastRecTime = -1;
 
@@ -245,10 +205,10 @@ function applyKalidokitToMixamo(rig) {
     function loop() {
       if (poseLandmarker && !video.paused && video.readyState >= 2 && video.currentTime !== lastVideoTime) {
         lastVideoTime = video.currentTime;
-        const result = poseLandmarker.detectForVideo(video, performance.now());
+        const result = poseLandmarker.detectForVideo(video, video.currentTime * 1000);
         if (result.landmarks?.length && result.worldLandmarks?.length) {
-          const rig = Kalidokit.Pose.solve(result.worldLandmarks[0], result.landmarks[0], { runtime: 'mediapipe', video });
-          applyKalidokitToMixamo(rig);
+          const rig = Kalidokit.Pose.solve(result.landmarks[0], result.worldLandmarks[0], { runtime: 'mediapipe', video });
+          if (rig) applyKalidokitToMixamo(rig);
 
           if (recording && (lastRecTime < 0 || video.currentTime - lastRecTime >= 0.066)) {
             lastRecTime = video.currentTime;
