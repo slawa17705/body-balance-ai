@@ -2,18 +2,25 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <title>3D Мокап — Баланс тела</title>
+  <title>3D Мокап — Баланс тела + отчёт</title>
   <style>
     body { margin: 0; background: #0b1220; color: #fff; font-family: sans-serif; display: flex; flex-direction: column; height: 100vh; }
-    header { padding: 12px 20px; background: #111827; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-    .btns { display: flex; gap: 10px; }
+    header { padding: 12px 20px; background: #111827; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .btns { display: flex; gap: 10px; flex-wrap: wrap; }
     button, .file-btn { background: #0ea5e9; color: #fff; border: none; padding: 10px 16px; border-radius: 8px; font-size: 14px; cursor: pointer; font-weight: bold; }
     .file-btn { background: #10b981; }
     button:disabled { background: #334155; cursor: not-allowed; }
-    .stage { display: flex; flex: 1; gap: 10px; padding: 10px; overflow: hidden; }
-    .box { flex: 1; background: #0f172a; border-radius: 12px; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+    .stage { display: flex; flex: 1; gap: 10px; padding: 10px; overflow: hidden; min-height: 0; }
+    .box { flex: 1; background: #0f172a; border-radius: 12px; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; min-width: 0; }
     video { width: 100%; height: 100%; object-fit: contain; background: #000; }
     #status { color: #38bdf8; font-size: 14px; }
+    #reportPanel {
+      width: 420px; background: #0f172a; border-radius: 12px; padding: 12px;
+      overflow: auto; font-family: monospace; font-size: 12px; line-height: 1.4;
+      white-space: pre-wrap; color: #cbd5e1;
+    }
+    #reportPanel h3 { color: #38bdf8; margin: 8px 0 4px; font-size: 13px; }
+    .ok { color: #22c55e; } .warn { color: #f59e0b; } .bad { color: #ef4444; }
   </style>
 </head>
 <body>
@@ -27,12 +34,14 @@
         <input type="file" id="videoInput" accept="video/*" hidden />
       </label>
       <button id="recBtn" disabled>Запись JSON</button>
+      <button id="reportBtn" disabled>Скачать отчёт</button>
     </div>
   </header>
 
   <div class="stage">
     <div class="box"><video id="vid" playsinline muted controls></video></div>
     <div class="box" id="canvasHost"></div>
+    <div id="reportPanel">Отчёт появится здесь после проигрывания видео…</div>
   </div>
 
   <script src="/vendor/three.min.js"></script>
@@ -45,8 +54,10 @@
     const statusEl = document.getElementById('status');
     const videoInput = document.getElementById('videoInput');
     const recBtn = document.getElementById('recBtn');
+    const reportBtn = document.getElementById('reportBtn');
     const video = document.getElementById('vid');
     const host = document.getElementById('canvasHost');
+    const reportPanel = document.getElementById('reportPanel');
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x0b1220);
@@ -67,6 +78,7 @@
     let model = null;
     const bones = {};
     const restQuats = {};
+    const restPositions = {};
     let baseModelY = 0;
 
     const cleanBone = name => String(name || '').replace(/^.*mixamorig\d*[:_]?/i, '');
@@ -83,15 +95,30 @@
           const n = cleanBone(o.name);
           bones[n] = o;
           restQuats[n] = o.quaternion.clone();
+          restPositions[n] = o.position.clone();
         }
       });
       scene.add(model);
       window.__model = model;
       window.__bones = bones;
+      window.__restQuats = restQuats;
+      window.__restPositions = restPositions;
       window.__baseY = baseModelY;
+      analyzeRestPose();
     });
 
-    function rotateWorld(name, rx, ry, rz, slerp = 0.45) {
+    // ---------- СГЛАЖИВАНИЕ ----------
+    const smooth = {};
+    function ema(key, value, alpha = 0.35) {
+      if (typeof value !== 'number' || Number.isNaN(value)) return 0;
+      const prev = smooth[key];
+      const next = (prev === undefined) ? value : prev + alpha * (value - prev);
+      smooth[key] = next;
+      return next;
+    }
+
+    // ---------- РЕТАРГЕТ ----------
+    function rotateWorld(name, rx, ry, rz, slerp = 0.7) {
       const bone = bones[name];
       const rest = restQuats[name];
       if (!bone || !rest) return;
@@ -108,54 +135,42 @@
       bone.quaternion.slerp(target, slerp);
     }
 
+    // Сглаженные "углы" для отчёта (куда реально едет кость)
+    const currentAngles = {};
     function applyKalidokitToMixamo(rig) {
       if (!rig || !model) return;
 
-      // 1. Таз — ослаблено, чтобы не заваливать всё тело
       if (rig.Hips && rig.Hips.rotation) {
         rotateWorld('Hips',
-          rig.Hips.rotation.x * 0.25,
-          rig.Hips.rotation.y * 0.15,
-          rig.Hips.rotation.z * 0.25
+          ema('Hips.x', rig.Hips.rotation.x * 0.25),
+          ema('Hips.y', rig.Hips.rotation.y * 0.15),
+          ema('Hips.z', rig.Hips.rotation.z * 0.25)
         );
       }
-
-      // 2. Позвоночник — распределяем, а не дублируем
       if (rig.Spine) {
-        rotateWorld('Spine',  rig.Spine.x * 0.25, rig.Spine.y * 0.2,  rig.Spine.z * 0.25);
-        rotateWorld('Spine1', rig.Spine.x * 0.2,  rig.Spine.y * 0.15, rig.Spine.z * 0.2);
-        rotateWorld('Spine2', rig.Spine.x * 0.15, rig.Spine.y * 0.1,  rig.Spine.z * 0.15);
+        rotateWorld('Spine',  ema('Sp.x', rig.Spine.x * 0.25), ema('Sp.y', rig.Spine.y * 0.2),  ema('Sp.z', rig.Spine.z * 0.25));
+        rotateWorld('Spine1', ema('Sp1.x', rig.Spine.x * 0.2), ema('Sp1.y', rig.Spine.y * 0.15), ema('Sp1.z', rig.Spine.z * 0.2));
+        rotateWorld('Spine2', ema('Sp2.x', rig.Spine.x * 0.15), ema('Sp2.y', rig.Spine.y * 0.1),  ema('Sp2.z', rig.Spine.z * 0.15));
       }
-
-      // 3. Руки — зеркалим стороны, без магических ±1.25
       if (rig.LeftUpperArm) {
-        rotateWorld('RightArm', -rig.LeftUpperArm.x, -rig.LeftUpperArm.y, -rig.LeftUpperArm.z);
+        rotateWorld('RightArm',  ema('LA.x', -rig.LeftUpperArm.x),  ema('LA.y', -rig.LeftUpperArm.y),  ema('LA.z', -rig.LeftUpperArm.z));
+        currentAngles.RightArm = { x: smooth['LA.x'], y: smooth['LA.y'], z: smooth['LA.z'] };
       }
       if (rig.LeftLowerArm) {
-        rotateWorld('RightForeArm', -rig.LeftLowerArm.x, -rig.LeftLowerArm.y, -rig.LeftLowerArm.z);
+        rotateWorld('RightForeArm', ema('LFA.x', -rig.LeftLowerArm.x), ema('LFA.y', -rig.LeftLowerArm.y), ema('LFA.z', -rig.LeftLowerArm.z));
       }
       if (rig.RightUpperArm) {
-        rotateWorld('LeftArm', -rig.RightUpperArm.x, -rig.RightUpperArm.y, -rig.RightUpperArm.z);
+        rotateWorld('LeftArm',  ema('RA.x', -rig.RightUpperArm.x),  ema('RA.y', -rig.RightUpperArm.y),  ema('RA.z', -rig.RightUpperArm.z));
+        currentAngles.LeftArm = { x: smooth['RA.x'], y: smooth['RA.y'], z: smooth['RA.z'] };
       }
       if (rig.RightLowerArm) {
-        rotateWorld('LeftForeArm', -rig.RightLowerArm.x, -rig.RightLowerArm.y, -rig.RightLowerArm.z);
+        rotateWorld('LeftForeArm', ema('RFA.x', -rig.RightLowerArm.x), ema('RFA.y', -rig.RightLowerArm.y), ema('RFA.z', -rig.RightLowerArm.z));
       }
+      if (rig.LeftUpperLeg)  rotateWorld('RightUpLeg', ema('LL.x', -rig.LeftUpperLeg.x),  ema('LL.y', -rig.LeftUpperLeg.y),  ema('LL.z', -rig.LeftUpperLeg.z));
+      if (rig.LeftLowerLeg)  rotateWorld('RightLeg',   ema('LLL.x', -rig.LeftLowerLeg.x), ema('LLL.y', -rig.LeftLowerLeg.y), ema('LLL.z', -rig.LeftLowerLeg.z));
+      if (rig.RightUpperLeg) rotateWorld('LeftUpLeg',  ema('RL.x', -rig.RightUpperLeg.x), ema('RL.y', -rig.RightUpperLeg.y), ema('RL.z', -rig.RightUpperLeg.z));
+      if (rig.RightLowerLeg) rotateWorld('LeftLeg',    ema('RLL.x', -rig.RightLowerLeg.x),ema('RLL.y', -rig.RightLowerLeg.y),ema('RLL.z', -rig.RightLowerLeg.z));
 
-      // 4. Ноги
-      if (rig.LeftUpperLeg) {
-        rotateWorld('RightUpLeg', -rig.LeftUpperLeg.x, -rig.LeftUpperLeg.y, -rig.LeftUpperLeg.z);
-      }
-      if (rig.LeftLowerLeg) {
-        rotateWorld('RightLeg', -rig.LeftLowerLeg.x, -rig.LeftLowerLeg.y, -rig.LeftLowerLeg.z);
-      }
-      if (rig.RightUpperLeg) {
-        rotateWorld('LeftUpLeg', -rig.RightUpperLeg.x, -rig.RightUpperLeg.y, -rig.RightUpperLeg.z);
-      }
-      if (rig.RightLowerLeg) {
-        rotateWorld('LeftLeg', -rig.RightLowerLeg.x, -rig.RightLowerLeg.y, -rig.RightLowerLeg.z);
-      }
-
-      // 5. Стопы — абсолютно, без +=
       model.updateMatrixWorld(true);
       if (bones['LeftFoot'] && bones['RightFoot']) {
         const lY = new THREE.Vector3().setFromMatrixPosition(bones['LeftFoot'].matrixWorld).y;
@@ -164,7 +179,207 @@
       }
     }
 
+    // ---------- СБОР СТАТИСТИКИ ----------
+    const stats = {
+      frames: 0,
+      duration: 0,
+      bonesFound: [],
+      bonesMissing: [],
+      jitter: {},            // средняя дельта углов между кадрами
+      jitterMax: {},
+      footY: { min: Infinity, max: -Infinity, avgSum: 0, n: 0 },
+      handY: {},             // куда реально едут руки (Y мировой)
+      armDir: {},            // доминирующая ось руки
+      hipsAngles: [],
+      spineAngles: [],
+      samples: []            // первые N кадров для ручного разбора
+    };
+    const MAX_SAMPLES = 90;  // ~3-6 сек в зависимости от fps
+
+    function recordFrame(rig, dt) {
+      stats.frames++;
+      stats.duration += dt;
+
+      if (rig) {
+        const snap = {
+          t: +video.currentTime.toFixed(3),
+          rig: {},
+          angles: {}
+        };
+        // углы Kalidokit
+        ['LeftUpperArm','RightUpperArm','LeftLowerArm','RightLowerArm',
+         'LeftUpperLeg','RightUpperLeg','LeftLowerLeg','RightLowerLeg'].forEach(k => {
+          if (rig[k]) snap.rig[k] = { x: +rig[k].x.toFixed(3), y: +rig[k].y.toFixed(3), z: +rig[k].z.toFixed(3) };
+        });
+        if (rig.Hips && rig.Hips.rotation) snap.rig.Hips = {
+          x: +rig.Hips.rotation.x.toFixed(3),
+          y: +rig.Hips.rotation.y.toFixed(3),
+          z: +rig.Hips.rotation.z.toFixed(3)
+        };
+        if (rig.Spine) snap.rig.Spine = { x: +rig.Spine.x.toFixed(3), y: +rig.Spine.y.toFixed(3), z: +rig.Spine.z.toFixed(3) };
+
+        // текущие углы манекена (после сглаживания)
+        for (const k in currentAngles) {
+          snap.angles[k] = {
+            x: +(currentAngles[k].x || 0).toFixed(3),
+            y: +(currentAngles[k].y || 0).toFixed(3),
+            z: +(currentAngles[k].z || 0).toFixed(3)
+          };
+        }
+
+        // мировые позиции рук и стоп
+        if (bones['LeftArm'] && bones['RightArm']) {
+          const lw = new THREE.Vector3().setFromMatrixPosition(bones['LeftArm'].matrixWorld);
+          const rw = new THREE.Vector3().setFromMatrixPosition(bones['RightArm'].matrixWorld);
+          snap.handsY = { left: +lw.y.toFixed(3), right: +rw.y.toFixed(3) };
+        }
+        if (bones['LeftFoot'] && bones['RightFoot']) {
+          const lf = new THREE.Vector3().setFromMatrixPosition(bones['LeftFoot'].matrixWorld);
+          const rf = new THREE.Vector3().setFromMatrixPosition(bones['RightFoot'].matrixWorld);
+          stats.footY.min = Math.min(stats.footY.min, lf.y, rf.y);
+          stats.footY.max = Math.max(stats.footY.max, lf.y, rf.y);
+          stats.footY.avgSum += (lf.y + rf.y) / 2;
+          stats.footY.n++;
+        }
+
+        if (stats.samples.length < MAX_SAMPLES) stats.samples.push(snap);
+
+        // jitter: сравнение с предыдущим кадром по углам рук/ног
+        const prev = stats.samples[stats.samples.length - 2];
+        if (prev && prev.rig) {
+          for (const k in snap.rig) {
+            if (!prev.rig[k]) continue;
+            const dx = Math.abs(snap.rig[k].x - prev.rig[k].x);
+            const dy = Math.abs(snap.rig[k].y - prev.rig[k].y);
+            const dz = Math.abs(snap.rig[k].z - prev.rig[k].z);
+            const d = (dx + dy + dz) / 3;
+            if (!stats.jitter[k]) { stats.jitter[k] = 0; stats.jitterMax[k] = 0; }
+            stats.jitter[k] += d;
+            stats.jitterMax[k] = Math.max(stats.jitterMax[k], d);
+          }
+        }
+      }
+    }
+
+    // ---------- АНАЛИЗ REST POSE ----------
+    function analyzeRestPose() {
+      const lines = [];
+      lines.push('<h3>REST POSE (male.glb)</h3>');
+      const need = ['Hips','Spine','Spine1','Spine2','LeftArm','RightArm','LeftForeArm','RightForeArm','LeftUpLeg','RightUpLeg','LeftLeg','RightLeg','LeftFoot','RightFoot'];
+      const found = need.filter(n => bones[n]);
+      const missing = need.filter(n => !bones[n]);
+      stats.bonesFound = found;
+      stats.bonesMissing = missing;
+      lines.push(`Найдено костей: ${found.length}/${need.length}`);
+      if (missing.length) lines.push(`<span class="bad">Не найдены: ${missing.join(', ')}</span>`);
+      else lines.push('<span class="ok">Все ключевые кости на месте</span>');
+
+      // руки в rest pose — куда смотрят
+      if (bones['LeftArm'] && bones['RightArm']) {
+        model.updateMatrixWorld(true);
+        const l = new THREE.Vector3().setFromMatrixPosition(bones['LeftArm'].matrixWorld);
+        const r = new THREE.Vector3().setFromMatrixPosition(bones['RightArm'].matrixWorld);
+        const hips = bones['Hips'] ? new THREE.Vector3().setFromMatrixPosition(bones['Hips'].matrixWorld) : new THREE.Vector3();
+        lines.push(`LeftArm world:  x=${l.x.toFixed(2)} y=${l.y.toFixed(2)} z=${l.z.toFixed(2)}`);
+        lines.push(`RightArm world: x=${r.x.toFixed(2)} y=${r.y.toFixed(2)} z=${r.z.toFixed(2)}`);
+        const dy = Math.abs(l.y - hips.y);
+        const pose = dy < 0.1 ? 'T-pose (руки горизонтально)' : (l.y < hips.y ? 'A-pose (руки вниз)' : 'руки вверх (нестандарт)');
+        lines.push(`Тип rest pose: <b>${pose}</b>`);
+        stats.restPoseType = pose;
+      }
+      reportPanel.innerHTML = lines.join('<br>');
+    }
+
+    // ---------- ИТОГОВЫЙ ОТЧЁТ ----------
+    function buildReport() {
+      const lines = [];
+      lines.push('<h3>ИТОГОВЫЙ ОТЧЁТ</h3>');
+      lines.push(`Кадров с позой: <b>${stats.frames}</b>, длительность ≈ ${stats.duration.toFixed(2)} с`);
+
+      if (stats.frames === 0) {
+        lines.push('<span class="bad">Нет данных: видео не играло или поза не детектилась</span>');
+        reportPanel.innerHTML = lines.join('<br>');
+        return;
+      }
+
+      // 1. Дрожание
+      lines.push('<h3>ДРОЖАНИЕ (среднее / макс. отклонение углов между кадрами)</h3>');
+      const jitterArr = Object.entries(stats.jitter).map(([k, v]) => [k, v / stats.frames, stats.jitterMax[k]]);
+      jitterArr.sort((a, b) => b[1] - a[1]);
+      jitterArr.slice(0, 8).forEach(([k, avg, max]) => {
+        const cls = avg > 0.15 ? 'bad' : avg > 0.07 ? 'warn' : 'ok';
+        lines.push(`<span class="${cls}">${k}: avg=${avg.toFixed(3)} max=${max.toFixed(3)}</span>`);
+      });
+      const globalAvg = jitterArr.reduce((s, x) => s + x[1], 0) / (jitterArr.length || 1);
+      lines.push(`Среднее по всем костям: <b>${globalAvg.toFixed(3)}</b> ${globalAvg > 0.12 ? '<span class="bad">— дрожит</span>' : globalAvg > 0.06 ? '<span class="warn">— есть шум</span>' : '<span class="ok">— стабильно</span>'}`);
+
+      // 2. Стопы
+      if (stats.footY.n) {
+        const { min, max, avgSum, n } = stats.footY;
+        const avg = avgSum / n;
+        lines.push('<h3>СТОПЫ (Y в мире)</h3>');
+        lines.push(`min=${min.toFixed(3)} max=${max.toFixed(3)} avg=${avg.toFixed(3)}`);
+        const spread = max - min;
+        const cls = spread > 0.15 ? 'bad' : spread > 0.06 ? 'warn' : 'ok';
+        lines.push(`<span class="${cls}">Разброс по Y: ${spread.toFixed(3)} — ${spread > 0.15 ? 'прыгают' : spread > 0.06 ? 'плавают' : 'стоят стабильно'}</span>`);
+      }
+
+      // 3. Куда едут руки
+      if (stats.samples.length) {
+        lines.push('<h3>КУДА ЕДУТ РУКИ (мировые Y локтей)</h3>');
+        const lYs = stats.samples.filter(s => s.handsY).map(s => s.handsY.left);
+        const rYs = stats.samples.filter(s => s.handsY).map(s => s.handsY.right);
+        if (lYs.length) {
+          const lMin = Math.min(...lYs), lMax = Math.max(...lYs);
+          const rMin = Math.min(...rYs), rMax = Math.max(...rYs);
+          lines.push(`LeftArm Y:  min=${lMin.toFixed(2)} max=${lMax.toFixed(2)} (Δ=${(lMax - lMin).toFixed(2)})`);
+          lines.push(`RightArm Y: min=${rMin.toFixed(2)} max=${rMax.toFixed(2)} (Δ=${(rMax - rMin).toFixed(2)})`);
+          if (lMax - lMin > 0.2 || rMax - rMin > 0.2) lines.push('<span class="ok">Руки двигаются по вертикали</span>');
+          else lines.push('<span class="bad">Руки НЕ двигаются по вертикали — оси не те</span>');
+        }
+      }
+
+      // 4. Оси рук (доминирующая компонента углов)
+      if (stats.samples.length) {
+        lines.push('<h3>ДОМИНИРУЮЩИЕ ОСИ РУК (среднее по модулю)</h3>');
+        ['LeftArm','RightArm'].forEach(k => {
+          const vals = stats.samples.filter(s => s.angles && s.angles[k]).map(s => s.angles[k]);
+          if (!vals.length) return;
+          const sumX = vals.reduce((s, v) => s + Math.abs(v.x), 0) / vals.length;
+          const sumY = vals.reduce((s, v) => s + Math.abs(v.y), 0) / vals.length;
+          const sumZ = vals.reduce((s, v) => s + Math.abs(v.z), 0) / vals.length;
+          const dom = sumX > sumY && sumX > sumZ ? 'X' : (sumY > sumZ ? 'Y' : 'Z');
+          lines.push(`${k}: |x|=${sumX.toFixed(2)} |y|=${sumY.toFixed(2)} |z|=${sumZ.toFixed(2)} → доминирует ${dom}`);
+        });
+      }
+
+      // 5. Проверка соответствия моделей
+      lines.push('<h3>СООТВЕТСТВИЕ КОСТЕЙ</h3>');
+      lines.push(`Найдено: ${stats.bonesFound.join(', ')}`);
+      if (stats.bonesMissing.length) lines.push(`<span class="bad">Отсутствуют: ${stats.bonesMissing.join(', ')}</span>`);
+      if (stats.restPoseType) lines.push(`Тип rest pose: <b>${stats.restPoseType}</b>`);
+
+      // 6. Рекомендации
+      lines.push('<h3>ЧТО ДЕЛАТЬ</h3>');
+      const rec = [];
+      if (globalAvg > 0.12) rec.push('Дрожание: увеличить alpha EMA (0.25–0.3) или взять pose_landmarker_full');
+      if (stats.footY.n && stats.footY.max - stats.footY.min > 0.15) rec.push('Стопы прыгают: добавить сглаживание model.position.y (EMA)');
+      if (stats.samples.length && stats.samples.every(s => !s.handsY || Math.abs(s.handsY.left - s.handsY.right) > 0.5)) rec.push('Руки несимметричны — проверить зеркалирование Left/Right');
+      if (stats.restPoseType && stats.restPoseType.startsWith('T-pose')) rec.push('Rest pose T-pose: для рук нужна коррекция ±π/2 по Z');
+      if (!rec.length) rec.push('<span class="ok">Критических проблем не найдено</span>');
+      rec.forEach(r => lines.push('• ' + r));
+
+      reportPanel.innerHTML = lines.join('<br>');
+      window.__report = {
+        stats,
+        globalAvg,
+        recommendation: rec
+      };
+    }
+
+    // ---------- MEDIAPIPE ----------
     let poseLandmarker = null, lastVideoTime = -1, recording = false, recordedFrames = [], lastRecTime = -1;
+    let lastFrameTime = 0;
 
     async function initTracker() {
       if (poseLandmarker) return;
@@ -184,7 +399,12 @@
       video.src = URL.createObjectURL(file);
       await video.play();
       recBtn.disabled = false;
+      reportBtn.disabled = false;
       statusEl.textContent = 'Работает!';
+      // сброс статистики
+      stats.frames = 0; stats.duration = 0; stats.jitter = {}; stats.jitterMax = {}; stats.samples = [];
+      stats.footY = { min: Infinity, max: -Infinity, avgSum: 0, n: 0 };
+      lastFrameTime = 0;
     };
 
     const r3 = v => Math.round(v * 1000) / 1000;
@@ -202,22 +422,24 @@
       }
     };
 
+    reportBtn.onclick = () => {
+      buildReport();
+      const blob = new Blob([JSON.stringify(window.__report || { stats }, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'mocap_report.json'; a.click();
+    };
+
     function loop() {
       if (poseLandmarker && !video.paused && video.readyState >= 2 && video.currentTime !== lastVideoTime) {
         lastVideoTime = video.currentTime;
-        const result = poseLandmarker.detectForVideo(video, video.currentTime * 1000);
+        const result = poseLandmarker.detectForVideo(video, Math.round(video.currentTime * 1000));
         if (result.landmarks?.length && result.worldLandmarks?.length) {
           const rig = Kalidokit.Pose.solve(result.landmarks[0], result.worldLandmarks[0], { runtime: 'mediapipe', video });
-          if (rig) applyKalidokitToMixamo(rig);
-
-          if (recording && (lastRecTime < 0 || video.currentTime - lastRecTime >= 0.066)) {
-            lastRecTime = video.currentTime;
-            const frame = [r3(video.currentTime), r3(model.position.y)];
-            trackedBones.forEach(bName => {
-              const q = bones[bName]?.quaternion;
-              frame.push(q ? [r3(q.x), r3(q.y), r3(q.z), r3(q.w)] : [0, 0, 0, 1]);
-            });
-            recordedFrames.push(frame);
+          if (rig) {
+            applyKalidokitToMixamo(rig);
+            const now = performance.now();
+            const dt = lastFrameTime ? (now - lastFrameTime) / 1000 : 0;
+            lastFrameTime = now;
+            recordFrame(rig, dt);
           }
         }
       }
@@ -225,6 +447,17 @@
       requestAnimationFrame(loop);
     }
     loop();
+
+    // Автоматически строить отчёт каждые 2 секунды, пока идёт видео
+    setInterval(() => {
+      if (stats.frames > 10) buildReport();
+    }, 2000);
+
+    window.addEventListener('resize', () => {
+      camera.aspect = host.clientWidth / host.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(host.clientWidth, host.clientHeight);
+    });
   </script>
 </body>
 </html>
