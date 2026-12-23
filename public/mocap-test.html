@@ -105,6 +105,7 @@
       window.__baseY = baseModelY;
       analyzeRestPose();
     });
+
     const smooth = {};
     function ema(key, value, alpha = 0.35) {
       if (typeof value !== 'number' || Number.isNaN(value)) return 0;
@@ -134,12 +135,13 @@
       });
     }
 
-    function aimBoneToVector(boneName, targetWorldDir, slerp = 0.6) {
+    function aimBoneToVector(boneName, targetWorldDir, slerp = 0.75) {
       const bone = bones[boneName];
       const restQ = restQuats[boneName];
       const restDir = restBoneDirs[boneName];
       if (!bone || !restQ || !restDir || targetWorldDir.lengthSq() < 1e-6) return;
 
+      const prevQ = bone.quaternion.clone();
       bone.quaternion.copy(restQ);
       bone.parent.updateMatrixWorld(true);
 
@@ -155,7 +157,7 @@
       const targetWorldQ = worldDelta.multiply(restWorldQ);
       const targetLocalQ = parentWorldQ.clone().invert().multiply(targetWorldQ);
 
-      bone.quaternion.slerp(targetLocalQ, slerp);
+      bone.quaternion.copy(prevQ).slerp(targetLocalQ, slerp);
       bone.updateMatrixWorld(true);
     }
 
@@ -165,37 +167,49 @@
       if (!Object.keys(restBoneDirs).length) cacheRestBoneDirs();
 
       const pt = (idx) => new THREE.Vector3(
-        ema(`p${idx}.x`, -wl[idx].x, 0.35),
-        ema(`p${idx}.y`, -wl[idx].y, 0.35),
-        ema(`p${idx}.z`, -wl[idx].z, 0.35)
+        ema(`p${idx}.x`, wl[idx].x, 0.38),
+        ema(`p${idx}.y`, -wl[idx].y, 0.38),
+        ema(`p${idx}.z`, -wl[idx].z, 0.38)
       );
 
-      const rSh = pt(11), lSh = pt(12), rEl = pt(13), lEl = pt(14), rWr = pt(15), lWr = pt(16);
-      const rHip = pt(23), lHip = pt(24), rKn = pt(25), lKn = pt(26), rAn = pt(27), lAn = pt(28);
+      const lSh = pt(11), rSh = pt(12), lEl = pt(13), rEl = pt(14), lWr = pt(15), rWr = pt(16);
+      const lHip = pt(23), rHip = pt(24), lKn = pt(25), rKn = pt(26), lAn = pt(27), rAn = pt(28);
+
+      if (bones['Hips'] && restQuats['Hips']) {
+        const hipLine = lHip.clone().sub(rHip).setY(0).normalize();
+        const yaw = Math.atan2(-hipLine.z, hipLine.x);
+        const qYaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+        bones['Hips'].quaternion.slerp(restQuats['Hips'].clone().multiply(qYaw), 0.45);
+        bones['Hips'].updateMatrixWorld(true);
+      }
 
       const midHip = lHip.clone().add(rHip).multiplyScalar(0.5);
       const midSh = lSh.clone().add(rSh).multiplyScalar(0.5);
       const spineDir = midSh.clone().sub(midHip);
 
-      aimBoneToVector('Spine', spineDir, 0.35);
-      aimBoneToVector('Spine1', spineDir, 0.35);
-      aimBoneToVector('Spine2', spineDir, 0.25);
+      aimBoneToVector('Spine', spineDir, 0.4);
+      aimBoneToVector('Spine1', spineDir, 0.4);
+      aimBoneToVector('Spine2', spineDir, 0.3);
 
       aimBoneToVector('LeftArm', lEl.clone().sub(lSh), 0.65);
       aimBoneToVector('LeftForeArm', lWr.clone().sub(lEl), 0.65);
       aimBoneToVector('RightArm', rEl.clone().sub(rSh), 0.65);
       aimBoneToVector('RightForeArm', rWr.clone().sub(rEl), 0.65);
 
-      aimBoneToVector('LeftUpLeg', lKn.clone().sub(lHip), 0.6);
-      aimBoneToVector('LeftLeg', lAn.clone().sub(lKn), 0.6);
-      aimBoneToVector('RightUpLeg', rKn.clone().sub(rHip), 0.6);
-      aimBoneToVector('RightLeg', rAn.clone().sub(rKn), 0.6);
+      const lThigh = lKn.clone().sub(lHip); lThigh.z *= 1.35;
+      const rThigh = rKn.clone().sub(rHip); rThigh.z *= 1.35;
+
+      aimBoneToVector('LeftUpLeg', lThigh, 0.65);
+      aimBoneToVector('LeftLeg', lAn.clone().sub(lKn), 0.65);
+      aimBoneToVector('RightUpLeg', rThigh, 0.65);
+      aimBoneToVector('RightLeg', rAn.clone().sub(rKn), 0.65);
 
       model.updateMatrixWorld(true);
       if (bones['LeftFoot'] && bones['RightFoot']) {
         const lY = new THREE.Vector3().setFromMatrixPosition(bones['LeftFoot'].matrixWorld).y;
         const rY = new THREE.Vector3().setFromMatrixPosition(bones['RightFoot'].matrixWorld).y;
-        model.position.y += (0.04 - Math.min(lY, rY));
+        const targetY = model.position.y + (0.04 - Math.min(lY, rY));
+        model.position.y = ema('model.y', targetY, 0.3);
       }
 
       const boneEuler = (name) => {
@@ -216,6 +230,7 @@
         Spine: boneEuler('Spine')
       };
     }
+
     const stats = {
       frames: 0, duration: 0, bonesFound: [], bonesMissing: [],
       jitter: {}, jitterMax: {}, footY: { min: Infinity, max: -Infinity, avgSum: 0, n: 0 },
@@ -348,7 +363,7 @@
         const result = poseLandmarker.detectForVideo(video, Math.round(video.currentTime * 1000));
         if (result.worldLandmarks?.length) {
           const rig = applyWorldLandmarksToMixamo(result.worldLandmarks[0]);
-          if (rig) {
+            if (rig) {
             const now = performance.now();
             const dt = lastFrameTime ? (now - lastFrameTime) / 1000 : 0;
             lastFrameTime = now;
@@ -378,3 +393,4 @@
   </script>
 </body>
 </html>
+
