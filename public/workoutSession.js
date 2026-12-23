@@ -70,7 +70,6 @@
                 }
                 if (window._btTvMusicDuck) window._btTvMusicDuck(false);
             } catch (e) { }
-        }
 
         }
     };
