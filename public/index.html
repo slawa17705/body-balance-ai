@@ -949,17 +949,28 @@
         }
 
 
-        body.theme-royal-gold .modal-content .modal-body *,
+                #today-tab-content {
+            justify-content: flex-start !important;
+        }
+
+        body.theme-royal-gold #ai-result-modal .modal-body *:not(button):not(button *) {
+            color: #4a041a !important;
+            -webkit-text-fill-color: #4a041a !important;
+        }
+
+        body.theme-royal-gold #ai-result-modal button,
+        body.theme-royal-gold #ai-result-modal button *,
+        body.theme-royal-gold .modal-content:not(#ai-result-modal .modal-content) .modal-body *,
         body.theme-royal-gold #daily-feedback-reply *,
         body.theme-royal-gold #ai-content *,
         body.theme-royal-gold #recommendations-content *,
         body.theme-royal-gold #chat-history *,
-        body.theme-royal-gold .modal-content .card-inner *,
-        body.theme-royal-gold .modal-content [style*="background"] * {
+        body.theme-royal-gold .modal-content .card-inner * {
             color: #ffffff !important;
             -webkit-text-fill-color: #ffffff !important;
             text-shadow: none !important;
         }
+
 
         /* Аккуратный текстовый ID без кнопки в левом верхнем углу */
         #user-id-badge {
