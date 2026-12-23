@@ -135,22 +135,27 @@
       });
     }
 
-    function aimBoneToVector(boneName, targetWorldDir, slerp = 0.5) {
-      const bone = bones[boneName];
-      const restQ = restQuats[boneName];
-      const restDir = restBoneDirs[boneName];
-      if (!bone || !restQ || !restDir || targetWorldDir.lengthSq() < 1e-6) return;
+function aimBoneToVector(boneName, targetWorldDir, slerp = 0.5) {
+  const bone = bones[boneName];
+  const restQ = restQuats[boneName];
+  const restDir = restBoneDirs[boneName];
+  if (!bone || !restQ || !restDir || targetWorldDir.lengthSq() < 1e-6) return;
 
-      bone.parent.updateMatrixWorld(true);
-      const parentQ = new THREE.Quaternion();
-      bone.parent.getWorldQuaternion(parentQ);
-      const parentQInv = parentQ.clone().invert();
+  bone.parent.updateMatrixWorld(true);
+  const parentWorldQ = new THREE.Quaternion();
+  bone.parent.getWorldQuaternion(parentWorldQ);
+  const parentWorldQInv = parentWorldQ.clone().invert();
 
-      const worldDelta = new THREE.Quaternion().setFromUnitVectors(restDir, targetWorldDir.clone().normalize());
-      const localDelta = parentQInv.clone().multiply(worldDelta).multiply(parentQ);
-      const targetQ = localDelta.multiply(restQ);
-      bone.quaternion.slerp(targetQ, slerp);
-    }
+  // Направление кости в покое в локальных координатах её родителя
+  const localRestDir = restDir.clone().applyQuaternion(parentWorldQInv).normalize();
+  // Целевое направление в локальных координатах родителя
+  const localTargetDir = targetWorldDir.clone().normalize().applyQuaternion(parentWorldQInv).normalize();
+
+  const deltaLocal = new THREE.Quaternion().setFromUnitVectors(localRestDir, localTargetDir);
+  const targetQ = deltaLocal.multiply(restQ);
+  bone.quaternion.slerp(targetQ, slerp);
+}
+
 
     const currentAngles = {};
     function applyWorldLandmarksToMixamo(wl) {
