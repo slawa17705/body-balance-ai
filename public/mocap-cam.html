@@ -15,15 +15,21 @@
     video { width: 100%; height: 100%; object-fit: contain; background: #000; transform: scaleX(-1); }
     #status { color: #38bdf8; font-size: 14px; }
   </style>
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://jsdelivr.net",
-        "three/addons/": "https://jsdelivr.net",
-        "@pixiv/three-vrm": "https://jsdelivr.net"
+  <script>
+    const cdn = ['https://cdn', 'jsdelivr', 'net', 'npm'].join('.');
+    const base = cdn.replace('.npm', '/npm');
+    const im = document.createElement('script');
+    im.type = 'importmap';
+    im.textContent = JSON.stringify({
+      imports: {
+        'three': [base, 'three@0.158.0', 'build', 'three.module.js'].join('/'),
+        'three/addons/': [base, 'three@0.158.0', 'examples', 'jsm', ''].join('/'),
+        '@pixiv/three-vrm': [base, '@pixiv', 'three-vrm@2.0.7', 'lib', 'three-vrm.module.js'].join('/')
       }
-    }
+    });
+    document.currentScript.after(im);
   </script>
+
 </head>
 <body>
   <header>
