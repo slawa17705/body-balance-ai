@@ -26,7 +26,7 @@
         Загрузить видео
         <input type="file" id="videoInput" accept="video/*" hidden />
       </label>
-      <button id="camBtn">Веб-камера</button>
+      <button id="spdBtn" disabled>Скорость: 1x</button>
       <button id="recBtn" disabled>Запись JSON</button>
     </div>
   </header>
@@ -45,7 +45,7 @@
 
     const statusEl = document.getElementById('status');
     const videoInput = document.getElementById('videoInput');
-    const camBtn = document.getElementById('camBtn');
+    const spdBtn = document.getElementById('spdBtn');
     const recBtn = document.getElementById('recBtn');
     const video = document.getElementById('vid');
     const host = document.getElementById('canvasHost');
@@ -67,6 +67,7 @@
     scene.add(dirLight, new THREE.GridHelper(6, 24, 0x334155, 0x1e293b));
 
     const bones = {};
+    const restQuats = {};
     const cleanBone = name => String(name || '').replace(/^.*mixamorig\d*[:_]?/i, '');
 
     new THREE.GLTFLoader().load('/models/male.glb', gltf => {
@@ -76,27 +77,55 @@
       model.scale.setScalar(sc);
       const box2 = new THREE.Box3().setFromObject(model);
       model.position.y = -box2.min.y;
-      model.traverse(o => { if (o.isBone) bones[cleanBone(o.name)] = o; });
+      model.traverse(o => {
+        if (o.isBone) {
+          const n = cleanBone(o.name);
+          bones[n] = o;
+          restQuats[n] = o.quaternion.clone();
+        }
+      });
       scene.add(model);
     });
 
-    function rigRotation(boneName, rot, dampener = 1, lerpAmount = 0.4) {
+    // Правильный пересчёт углов VRM -> Mixamo от исходной позы скелета
+    function rigMixamo(boneName, rx, ry, rz, lerpAmount = 0.45) {
       const bone = bones[boneName];
-      if (!bone || !rot) return;
-      const euler = new THREE.Euler(rot.x * dampener, rot.y * dampener, rot.z * dampener, 'XYZ');
-      const targetQuat = new THREE.Quaternion().setFromEuler(euler);
-      bone.quaternion.slerp(targetQuat, lerpAmount);
+      const rest = restQuats[boneName];
+      if (!bone || !rest) return;
+      const delta = new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'XYZ'));
+      const target = rest.clone().multiply(delta);
+      bone.quaternion.slerp(target, lerpAmount);
+    }
+
+    function applyRig(rig) {
+      if (!rig) return;
+      // Таз и спина
+      rigMixamo('Hips', -rig.Hips.rotation.x * 0.6, rig.Hips.rotation.y * 0.6, -rig.Hips.rotation.z * 0.6);
+      rigMixamo('Spine', -rig.Spine.x * 0.5, rig.Spine.y * 0.5, -rig.Spine.z * 0.5);
+      rigMixamo('Spine1', -rig.Spine.x * 0.5, rig.Spine.y * 0.5, -rig.Spine.z * 0.5);
+
+      // Руки (учитываем, что в Т-позе Mixamo руки разведены в стороны)
+      rigMixamo('RightArm', -rig.RightUpperArm.z, rig.RightUpperArm.y, rig.RightUpperArm.x + 1.25);
+      rigMixamo('RightForeArm', -rig.RightLowerArm.z, rig.RightLowerArm.y, rig.RightLowerArm.x);
+      rigMixamo('LeftArm', rig.LeftUpperArm.z, rig.LeftUpperArm.y, -rig.LeftUpperArm.x - 1.25);
+      rigMixamo('LeftForeArm', rig.LeftLowerArm.z, rig.LeftLowerArm.y, -rig.LeftLowerArm.x);
+
+      // Ноги
+      rigMixamo('RightUpLeg', -rig.RightUpperLeg.x, rig.RightUpperLeg.y, -rig.RightUpperLeg.z);
+      rigMixamo('RightLeg', -rig.RightLowerLeg.x, rig.RightLowerLeg.y, -rig.RightLowerLeg.z);
+      rigMixamo('LeftUpLeg', -rig.LeftUpperLeg.x, rig.LeftUpperLeg.y, -rig.LeftUpperLeg.z);
+      rigMixamo('LeftLeg', -rig.LeftLowerLeg.x, rig.LeftLowerLeg.y, -rig.LeftLowerLeg.z);
     }
 
     let poseLandmarker = null;
     let lastVideoTime = -1;
     let recording = false;
     let recordedFrames = [];
-    let recStartTime = 0;
+    let lastRecTime = -1;
 
     async function initTracker() {
       if (poseLandmarker) return;
-      statusEl.textContent = 'Загружаем нейросеть с вашего сервера...';
+      statusEl.textContent = 'Загружаем нейросеть...';
       const vision = await FilesetResolver.forVisionTasks('/vendor');
       poseLandmarker = await PoseLandmarker.createFromOptions(vision, {
         baseOptions: { modelAssetPath: '/vendor/pose_landmarker_lite.task', delegate: 'CPU' },
@@ -109,41 +138,39 @@
       const file = e.target.files[0];
       if (!file) return;
       await initTracker();
-      video.srcObject = null;
       video.src = URL.createObjectURL(file);
       await video.play();
       recBtn.disabled = false;
-      statusEl.textContent = 'Видео запущено! Манекен повторяет движения.';
+      spdBtn.disabled = false;
+      statusEl.textContent = 'Видео запущено! Проверяйте позу.';
     };
 
-    camBtn.onclick = async () => {
-      try {
-        await initTracker();
-        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
-        video.srcObject = stream;
-        await video.play();
-        recBtn.disabled = false;
-        statusEl.textContent = 'Камера работает!';
-      } catch (err) {
-        statusEl.textContent = 'Камера не найдена — используйте кнопку «Загрузить видео»';
-      }
+    const speeds =;
+    let spdIdx = 0;
+    spdBtn.onclick = () => {
+      spdIdx = (spdIdx + 1) % speeds.length;
+      video.playbackRate = speeds[spdIdx];
+      spdBtn.textContent = 'Скорость: ' + speeds[spdIdx] + 'x';
     };
+
+    const r2 = v => Math.round(v * 100) / 100;
+    const packVec = v => [r2(v.x), r2(v.y), r2(v.z)];
 
     recBtn.onclick = () => {
       if (!recording) {
         recording = true;
         recordedFrames = [];
-        recStartTime = performance.now();
+        lastRecTime = -1;
         recBtn.textContent = 'Стоп и скачать JSON';
         recBtn.style.background = '#ef4444';
       } else {
         recording = false;
         recBtn.textContent = 'Запись JSON';
         recBtn.style.background = '#0ea5e9';
-        const blob = new Blob([JSON.stringify(recordedFrames)], { type: 'application/json' });
+        const blob = new Blob([JSON.stringify({ fps: 15, frames: recordedFrames })], { type: 'application/json' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = 'exercise_mocap.json';
+        a.download = 'workout_mocap.json';
         a.click();
       }
     };
@@ -160,20 +187,23 @@
           });
 
           if (rig) {
-            rigRotation('Hips', rig.Hips.rotation, 0.7);
-            rigRotation('Spine', rig.Spine, 0.45);
-            rigRotation('Spine1', rig.Spine, 0.45);
-            rigRotation('RightArm', rig.RightUpperArm, 1);
-            rigRotation('RightForeArm', rig.RightLowerArm, 1);
-            rigRotation('LeftArm', rig.LeftUpperArm, 1);
-            rigRotation('LeftForeArm', rig.LeftLowerArm, 1);
-            rigRotation('RightUpLeg', rig.RightUpperLeg, 1);
-            rigRotation('RightLeg', rig.RightLowerLeg, 1);
-            rigRotation('LeftUpLeg', rig.LeftUpperLeg, 1);
-            rigRotation('LeftLeg', rig.LeftLowerLeg, 1);
-
-            if (recording) {
-              recordedFrames.push({ t: Math.round(performance.now() - recStartTime), rig });
+            applyRig(rig);
+            // Сжатая запись ~15 кадров/сек по реальному времени видео (работает и на скорости x4)
+            if (recording && (lastRecTime < 0 || video.currentTime - lastRecTime >= 0.066)) {
+              lastRecTime = video.currentTime;
+              recordedFrames.push([
+                r2(video.currentTime),
+                packVec(rig.Hips.rotation),
+                packVec(rig.Spine),
+                packVec(rig.RightUpperArm),
+                packVec(rig.RightLowerArm),
+                packVec(rig.LeftUpperArm),
+                packVec(rig.LeftLowerArm),
+                packVec(rig.RightUpperLeg),
+                packVec(rig.RightLowerLeg),
+                packVec(rig.LeftUpperLeg),
+                packVec(rig.LeftLowerLeg)
+              ]);
             }
           }
         }
@@ -185,3 +215,4 @@
   </script>
 </body>
 </html>
+
