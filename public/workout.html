@@ -347,12 +347,25 @@
                 <div class="tv-phase" id="tv-phase" style="display:none;"></div>
             </div>
                         <div class="tv-stage-actions" style="left:10px;right:10px;justify-content:space-between;">
-                <div style="display:flex;align-items:center;gap:10px;">
-                    <button type="button" id="tv-fs-m-prev" aria-label="Предыдущий трек" style="background:none;border:none;color:rgba(255,255,255,0.85);font-size:18px;padding:4px;cursor:pointer;text-shadow:0 1px 4px rgba(0,0,0,0.8);">⏮</button>
-                    <button type="button" id="tv-fs-m-toggle" aria-label="Пауза или старт музыки" style="background:none;border:none;color:rgba(255,255,255,0.95);font-size:20px;padding:4px;cursor:pointer;text-shadow:0 1px 4px rgba(0,0,0,0.8);">▶</button>
-                    <button type="button" id="tv-fs-m-next" aria-label="Следующий трек" style="background:none;border:none;color:rgba(255,255,255,0.85);font-size:18px;padding:4px;cursor:pointer;text-shadow:0 1px 4px rgba(0,0,0,0.8);">⏭</button>
-                    <button type="button" id="tv-fs-m-stop" aria-label="Стоп музыки" style="background:none;border:none;color:rgba(255,255,255,0.85);font-size:16px;padding:4px;cursor:pointer;text-shadow:0 1px 4px rgba(0,0,0,0.8);">⏹</button>
+                               <div style="display:flex;align-items:center;gap:10px;">
+                    <button type="button" id="tv-fs-m-prev" aria-label="Предыдущий трек" style="background:none;border:none;color:#fff;padding:4px;cursor:pointer;filter:drop-shadow(0 1px 3px rgba(0,0,0,0.9));">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="5" width="2.5" height="14"/><polygon points="20,5 9,12 20,19"/></svg>
+                    </button>
+                    <button type="button" id="tv-fs-m-toggle" aria-label="Пауза или старт музыки" style="background:none;border:none;color:#fff;padding:4px;cursor:pointer;filter:drop-shadow(0 1px 3px rgba(0,0,0,0.9));">
+                        <svg id="tv-fs-m-icon-play" width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg>
+                        <svg id="tv-fs-m-icon-pause" width="19" height="19" viewBox="0 0 24 24" fill="currentColor" style="display:none;"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+                    </button>
+                    <button type="button" id="tv-fs-m-next" aria-label="Следующий трек" style="background:none;border:none;color:#fff;padding:4px;cursor:pointer;filter:drop-shadow(0 1px 3px rgba(0,0,0,0.9));">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><polygon points="4,5 15,12 4,19"/><rect x="17.5" y="5" width="2.5" height="14"/></svg>
+                    </button>
+                    <button type="button" id="tv-fs-m-repeat" aria-label="Повтор трека" style="background:none;border:none;color:rgba(255,255,255,0.45);padding:4px;cursor:pointer;filter:drop-shadow(0 1px 3px rgba(0,0,0,0.9));">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 2 21 6 17 10"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 22 3 18 7 14"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+                    </button>
+                    <button type="button" id="tv-fs-m-stop" aria-label="Стоп музыки" style="background:none;border:none;color:#fff;padding:4px;cursor:pointer;filter:drop-shadow(0 1px 3px rgba(0,0,0,0.9));">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="1.5"/></svg>
+                    </button>
                 </div>
+
                 <div style="display:flex;align-items:center;gap:6px;">
                 <button type="button" class="tv-btn" id="tv-cast-btn" aria-label="На ТВ" style="width:36px;height:34px;padding:0;display:inline-flex;align-items:center;justify-content:center;">
 
@@ -400,7 +413,7 @@
     <script src="/exerciseVisualizer.js?v=29"></script>
     <script src="/player-v2.js?v=14"></script>
     <script src="/hologramTrainer.js?v=14"></script>
-    <script src="/workoutSession.js?v=34"></script>
+    <script src="/workoutSession.js?v=35"></script>
      
             
             <script>
