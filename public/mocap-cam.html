@@ -2,42 +2,45 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <title>3D Мокап с веб-камеры (VRM + Kalidokit)</title>
+  <title>3D Мокап (VRM 0.0 + Kalidokit)</title>
   <style>
     body { margin: 0; background: #0b1220; color: #fff; font-family: sans-serif; display: flex; flex-direction: column; height: 100vh; }
     header { padding: 12px 20px; background: #111827; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
     .btns { display: flex; gap: 10px; flex-wrap: wrap; }
     button, .file-btn { background: #0ea5e9; color: #fff; border: none; padding: 10px 16px; border-radius: 8px; font-size: 14px; cursor: pointer; font-weight: bold; }
-    .file-btn { background: #10b981; }
     button:disabled { background: #334155; cursor: not-allowed; }
     .stage { display: flex; flex: 1; gap: 10px; padding: 10px; overflow: hidden; min-height: 0; }
     .box { flex: 1; background: #0f172a; border-radius: 12px; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; min-width: 0; }
-    video { width: 100%; height: 100%; object-fit: contain; background: #000; transform: scaleX(-1); }
+    video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+    video.mirror { transform: scaleX(-1); }
     #status { color: #38bdf8; font-size: 14px; }
   </style>
   <script>
-    const cdn = ['https://cdn', 'jsdelivr', 'net', 'npm'].join('.');
-    const base = cdn.replace('.npm', '/npm');
+    const hostCDN = ['https://cdn', 'jsdelivr', 'net'].join('.');
+    const npmPath = [hostCDN, 'npm'].join('/');
     const im = document.createElement('script');
     im.type = 'importmap';
     im.textContent = JSON.stringify({
       imports: {
-        'three': [base, 'three@0.158.0', 'build', 'three.module.js'].join('/'),
-        'three/addons/': [base, 'three@0.158.0', 'examples', 'jsm', ''].join('/'),
-        '@pixiv/three-vrm': [base, '@pixiv', 'three-vrm@2.0.7', 'lib', 'three-vrm.module.js'].join('/')
+        'three': [npmPath, 'three@0.158.0', 'build', 'three.module.js'].join('/'),
+        'three/addons/': [npmPath, 'three@0.158.0', 'examples', 'jsm', ''].join('/'),
+        '@pixiv/three-vrm': [npmPath, '@pixiv', 'three-vrm@2.0.7', 'lib', 'three-vrm.module.js'].join('/')
       }
     });
     document.currentScript.after(im);
   </script>
-
 </head>
 <body>
   <header>
     <div>
-      <strong>3D Мокап с камеры (Баланс тела)</strong> — <span id="status">Нажмите «Включить камеру»</span>
+      <strong>3D Мокап VRM (Баланс тела)</strong> — <span id="status">Загружаем сцену...</span>
     </div>
     <div class="btns">
       <button id="camBtn" style="background:#10b981;">Включить камеру</button>
+      <label class="file-btn" style="background:#059669;">
+        Загрузить видео
+        <input type="file" id="vidInput" accept="video/*" hidden />
+      </label>
       <label class="file-btn" style="background:#6366f1;">
         Загрузить .vrm
         <input type="file" id="vrmInput" accept=".vrm" hidden />
@@ -47,7 +50,7 @@
   </header>
 
   <div class="stage">
-    <div class="box"><video id="vid" playsinline muted></video></div>
+    <div class="box"><video id="vid" playsinline muted controls></video></div>
     <div class="box" id="canvasHost"></div>
   </div>
 
@@ -62,17 +65,17 @@
 
     const statusEl = document.getElementById('status');
     const camBtn = document.getElementById('camBtn');
+    const vidInput = document.getElementById('vidInput');
     const vrmInput = document.getElementById('vrmInput');
     const recBtn = document.getElementById('recBtn');
     const video = document.getElementById('vid');
     const host = document.getElementById('canvasHost');
 
-    // Сцена Three.js
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x0b1220);
 
     const camera = new THREE.PerspectiveCamera(35, host.clientWidth / host.clientHeight, 0.1, 50);
-    camera.position.set(0, 1.05, 3.0);
+    camera.position.set(0, 1.05, 3.1);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(host.clientWidth, host.clientHeight);
@@ -88,7 +91,6 @@
     dirLight.position.set(2, 4, 3);
     scene.add(dirLight, new THREE.GridHelper(6, 24, 0x334155, 0x1e293b));
 
-    // Загрузка VRM
     let currentVrm = null;
     const loader = new GLTFLoader();
     loader.register((parser) => new VRMLoaderPlugin(parser));
@@ -104,37 +106,35 @@
         VRMUtils.rotateVRM0(vrm);
         currentVrm = vrm;
         scene.add(vrm.scene);
-        statusEl.textContent = 'Аватар готов. Включите камеру!';
+        statusEl.textContent = 'Аватар готов. Включите камеру или выберите видео!';
       }, undefined, () => {
-        statusEl.textContent = 'Положите avatar.vrm в /models/ или выберите через кнопку «Загрузить .vrm»';
+        statusEl.textContent = 'Не найден /models/avatar.vrm — выберите через «Загрузить .vrm»';
       });
     }
 
-    // Пробуем загрузить модель по умолчанию
     loadVRM('/models/avatar.vrm');
 
     vrmInput.onchange = (e) => {
       const file = e.target.files[0];
       if (file) loadVRM(URL.createObjectURL(file));
     };
-
-    // Сглаживание и вращение костей VRM
     const smooth = {};
-    function ema(key, val, alpha = 0.4) {
+    function ema(key, val, alpha = 0.45) {
       if (typeof val !== 'number' || Number.isNaN(val)) return 0;
       smooth[key] = smooth[key] === undefined ? val : smooth[key] + alpha * (val - smooth[key]);
       return smooth[key];
     }
 
-    function rigRotation(vrmBoneName, rotation, dampener = 1, lerpAmount = 0.5) {
+    // Точный ретаргет под VRM 0.0 (инверсия X и Z после rotateVRM0)
+    function rigRotation(vrmBoneName, rotation, dampener = 1, lerpAmount = 0.55) {
       if (!currentVrm || !rotation) return;
       const bone = currentVrm.humanoid.getNormalizedBoneNode(vrmBoneName);
       if (!bone) return;
 
       const euler = new THREE.Euler(
-        ema(`${vrmBoneName}.x`, rotation.x * dampener),
+        ema(`${vrmBoneName}.x`, -rotation.x * dampener),
         ema(`${vrmBoneName}.y`, rotation.y * dampener),
-        ema(`${vrmBoneName}.z`, rotation.z * dampener),
+        ema(`${vrmBoneName}.z`, -rotation.z * dampener),
         rotation.rotationOrder || 'XYZ'
       );
       const q = new THREE.Quaternion().setFromEuler(euler);
@@ -145,23 +145,23 @@
       if (!currentVrm || !rig) return;
 
       if (rig.Hips) {
-        rigRotation('hips', rig.Hips.rotation, 0.85, 0.5);
+        rigRotation('hips', rig.Hips.rotation, 1.0, 0.55);
       }
       if (rig.Spine) {
-        rigRotation('spine', rig.Spine, 0.5, 0.5);
-        rigRotation('chest', rig.Spine, 0.5, 0.5);
+        rigRotation('spine', rig.Spine, 0.65, 0.55);
+        rigRotation('chest', rig.Spine, 0.65, 0.55);
       }
-      if (rig.RightUpperArm) rigRotation('rightUpperArm', rig.RightUpperArm, 1, 0.5);
-      if (rig.RightLowerArm) rigRotation('rightLowerArm', rig.RightLowerArm, 1, 0.5);
-      if (rig.LeftUpperArm)  rigRotation('leftUpperArm',  rig.LeftUpperArm,  1, 0.5);
-      if (rig.LeftLowerArm)  rigRotation('leftLowerArm',  rig.LeftLowerArm,  1, 0.5);
 
-      if (rig.RightUpperLeg) rigRotation('rightUpperLeg', rig.RightUpperLeg, 1, 0.5);
-      if (rig.RightLowerLeg) rigRotation('rightLowerLeg', rig.RightLowerLeg, 1, 0.5);
-      if (rig.LeftUpperLeg)  rigRotation('leftUpperLeg',  rig.LeftUpperLeg,  1, 0.5);
-      if (rig.LeftLowerLeg)  rigRotation('leftLowerLeg',  rig.LeftLowerLeg,  1, 0.5);
+      if (rig.RightUpperArm) rigRotation('rightUpperArm', rig.RightUpperArm, 1, 0.55);
+      if (rig.RightLowerArm) rigRotation('rightLowerArm', rig.RightLowerArm, 1, 0.55);
+      if (rig.LeftUpperArm)  rigRotation('leftUpperArm',  rig.LeftUpperArm,  1, 0.55);
+      if (rig.LeftLowerArm)  rigRotation('leftLowerArm',  rig.LeftLowerArm,  1, 0.55);
 
-      // Удержание стоп на полу
+      if (rig.RightUpperLeg) rigRotation('rightUpperLeg', rig.RightUpperLeg, 1, 0.55);
+      if (rig.RightLowerLeg) rigRotation('rightLowerLeg', rig.RightLowerLeg, 1, 0.55);
+      if (rig.LeftUpperLeg)  rigRotation('leftUpperLeg',  rig.LeftUpperLeg,  1, 0.55);
+      if (rig.LeftLowerLeg)  rigRotation('leftLowerLeg',  rig.LeftLowerLeg,  1, 0.55);
+
       const lFoot = currentVrm.humanoid.getNormalizedBoneNode('leftFoot');
       const rFoot = currentVrm.humanoid.getNormalizedBoneNode('rightFoot');
       if (lFoot && rFoot) {
@@ -169,18 +169,16 @@
         const lY = new THREE.Vector3().setFromMatrixPosition(lFoot.matrixWorld).y;
         const rY = new THREE.Vector3().setFromMatrixPosition(rFoot.matrixWorld).y;
         const offset = Math.min(lY, rY) - 0.04;
-        currentVrm.scene.position.y = ema('rootY', currentVrm.scene.position.y - offset, 0.25);
+        currentVrm.scene.position.y = ema('rootY', currentVrm.scene.position.y - offset, 0.35);
       }
     }
 
-    // Веб-камера и MediaPipe
     let poseLandmarker = null;
     let lastVideoTime = -1;
     let recording = false;
     let recordedFrames = [];
     let recStartTime = 0;
 
-    // Соответствие VRM-костей именам Mixamo для совместимости JSON с вашим плеером
     const BONE_MAP = [
       ['hips', 'Hips'],
       ['spine', 'Spine'],
@@ -195,26 +193,45 @@
       ['rightLowerLeg', 'RightLeg']
     ];
 
+    async function ensureTracker() {
+      if (poseLandmarker) return;
+      statusEl.textContent = 'Загружаем нейросеть MediaPipe...';
+      const vision = await FilesetResolver.forVisionTasks('/vendor');
+      poseLandmarker = await PoseLandmarker.createFromOptions(vision, {
+        baseOptions: { modelAssetPath: '/vendor/pose_landmarker_lite.task', delegate: 'CPU' },
+        runningMode: 'VIDEO',
+        numPoses: 1
+      });
+    }
+
     camBtn.onclick = async () => {
       try {
-        statusEl.textContent = 'Загружаем нейросеть и камеру...';
-        if (!poseLandmarker) {
-          const vision = await FilesetResolver.forVisionTasks('/vendor');
-          poseLandmarker = await PoseLandmarker.createFromOptions(vision, {
-            baseOptions: { modelAssetPath: '/vendor/pose_landmarker_lite.task', delegate: 'CPU' },
-            runningMode: 'VIDEO',
-            numPoses: 1
-          });
-        }
+        await ensureTracker();
         const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720 } });
+        video.src = '';
         video.srcObject = stream;
+        video.classList.add('mirror');
         await video.play();
-        camBtn.disabled = true;
         recBtn.disabled = false;
-        statusEl.textContent = 'Камера работает — встаньте в полный рост!';
+        statusEl.textContent = 'Камера работает — встаньте в полный рост (лучше вполоборота)!';
       } catch (err) {
         statusEl.textContent = 'Ошибка доступа к камере: ' + err.message;
       }
+    };
+
+    vidInput.onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      await ensureTracker();
+      if (video.srcObject) {
+        video.srcObject.getTracks().forEach(t => t.stop());
+        video.srcObject = null;
+      }
+      video.classList.remove('mirror');
+      video.src = URL.createObjectURL(file);
+      await video.play();
+      recBtn.disabled = false;
+      statusEl.textContent = 'Видео запущено!';
     };
 
     recBtn.onclick = () => {
@@ -241,10 +258,10 @@
       }
     };
 
-       const clock = new THREE.Clock();
+    const clock = new THREE.Clock();
     function loop() {
       const delta = clock.getDelta();
-      if (poseLandmarker && video.readyState >= 2 && video.currentTime !== lastVideoTime) {
+      if (poseLandmarker && !video.paused && video.readyState >= 2 && video.currentTime !== lastVideoTime) {
         lastVideoTime = video.currentTime;
         const result = poseLandmarker.detectForVideo(video, performance.now());
         if (result.worldLandmarks?.length && result.landmarks?.length) {
@@ -280,4 +297,3 @@
   </script>
 </body>
 </html>
-
