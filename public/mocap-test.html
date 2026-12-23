@@ -2,28 +2,37 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <title>Тест 3D Мокапа — Баланс тела</title>
+  <title>3D Мокап из Видео — Баланс тела</title>
   <style>
     body { margin: 0; background: #0b1220; color: #fff; font-family: sans-serif; display: flex; flex-direction: column; height: 100vh; }
-    header { padding: 12px 20px; background: #111827; display: flex; justify-content: space-between; align-items: center; }
-    button { background: #0ea5e9; color: #fff; border: none; padding: 10px 18px; border-radius: 8px; font-size: 16px; cursor: pointer; font-weight: bold; }
+    header { padding: 12px 20px; background: #111827; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .btns { display: flex; gap: 10px; align-items: center; }
+    button, .file-btn { background: #0ea5e9; color: #fff; border: none; padding: 10px 16px; border-radius: 8px; font-size: 14px; cursor: pointer; font-weight: bold; }
+    .file-btn { background: #10b981; }
     button:disabled { background: #334155; cursor: not-allowed; }
     .stage { display: flex; flex: 1; gap: 10px; padding: 10px; overflow: hidden; }
     .box { flex: 1; background: #0f172a; border-radius: 12px; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; }
-    video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+    video { width: 100%; height: 100%; object-fit: contain; background: #000; }
     #status { color: #38bdf8; font-size: 14px; }
   </style>
 </head>
 <body>
   <header>
     <div>
-      <strong>3D-Тренер Live (Тест без VPN)</strong> — <span id="status">Нажмите «Запустить камеру»</span>
+      <strong>3D Мокап</strong> — <span id="status">Выберите видеофайл с упражнением</span>
     </div>
-    <button id="startBtn">Запустить камеру</button>
+    <div class="btns">
+      <label class="file-btn">
+        Загрузить видео
+        <input type="file" id="videoInput" accept="video/*" hidden />
+      </label>
+      <button id="camBtn">Веб-камера</button>
+      <button id="recBtn" disabled>Запись JSON</button>
+    </div>
   </header>
 
   <div class="stage">
-    <div class="box"><video id="cam" autoplay playsinline muted></video></div>
+    <div class="box"><video id="vid" playsinline muted loop controls></video></div>
     <div class="box" id="canvasHost"></div>
   </div>
 
@@ -35,8 +44,10 @@
     import { PoseLandmarker, FilesetResolver } from '/vendor/vision_bundle.mjs';
 
     const statusEl = document.getElementById('status');
-    const startBtn = document.getElementById('startBtn');
-    const video = document.getElementById('cam');
+    const videoInput = document.getElementById('videoInput');
+    const camBtn = document.getElementById('camBtn');
+    const recBtn = document.getElementById('recBtn');
+    const video = document.getElementById('vid');
     const host = document.getElementById('canvasHost');
 
     const scene = new THREE.Scene();
@@ -65,14 +76,11 @@
       model.scale.setScalar(sc);
       const box2 = new THREE.Box3().setFromObject(model);
       model.position.y = -box2.min.y;
-
-      model.traverse(o => {
-        if (o.isBone) bones[cleanBone(o.name)] = o;
-      });
+      model.traverse(o => { if (o.isBone) bones[cleanBone(o.name)] = o; });
       scene.add(model);
     });
 
-    function rigRotation(boneName, rot, dampener = 1, lerpAmount = 0.35) {
+    function rigRotation(boneName, rot, dampener = 1, lerpAmount = 0.4) {
       const bone = bones[boneName];
       if (!bone || !rot) return;
       const euler = new THREE.Euler(rot.x * dampener, rot.y * dampener, rot.z * dampener, 'XYZ');
@@ -82,32 +90,66 @@
 
     let poseLandmarker = null;
     let lastVideoTime = -1;
+    let recording = false;
+    let recordedFrames = [];
+    let recStartTime = 0;
 
-    startBtn.onclick = async () => {
-      startBtn.disabled = true;
+    async function initTracker() {
+      if (poseLandmarker) return;
       statusEl.textContent = 'Загружаем нейросеть с вашего сервера...';
-
       const vision = await FilesetResolver.forVisionTasks('/vendor');
       poseLandmarker = await PoseLandmarker.createFromOptions(vision, {
-        baseOptions: {
-          modelAssetPath: '/vendor/pose_landmarker_lite.task',
-          delegate: 'GPU'
-        },
+        baseOptions: { modelAssetPath: '/vendor/pose_landmarker_lite.task', delegate: 'CPU' },
         runningMode: 'VIDEO',
         numPoses: 1
       });
+    }
 
-      statusEl.textContent = 'Включаем веб-камеру...';
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
-      video.srcObject = stream;
+    videoInput.onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      await initTracker();
+      video.srcObject = null;
+      video.src = URL.createObjectURL(file);
       await video.play();
+      recBtn.disabled = false;
+      statusEl.textContent = 'Видео запущено! Манекен повторяет движения.';
+    };
 
-      statusEl.textContent = 'Работает! Встаньте в кадр в полный рост.';
-      loop();
+    camBtn.onclick = async () => {
+      try {
+        await initTracker();
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        video.srcObject = stream;
+        await video.play();
+        recBtn.disabled = false;
+        statusEl.textContent = 'Камера работает!';
+      } catch (err) {
+        statusEl.textContent = 'Камера не найдена — используйте кнопку «Загрузить видео»';
+      }
+    };
+
+    recBtn.onclick = () => {
+      if (!recording) {
+        recording = true;
+        recordedFrames = [];
+        recStartTime = performance.now();
+        recBtn.textContent = 'Стоп и скачать JSON';
+        recBtn.style.background = '#ef4444';
+      } else {
+        recording = false;
+        recBtn.textContent = 'Запись JSON';
+        recBtn.style.background = '#0ea5e9';
+        const blob = new Blob([JSON.stringify(recordedFrames)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'exercise_mocap.json';
+        a.click();
+      }
     };
 
     function loop() {
-      if (poseLandmarker && video.currentTime !== lastVideoTime) {
+      if (poseLandmarker && !video.paused && video.readyState >= 2 && video.currentTime !== lastVideoTime) {
         lastVideoTime = video.currentTime;
         const result = poseLandmarker.detectForVideo(video, performance.now());
 
@@ -129,12 +171,17 @@
             rigRotation('RightLeg', rig.RightLowerLeg, 1);
             rigRotation('LeftUpLeg', rig.LeftUpperLeg, 1);
             rigRotation('LeftLeg', rig.LeftLowerLeg, 1);
+
+            if (recording) {
+              recordedFrames.push({ t: Math.round(performance.now() - recStartTime), rig });
+            }
           }
         }
       }
       renderer.render(scene, camera);
       requestAnimationFrame(loop);
     }
+    loop();
   </script>
 </body>
 </html>
