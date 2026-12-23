@@ -3473,6 +3473,41 @@ app.post('/api/admin-reset', (req, res) => {
 // three.min.js и GLTFLoader.js раздаются напрямую из public/vendor/
 
 
+const TTS_CACHE_DIR = path.join(CACHE_DIR, 'tts-cache');
+try { if (!fs.existsSync(TTS_CACHE_DIR)) fs.mkdirSync(TTS_CACHE_DIR, { recursive: true }); } catch (e) {}
+
+app.get('/api/tts', async (req, res) => {
+    const rawText = String(req.query.text || '').trim().slice(0, 260);
+    const gender = req.query.gender === 'female' ? 'female' : 'male';
+    if (!rawText) return res.status(400).end();
+
+    const hash = crypto.createHash('sha256').update(`${gender}|${rawText}`).digest('hex').slice(0, 24);
+    const cachedFile = path.join(TTS_CACHE_DIR, `${hash}.mp3`);
+
+    if (fs.existsSync(cachedFile)) {
+        res.setHeader('Cache-Control', 'public, max-age=2592000');
+        return res.sendFile(cachedFile);
+    }
+
+    try {
+        const apiKey = getAiKey();
+        if (!apiKey) return res.status(503).end();
+        const ttsUrl = AI_ENDPOINT.replace(/\/chat\/completions\/?$/, '/audio/speech');
+        const voice = gender === 'female' ? 'nova' : 'onyx';
+        const ttsResp = await axios.post(
+            ttsUrl,
+            { model: 'tts-1', voice, input: rawText, response_format: 'mp3', speed: 1.0 },
+            { headers: { 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json' }, responseType: 'arraybuffer', timeout: 15000 }
+        );
+        const buf = Buffer.from(ttsResp.data);
+        fs.writeFileSync(cachedFile, buf);
+        res.setHeader('Cache-Control', 'public, max-age=2592000');
+        res.type('audio/mpeg').send(buf);
+    } catch (e) {
+        res.status(502).end();
+    }
+});
+
 app.get('/.well-known/assetlinks.json', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', '.well-known', 'assetlinks.json'));
 });
@@ -3480,6 +3515,7 @@ app.get('/.well-known/assetlinks.json', (req, res) => {
 app.get('/health', (req, res) => {
     res.send('OK');
 });
+
 
 
 app.use((req, res) => {
