@@ -106,8 +106,9 @@ setInterval(() => {
 }, 10 * 60 * 1000).unref();
 
 app.use('/api/', (req, res, next) => {
-    const lightPaths = ['/mentor/chats', '/mentor/users-stats', '/mentor/club-messages', '/client-ping', '/club-messages', '/vip-messages', '/vip-read', '/chat-stream', '/push-seen', '/vapid-public-key'];
+    const lightPaths = ['/tts', '/mentor/chats', '/mentor/users-stats', '/mentor/club-messages', '/client-ping', '/club-messages', '/vip-messages', '/vip-read', '/chat-stream', '/push-seen', '/vapid-public-key'];
     if (lightPaths.includes(req.path)) return next();
+
     const rawIp = req.ip || req.headers['x-forwarded-for'] || 'unknown';
 
     const clientIp = String(rawIp).split(',').shift().trim();
