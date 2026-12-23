@@ -904,7 +904,7 @@
             padding-top: 12px !important;
         }
 
-        body.theme-royal-gold #ai-result-modal .modal-body *:not(button):not(button *) {
+                body.theme-royal-gold #ai-result-modal .modal-body *:not(button):not(button *):not(a):not(a *):not([class*="btn"]):not([class*="btn"] *) {
             background: transparent !important;
             background-image: none !important;
             border-color: rgba(89, 6, 32, 0.35) !important;
@@ -912,6 +912,20 @@
             -webkit-text-fill-color: #4a041a !important;
             text-shadow: 0 2px 5px rgba(43, 18, 0, 0.42), 0 1px 0 rgba(255, 252, 235, 0.85) !important;
         }
+
+        body.theme-royal-gold #ai-result-modal a,
+        body.theme-royal-gold #ai-result-modal [class*="btn"] {
+            background-color: #3b0416 !important;
+            background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.04) 48%, rgba(15, 0, 5, 0.45) 100%) !important;
+            border: 1px solid rgba(255, 215, 160, 0.55) !important;
+            border-top: 1.5px solid rgba(255, 250, 230, 0.9) !important;
+            box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.5), inset 0 -5px 10px rgba(15, 0, 5, 0.85), 0 6px 14px rgba(35, 2, 12, 0.5) !important;
+            color: #ffffff !important;
+            -webkit-text-fill-color: #ffffff !important;
+            font-size: 17px !important;
+            font-weight: 700 !important;
+        }
+
 
         #ai-result-modal .modal-body {
             justify-content: flex-start !important;
