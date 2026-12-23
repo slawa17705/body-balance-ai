@@ -19,7 +19,7 @@
 <body>
   <header>
     <div>
-      <strong>3D Мокап</strong> — <span id="status">Загрузите видео с упражнением</span>
+      <strong>3D Мокап (Точный скелет)</strong> — <span id="status">Загрузите видео с упражнением</span>
     </div>
     <div class="btns">
       <label class="file-btn">
@@ -50,8 +50,8 @@
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x0b1220);
     const camera = new THREE.PerspectiveCamera(38, host.clientWidth / host.clientHeight, 0.1, 50);
-    camera.position.set(0, 1.05, 2.7);
-    camera.lookAt(0, 0.95, 0);
+    camera.position.set(0, 1.05, 2.75);
+    camera.lookAt(0, 0.9, 0);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(host.clientWidth, host.clientHeight);
@@ -59,7 +59,7 @@
     host.appendChild(renderer.domElement);
 
     scene.add(new THREE.AmbientLight(0xffffff, 0.9));
-    const dirLight = new THREE.DirectionalLight(0xffffff, 1.1);
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.15);
     dirLight.position.set(2, 4, 3);
     scene.add(dirLight, new THREE.GridHelper(6, 24, 0x334155, 0x1e293b));
 
@@ -68,11 +68,11 @@
     const bindData = {};
     const cleanBone = name => String(name || '').replace(/^.*mixamorig\d*[:_]?/i, '');
 
-    // Цепочки костей: родитель -> ребёнок (чтобы автоматически вычислить родную ось каждой кости в male.glb)
     const chains = [
       ['Spine', 'Spine1'],
       ['Spine1', 'Spine2'],
       ['Spine2', 'Neck'],
+      ['Neck', 'Head'],
       ['LeftArm', 'LeftForeArm'],
       ['LeftForeArm', 'LeftHand'],
       ['RightArm', 'RightForeArm'],
@@ -90,24 +90,32 @@
       const box2 = new THREE.Box3().setFromObject(model);
       model.position.y = -box2.min.y;
 
-      model.traverse(o => {
-        if (o.isBone) bones[cleanBone(o.name)] = o;
-      });
+      model.traverse(o => { if (o.isBone) bones[cleanBone(o.name)] = o; });
       scene.add(model);
       model.updateMatrixWorld(true);
 
-      // Запоминаем исходные мировые направления и кватернионы каждой кости из самого файла male.glb
-      chains.forEach(([parentName, childName]) => {
-        const p = bones[parentName];
-        const c = bones[childName];
+      chains.forEach(([pName, cName]) => {
+        const p = bones[pName], c = bones[cName];
         if (!p || !c) return;
         const pPos = new THREE.Vector3().setFromMatrixPosition(p.matrixWorld);
         const cPos = new THREE.Vector3().setFromMatrixPosition(c.matrixWorld);
         const worldDir = cPos.sub(pPos).normalize();
         const worldQuat = new THREE.Quaternion();
         p.getWorldQuaternion(worldQuat);
-        bindData[parentName] = { worldDir, worldQuat };
+
+        // Запоминаем локальный базис кости (направление кости + вектор "вперёд" Z), чтобы исключить скручивание пауком
+        const bindZ = new THREE.Vector3(0, 0, 1).applyQuaternion(worldQuat);
+        const bindX = new THREE.Vector3().crossVectors(worldDir, bindZ).normalize();
+        const orthoZ = new THREE.Vector3().crossVectors(bindX, worldDir).normalize();
+        const bindBasis = new THREE.Matrix4().makeBasis(bindX, worldDir, orthoZ);
+
+        bindData[pName] = {
+          worldDir,
+          worldQuat,
+          invBindBasis: bindBasis.clone().invert()
+        };
       });
+
       if (bones['Hips']) {
         const q = new THREE.Quaternion();
         bones['Hips'].getWorldQuaternion(q);
@@ -115,21 +123,27 @@
       }
     });
 
-    // Перевод 3D-точки MediaPipe в систему координат Three.js (Y вверх, Z на камеру)
-    const mpVec = (lm, idx) => new THREE.Vector3(lm[idx].x, -lm[idx].y, -lm[idx].z);
+    // Без зеркальности: смотрим на человека спереди так, как его видит камера
+    const mpVec = (lm, idx) => new THREE.Vector3(-lm[idx].x, -lm[idx].y, -lm[idx].z);
 
-    // Поворот любой кости строго по вектору между двумя точками тела
-    function aimBone(boneName, fromPt, toPt, lerp = 0.5) {
+    // Поворот кости с жёсткой фиксацией плоскости сгиба (без выворота локтей и плеч)
+    function aimBoneStable(boneName, fromPt, toPt, poleHint, lerp = 0.45) {
       const bone = bones[boneName];
       const bind = bindData[boneName];
       if (!bone || !bind) return;
 
-      const targetDir = new THREE.Vector3().subVectors(toPt, fromPt);
-      if (targetDir.lengthSq() < 0.0001) return;
-      targetDir.normalize();
+      const dir = new THREE.Vector3().subVectors(toPt, fromPt);
+      if (dir.lengthSq() < 0.0001) return;
+      dir.normalize();
 
-      const rotDelta = new THREE.Quaternion().setFromUnitVectors(bind.worldDir, targetDir);
-      const targetWorldQuat = rotDelta.multiply(bind.worldQuat);
+      const xAxis = new THREE.Vector3().crossVectors(dir, poleHint);
+      if (xAxis.lengthSq() < 0.0001) xAxis.set(1, 0, 0);
+      xAxis.normalize();
+      const zAxis = new THREE.Vector3().crossVectors(xAxis, dir).normalize();
+
+      const targetBasis = new THREE.Matrix4().makeBasis(xAxis, dir, zAxis);
+      const rotMat = targetBasis.multiply(bind.invBindBasis);
+      const targetWorldQuat = new THREE.Quaternion().setFromRotationMatrix(rotMat).multiply(bind.worldQuat);
 
       const parentWorldQuat = new THREE.Quaternion();
       bone.parent.getWorldQuaternion(parentWorldQuat);
@@ -143,46 +157,65 @@
       if (!model || !bones['Hips']) return;
       model.updateMatrixWorld(true);
 
-      // Точки тела из MediaPipe World Landmarks (в метрах)
       const lShoulder = mpVec(wlm, 11), rShoulder = mpVec(wlm, 12);
       const lElbow = mpVec(wlm, 13),    rElbow = mpVec(wlm, 14);
       const lWrist = mpVec(wlm, 15),    rWrist = mpVec(wlm, 16);
       const lHip = mpVec(wlm, 23),      rHip = mpVec(wlm, 24);
       const lKnee = mpVec(wlm, 25),     rKnee = mpVec(wlm, 26);
       const lAnkle = mpVec(wlm, 27),    rAnkle = mpVec(wlm, 28);
+      const nose = mpVec(wlm, 0);
 
       const hipCenter = new THREE.Vector3().addVectors(lHip, rHip).multiplyScalar(0.5);
       const shoulderCenter = new THREE.Vector3().addVectors(lShoulder, rShoulder).multiplyScalar(0.5);
 
-      // Ориентация таза (Hips) по линии бёдер и позвоночнику
-      const hipRight = new THREE.Vector3().subVectors(lHip, rHip).normalize();
+      // 1. Ориентация таза (Hips)
+      const hipRight = new THREE.Vector3().subVectors(rHip, lHip).normalize();
       const spineUp = new THREE.Vector3().subVectors(shoulderCenter, hipCenter).normalize();
-      const hipForward = new THREE.Vector3().crossVectors(spineUp, hipRight).normalize();
-      const orthoRight = new THREE.Vector3().crossVectors(hipForward, spineUp).normalize();
+      const hipForward = new THREE.Vector3().crossVectors(hipRight, spineUp).normalize();
+      const orthoRight = new THREE.Vector3().crossVectors(spineUp, hipForward).normalize();
 
       const basis = new THREE.Matrix4().makeBasis(orthoRight, spineUp, hipForward);
       const hipsTargetWorld = new THREE.Quaternion().setFromRotationMatrix(basis).multiply(bindData['Hips'].worldQuat);
       const hipsParentQuat = new THREE.Quaternion();
       bones['Hips'].parent.getWorldQuaternion(hipsParentQuat);
-      bones['Hips'].quaternion.slerp(hipsParentQuat.invert().multiply(hipsTargetWorld), 0.5);
+      bones['Hips'].quaternion.slerp(hipsParentQuat.invert().multiply(hipsTargetWorld), 0.45);
       bones['Hips'].updateMatrixWorld(true);
 
-      // Позвоночник и шея
-      aimBone('Spine', hipCenter, shoulderCenter, 0.5);
-      aimBone('Spine1', hipCenter, shoulderCenter, 0.5);
-      aimBone('Spine2', hipCenter, shoulderCenter, 0.5);
+      // 2. Позвоночник: распределяем наклон равномерно без горба и с фиксированным "вперёд"
+      const worldUp = new THREE.Vector3(0, 1, 0);
+      const spineMid1 = new THREE.Vector3().lerpVectors(worldUp, spineUp, 0.35).normalize();
+      const spineMid2 = new THREE.Vector3().lerpVectors(worldUp, spineUp, 0.70).normalize();
+      const zeroPt = new THREE.Vector3(0, 0, 0);
 
-      // Руки
-      aimBone('LeftArm', lShoulder, lElbow, 0.6);
-      aimBone('LeftForeArm', lElbow, lWrist, 0.6);
-      aimBone('RightArm', rShoulder, rElbow, 0.6);
-      aimBone('RightForeArm', rElbow, rWrist, 0.6);
+      aimBoneStable('Spine', zeroPt, spineMid1, hipForward, 0.45);
+      aimBoneStable('Spine1', zeroPt, spineMid2, hipForward, 0.45);
+      aimBoneStable('Spine2', zeroPt, spineUp, hipForward, 0.45);
 
-      // Ноги
-      aimBone('LeftUpLeg', lHip, lKnee, 0.6);
-      aimBone('LeftLeg', lKnee, lAnkle, 0.6);
-      aimBone('RightUpLeg', rHip, rKnee, 0.6);
-      aimBone('RightLeg', rKnee, rAnkle, 0.6);
+      // Голова смотрит вперёд по корпусу
+      const headDir = new THREE.Vector3().subVectors(nose, shoulderCenter).add(spineUp).normalize();
+      aimBoneStable('Neck', zeroPt, headDir, hipForward, 0.4);
+
+      // 3. Руки (вектор сгиба локтя направляем назад/вниз относительно корпуса, чтобы не выворачивало)
+      const armPole = hipForward.clone().negate().add(new THREE.Vector3(0, -0.5, 0)).normalize();
+      aimBoneStable('LeftArm', lShoulder, lElbow, armPole, 0.55);
+      aimBoneStable('LeftForeArm', lElbow, lWrist, armPole, 0.55);
+      aimBoneStable('RightArm', rShoulder, rElbow, armPole, 0.55);
+      aimBoneStable('RightForeArm', rElbow, rWrist, armPole, 0.55);
+
+      // 4. Ноги (колено смотрит вперёд по hipForward)
+      aimBoneStable('LeftUpLeg', lHip, lKnee, hipForward, 0.55);
+      aimBoneStable('LeftLeg', lKnee, lAnkle, hipForward, 0.55);
+      aimBoneStable('RightUpLeg', rHip, rKnee, hipForward, 0.55);
+      aimBoneStable('RightLeg', rKnee, rAnkle, hipForward, 0.55);
+
+      // 5. Привязка стоп к уровню пола Y = 0 (чтобы манекен не проваливался при наклонах)
+      model.updateMatrixWorld(true);
+      if (bones['LeftFoot'] && bones['RightFoot']) {
+        const lFootPos = new THREE.Vector3().setFromMatrixPosition(bones['LeftFoot'].matrixWorld);
+        const rFootPos = new THREE.Vector3().setFromMatrixPosition(bones['RightFoot'].matrixWorld);
+                const lowestY = Math.min(lFootPos.y, rFootPos.y);
+        model.position.y += (0.04 - lowestY);
+      }
     }
 
     let poseLandmarker = null;
@@ -209,11 +242,11 @@
       video.src = URL.createObjectURL(file);
       await video.play();
       recBtn.disabled = false;
-      statusEl.textContent = 'Работает! Манекен повторяет вектор костей.';
+      statusEl.textContent = 'Работает! Проверьте руки, спину и пол.';
     };
 
     const r3 = v => Math.round(v * 1000) / 1000;
-    const trackedBones = ['Hips', 'Spine', 'Spine1', 'Spine2', 'LeftArm', 'LeftForeArm', 'RightArm', 'RightForeArm', 'LeftUpLeg', 'LeftLeg', 'RightUpLeg', 'RightLeg'];
+    const trackedBones = ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'LeftArm', 'LeftForeArm', 'RightArm', 'RightForeArm', 'LeftUpLeg', 'LeftLeg', 'RightUpLeg', 'RightLeg'];
 
     recBtn.onclick = () => {
       if (!recording) {
@@ -237,14 +270,14 @@
     function loop() {
       if (poseLandmarker && !video.paused && video.readyState >= 2 && video.currentTime !== lastVideoTime) {
         lastVideoTime = video.currentTime;
-                const result = poseLandmarker.detectForVideo(video, performance.now());
+        const result = poseLandmarker.detectForVideo(video, performance.now());
 
         if (result.worldLandmarks?.length) {
           solveFullBody(result.worldLandmarks[0]);
 
           if (recording && (lastRecTime < 0 || video.currentTime - lastRecTime >= 0.066)) {
             lastRecTime = video.currentTime;
-            const frame = [r3(video.currentTime)];
+            const frame = [r3(video.currentTime), r3(model.position.y)];
             trackedBones.forEach(bName => {
               const q = bones[bName]?.quaternion;
               frame.push(q ? [r3(q.x), r3(q.y), r3(q.z), r3(q.w)] : [0, 0, 0, 1]);
