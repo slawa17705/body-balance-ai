@@ -539,7 +539,9 @@ app.get('/api/get-ai-key', (req, res) => {
 });
 
 async function askAI(systemPrompt, userPrompt, maxTokens = 2500, modelName = AI_MODEL) {
+    throw new Error('AI_PAUSED');
     const apiKey = getAiKey();
+
     if (!apiKey) {
         throw new Error('Ключ AI-провайдера не настроен на сервере.');
     }
@@ -3513,9 +3515,11 @@ app.get('/api/tts', async (req, res) => {
         res.setHeader('Cache-Control', 'public, max-age=2592000');
         return res.sendFile(cachedFile);
     }
+    return res.status(503).end();
 
     try {
         const apiKey = getAiKey();
+
         if (!apiKey) return res.status(503).end();
         const ttsUrl = AI_ENDPOINT.replace(/\/chat\/completions\/?$/, '/audio/speech');
         const voice = gender === 'female' ? 'nova' : 'onyx';
