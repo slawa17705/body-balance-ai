@@ -328,7 +328,7 @@
     else if (/медвеж|проходк.*четверен|скалолаз/.test(t)) file = 'Running Crawl.fbx';
     else if (/планк|птиц\w*[- ]собак/.test(t)) file = 'Start Plank.fbx';
     else if (/велосипед/.test(t)) file = 'Bicycle Crunch.fbx';
-        else if (/локоть.*колен|скручиван.*локт/i.test(t)) file = 'Start Bicycle Sit Up.fbx';
+        else if (/локоть.*колен|скручиван.*локт/i.test(t)) file = 'Bicycle Crunch.fbx';
     else if (/косы|кругов.*скруч|русск.*твист/.test(t)) file = 'Circle Crunch.fbx';
     else if (/скручиван.*стоя|колен.*локт.*стоя/.test(t)) file = 'Standing_Crunch.fbx';
     else if (/пресс.*л[её]жа|пресс|подъ[её]м\w*\s+корпус|скручиван|сит-?ап/.test(t)) file = 'Situps.fbx';
