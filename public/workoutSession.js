@@ -1156,8 +1156,10 @@ if (exercises.length && window.BtWarmupPreset) {
                     if ((phase === PH_REST || phase === PH_PREP || noRestNext) && ceilSec <= 3 && ceilSec >= 1 && ceilSec !== lastSpokenSec) {
                         lastSpokenSec = ceilSec;
                         playBeep(620);
-                        VoiceCoach.speak(String(ceilSec));
+                        const ruDigits = { 3: 'три', 2: 'два', 1: 'один' };
+                        VoiceCoach.speak(ruDigits[ceilSec] || String(ceilSec));
                     }
+
 
                     if ((phase === PH_REST || phase === PH_PREP || noRestNext) && !startSpoken && remaining <= 0.45 && remaining > 0.05) {
                         startSpoken = true;
