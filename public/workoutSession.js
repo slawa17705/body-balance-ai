@@ -786,10 +786,10 @@ if (exercises.length && window.BtWarmupPreset) {
                             remaining = curRest;
                             VoiceCoach.speak('Отдых.');
                         } else {
-                            hadRestBeforeWork = false;
                             startWork();
                             return;
                         }
+
                     } else {
 
 
@@ -1140,19 +1140,8 @@ if (exercises.length && window.BtWarmupPreset) {
                         playBeep(620);
                         VoiceCoach.speak(String(ceilSec));
                     }
-
-
-                    // 2. Когда упражнение пошло БЕЗ отдыха — отсчёт 3, 2, 1 в первые секунды после старта (сразу после объявления)
-                    if (phase === PH_WORK && !hadRestBeforeWork && elapsedWork >= 2.2 && elapsedWork <= 5.2) {
-                        const postStep = 3 - Math.floor(elapsedWork - 2.2);
-                        if (postStep >= 1 && postStep <= 3 && postStep !== lastStartSpokenSec) {
-                            lastStartSpokenSec = postStep;
-                            playBeep(880);
-                            VoiceCoach.speak(String(postStep));
-                        }
-                    }
-
                 }
+
             }
                         
                            phaseEl.textContent = '';
