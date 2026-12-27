@@ -41,7 +41,7 @@
     { title: 'Берпи', sets: 1, workSec: 30, restSec: 20, technique: 'Упор лёжа, отжимание и выпрыгивание вверх.', propRaw: '', muscleRaw: 'Всё тело', animFile: 'Burpee.fbx', isWarmup: true, hasEasyOption: true, voiceHint: 'Прыжки можно заменить на лёгкий шаг или бег.' },
     { title: 'Отжимания', sets: 1, workSec: 30, restSec: 20, technique: 'Отжимания в комфортном темпе.', propRaw: 'mat', muscleRaw: 'Грудь и руки', animFile: 'Push Up.fbx', isWarmup: true, voiceHint: 'Можно выполнять отжимания с колен или держать планку.' },
     { title: 'Берпи', sets: 1, workSec: 30, restSec: 20, technique: 'Упор лёжа, отжимание и выпрыгивание вверх.', propRaw: '', muscleRaw: 'Всё тело', animFile: 'Burpee.fbx', isWarmup: true, hasEasyOption: true, voiceHint: 'Прыжки можно заменить на лёгкий шаг или бег.' },
-    { title: 'Скручивания локоть к колену', sets: 1, workSec: 30, restSec: 20, technique: 'Скручивания лёжа, тянем локоть к противоположному колену.', propRaw: 'mat', muscleRaw: 'Пресс', animFile: 'Start Bicycle Sit Up.fbx', isWarmup: true },
+    { title: 'Скручивания локоть к колену', sets: 1, workSec: 30, restSec: 20, technique: 'Скручивания лёжа, тянем локоть к противоположному колену.', propRaw: 'mat', muscleRaw: 'Пресс', animFile: 'Bicycle Crunch.fbx', isWarmup: true },
     { title: 'Пресс лёжа', sets: 1, workSec: 30, restSec: 20, technique: 'Подъёмы корпуса из положения лёжа.', propRaw: 'mat', muscleRaw: 'Пресс', animFile: 'Situps.fbx', isWarmup: true }
   ];
 
