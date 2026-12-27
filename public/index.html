@@ -2468,10 +2468,6 @@
                         style="width: 100%; justify-content: center; background: linear-gradient(135deg, #d97706, #f59e0b); color: #0f172a; font-weight: 800;">
                         ⭐ Подключить VIP-наставника
                     </button>
-                    <button type="button" class="modal-btn btn-close" id="vip-cert-later-btn"
-                        style="width: 100%; justify-content: center;">
-                        Продолжить на базовом тарифе
-                    </button>
                 </div>
             </div>
         </div>
@@ -5600,7 +5596,6 @@
                 }
 
                 document.getElementById('vip-cert-close')?.addEventListener('click', () => document.getElementById('vip-cert-modal')?.classList.remove('open'));
-                document.getElementById('vip-cert-later-btn')?.addEventListener('click', () => document.getElementById('vip-cert-modal')?.classList.remove('open'));
                 document.getElementById('vip-cert-activate-btn')?.addEventListener('click', () => {
                     document.getElementById('vip-cert-modal')?.classList.remove('open');
                     const name = document.getElementById('test-name')?.value?.trim() || 'Участник';
