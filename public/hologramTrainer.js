@@ -7,7 +7,7 @@
   let dragging = false, lastX = 0, lastY = 0, ready = false;
 
   let lastGender = '', lastAnimFile = '', loadSeq = 0, lastTime = performance.now();
-  let leftHandBone = null, rightHandBone = null, activeBikeCtrl = null;
+  let leftHandBone = null, rightHandBone = null;
 
   const gltfCache = new Map();
   const fbxCache = new Map();
@@ -503,11 +503,6 @@ const isSingleSide = /kneeing soccerball|jog strafe|Does_lunges|Start Bicycle Si
       w.BtWarmupPreset.syncUi(Boolean(spec.isWarmup));
     }
 
-    if (activeBikeCtrl) { activeBikeCtrl.dispose(); activeBikeCtrl = null; }
-    if (/Start Bicycle Sit Up/i.test(spec.file) && w.BtBikeSlice && typeof w.BtBikeSlice.attach === 'function') {
-      activeBikeCtrl = w.BtBikeSlice.attach(THREE, mixer, clip, mirrorClip, (act) => { currentAction = act; });
-      return;
-    }
 
             if (spec.isHold) {
 
@@ -719,10 +714,6 @@ const isSingleSide = /kneeing soccerball|jog strafe|Does_lunges|Start Bicycle Si
         }
       }
       if (mixer && !isPaused) mixer.update(dt);
-      if (activeBikeCtrl && !isPaused) {
-        const remSec = typeof ms === 'number' && ms > 0 ? ms / 1000 : 0;
-        activeBikeCtrl.tick(remSec);
-      }
       if (lastSpec.file === 'Neck Stretching.fbx' && (w._btNeckBone || w._btHeadBone)) {
 
         const t = performance.now() * 0.0014;
