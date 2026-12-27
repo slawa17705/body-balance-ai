@@ -1057,13 +1057,16 @@ if (exercises.length && window.BtWarmupPreset) {
         document.getElementById('tv-prev-btn').onclick = () => {
             exIdx = (exIdx - 1 + exercises.length) % exercises.length;
             setNum = 1;
+            preAnnounced = false; preWarmed = false; startSpoken = false;
             if (exercises[exIdx] && exercises[exIdx].isWarmup) { startWork(); } else { startPrep(true); }
         };
         document.getElementById('tv-next-btn').onclick = () => {
             exIdx = (exIdx + 1) % exercises.length;
             setNum = 1;
+            preAnnounced = false; preWarmed = false; startSpoken = false;
             if (exercises[exIdx] && exercises[exIdx].isWarmup) { startWork(); } else { startPrep(true); }
         };
+
 
 
         let touchStartX = 0, touchStartY = 0, touchStartTime = 0;
