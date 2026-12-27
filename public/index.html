@@ -2437,10 +2437,10 @@
         <div class="modal" id="vip-cert-modal" aria-hidden="true" style="z-index: 10050;">
             <div class="modal-content"
                 style="max-width: 480px; background: linear-gradient(155deg, #1e1b4b 0%, #0f172a 55%, #1e293b 100%); border: 2px solid #f59e0b; box-shadow: 0 20px 50px rgba(245, 158, 11, 0.25);">
-                <div class="modal-header" style="border-bottom: 1px solid rgba(245, 158, 11, 0.3);">
+                <div class="modal-header" style="border-bottom: 1px solid rgba(245, 158, 11, 0.3); justify-content: center;">
                     <h3 style="color: #fbbf24;">🏅 Персональный VIP-абонемент</h3>
-                    <button type="button" class="modal-close" id="vip-cert-close" aria-label="Закрыть">&times;</button>
                 </div>
+
                 <div class="modal-body" style="font-size: 14px; line-height: 1.55; color: #f8fafc;">
                     <div
                         style="text-align: center; padding: 12px; border-radius: 12px; background: rgba(245, 158, 11, 0.12); border: 1px dashed rgba(251, 191, 36, 0.5); margin-bottom: 14px;">
@@ -6007,12 +6007,24 @@
                             : 'Оплатить 320 ₽ и уведомить наставника';
                     }
 
+                    const closeBtn = document.getElementById('tariff-modal-close');
+                    if (closeBtn) {
+                        closeBtn.style.display = st.mode === 'expired' ? 'none' : '';
+                    }
+
                     tariffModal.classList.add('open');
                 };
 
 
-                document.getElementById('tariff-modal-close')?.addEventListener('click', () => tariffModal?.classList.remove('open'));
-                tariffModal?.addEventListener('click', (e) => { if (e.target === tariffModal) tariffModal.classList.remove('open'); });
+                document.getElementById('tariff-modal-close')?.addEventListener('click', () => {
+                    if (window.btUserVipStatus?.mode === 'expired') return;
+                    tariffModal?.classList.remove('open');
+                });
+                tariffModal?.addEventListener('click', (e) => {
+                    if (window.btUserVipStatus?.mode === 'expired') return;
+                    if (e.target === tariffModal) tariffModal.classList.remove('open');
+                });
+
 
                 async function notifyTariffPayment(planName, amountText) {
                     try {
@@ -6243,12 +6255,10 @@
                     setTimeout(() => openVipChatModal(false), 150);
                 } else if (openParam === 'today' && Object.keys(getSavedPlansMap()).length > 0) {
                     openUnifiedTodayPlan('trainer');
-                                } else if (openParam === 'tariff') {
+                } else if (openParam === 'tariff') {
                     setTimeout(() => openTariffModal(), 200);
-                } else if (openParam === 'today' && Object.keys(getSavedPlansMap()).length > 0) {
-                    openUnifiedTodayPlan('trainer');
-                } else if (openParam === 'drawer') {
                 }
+
 
                 if ('serviceWorker' in navigator) {
                     navigator.serviceWorker.addEventListener('message', (ev) => {
