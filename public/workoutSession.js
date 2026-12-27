@@ -677,7 +677,7 @@ if (exercises.length && window.BtWarmupPreset) {
         let remaining = (saved && saved.remaining > 0)
             ? saved.remaining
             : (phase === PH_PREP ? PREP_SEC : exercises[exIdx].workSec);
-        let paused = false, finished = false, lastSpokenSec = -1, animClock = 0, lastTick = performance.now();
+        let paused = false, finished = false, lastSpokenSec = -1, preAnnounced = false, animClock = 0, lastTick = performance.now();
 
         function persistProgress() {
             if (finished) { localStorage.removeItem(STATE_KEY); return; }
@@ -734,17 +734,25 @@ if (exercises.length && window.BtWarmupPreset) {
 
         function startWork() {
             const cur = exercises[exIdx];
+            const wasPreAnnounced = preAnnounced;
+            preAnnounced = false;
             phase = PH_WORK;
             remaining = cur.workSec;
+
             if (cur.isWarmup) {
-                let cleanTitle = String(cur.title || '')
-                    .replace(/\s*\/\s*/g, ' или ')
-                    .replace(/Ходьба на месте/gi, 'Спокойный шаг на месте');
-                const voiceParts = (cur.workSec === 20 && /шаг/i.test(cleanTitle))
-                    ? ['Спокойный шаг — двадцать секунд.']
-                    : [cleanTitle + ' — поехали!'];
-                if (cur.voiceHint) voiceParts.push(cur.voiceHint);
-                VoiceCoach.speak(voiceParts.join(' '));
+                if (wasPreAnnounced) {
+                    VoiceCoach.speak('Начали!');
+                } else {
+                    const cleanTitle = String(cur.title || '')
+                        .replace(/\s*\/\s*/g, ' или ')
+                        .replace(/Ходьба на месте/gi, 'Спокойный шаг на месте');
+                    const voiceParts = (cur.workSec === 20 && /шаг/i.test(cleanTitle))
+                        ? ['Спокойный шаг — двадцать секунд.']
+                        : [cleanTitle + '. Начали!'];
+
+                    if (cur.voiceHint) voiceParts.push(cur.voiceHint);
+                    VoiceCoach.speak(voiceParts.join(' '));
+                }
             } else {
                 playBeep(980);
                 VoiceCoach.speak('Начали!');
@@ -753,6 +761,7 @@ if (exercises.length && window.BtWarmupPreset) {
             syncUi();
             persistProgress();
         }
+
 
 
 
@@ -777,6 +786,7 @@ if (exercises.length && window.BtWarmupPreset) {
                             remaining = curRest;
                             VoiceCoach.speak('Отдых.');
                         } else {
+                            hadRestBeforeWork = false;
                             startWork();
                             return;
                         }
@@ -794,11 +804,13 @@ if (exercises.length && window.BtWarmupPreset) {
                 }
             } else if (phase === PH_REST) {
                 if (exercises[exIdx] && exercises[exIdx].isWarmup) {
+
                     startWork();
                 } else {
                     startPrep(true);
                 }
             }
+
             lastSpokenSec = -1;
             syncUi();
             persistProgress();
@@ -1112,11 +1124,34 @@ if (exercises.length && window.BtWarmupPreset) {
                 } else {
                     timerEl.textContent = formatSec(remaining);
                     const ceilSec = Math.ceil(remaining);
-                    if (ceilSec <= 3 && ceilSec >= 1 && ceilSec !== lastSpokenSec) {
-                        lastSpokenSec = ceilSec;
-                        playBeep(phase === PH_WORK ? 880 : 620);
-                        if (phase === PH_WORK) VoiceCoach.speak(String(ceilSec));
+                    const cur = exercises[exIdx] || {};
+                    const nextEx = exercises[exIdx + 1];
+                    const noRestNext = phase === PH_WORK && cur.isWarmup && nextEx && (Number(cur.restSec) || 0) === 0;
+
+                    if (noRestNext && !preAnnounced && remaining <= 7.5 && remaining > 3.5) {
+                        preAnnounced = true;
+                        const nextTitle = String(nextEx.title || '').replace(/\s*\/\s*/g, ' или ');
+                        const hint = nextEx.voiceHint ? (' ' + nextEx.voiceHint) : '';
+                        VoiceCoach.speak('Следующее: ' + nextTitle + '.' + hint);
                     }
+
+                    if ((phase === PH_REST || phase === PH_PREP || noRestNext) && ceilSec <= 3 && ceilSec >= 1 && ceilSec !== lastSpokenSec) {
+                        lastSpokenSec = ceilSec;
+                        playBeep(620);
+                        VoiceCoach.speak(String(ceilSec));
+                    }
+
+
+                    // 2. Когда упражнение пошло БЕЗ отдыха — отсчёт 3, 2, 1 в первые секунды после старта (сразу после объявления)
+                    if (phase === PH_WORK && !hadRestBeforeWork && elapsedWork >= 2.2 && elapsedWork <= 5.2) {
+                        const postStep = 3 - Math.floor(elapsedWork - 2.2);
+                        if (postStep >= 1 && postStep <= 3 && postStep !== lastStartSpokenSec) {
+                            lastStartSpokenSec = postStep;
+                            playBeep(880);
+                            VoiceCoach.speak(String(postStep));
+                        }
+                    }
+
                 }
             }
                         
