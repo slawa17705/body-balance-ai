@@ -7,7 +7,8 @@
   let dragging = false, lastX = 0, lastY = 0, ready = false;
 
   let lastGender = '', lastAnimFile = '', loadSeq = 0, lastTime = performance.now();
-  let leftHandBone = null, rightHandBone = null;
+  let leftHandBone = null, rightHandBone = null, activeBikeCtrl = null;
+
   const gltfCache = new Map();
   const fbxCache = new Map();
 
@@ -243,18 +244,6 @@
         const FPS = 30;
         useClip = THREE.AnimationUtils.subclip(srcClip, 'SidePlankHold', Math.round(0.60*FPS), Math.round(1.60*FPS), FPS);
       }
-      if (animFile === 'Start Bicycle Sit Up.fbx') {
-        const FPS = 30;
-        const startFrame = Math.round(1.50 * FPS);
-        const endFrame = Math.round(srcClip.duration * FPS);
-        if (endFrame > startFrame + 15) {
-          useClip = THREE.AnimationUtils.subclip(srcClip, 'BicycleFull', startFrame, endFrame, FPS);
-        }
-      }
-
-
-
-
 
       const tracks = [];
       (useClip.tracks || []).forEach(tr => {
@@ -514,9 +503,14 @@ const isSingleSide = /kneeing soccerball|jog strafe|Does_lunges|Start Bicycle Si
       w.BtWarmupPreset.syncUi(Boolean(spec.isWarmup));
     }
 
-    const isBicycleSitUp = /Start Bicycle Sit Up/i.test(spec.file);
+    if (activeBikeCtrl) { activeBikeCtrl.dispose(); activeBikeCtrl = null; }
+    if (/Start Bicycle Sit Up/i.test(spec.file) && w.BtBikeSlice && typeof w.BtBikeSlice.attach === 'function') {
+      activeBikeCtrl = w.BtBikeSlice.attach(THREE, mixer, clip, mirrorClip, (act) => { currentAction = act; });
+      return;
+    }
 
             if (spec.isHold) {
+
       nextAction.setLoop(THREE.LoopOnce, 1);
       nextAction.clampWhenFinished = true;
       nextAction.play();
@@ -725,7 +719,12 @@ const isSingleSide = /kneeing soccerball|jog strafe|Does_lunges|Start Bicycle Si
         }
       }
       if (mixer && !isPaused) mixer.update(dt);
+      if (activeBikeCtrl && !isPaused) {
+        const remSec = typeof ms === 'number' && ms > 0 ? ms / 1000 : 0;
+        activeBikeCtrl.tick(remSec);
+      }
       if (lastSpec.file === 'Neck Stretching.fbx' && (w._btNeckBone || w._btHeadBone)) {
+
         const t = performance.now() * 0.0014;
         // Плавные повороты влево-вправо (Y) + наклоны (Z) + кивки (X)
         const yaw = Math.sin(t) * 0.55;
