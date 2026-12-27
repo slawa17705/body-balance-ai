@@ -41,26 +41,49 @@
             const targetRe = this.gender === 'female' ? femRe : maleRe;
             return ru.find(v => targetRe.test(v.name)) || ru[0];
         },
-                _ttsAudio: null,
+        _ttsAudio: new Audio(),
+        speakFallback(clean) {
+            if (!('speechSynthesis' in window)) {
+                if (window._btTvMusicDuck) window._btTvMusicDuck(false);
+                return;
+            }
+            try {
+                window.speechSynthesis.cancel();
+                const u = new SpeechSynthesisUtterance(clean);
+                const v = this.pickVoice();
+                if (v) u.voice = v;
+                u.lang = 'ru-RU';
+                u.rate = 1.02;
+                u.onstart = () => { if (window._btTvMusicDuck) window._btTvMusicDuck(true); };
+                const restore = () => { if (window._btTvMusicDuck) window._btTvMusicDuck(false); };
+                u.onend = restore;
+                u.onerror = restore;
+                window.speechSynthesis.speak(u);
+            } catch (e) {
+                if (window._btTvMusicDuck) window._btTvMusicDuck(false);
+            }
+        },
         speak(text) {
             if (this.muted || !text) return;
             const clean = String(text).trim();
             if (!clean) return;
             try {
-                if (this._ttsAudio) {
-                    this._ttsAudio.pause();
-                    this._ttsAudio.removeAttribute('src');
-                }
-                const a = new Audio(`/api/tts?gender=${encodeURIComponent(this.gender)}&text=${encodeURIComponent(clean)}`);
+                const a = this._ttsAudio;
+                a.pause();
                 a.playsInline = true;
-                this._ttsAudio = a;
-                a.onplay = () => { if (window._btTvMusicDuck) window._btTvMusicDuck(true); };
+                a.volume = 1.0;
+                if (window._btTvMusicDuck) window._btTvMusicDuck(true);
                 const restore = () => { if (window._btTvMusicDuck) window._btTvMusicDuck(false); };
+                a.onplay = () => { if (window._btTvMusicDuck) window._btTvMusicDuck(true); };
                 a.onended = restore;
-                a.onerror = restore;
-                a.play().catch(restore);
-            } catch (e) { }
+                a.onerror = () => this.speakFallback(clean);
+                a.src = `/api/tts?gender=${encodeURIComponent(this.gender)}&text=${encodeURIComponent(clean)}`;
+                a.play().catch(() => this.speakFallback(clean));
+            } catch (e) {
+                this.speakFallback(clean);
+            }
         },
+
 
         stop() {
             try {
@@ -713,18 +736,24 @@ if (exercises.length && window.BtWarmupPreset) {
             const cur = exercises[exIdx];
             phase = PH_WORK;
             remaining = cur.workSec;
-            playBeep(980);
             if (cur.isWarmup) {
-                const voiceParts = [cur.title + '. Начали!'];
+                let cleanTitle = String(cur.title || '')
+                    .replace(/\s*\/\s*/g, ' или ')
+                    .replace(/Ходьба на месте/gi, 'Спокойный шаг на месте');
+                const voiceParts = (cur.workSec === 20 && /шаг/i.test(cleanTitle))
+                    ? ['Спокойный шаг — двадцать секунд.']
+                    : [cleanTitle + ' — поехали!'];
                 if (cur.voiceHint) voiceParts.push(cur.voiceHint);
                 VoiceCoach.speak(voiceParts.join(' '));
             } else {
+                playBeep(980);
                 VoiceCoach.speak('Начали!');
             }
             lastSpokenSec = -1;
             syncUi();
             persistProgress();
         }
+
 
 
 
@@ -920,8 +949,9 @@ if (exercises.length && window.BtWarmupPreset) {
             bgAudio.volume = baseVol;
 
             window._btTvMusicDuck = (duck) => {
-                bgAudio.volume = duck ? 0.18 : baseVol;
+                bgAudio.volume = duck ? 0.10 : baseVol;
             };
+
 
                                     const fsPrev = document.getElementById('tv-fs-m-prev');
             const fsToggle = document.getElementById('tv-fs-m-toggle');
@@ -1047,6 +1077,12 @@ if (exercises.length && window.BtWarmupPreset) {
 
 
         function unlockSpeech() {
+            try {
+                if (VoiceCoach._ttsAudio && !VoiceCoach._ttsAudio.src) {
+                    VoiceCoach._ttsAudio.src = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+                    VoiceCoach._ttsAudio.play().then(() => VoiceCoach._ttsAudio.pause()).catch(() => {});
+                }
+            } catch (e) { }
             if ('speechSynthesis' in window) {
                 try {
                     const u = new SpeechSynthesisUtterance(' ');
@@ -1057,6 +1093,7 @@ if (exercises.length && window.BtWarmupPreset) {
             document.removeEventListener('pointerdown', unlockSpeech);
             document.removeEventListener('keydown', unlockSpeech);
         }
+
         document.addEventListener('pointerdown', unlockSpeech);
         document.addEventListener('keydown', unlockSpeech);
 
@@ -1108,11 +1145,12 @@ if (exercises.length && window.BtWarmupPreset) {
 
             if (use3D) {
                 const curEx = exercises[exIdx] || {};
-                const ms = (phase === PH_REST || finished) ? [] : ((curEx.pose && curEx.pose.muscles) || []);
+                const remMs = (phase === PH_WORK) ? Math.max(0, remaining * 1000) : 0;
                 const fullSpec = [curEx.title, curEx.technique, curEx.propRaw].filter(Boolean).join(' ');
                 const activeTitle = (phase === PH_WORK) ? (curEx.animFile ? curEx : (fullSpec || '')) : '__idle__';
-                window.BtMannequin3D.update(activeTitle, factor, alpha, ms, paused);
-            } else {
+                window.BtMannequin3D.update(activeTitle, factor, alpha, remMs, paused);
+            }
+ else {
 
 
 
