@@ -539,8 +539,8 @@ app.get('/api/get-ai-key', (req, res) => {
 });
 
 async function askAI(systemPrompt, userPrompt, maxTokens = 2500, modelName = AI_MODEL) {
-    throw new Error('AI_PAUSED');
     const apiKey = getAiKey();
+
 
     if (!apiKey) {
         throw new Error('Ключ AI-провайдера не настроен на сервере.');
