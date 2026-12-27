@@ -3506,7 +3506,7 @@ app.get('/api/tts', async (req, res) => {
     const gender = req.query.gender === 'female' ? 'female' : 'male';
     if (!rawText) return res.status(400).end();
 
-    const hash = crypto.createHash('sha256').update(`${gender}|${rawText}`).digest('hex').slice(0, 24);
+    const hash = crypto.createHash('sha256').update(`v3|${gender}|${rawText}`).digest('hex').slice(0, 24);
     const cachedFile = path.join(TTS_CACHE_DIR, `${hash}.mp3`);
 
     if (fs.existsSync(cachedFile)) {
@@ -3521,7 +3521,7 @@ app.get('/api/tts', async (req, res) => {
         const voice = gender === 'female' ? 'nova' : 'onyx';
         const ttsResp = await axios.post(
             ttsUrl,
-            { model: 'tts-1', voice, input: rawText, response_format: 'mp3', speed: 1.0 },
+            { model: 'tts-1', voice, input: rawText, response_format: 'mp3', speed: 0.90 },
             { headers: { 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json' }, responseType: 'arraybuffer', timeout: 15000 }
         );
         const buf = Buffer.from(ttsResp.data);
