@@ -6212,8 +6212,10 @@
                 checkDaySixCertificate();
 
                 let bgPreloadActive = false;
-                async function runBackgroundProgramPreload() {
+                                async function runBackgroundProgramPreload() {
+                    return;
                     if (bgPreloadActive) return;
+
                     if (Object.keys(getSavedPlansMap()).length === 0) return;
                     bgPreloadActive = true;
                     try {
