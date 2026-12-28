@@ -1014,7 +1014,9 @@ function syncBasketWithMenu(rawAdvice) {
 }
 // Тихий фоновый конвейер: раскладывает Этап 2, Этап 3 и Недели 2–3 по полкам сразу после создания базовой программы
 async function prebuildRemainingProgram({ planKey, userData, bmiData, lang, initialPlans }) {
+    return;
     try {
+
         const userContext = formatUserContext(userData, bmiData);
         const langInstruction = getLangInstruction(lang);
         const disclaimer = getDisclaimer(lang);
